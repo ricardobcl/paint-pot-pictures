@@ -94,6 +94,9 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
   padding-block: 28px 22px;
 }
+.head-tools { display: flex; flex: none; gap: 8px; }
+.btn.busy svg { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .tray-deco { display: flex; gap: 6px; }
 .tray-deco i {
   width: 26px; height: 26px; border-radius: 50%;
@@ -256,7 +259,10 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
       <h1>Paint Pot Pictures</h1>
       <p>Pick a picture. Tap a paint pot, then tap every section that has its number. Can't find one? Tap the pot again.</p>
     </div>
-    <button class="btn icon sound" type="button"></button>
+    <div class="head-tools">
+      <button id="refresh" class="btn icon" type="button" aria-label="Get the newest version" title="Get the newest version"><span data-i="refresh"></span></button>
+      <button class="btn icon sound" type="button"></button>
+    </div>
   </header>
   <div id="shelf" class="levels wrap"></div>
   <p class="shelf-note wrap">Your coloring is saved on this device, so you can stop and come back later.</p>
@@ -4496,6 +4502,7 @@ const ICON = {
   soundOn: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
   soundOff: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'),
   reset: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+  refresh: svg('<path d="M20.5 12a8.5 8.5 0 0 1-14.8 5.7"/><path d="M3.5 12a8.5 8.5 0 0 1 14.8-5.7"/><path d="M18.5 2.5v4h-4"/><path d="M5.5 21.5v-4h4"/>'),
   check: svg('<path d="M20 6 9 17l-5-5"/>'),
   zoomIn: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/>'),
   zoomOut: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M7.5 10.5h6"/>'),
@@ -4572,16 +4579,21 @@ function pump() {
   }
   const p = working;
   if (worker) worker.postMessage({ id: p.id, sp: p.sp, res: p.res, shapes: p.shapes, deco: p.deco });
-  else setTimeout(() => { const g = build(p); finish(p, g, buildGeometry(g)); }, 0);
+  else setTimeout(() => {
+    try { const g = build(p); finish(p, g, buildGeometry(g)); } catch (err) { working = null; pump(); }
+  }, 0);
 }
 function finish(p, g, gm) {
-  p.g = g;
-  p.gm = gm;
-  p.total = p.colors.map(() => 0);
-  g.color.forEach((t) => { p.total[t]++; });
-  working = null;
-  p.resolveReady(p);
-  pump();
+  try {
+    p.g = g;
+    p.gm = gm;
+    p.total = p.colors.map(() => 0);
+    g.color.forEach((t) => { p.total[t]++; });
+    p.resolveReady(p);
+  } finally {
+    working = null;  // whatever happened, the next picture still gets its turn
+    pump();
+  }
 }
 
 /* ---------- progress ---------- */
@@ -4594,11 +4606,14 @@ function getPainted(p) {
   memo[p.id] = a;
   return a;
 }
-function savePainted(p) { store.set(KEY(p.id), Array.from(getPainted(p)).join('')); }
+const changed = new Set();  // pictures whose shelf card is out of date
+function savePainted(p) { store.set(KEY(p.id), Array.from(getPainted(p)).join('')); changed.add(p); }
 const countPainted = (a) => a.reduce((n, v) => n + v, 0);
 
 let settings = { sound: true };
 try { Object.assign(settings, JSON.parse(store.get(SETTINGS) || '{}')); } catch (e) { /* keep defaults */ }
+// Opened from this computer (a file or localhost), as in tests and development: start quiet.
+if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) settings.sound = false;
 const saveSettings = () => store.set(SETTINGS, JSON.stringify(settings));
 
 /* ---------- sound ---------- */
@@ -4629,16 +4644,18 @@ function wakeAudio() {
 function tone(freq, delay, dur, type, vol) {
   const a = audio();
   if (!a) return;
-  const t0 = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t0);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g);
-  g.connect(a.destination);
-  o.start(t0);
-  o.stop(t0 + dur + 0.05);
+  try {
+    const t0 = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    g.connect(a.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  } catch (e) { /* a sound that can't play must never stop the game */ }
 }
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]; // C major pentatonic
 const popSound = (t) => { const f = NOTES[t % NOTES.length]; tone(f, 0, 0.16, 'triangle', 0.22); tone(f * 1.5, 0.06, 0.18, 'sine', 0.08); };
@@ -4663,6 +4680,20 @@ document.querySelectorAll('.sound').forEach((b) => b.addEventListener('click', (
   renderSound();
   if (settings.sound) tone(880, 0, 0.12, 'sine', 0.15);
 }));
+
+// A Home Screen app has no reload button. Fetch the page past the browser cache, then reload it.
+// Reload only once the new page has arrived, so being offline never swaps the game for an error page.
+$('#refresh').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (!/^https?:$/.test(location.protocol)) { location.reload(); return; }
+  b.disabled = true;
+  b.classList.add('busy');
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+  fetch(location.href.split('#')[0], { cache: 'reload', signal: stop.signal })
+    .then((res) => { if (!res.ok) throw new Error(res.status); location.reload(); })
+    .catch(() => { b.disabled = false; b.classList.remove('busy'); })
+    .finally(() => clearTimeout(timer));
+});
 
 /* ---------- shelf ---------- */
 const shelfScreen = $('#shelf-screen');
@@ -4805,6 +4836,7 @@ function geometry(p) {
 
 function openBoard(p) {
   if (cur && cur.pic === p && !board.hidden) return;
+  resetInput();
   shelfScreen.hidden = true;
   board.hidden = false;
   $('#pic-name').textContent = p.name;
@@ -4845,10 +4877,17 @@ function openBoard(p) {
 
 function showShelf() {
   cur = null;
+  resetInput();
   clearTimeout(hintTimer);
   board.hidden = true;
   shelfScreen.hidden = false;
-  renderShelf();
+  // The shelf is built once. Coming back only redraws the cards of pictures that were colored since, instead of
+  // making new canvases for every card each time (iPad Safari is slow to free canvas memory).
+  if (!cards.size) renderShelf();
+  else {
+    changed.forEach((p) => { if (p.g) fillCard(p); });
+    changed.clear();
+  }
 }
 
 function renderPots() {
@@ -4960,6 +4999,7 @@ function nudgePot(t) {
 /* ---------- zoom and pan ---------- */
 // view: z = zoom, x/y = where the sheet's top-left corner sits, in CSS px.
 function clamped(v) {
+  if (![v.z, v.x, v.y].every(Number.isFinite)) return { ...cur.view };  // a bad number would blank the sheet for good
   const S = cur.size, z = Math.min(cur.zMax, Math.max(1, v.z));
   return { z, x: Math.min(0, Math.max(S - S * z, v.x)), y: Math.min(0, Math.max(S - S * z, v.y)) };
 }
@@ -5007,8 +5047,11 @@ function fit() {
   k = size / cur.g.L;
   cv.style.width = size + 'px';
   cv.style.height = size + 'px';
-  cv.width = snap.width = base.width = Math.round(size * dpr);
-  cv.height = snap.height = base.height = Math.round(size * dpr);
+  const px = Math.round(size * dpr);
+  if (cv.width !== px || cv.height !== px) {  // new canvas memory only when the size really changed
+    cv.width = snap.width = base.width = px;
+    cv.height = snap.height = base.height = px;
+  }
   cur.view = clamped(cur.view);
   invalidate();
 }
@@ -5021,6 +5064,17 @@ new ResizeObserver(fit).observe(stage);
    full drawing is redone once the fingers stop. */
 let raf = 0;
 function requestDraw() { if (!raf) raf = requestAnimationFrame(draw); }
+// Back from the background: frames scheduled before may never come, and iPadOS may have dropped canvas contents.
+function wakeBoard() {
+  cancelAnimationFrame(raf);
+  raf = 0;
+  resetInput();
+  if (cur) invalidate();
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? resetInput() : wakeBoard()));
+addEventListener('pageshow', wakeBoard);
+addEventListener('pagehide', () => resetInput());
+addEventListener('blur', () => resetInput());
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const sameView = (a, b) => !!a && Math.abs(a.z - b.z) < 1e-4 && Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05;
 const boldWidth = (v) => Math.max(1.4, Math.min(2.6, cur.size / 290)) * Math.min(1.8, 1 + (v.z - 1) * 0.25);
@@ -5218,7 +5272,7 @@ function draw(now) {
   if (!cur || board.hidden) return;
   let busy = false;
   if (cur.viewAnim) {
-    const a = cur.viewAnim, e = Math.min(1, (now - a.t0) / 280), t = easeOut(e);
+    const a = cur.viewAnim, e = Math.min(1, Math.max(0, (now - a.t0) / 280)), t = easeOut(e);
     cur.view = { z: a.from.z + (a.to.z - a.from.z) * t, x: a.from.x + (a.to.x - a.from.x) * t, y: a.from.y + (a.to.y - a.from.y) * t };
     if (e >= 1) { cur.view = a.to; cur.viewAnim = null; }
   }
@@ -5256,7 +5310,6 @@ function paintRegion(r, x, y) {
   const R = Math.hypot(Math.max(x - g.x0[r], g.x1[r] + 1 - x), Math.max(y - g.y0[r], g.y1[r] + 1 - y));
   cur.anims.set(r, { t0: performance.now(), x, y, R });
   cur.pulse = 0;
-  popSound(t);
   savePainted(cur.pic);
   updateMeter();
   if (cur.left[t] === 0) {
@@ -5276,6 +5329,7 @@ function paintRegion(r, x, y) {
   updatePots();
   if (cur.left[t] === 0) revealPot(cur.sel);
   requestDraw();
+  popSound(t);  // last, so nothing about sound can get in the way of the paint
 }
 
 // A small finger near the right section still counts: look a few pixels around the tap.
@@ -5308,29 +5362,47 @@ function tapAt(x, y) {
 /* touch, pen and mouse: tap to paint, drag to move around, pinch to zoom */
 const touches = new Map();
 let gesture = null;
+let trackpadPinch = null;  // Safari's own pinch events, see below
 const local = (e) => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
 const toSheet = (pt) => ({ x: (pt.x - cur.view.x) / (k * cur.view.z), y: (pt.y - cur.view.y) / (k * cur.view.z) });
 
+// Forget every finger and gesture. iPadOS doesn't always send the lift or cancel for fingers that a system
+// swipe, the app switcher or the lock button took away, and a finger that never lifts turns every later tap
+// into half of a pinch: the board stops answering until the app is killed.
+function resetInput() {
+  touches.clear();
+  gesture = null;
+  trackpadPinch = null;
+  if (cur) requestDraw();
+}
+// Pinch with the first two fingers, measured from where they are now, so adding or lifting a finger never jumps.
 function startPinch() {
   const [a, b] = [...touches.values()];
   gesture = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, from: { ...cur.view } };
 }
+function startPan() {
+  const [id, q] = [...touches.entries()][0];
+  gesture = { kind: 'pan', id, sx: q.x, sy: q.y, from: { ...cur.view } };
+}
 cv.addEventListener('pointerdown', (e) => {
   if (!cur) return;
   e.preventDefault();
+  if (e.isPrimary) resetInput();  // the first finger of a new touch: nothing else can still be down
+  trackpadPinch = null;
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
   const pt = local(e);
   touches.set(e.pointerId, pt);
   cur.kbd = false;
   if (cur.viewAnim) { cur.view = cur.viewAnim.to; cur.viewAnim = null; }
-  if (touches.size === 1) gesture = { kind: 'tap', sx: pt.x, sy: pt.y, from: { ...cur.view } };
-  else if (touches.size === 2) startPinch();
+  if (touches.size === 1) gesture = { kind: 'tap', id: e.pointerId, sx: pt.x, sy: pt.y, from: { ...cur.view } };
+  else startPinch();
 });
 cv.addEventListener('pointermove', (e) => {
   if (!cur || !gesture || !touches.has(e.pointerId)) return;
   const pt = local(e);
   touches.set(e.pointerId, pt);
   if (gesture.kind === 'tap' || gesture.kind === 'pan') {
+    if (e.pointerId !== gesture.id) return;
     const dx = pt.x - gesture.sx, dy = pt.y - gesture.sy;
     if (gesture.kind === 'tap' && cur.view.z > 1 && Math.hypot(dx, dy) > 10) gesture.kind = 'pan';
     if (gesture.kind === 'pan') setView({ z: gesture.from.z, x: gesture.from.x + dx, y: gesture.from.y + dy });
@@ -5345,24 +5417,24 @@ function endPointer(e) {
   if (!touches.has(e.pointerId)) return;
   const pt = touches.get(e.pointerId);
   touches.delete(e.pointerId);
-  if (!cur || !gesture) return;
+  if (!cur) { gesture = null; return; }
+  if (!gesture) return;
   if (gesture.kind === 'tap') {
     if (e.type === 'pointerup' && !touches.size && !isDone() && Math.hypot(pt.x - gesture.sx, pt.y - gesture.sy) < 24) {
       const q = toSheet({ x: gesture.sx, y: gesture.sy });
       tapAt(q.x, q.y);
     }
     gesture = null;
-  } else if (gesture.kind === 'pinch' && touches.size === 1) {
-    const q = [...touches.values()][0];
-    gesture = { kind: 'pan', sx: q.x, sy: q.y, from: { ...cur.view } };
-  } else if (!touches.size) gesture = null;
+  } else if (touches.size >= 2) startPinch();
+  else if (touches.size === 1) startPan();
+  else gesture = null;
   requestDraw();
 }
 cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('lostpointercapture', endPointer);  // comes after pointerup, so a normal lift is already gone
 // Trackpad and mouse. Chrome, Edge and Firefox report a trackpad pinch as a wheel event with ctrlKey set;
 // a two-finger scroll moves the zoomed picture; a mouse wheel (line-sized steps) zooms.
-let trackpadPinch = null;  // Safari's own pinch events, see below
 cv.addEventListener('wheel', (e) => {
   if (!cur) return;
   e.preventDefault();
@@ -5381,13 +5453,13 @@ document.addEventListener('gesturestart', (e) => {
   e.preventDefault();
   if (!cur || board.hidden || touches.size) return;
   let pt = local(e);
-  if (pt.x < 0 || pt.y < 0 || pt.x > cur.size || pt.y > cur.size) pt = { x: cur.size / 2, y: cur.size / 2 };
+  if (!(pt.x >= 0 && pt.y >= 0 && pt.x <= cur.size && pt.y <= cur.size)) pt = { x: cur.size / 2, y: cur.size / 2 };
   if (cur.viewAnim) { cur.view = cur.viewAnim.to; cur.viewAnim = null; }
   trackpadPinch = { pt, from: { ...cur.view } };
 });
 document.addEventListener('gesturechange', (e) => {
   e.preventDefault();
-  if (!trackpadPinch || !cur || touches.size) return;
+  if (!trackpadPinch || !cur || touches.size || !Number.isFinite(e.scale)) return;
   const { pt, from } = trackpadPinch;
   setView(zoomedAround(pt.x, pt.y, from.z * e.scale, from));
 });
@@ -5511,7 +5583,7 @@ function confetti(colors) {
       x.restore();
     }
     if (now - t0 < 2800) requestAnimationFrame(step);
-    else { x.clearRect(0, 0, W, H); fx.hidden = true; }
+    else { fx.width = fx.height = 0; fx.hidden = true; }  // hand the full-screen canvas memory back
   };
   requestAnimationFrame(step);
 }
