@@ -1,0 +1,3222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A color-by-number game for kids: tap each numbered section with its paint. 23 pictures in six levels.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paint Pots">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#CDE9DD">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14202E">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Paint Pot Pictures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Grandstander:wght@600;800&display=swap">
+<style>
+/* Layout: a one-screen craft table. A shelf of pictures by level, then a paper sheet on a cutting mat with numbered paint pots along the bottom. */
+:root {
+  --mat: #CDE9DD;
+  --mat-line: #BCDFD0;
+  --ink: #1E2944;
+  --ink-soft: #4F5D7C;
+  --paper: #FFFFFF;
+  --card: #FFFFFF;
+  --edge: rgba(30, 41, 68, .14);
+  --shadow: 0 1px 0 rgba(30, 41, 68, .06), 0 10px 24px -12px rgba(30, 41, 68, .42);
+  --gloss: inset 0 -4px 0 rgba(0, 0, 0, .12);
+  --track: #E1E7EF;
+  --accent: #2F6BFF;
+  --sun: #FFC83D;
+  --on-sun: #1E2944;
+  --warn: #E5484D;
+  --on-warn: #FFFFFF;
+  --font-display: "Grandstander", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mat: #14202E;
+    --mat-line: #1A293A;
+    --ink: #EEF3FF;
+    --ink-soft: #A9B6D2;
+    --paper: #FFFFFF;
+    --card: #203047;
+    --edge: rgba(255, 255, 255, .12);
+    --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 28px -12px rgba(0, 0, 0, .75);
+    --track: #2D3D58;
+    --accent: #86A8FF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --mat: #14202E;
+  --mat-line: #1A293A;
+  --ink: #EEF3FF;
+  --ink-soft: #A9B6D2;
+  --paper: #FFFFFF;
+  --card: #203047;
+  --edge: rgba(255, 255, 255, .12);
+  --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 28px -12px rgba(0, 0, 0, .75);
+  --track: #2D3D58;
+  --accent: #86A8FF;
+  color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--mat-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--ink);
+  font: 16px/1.45 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button { touch-action: manipulation; font: inherit; }
+button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.screen { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.wrap { width: 100%; max-width: 1080px; margin-inline: auto; }
+
+/* ---------- Shelf ---------- */
+#shelf-screen { overflow-y: auto; overscroll-behavior: contain; }
+.shelf-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding-block: 28px 22px;
+}
+.tray-deco { display: flex; gap: 6px; }
+.tray-deco i {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--c); color: var(--on);
+  font: 800 13px/1 var(--font-display); font-style: normal;
+  box-shadow: var(--gloss);
+}
+.brand h1 {
+  margin: 14px 0 8px;
+  font: 800 clamp(32px, 6.4vw, 56px)/1 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.brand p { margin: 0; max-width: 46ch; color: var(--ink-soft); font-size: 17px; }
+
+.levels { display: flex; flex-direction: column; gap: 30px; padding-block: 4px 24px; }
+.level-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 14px; }
+.level-head h2 { margin: 0; font: 800 26px/1 var(--font-display); }
+.level-head p { flex-basis: 100%; margin: 0; color: var(--ink-soft); font-size: 15px; }
+.marks { display: flex; gap: 4px; }
+.marks i { width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
+.marks i.on { background: var(--accent); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.card {
+  appearance: none; border: 0; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px; border-radius: 18px;
+  background: var(--card); color: var(--ink);
+  box-shadow: var(--shadow);
+  transition: transform .18s ease;
+}
+.card:hover { transform: translateY(-3px); }
+.card:active { transform: scale(.97); }
+.card.is-loading .thumb { animation: waiting 1.1s ease-in-out infinite alternate; }
+@keyframes waiting { to { opacity: .5; } }
+.thumb {
+  position: relative; aspect-ratio: 1; max-width: 100%;
+  display: grid; place-items: center; padding: 8%;
+  background: var(--paper); border-radius: 12px;
+}
+.thumb canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 4px; }
+.badge {
+  position: absolute; top: 8px; right: 8px;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--sun); color: var(--on-sun); box-shadow: var(--gloss);
+}
+.badge svg { width: 20px; height: 20px; }
+.card-name { padding-inline: 4px; font: 800 20px/1.1 var(--font-display); }
+.card-foot { display: flex; align-items: center; gap: 10px; min-height: 14px; padding: 0 4px 4px; }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; flex: none; max-width: 70%; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--edge); }
+.meter { flex: 1; min-width: 0; height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+.ncol { font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.done-tag { margin-left: auto; font-weight: 700; font-size: 14px; color: var(--ink-soft); }
+.shelf-note { padding-block: 0 28px; color: var(--ink-soft); font-size: 14px; }
+
+/* ---------- Board ---------- */
+.bar { display: flex; align-items: center; gap: 12px; padding-block: 12px 4px; }
+.bar-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.bar-title h2 {
+  margin: 0; font: 800 clamp(22px, 3.6vw, 30px)/1.05 var(--font-display);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bar-sub { display: flex; align-items: center; gap: 10px; }
+.lvl-tag { font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.bar-sub .meter { flex: 1; max-width: 220px; height: 10px; }
+.tools { display: flex; align-items: center; gap: 8px; }
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  min-width: 44px; min-height: 44px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 14px; background: var(--card); color: var(--ink);
+  font-weight: 700; font-size: 15px; box-shadow: var(--shadow);
+}
+.btn svg { width: 22px; height: 22px; flex: none; }
+.btn.icon { padding: 0; width: 44px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--sun); color: var(--on-sun); }
+.btn.armed { background: var(--warn); color: var(--on-warn); }
+
+.stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding-block: 10px; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 800 20px/1.2 var(--font-display); color: var(--ink-soft); pointer-events: none; }
+.sheet { padding: 10px; border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); }
+#cv { display: block; border-radius: 6px; touch-action: none; cursor: pointer; }
+#cv:focus-visible { outline: 3px solid var(--accent); outline-offset: 14px; }
+
+.tray { padding-block: 2px 14px; }
+.pots { overflow-x: auto; overflow-y: hidden; padding-block: 14px 6px; scrollbar-width: thin; }
+.pot-grid {
+  display: grid; width: max-content; margin-inline: auto; padding-inline: 8px;
+  grid-template-columns: repeat(var(--cols, 6), var(--pot, 60px));
+  gap: var(--gap, 12px);
+}
+.pot {
+  appearance: none; border: 0; cursor: pointer;
+  width: 100%; max-width: 100%; aspect-ratio: 1; padding: calc(var(--pot, 60px) * .09); border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p, 0) * 1turn), var(--track) 0);
+  box-shadow: var(--shadow);
+  transition: transform .18s ease, opacity .2s ease;
+}
+.pot-in {
+  width: 100%; height: 100%; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--c); color: var(--on);
+  box-shadow: 0 0 0 3px var(--card), var(--gloss);
+}
+.pot-num { font: 800 calc(var(--pot, 60px) * .4)/1 var(--font-display); }
+.pot svg { display: none; width: 52%; height: 52%; stroke-width: 3.2; }
+.pot.is-done { opacity: .5; cursor: default; }
+.pot.is-done svg { display: block; }
+.pot.is-done .pot-num { display: none; }
+.pot[aria-checked="true"] {
+  transform: translateY(-7px) scale(1.07);
+  box-shadow: 0 0 0 3px var(--mat), 0 0 0 6px var(--ink), var(--shadow);
+}
+.pot.nudge { animation: nudge .55s ease; }
+@keyframes nudge {
+  0%, 100% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-14deg) scale(1.12); }
+  45% { transform: rotate(11deg) scale(1.12); }
+  70% { transform: rotate(-6deg) scale(1.05); }
+}
+
+.done { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; padding-top: 4px; }
+.done-msg { display: flex; align-items: center; gap: 14px; }
+.stars { display: flex; gap: 4px; color: var(--sun); }
+.stars svg { width: 34px; height: 34px; }
+.done.fresh .stars svg { animation: starpop .55s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.done.fresh .stars svg:nth-child(2) { animation-delay: .12s; }
+.done.fresh .stars svg:nth-child(3) { animation-delay: .24s; }
+@keyframes starpop { from { transform: scale(0) rotate(-40deg); } }
+.done h3 { margin: 0; font: 800 clamp(20px, 3.4vw, 28px)/1.1 var(--font-display); text-wrap: balance; }
+.done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+@media (max-width: 600px) {
+  .bar { gap: 8px; }
+  .lbl, .board-sound, .lvl-tag { display: none; }
+  .btn.armed .lbl { display: inline; }
+  .btn.has-lbl { padding: 0; width: 44px; }
+  .btn.has-lbl.armed { width: auto; padding: 0 12px; }
+  .tools { gap: 6px; }
+  .done-msg { flex-direction: column; gap: 6px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<section id="shelf-screen" class="screen">
+  <header class="shelf-head wrap">
+    <div class="brand">
+      <span class="tray-deco" aria-hidden="true">
+        <i style="--c:#EF3E5C;--on:#fff">1</i><i style="--c:#FF8A33;--on:#1E2944">2</i><i style="--c:#FFD447;--on:#1E2944">3</i><i style="--c:#57C15A;--on:#1E2944">4</i><i style="--c:#4BA6E6;--on:#fff">5</i><i style="--c:#8E5CE6;--on:#fff">6</i>
+      </span>
+      <h1>Paint Pot Pictures</h1>
+      <p>Pick a picture. Tap a paint pot, then tap every section that has its number. Can't find one? Tap the pot again.</p>
+    </div>
+    <button class="btn icon sound" type="button"></button>
+  </header>
+  <div id="shelf" class="levels wrap"></div>
+  <p class="shelf-note wrap">Your coloring is saved on this device, so you can stop and come back later.</p>
+</section>
+
+<section id="board-screen" class="screen" hidden>
+  <header class="bar">
+    <button id="back" class="btn has-lbl" type="button" aria-label="All pictures"><span data-i="back"></span><span class="lbl">Pictures</span></button>
+    <div class="bar-title">
+      <h2 id="pic-name">Fish</h2>
+      <div class="bar-sub">
+        <span id="pic-level" class="lvl-tag">Level 1</span>
+        <div class="meter" role="progressbar" aria-label="Picture progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meter-fill"></span></div>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="zoom-out" class="btn icon" type="button" aria-label="Zoom out" title="Zoom out"><span data-i="zoomOut"></span></button>
+      <button id="zoom-in" class="btn icon" type="button" aria-label="Zoom in" title="Zoom in"><span data-i="zoomIn"></span></button>
+      <button class="btn icon sound board-sound" type="button"></button>
+      <button id="reset" class="btn has-lbl" type="button" aria-label="Start over"><span data-i="reset"></span><span class="lbl" id="reset-lbl">Start over</span></button>
+    </div>
+  </header>
+  <div id="stage" class="stage">
+    <div class="sheet"><canvas id="cv" tabindex="0"></canvas></div>
+    <p id="loading" class="loading" hidden>Getting the picture ready…</p>
+  </div>
+  <footer class="tray">
+    <div id="pots" class="pots" role="radiogroup" aria-label="Paint pots"></div>
+    <div id="done" class="done" hidden>
+      <div class="done-msg">
+        <span class="stars" aria-hidden="true"></span>
+        <h3 id="done-title">You colored it!</h3>
+      </div>
+      <div class="done-actions">
+        <button id="next" class="btn primary" type="button"><span>Next picture</span><span data-i="arrow"></span></button>
+        <button id="again" class="btn" type="button"><span data-i="reset"></span><span>Color again</span></button>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<canvas id="fx" hidden></canvas>
+
+<script>
+(() => {
+'use strict';
+
+/*
+  Each picture is drawn from simple shapes on a 100 x 100 sheet.
+  "shapes" are the parts kids paint (c = paint pot number, later shapes sit on top).
+  "deco" are the finished details drawn on top: eyes, whiskers, window bars.
+  "sp" is the rough size of the sections the picture gets cut into; "res" is the cutting grid (finer for levels 3-5).
+  A shape with "band" instead of "c" shades across neighbouring pots, along "line" or outward from "radial".
+  Levels 4 to 6 are generated by a small script, so their coordinates are less round.
+*/
+const PICS = /*PICS*/[
+  {"id": "heart", "name": "Heart", "level": 1, "sp": 22,
+   "colors": ["#FFE3EC", "#EF3E5C", "#FFFFFF", "#FFD447", "#FF9AAE"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"o": [36, 40, 19], "c": 2},
+    {"o": [64, 40, 19], "c": 2},
+    {"p": [19.5, 49.5, 50, 40, 80.5, 49.5, 50, 86], "c": 2},
+    {"e": [29, 33, 7, 4.5, -35], "c": 3},
+    {"star": [84, 16, 8, 3.8], "c": 4},
+    {"star": [15, 82, 7.5, 3.6], "c": 4},
+    {"star": [86, 80, 6.5, 3.2], "c": 4},
+    {"o": [35, 58, 4.2], "c": 5},
+    {"o": [65, 58, 4.2], "c": 5}],
+   "deco": [
+    {"e": [42, 50, 2.3, 3.2], "c": "#3A1F2B"},
+    {"e": [58, 50, 2.3, 3.2], "c": "#3A1F2B"},
+    {"l": [45, 57, 50, 60.5, 55, 57], "w": 1.8, "c": "#3A1F2B"}]},
+  {"id": "fish", "name": "Fish", "level": 1, "sp": 18,
+   "colors": ["#A9DDFF", "#FF8A33", "#FFD447", "#FFFFFF", "#4CB572", "#F3D9A4"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"e": [28, 100, 42, 12], "c": 6},
+    {"e": [80, 102, 38, 13], "c": 6},
+    {"l": [12, 98, 8, 86, 14, 76, 9, 64], "w": 6, "c": 5},
+    {"l": [90, 99, 94, 88, 88, 78, 92, 70], "w": 6, "c": 5},
+    {"p": [26, 50, 8, 32, 13, 50, 8, 68], "c": 3},
+    {"p": [40, 33, 50, 20, 64, 23, 68, 33], "c": 3},
+    {"p": [46, 66, 52, 78, 60, 67], "c": 3},
+    {"e": [52, 50, 30, 20], "c": 2},
+    {"e": [44, 50, 5, 19.2], "c": 3, "in": {"e": [52, 50, 30, 20]}},
+    {"o": [69, 45, 6.5], "c": 4},
+    {"o": [86, 28, 4], "c": 4},
+    {"o": [92, 17, 3.4], "c": 4},
+    {"o": [84, 8, 4.5], "c": 4}],
+   "deco": [
+    {"o": [70.5, 45.5, 3.2], "c": "#26304A"},
+    {"o": [69.3, 44, 1], "c": "#FFFFFF"},
+    {"l": [77.5, 55, 80.5, 53.5], "w": 1.6, "c": "#26304A"},
+    {"l": [59, 39, 57, 50, 59, 61], "w": 1.4, "c": "#C9621C"}]},
+  {"id": "flower", "name": "Flower", "level": 1, "sp": 17,
+   "colors": ["#F1E9FF", "#F06BA8", "#FFCC33", "#3E9F4B", "#8FD46E", "#D9774B", "#B85C36"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"l": [50, 40, 50, 76], "w": 5, "c": 4},
+    {"e": [39, 63, 11, 5, -30], "c": 5},
+    {"e": [61, 66, 11, 5, 30], "c": 5},
+    {"o": [64, 32, 10], "c": 2},
+    {"o": [57, 44.1, 10], "c": 2},
+    {"o": [43, 44.1, 10], "c": 2},
+    {"o": [36, 32, 10], "c": 2},
+    {"o": [43, 19.9, 10], "c": 2},
+    {"o": [57, 19.9, 10], "c": 2},
+    {"o": [50, 32, 9], "c": 3},
+    {"p": [32, 80, 68, 80, 63, 97, 37, 97], "c": 6},
+    {"r": [28, 74, 44, 8], "c": 7}],
+   "deco": [
+    {"o": [46.5, 29.5, 1.2], "c": "#C98A12"},
+    {"o": [53, 30, 1.2], "c": "#C98A12"},
+    {"o": [50, 35.5, 1.2], "c": "#C98A12"}]},
+  {"id": "ice-cream", "name": "Ice Cream", "level": 1, "sp": 17,
+   "colors": ["#DDF2FF", "#FF8DB4", "#E3263F", "#EDB467", "#93E0B9"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"p": [30, 58, 70, 58, 50, 96], "c": 4},
+    {"e": [50, 54, 22, 12], "c": 5},
+    {"o": [33, 60, 5], "c": 5},
+    {"o": [45, 62, 5.5], "c": 5},
+    {"o": [58, 61, 5], "c": 5},
+    {"o": [67, 57, 4.5], "c": 5},
+    {"o": [50, 36, 19], "c": 2},
+    {"o": [35, 44, 7], "c": 2},
+    {"o": [65, 44, 7], "c": 2},
+    {"o": [52, 15, 6.5], "c": 3}],
+   "deco": [
+    {"l": [20, 38, 80, 98], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [20, 47, 80, 107], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [20, 56, 80, 116], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [20, 29, 80, 89], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [80, 38, 20, 98], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [80, 47, 20, 107], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [80, 56, 20, 116], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [80, 29, 20, 89], "w": 1.6, "c": "#B07A3A", "in": {"p": [35.3, 68, 64.7, 68, 50, 96]}},
+    {"l": [41, 27, 44, 25.5], "w": 1.8, "c": "#FFFFFF"},
+    {"l": [56, 25, 59, 26.5], "w": 1.8, "c": "#FFE066"},
+    {"l": [48, 41, 51, 42], "w": 1.8, "c": "#7FD1FF"},
+    {"l": [60, 37, 62, 39.5], "w": 1.8, "c": "#FFFFFF"},
+    {"l": [38, 37, 40, 39.5], "w": 1.8, "c": "#FFE066"},
+    {"l": [53, 9, 56, 3, 60, 1], "w": 1.6, "c": "#6B4423"},
+    {"o": [49.8, 12.8, 1.4], "c": "#FFFFFF"}]},
+  {"id": "mushroom", "name": "Mushroom", "level": 1, "sp": 18,
+   "colors": ["#E6F6D8", "#E5413B", "#FFFFFF", "#F6E2C0", "#5DBB46", "#FF9FB2"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"r": [0, 84, 100, 16], "c": 5},
+    {"o": [12, 85, 7], "c": 5},
+    {"o": [32, 86, 6], "c": 5},
+    {"o": [72, 85, 7], "c": 5},
+    {"o": [92, 86, 6], "c": 5},
+    {"p": [37, 52, 63, 52, 66, 86, 34, 86], "c": 4},
+    {"e": [50, 86, 16, 4], "c": 4},
+    {"e": [50, 52, 40, 34], "c": 2, "in": {"r": [0, 0, 100, 54]}},
+    {"e": [50, 53, 40, 5], "c": 2},
+    {"o": [34, 34, 6.5], "c": 3},
+    {"o": [55, 26, 5.5], "c": 3},
+    {"o": [70, 42, 6], "c": 3},
+    {"o": [22, 48, 4.5], "c": 3},
+    {"o": [49, 44, 4.5], "c": 3},
+    {"o": [40.5, 70, 3.8], "c": 6},
+    {"o": [59.5, 70, 3.8], "c": 6}],
+   "deco": [
+    {"e": [44, 65, 2.2, 3.2], "c": "#2B2A33"},
+    {"e": [56, 65, 2.2, 3.2], "c": "#2B2A33"},
+    {"l": [46, 72, 50, 75, 54, 72], "w": 1.8, "c": "#2B2A33"}]},
+  {"id": "cat", "name": "Cat", "level": 2, "sp": 17,
+   "colors": ["#D9F3E6", "#F6A23F", "#FFF8EE", "#FF8FA8", "#7ACC5A", "#4BA6E6", "#FFD447"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"e": [50, 100, 36, 28], "c": 2},
+    {"p": [24, 78, 76, 78, 74, 87, 26, 87], "c": 6, "in": {"e": [50, 100, 36, 28]}},
+    {"o": [50, 90, 5], "c": 7},
+    {"p": [18, 44, 24, 8, 48, 26], "c": 2},
+    {"p": [82, 44, 76, 8, 52, 26], "c": 2},
+    {"p": [25, 36, 27, 16, 40, 27], "c": 4},
+    {"p": [75, 36, 73, 16, 60, 27], "c": 4},
+    {"e": [50, 52, 34, 28], "c": 2},
+    {"e": [43, 65, 9, 7], "c": 3},
+    {"e": [57, 65, 9, 7], "c": 3},
+    {"e": [37, 48, 6.5, 7.5], "c": 5},
+    {"e": [63, 48, 6.5, 7.5], "c": 5},
+    {"p": [45.5, 58, 54.5, 58, 50, 63.5], "c": 4}],
+   "deco": [
+    {"e": [37.5, 49, 2.4, 5.2], "c": "#2B2A33"},
+    {"e": [62.5, 49, 2.4, 5.2], "c": "#2B2A33"},
+    {"o": [35.5, 45.5, 1.3], "c": "#FFFFFF"},
+    {"o": [60.5, 45.5, 1.3], "c": "#FFFFFF"},
+    {"l": [50, 63.5, 50, 67, 46.5, 69.5], "w": 1.5, "c": "#2B2A33"},
+    {"l": [50, 67, 53.5, 69.5], "w": 1.5, "c": "#2B2A33"},
+    {"l": [30, 63, 13, 59], "w": 1.2, "c": "#2B2A33"},
+    {"l": [30, 67, 12, 68], "w": 1.2, "c": "#2B2A33"},
+    {"l": [70, 63, 87, 59], "w": 1.2, "c": "#2B2A33"},
+    {"l": [70, 67, 88, 68], "w": 1.2, "c": "#2B2A33"},
+    {"l": [50, 28, 50, 35], "w": 2.2, "c": "#D9822A"},
+    {"l": [44, 29, 45, 35], "w": 2.2, "c": "#D9822A"},
+    {"l": [56, 29, 55, 35], "w": 2.2, "c": "#D9822A"}]},
+  {"id": "duck", "name": "Duck", "level": 2, "sp": 17,
+   "colors": ["#D3EEFF", "#FFD43B", "#FF8A1F", "#4BA6E6", "#F2AA00", "#FFFFFF"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"e": [74, 20, 15, 6], "c": 6},
+    {"o": [70, 15, 7], "c": 6},
+    {"o": [79, 14, 6], "c": 6},
+    {"p": [78, 56, 94, 42, 88, 62], "c": 2},
+    {"e": [56, 62, 30, 17], "c": 2},
+    {"e": [38, 50, 11, 11], "c": 2},
+    {"o": [34, 35, 15], "c": 2},
+    {"e": [16, 40, 9, 4.5], "c": 3},
+    {"e": [61, 59, 15, 9, -12], "c": 5},
+    {"r": [0, 72, 100, 28], "c": 4},
+    {"e": [20, 72, 10, 3], "c": 4},
+    {"e": [80, 72, 10, 3], "c": 4}],
+   "deco": [
+    {"o": [30, 31, 2.6], "c": "#26222E"},
+    {"o": [29.2, 30.2, 0.9], "c": "#FFFFFF"},
+    {"l": [9, 40.5, 22, 40.5], "w": 1, "c": "#C25E0B"},
+    {"l": [8, 86, 22, 86], "w": 1.6, "c": "#BFE3FA"},
+    {"l": [60, 92, 78, 92], "w": 1.6, "c": "#BFE3FA"},
+    {"l": [76, 81, 90, 81], "w": 1.6, "c": "#BFE3FA"}]},
+  {"id": "house", "name": "House", "level": 2, "sp": 17,
+   "colors": ["#BFE4FF", "#67BE48", "#FFD9A8", "#E5484D", "#8B5A2B", "#3F9FE0", "#FFC21A"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"o": [84, 16, 9], "c": 7},
+    {"e": [22, 94, 45, 16], "c": 2},
+    {"e": [82, 96, 40, 14], "c": 2},
+    {"r": [0, 88, 100, 12], "c": 2},
+    {"r": [64, 22, 9, 18], "c": 4},
+    {"p": [14, 50, 50, 20, 86, 50], "c": 4},
+    {"r": [22, 48, 56, 40], "c": 3},
+    {"r": [44, 62, 12, 26], "c": 5},
+    {"r": [28, 56, 11, 11], "c": 6},
+    {"r": [61, 56, 11, 11], "c": 6}],
+   "deco": [
+    {"o": [53, 76, 1.2], "c": "#FFD447"},
+    {"l": [33.5, 56, 33.5, 67], "w": 1.4, "c": "#FFFFFF"},
+    {"l": [28, 61.5, 39, 61.5], "w": 1.4, "c": "#FFFFFF"},
+    {"l": [66.5, 56, 66.5, 67], "w": 1.4, "c": "#FFFFFF"},
+    {"l": [61, 61.5, 72, 61.5], "w": 1.4, "c": "#FFFFFF"}]},
+  {"id": "rocket", "name": "Rocket", "level": 2, "sp": 18,
+   "colors": ["#1F2C5E", "#FFE066", "#E8EDF5", "#EE4545", "#5CC8FF", "#FF9E1C", "#9B7BFF"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"o": [16, 80, 13], "c": 7},
+    {"star": [18, 16, 6.5, 3.2], "c": 2},
+    {"star": [84, 22, 6.5, 3.2], "c": 2},
+    {"star": [83, 62, 6, 3], "c": 2},
+    {"star": [23, 42, 6, 3], "c": 2},
+    {"star": [87, 89, 6, 3], "c": 2},
+    {"p": [41, 73, 59, 73, 50, 97], "c": 6},
+    {"p": [45.5, 73, 54.5, 73, 50, 88], "c": 2},
+    {"p": [40, 54, 26, 76, 41, 70], "c": 4},
+    {"p": [60, 54, 74, 76, 59, 70], "c": 4},
+    {"e": [50, 46, 13, 31], "c": 3, "in": {"r": [0, 0, 100, 74]}},
+    {"e": [50, 46, 13, 31], "c": 4, "in": {"r": [0, 0, 100, 27]}},
+    {"r": [30, 64, 40, 6], "c": 4, "in": {"e": [50, 46, 13, 31]}},
+    {"o": [50, 42, 6.5], "c": 5}],
+   "deco": [
+    {"ring": [50, 42, 7.3, 1.8], "c": "#9AA6BD"},
+    {"o": [47.5, 39.5, 1.5], "c": "#FFFFFF"},
+    {"o": [12, 76, 2.5], "c": "#8466EA"},
+    {"o": [20, 86, 1.8], "c": "#8466EA"}]},
+  {"id": "dino", "name": "Dino", "level": 2, "sp": 17,
+   "colors": ["#D4EEFF", "#57C15A", "#C3EDA2", "#FF8B3D", "#B98250", "#FFFFFF", "#FFF1C9"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"e": [24, 18, 14, 5.5], "c": 6},
+    {"o": [21, 14, 6], "c": 6},
+    {"o": [29, 14, 5], "c": 6},
+    {"r": [0, 86, 100, 14], "c": 5},
+    {"e": [20, 87, 20, 3.5], "c": 5},
+    {"e": [75, 87, 22, 3], "c": 5},
+    {"p": [27, 55, 31, 43, 38, 52], "c": 4},
+    {"p": [36, 51, 41, 39, 46, 49], "c": 4},
+    {"p": [45, 50, 51, 38, 56, 51], "c": 4},
+    {"p": [58.5, 45, 53, 36, 60.2, 37], "c": 4},
+    {"p": [6, 74, 30, 56, 36, 72], "c": 2},
+    {"r": [33, 72, 8, 16], "c": 2},
+    {"r": [50, 72, 8, 16], "c": 2},
+    {"e": [45, 64, 22, 16], "c": 2},
+    {"p": [55, 57, 61, 30, 73, 30, 68, 62], "c": 2},
+    {"e": [76, 28, 13, 9], "c": 2},
+    {"e": [46, 69, 13, 8], "c": 3},
+    {"l": [64, 61, 71, 65], "w": 4, "c": 2},
+    {"e": [86, 77, 8, 10], "c": 7}],
+   "deco": [
+    {"o": [80, 25, 1.9], "c": "#23262F"},
+    {"o": [79.4, 24.3, 0.6], "c": "#FFFFFF"},
+    {"l": [70, 32, 84, 31.5], "w": 1.2, "c": "#23262F"},
+    {"o": [86, 25.5, 0.8], "c": "#23262F"},
+    {"o": [83, 73, 2], "c": "#57C15A"},
+    {"o": [89, 80, 1.8], "c": "#57C15A"},
+    {"o": [84, 83, 1.4], "c": "#57C15A"}]},
+  {"id": "butterfly", "name": "Butterfly", "level": 3, "sp": 10, "res": 480,
+   "colors": ["#DDF3FF", "#6CC24A", "#FF9F43", "#3B2F5C", "#FFE066", "#5BC0EB", "#FF7AB6", "#FFFFFF"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"r": [0, 86, 100, 14], "c": 2},
+    {"o": [8, 87, 6], "c": 2},
+    {"o": [26, 88, 7], "c": 2},
+    {"o": [60, 88, 6], "c": 2},
+    {"o": [84, 87, 7], "c": 2},
+    {"l": [14, 90, 14, 78], "w": 1.4, "c": 2},
+    {"l": [86, 90, 86, 76], "w": 1.4, "c": 2},
+    {"l": [50, 92, 50, 84], "w": 1.4, "c": 2},
+    {"o": [14, 72.6, 2.6], "c": 7}, {"o": [17.23, 74.95, 2.6], "c": 7}, {"o": [16, 78.75, 2.6], "c": 7}, {"o": [12, 78.75, 2.6], "c": 7}, {"o": [10.77, 74.95, 2.6], "c": 7},
+    {"o": [14, 76, 1.8], "c": 5},
+    {"o": [86, 70.6, 2.6], "c": 7}, {"o": [89.23, 72.95, 2.6], "c": 7}, {"o": [88, 76.75, 2.6], "c": 7}, {"o": [84, 76.75, 2.6], "c": 7}, {"o": [82.77, 72.95, 2.6], "c": 7},
+    {"o": [86, 74, 1.8], "c": 5},
+    {"o": [50, 78.6, 2.6], "c": 7}, {"o": [53.23, 80.95, 2.6], "c": 7}, {"o": [52, 84.75, 2.6], "c": 7}, {"o": [48, 84.75, 2.6], "c": 7}, {"o": [46.77, 80.95, 2.6], "c": 7},
+    {"o": [50, 82, 1.8], "c": 5},
+    {"e": [32, 33, 19, 14, 25], "c": 4},
+    {"e": [68, 33, 19, 14, -25], "c": 4},
+    {"e": [37, 57, 12.5, 10, -25], "c": 4},
+    {"e": [63, 57, 12.5, 10, 25], "c": 4},
+    {"e": [32, 33, 15.5, 10.5, 25], "c": 3},
+    {"e": [68, 33, 15.5, 10.5, -25], "c": 3},
+    {"e": [37, 57, 9.5, 7, -25], "c": 3},
+    {"e": [63, 57, 9.5, 7, 25], "c": 3},
+    {"o": [26, 27, 3.6], "c": 5}, {"o": [35, 27, 2.2], "c": 5}, {"o": [22, 36, 2], "c": 5}, {"o": [38, 36, 3], "c": 6},
+    {"o": [74, 27, 3.6], "c": 5}, {"o": [65, 27, 2.2], "c": 5}, {"o": [78, 36, 2], "c": 5}, {"o": [62, 36, 3], "c": 6},
+    {"o": [35, 58, 2.8], "c": 6}, {"o": [40, 55, 1.6], "c": 5},
+    {"o": [65, 58, 2.8], "c": 6}, {"o": [60, 55, 1.6], "c": 5},
+    {"o": [16.4, 25.7, 1.3], "c": 8}, {"o": [24.6, 20, 1.3], "c": 8}, {"o": [17.3, 35.7, 1.3], "c": 8}, {"o": [37.2, 21.9, 1.3], "c": 8},
+    {"o": [83.6, 25.7, 1.3], "c": 8}, {"o": [75.4, 20, 1.3], "c": 8}, {"o": [82.7, 35.7, 1.3], "c": 8}, {"o": [62.8, 21.9, 1.3], "c": 8},
+    {"o": [27, 61.6, 1.3], "c": 8}, {"o": [32.5, 65.7, 1.3], "c": 8}, {"o": [27.4, 54.8, 1.3], "c": 8},
+    {"o": [73, 61.6, 1.3], "c": 8}, {"o": [67.5, 65.7, 1.3], "c": 8}, {"o": [72.6, 54.8, 1.3], "c": 8},
+    {"e": [50, 47, 3.2, 15], "c": 4},
+    {"o": [50, 30, 4], "c": 4}],
+   "deco": [
+    {"l": [49, 27, 46, 19, 42, 15], "w": 1, "c": "#3B2F5C"},
+    {"l": [51, 27, 54, 19, 58, 15], "w": 1, "c": "#3B2F5C"},
+    {"o": [42, 15, 1.4], "c": "#3B2F5C"},
+    {"o": [58, 15, 1.4], "c": "#3B2F5C"},
+    {"o": [48.4, 29.2, 0.8], "c": "#FFFFFF"},
+    {"o": [51.6, 29.2, 0.8], "c": "#FFFFFF"},
+    {"l": [47.2, 42, 52.8, 42], "w": 0.6, "c": "#6E5FA0"},
+    {"l": [47, 47, 53, 47], "w": 0.6, "c": "#6E5FA0"},
+    {"l": [47.2, 52, 52.8, 52], "w": 0.6, "c": "#6E5FA0"}]},
+  {"id": "balloons", "name": "Balloons", "level": 3, "sp": 10, "res": 480,
+   "colors": ["#CFEAFF", "#FFFFFF", "#EF4444", "#FFD23F", "#3B82F6", "#6BC25A", "#3E9B4F", "#A8743F"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"e": [18, 22, 12, 4.5], "c": 2}, {"o": [14, 19, 5], "c": 2}, {"o": [21, 17, 6], "c": 2},
+    {"e": [82, 12, 10, 4], "c": 2}, {"o": [79, 9, 4.5], "c": 2}, {"o": [85, 8, 5], "c": 2},
+    {"e": [70, 64, 9, 3.5], "c": 2}, {"o": [67, 61, 4], "c": 2}, {"o": [73, 60, 4.5], "c": 2},
+    {"e": [22, 98, 48, 20], "c": 7},
+    {"e": [80, 100, 44, 18], "c": 6},
+    {"e": [42, 106, 36, 14], "c": 6},
+    {"o": [12, 82, 3], "c": 6}, {"o": [30, 80, 3.4], "c": 6},
+    {"o": [66, 85, 3.2], "c": 7}, {"o": [72, 87, 2.6], "c": 7}, {"o": [90, 86, 3], "c": 7},
+    {"p": [33, 48, 63, 48, 54, 60, 42, 60], "c": 5},
+    {"e": [48, 34, 20, 22], "c": 3},
+    {"e": [48, 34, 14, 22], "c": 4},
+    {"e": [48, 34, 8, 22], "c": 3},
+    {"e": [48, 34, 3, 22], "c": 5},
+    {"r": [42, 66, 12, 7], "c": 8},
+    {"p": [73, 36, 87, 36, 83, 43, 77, 43], "c": 3},
+    {"e": [80, 30, 9, 10], "c": 5},
+    {"e": [80, 30, 5.5, 10], "c": 4},
+    {"e": [80, 30, 2, 10], "c": 5},
+    {"r": [77, 46, 6, 4], "c": 8},
+    {"p": [10, 54, 22, 54, 19, 59, 13, 59], "c": 5},
+    {"e": [16, 48, 8, 9], "c": 4},
+    {"e": [16, 48, 4.5, 9], "c": 3},
+    {"r": [13, 62, 6, 4], "c": 8}],
+   "deco": [
+    {"l": [43, 60, 44, 66], "w": 0.8, "c": "#7A5228"},
+    {"l": [53, 60, 52, 66], "w": 0.8, "c": "#7A5228"},
+    {"l": [77.5, 43, 78, 46], "w": 0.7, "c": "#7A5228"},
+    {"l": [82.5, 43, 82, 46], "w": 0.7, "c": "#7A5228"},
+    {"l": [13.5, 59, 14, 62], "w": 0.7, "c": "#7A5228"},
+    {"l": [18.5, 59, 18, 62], "w": 0.7, "c": "#7A5228"},
+    {"l": [42, 68.5, 54, 68.5], "w": 0.7, "c": "#7A5228"},
+    {"l": [56, 12, 58, 14, 60, 12], "w": 0.8, "c": "#3A4A6B"},
+    {"l": [62, 16, 63.5, 17.5, 65, 16], "w": 0.8, "c": "#3A4A6B"},
+    {"l": [30, 8, 32, 10, 34, 8], "w": 0.8, "c": "#3A4A6B"}]},
+  {"id": "castle", "name": "Castle", "level": 3, "sp": 10, "res": 480,
+   "colors": ["#D6ECFF", "#C3CAD6", "#8E98AB", "#7C5CD6", "#F2545B", "#9A6534", "#6CC24A", "#FFD86B"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"o": [10, 12, 6], "c": 8},
+    {"e": [50, 104, 70, 20], "c": 7},
+    {"r": [0, 88, 100, 12], "c": 7},
+    {"r": [14, 38, 16, 50], "c": 3},
+    {"r": [70, 38, 16, 50], "c": 3},
+    {"r": [41, 24, 18, 26], "c": 3},
+    {"r": [41, 20, 4, 4], "c": 3}, {"r": [48, 20, 4, 4], "c": 3}, {"r": [55, 20, 4, 4], "c": 3},
+    {"r": [24, 50, 52, 38], "c": 2},
+    {"r": [30.5, 45, 4, 5], "c": 2}, {"r": [36.5, 45, 4, 5], "c": 2}, {"r": [59.5, 45, 4, 5], "c": 2}, {"r": [65.5, 45, 4, 5], "c": 2},
+    {"p": [11, 38, 22, 14, 33, 38], "c": 4},
+    {"p": [67, 38, 78, 14, 89, 38], "c": 4},
+    {"p": [22, 4, 31, 6.5, 22, 9], "c": 5},
+    {"p": [78, 4, 87, 6.5, 78, 9], "c": 5},
+    {"p": [50, 6, 59, 8.5, 50, 11], "c": 5},
+    {"r": [19, 52, 6, 8], "c": 8}, {"o": [22, 52, 3], "c": 8},
+    {"r": [75, 52, 6, 8], "c": 8}, {"o": [78, 52, 3], "c": 8},
+    {"r": [47, 32, 6, 8], "c": 8}, {"o": [50, 32, 3], "c": 8},
+    {"r": [31, 60, 5, 7], "c": 8}, {"o": [33.5, 60, 2.5], "c": 8},
+    {"r": [64, 60, 5, 7], "c": 8}, {"o": [66.5, 60, 2.5], "c": 8},
+    {"r": [20, 70, 4, 6], "c": 8}, {"o": [22, 70, 2], "c": 8},
+    {"r": [76, 70, 4, 6], "c": 8}, {"o": [78, 70, 2], "c": 8},
+    {"r": [43, 68, 14, 20], "c": 6}, {"o": [50, 68, 7], "c": 6},
+    {"p": [43, 88, 57, 88, 64, 100, 36, 100], "c": 2}],
+   "deco": [
+    {"l": [22, 14, 22, 4], "w": 0.7, "c": "#4A4A5A"},
+    {"l": [78, 14, 78, 4], "w": 0.7, "c": "#4A4A5A"},
+    {"l": [50, 20, 50, 6], "w": 0.7, "c": "#4A4A5A"},
+    {"l": [46.5, 63, 46.5, 88], "w": 0.6, "c": "#6E4522"},
+    {"l": [50, 61, 50, 88], "w": 0.6, "c": "#6E4522"},
+    {"l": [53.5, 63, 53.5, 88], "w": 0.6, "c": "#6E4522"},
+    {"o": [55, 78, 0.8], "c": "#FFD86B"},
+    {"l": [22, 49, 22, 60], "w": 0.5, "c": "#5E6779"},
+    {"l": [78, 49, 78, 60], "w": 0.5, "c": "#5E6779"},
+    {"l": [50, 29, 50, 40], "w": 0.5, "c": "#5E6779"},
+    {"l": [38, 56, 44, 56], "w": 0.5, "c": "#A3ABBA"},
+    {"l": [56, 56, 62, 56], "w": 0.5, "c": "#A3ABBA"},
+    {"l": [27, 80, 33, 80], "w": 0.5, "c": "#A3ABBA"},
+    {"l": [67, 80, 73, 80], "w": 0.5, "c": "#A3ABBA"},
+    {"l": [36, 74, 40, 74], "w": 0.5, "c": "#A3ABBA"},
+    {"l": [60, 74, 64, 74], "w": 0.5, "c": "#A3ABBA"}]},
+  {"id": "sea", "name": "Under the Sea", "level": 3, "sp": 10, "res": 480,
+   "colors": ["#7FD0F5", "#F2D49B", "#FF6F91", "#3DBA7A", "#FFD23F", "#FF8A3D", "#9B6BF2", "#FFFFFF"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"e": [30, 101, 46, 12], "c": 2},
+    {"e": [80, 103, 40, 13], "c": 2},
+    {"r": [0, 95, 100, 5], "c": 2},
+    {"l": [8, 97, 5, 87, 9, 77, 5, 67, 8, 59], "w": 3.5, "c": 4},
+    {"l": [15, 97, 18, 89, 14, 81, 17, 73], "w": 3, "c": 4},
+    {"l": [91, 97, 94, 87, 90, 77, 94, 67], "w": 3.5, "c": 4},
+    {"l": [85, 97, 83, 89, 86, 81], "w": 3, "c": 4},
+    {"l": [60, 97, 60, 85], "w": 3.2, "c": 3},
+    {"l": [60, 89, 54, 81, 52, 75], "w": 3, "c": 3},
+    {"l": [60, 87, 66, 79, 68, 73], "w": 3, "c": 3},
+    {"l": [60, 85, 59, 77], "w": 3, "c": 3},
+    {"o": [32, 91, 4.5], "c": 3}, {"o": [36.5, 87, 3.8], "c": 3}, {"o": [27.5, 88, 3.4], "c": 3},
+    {"star": [44, 93, 5.5, 2.4], "c": 7},
+    {"p": [21, 40, 10, 31, 10, 49], "c": 5},
+    {"p": [29, 32, 36, 25, 41, 32], "c": 6},
+    {"e": [35, 40, 14, 9], "c": 5},
+    {"e": [31, 40, 2.4, 9], "c": 6, "in": {"e": [35, 40, 14, 9]}},
+    {"e": [39, 40, 2.4, 9], "c": 6, "in": {"e": [35, 40, 14, 9]}},
+    {"o": [44, 38, 2.8], "c": 8},
+    {"p": [77, 26, 83, 21.5, 83, 30.5], "c": 6},
+    {"e": [70, 26, 8, 5], "c": 6},
+    {"e": [68, 26, 1.6, 5], "c": 8, "in": {"e": [70, 26, 8, 5]}},
+    {"p": [80, 62, 87, 56.5, 87, 67.5], "c": 7},
+    {"p": [69, 57, 73, 52.5, 76, 57], "c": 5},
+    {"e": [72, 62, 9, 6], "c": 7},
+    {"e": [50, 14, 3.2, 2], "c": 5}, {"p": [52.8, 14, 55.5, 12, 55.5, 16], "c": 5},
+    {"e": [58, 19, 3.2, 2], "c": 5}, {"p": [60.8, 19, 63.5, 17, 63.5, 21], "c": 5},
+    {"e": [47, 21, 3.2, 2], "c": 5}, {"p": [49.8, 21, 52.5, 19, 52.5, 23], "c": 5},
+    {"e": [86, 17, 6.5, 5.5], "c": 7, "in": {"r": [0, 0, 100, 17]}},
+    {"e": [86, 17, 6.5, 1.2], "c": 7},
+    {"o": [47, 31, 1.6], "c": 8}, {"o": [49, 26, 1.3], "c": 8}, {"o": [61, 42, 1.6], "c": 8}, {"o": [63, 36, 2], "c": 8},
+    {"o": [88, 46, 1.6], "c": 8}, {"o": [90, 40, 2.1], "c": 8}, {"o": [20, 22, 1.5], "c": 8}, {"o": [22, 16, 2], "c": 8}],
+   "deco": [
+    {"o": [44.5, 38, 1.2], "c": "#1F2A44"},
+    {"o": [65.5, 25, 1], "c": "#1F2A44"},
+    {"o": [66.5, 60.5, 1.1], "c": "#1F2A44"},
+    {"o": [48.5, 13.6, 0.5], "c": "#1F2A44"},
+    {"o": [56.5, 18.6, 0.5], "c": "#1F2A44"},
+    {"o": [45.5, 20.6, 0.5], "c": "#1F2A44"},
+    {"l": [82, 18.5, 81, 22, 83, 26, 81, 30], "w": 0.8, "c": "#9B6BF2"},
+    {"l": [86, 18.5, 85, 23, 87, 28, 85, 32], "w": 0.8, "c": "#9B6BF2"},
+    {"l": [90, 18.5, 91, 22, 89, 26, 91, 30], "w": 0.8, "c": "#9B6BF2"},
+    {"l": [47, 45, 49, 44], "w": 0.7, "c": "#1F2A44"}]},
+  {"id": "owl", "name": "Owl", "level": 3, "sp": 10, "res": 480,
+   "colors": ["#22305E", "#FFF3B0", "#FFD23F", "#A0693B", "#F3DDB8", "#FFA62B", "#5E3B22", "#5DBB63"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "c": 1},
+    {"o": [78, 22, 12], "c": 2},
+    {"star": [12, 12, 3.8, 1.7], "c": 3},
+    {"star": [32, 7, 3.4, 1.6], "c": 3},
+    {"star": [54, 13, 3.6, 1.6], "c": 3},
+    {"star": [20, 34, 3.4, 1.6], "c": 3},
+    {"star": [93, 46, 3.4, 1.6], "c": 3},
+    {"star": [7, 56, 3.4, 1.6], "c": 3},
+    {"star": [62, 5, 3.4, 1.6], "c": 3},
+    {"l": [0, 79, 30, 75, 60, 77, 100, 71], "w": 6, "c": 7},
+    {"l": [72, 75, 82, 64], "w": 2.6, "c": 7},
+    {"l": [22, 76, 12, 68], "w": 2.6, "c": 7},
+    {"e": [84, 62, 5, 2.4, -40], "c": 8},
+    {"e": [10, 66, 5, 2.4, 40], "c": 8},
+    {"e": [90, 68, 5, 2.4, 15], "c": 8},
+    {"e": [16, 63, 4.5, 2.2, -60], "c": 8},
+    {"e": [79, 60, 4.5, 2.2, -80], "c": 8},
+    {"p": [33, 42, 34, 27, 42, 37], "c": 4},
+    {"p": [63, 42, 62, 27, 54, 37], "c": 4},
+    {"e": [48, 58, 17, 19], "c": 4},
+    {"e": [48, 43, 17, 14], "c": 4},
+    {"e": [48, 63, 10.5, 12], "c": 5},
+    {"e": [33, 60, 5.5, 13, 12], "c": 7},
+    {"e": [63, 60, 5.5, 13, -12], "c": 7},
+    {"o": [41, 43, 6.8], "c": 5},
+    {"o": [55, 43, 6.8], "c": 5},
+    {"o": [41, 43, 4], "c": 6},
+    {"o": [55, 43, 4], "c": 6},
+    {"p": [45.5, 49, 50.5, 49, 48, 54.5], "c": 6},
+    {"e": [43, 76, 3, 1.8], "c": 6},
+    {"e": [53, 76, 3, 1.8], "c": 6}],
+   "deco": [
+    {"o": [41, 43, 2], "c": "#1B1B26"},
+    {"o": [55, 43, 2], "c": "#1B1B26"},
+    {"o": [40.2, 42, 0.7], "c": "#FFFFFF"},
+    {"o": [54.2, 42, 0.7], "c": "#FFFFFF"},
+    {"l": [44, 58, 46, 60, 48, 58], "w": 0.7, "c": "#C9A77C"},
+    {"l": [48, 58, 50, 60, 52, 58], "w": 0.7, "c": "#C9A77C"},
+    {"l": [42, 63, 44, 65, 46, 63], "w": 0.7, "c": "#C9A77C"},
+    {"l": [46, 63, 48, 65, 50, 63], "w": 0.7, "c": "#C9A77C"},
+    {"l": [50, 63, 52, 65, 54, 63], "w": 0.7, "c": "#C9A77C"},
+    {"l": [44, 68, 46, 70, 48, 68], "w": 0.7, "c": "#C9A77C"},
+    {"l": [48, 68, 50, 70, 52, 68], "w": 0.7, "c": "#C9A77C"},
+    {"o": [74, 18, 2], "c": "#EDE09A"},
+    {"o": [82, 25, 1.6], "c": "#EDE09A"},
+    {"o": [80, 16, 1.2], "c": "#EDE09A"}]},
+  {"id": "lake", "name": "Sunset Lake", "level": 4, "sp": 9, "res": 480,
+   "colors": ["#FFE8A8", "#FDC58A", "#F59E7E", "#D97A86", "#A86A92", "#6E5F9E", "#FFF7DC", "#9A86C0", "#8370B0", "#5E4D96", "#4B3D80", "#3B306A", "#F6C08E", "#C98AA0", "#7F72AE", "#4C5A9E", "#2A2448", "#3F6B55", "#2E5242", "#FFF1E6"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 6, "radial": [50, 50, 6, 78], "wave": 0.03}},
+    {"o": [50, 50, 8], "c": 7},
+    {"p": [0, 62, 0, 46, 10, 38, 20, 45, 30, 33, 40, 44, 46, 50, 54, 50, 60, 42, 70, 30, 80, 40, 90, 34, 100, 42, 100, 62], "band": {"c": 8, "n": 2, "line": [0, 30, 0, 62], "wave": 0.05}},
+    {"p": [0, 62, 0, 50, 10, 47, 22, 52, 32, 58, 36, 62], "band": {"c": 10, "n": 3, "line": [0, 47, 0, 62], "wave": 0.04}},
+    {"p": [64, 62, 70, 57, 80, 50, 90, 47, 100, 49, 100, 62], "band": {"c": 10, "n": 3, "line": [0, 47, 0, 62], "wave": 0.04}},
+    {"r": [0, 62, 100, 38], "band": {"c": 13, "n": 4, "line": [0, 62, 0, 100], "wave": 0.06}},
+    {"e": [50, 66, 9, 1.5], "c": 7},
+    {"e": [50, 70, 7, 1.3], "c": 7},
+    {"e": [50, 74, 5, 1.2], "c": 7},
+    {"e": [50, 78.5, 3.5, 1.1], "c": 7},
+    {"p": [-1, 63.5, 5, 50.3, 11, 63.5], "c": 17},
+    {"p": [0.2, 56.3, 5, 44.3, 9.8, 56.3], "c": 17},
+    {"p": [1.4, 50.3, 5, 39.5, 8.6, 50.3], "c": 17},
+    {"p": [9, 63.5, 14, 54.15, 19, 63.5], "c": 17},
+    {"p": [10.0, 58.4, 14, 49.9, 18.0, 58.4], "c": 17},
+    {"p": [11.0, 54.15, 14, 46.5, 17.0, 54.15], "c": 17},
+    {"p": [20.5, 63.5, 24, 57.45, 27.5, 63.5], "c": 17},
+    {"p": [21.2, 60.2, 24, 54.7, 26.8, 60.2], "c": 17},
+    {"p": [21.9, 57.45, 24, 52.5, 26.1, 57.45], "c": 17},
+    {"p": [79.5, 63.5, 84, 54.7, 88.5, 63.5], "c": 17},
+    {"p": [80.4, 58.7, 84, 50.7, 87.6, 58.7], "c": 17},
+    {"p": [81.3, 54.7, 84, 47.5, 86.7, 54.7], "c": 17},
+    {"p": [86.5, 63.5, 93, 49.2, 99.5, 63.5], "c": 17},
+    {"p": [87.8, 55.7, 93, 42.7, 98.2, 55.7], "c": 17},
+    {"p": [89.1, 49.2, 93, 37.5, 96.9, 49.2], "c": 17},
+    {"l": [3, 100, 2, 82], "w": 2.4, "c": 18},
+    {"e": [2.05, 84.5, 1.3, 2.8], "c": 17},
+    {"l": [6, 100, 7, 78], "w": 2.4, "c": 19},
+    {"l": [9, 100, 11, 84], "w": 2.4, "c": 18},
+    {"e": [10.9, 86.5, 1.3, 2.8], "c": 17},
+    {"l": [12, 100, 11.5, 80], "w": 2.4, "c": 19},
+    {"l": [88, 100, 89, 82], "w": 2.4, "c": 18},
+    {"e": [88.95, 84.5, 1.3, 2.8], "c": 17},
+    {"l": [91, 100, 89.5, 77], "w": 2.4, "c": 19},
+    {"l": [94, 100, 94.5, 83], "w": 2.4, "c": 18},
+    {"e": [94.47, 85.5, 1.3, 2.8], "c": 17},
+    {"l": [97, 100, 99, 80], "w": 2.4, "c": 19},
+    {"p": [67.5, 57, 67.5, 73, 77, 73], "c": 20},
+    {"p": [66.5, 60, 66.5, 73, 60, 73], "c": 20},
+    {"p": [59, 73.5, 78, 73.5, 74.5, 77.5, 62.5, 77.5], "c": 17}],
+   "deco": [
+    {"l": [67, 55.5, 67, 73.5], "w": 0.6, "c": "#2A2448"},
+    {"l": [30, 20, 32, 22, 34, 20], "w": 0.7, "c": "#2A2448"},
+    {"l": [36, 25, 37.5, 26.5, 39, 25], "w": 0.7, "c": "#2A2448"},
+    {"l": [62, 15, 64, 17, 66, 15], "w": 0.7, "c": "#2A2448"}]},
+  {"id": "parrot", "name": "Parrot", "level": 4, "sp": 9, "res": 480,
+   "colors": ["#E3F4E8", "#CDEBD5", "#B4E0C2", "#74C69D", "#52B788", "#2D6A4F", "#FF7B7B", "#E63946", "#B5282F", "#FFD166", "#4CC9F0", "#118AB2", "#0B5D7A", "#06D6A0", "#FFFFFF", "#E9ECEF", "#6C757D", "#9C6644", "#6F4518", "#FF8FAB"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 3, "radial": [55, 40, 10, 80], "wave": 0.04}},
+    {"e": [14, 16, 18, 6.5, -30], "band": {"c": 4, "n": 2, "line": [10.75, 10.37, 17.25, 21.63]}},
+    {"e": [88, 20, 17, 6, 35], "band": {"c": 5, "n": 2, "line": [91.44, 15.09, 84.56, 24.91]}},
+    {"e": [8, 58, 16, 6, 25], "band": {"c": 5, "n": 2, "line": [10.54, 52.56, 5.46, 63.44]}},
+    {"e": [93, 52, 15, 5.5, -30], "band": {"c": 4, "n": 2, "line": [90.25, 47.24, 95.75, 56.76]}},
+    {"e": [22, 92, 18, 6, -12], "band": {"c": 5, "n": 2, "line": [20.75, 86.13, 23.25, 97.87]}},
+    {"e": [84, 93, 16, 6, 14], "band": {"c": 4, "n": 2, "line": [85.45, 87.18, 82.55, 98.82]}},
+    {"e": [68, 8, 12, 4.5, -10], "band": {"c": 4, "n": 2, "line": [67.22, 3.57, 68.78, 12.43]}},
+    {"e": [57, 84, 3.6, 15, -14], "c": 11},
+    {"e": [52, 85, 3.4, 14, -4], "c": 8},
+    {"e": [62, 81, 3.2, 13, -26], "c": 12},
+    {"l": [0, 75, 50, 70.5, 100, 66], "w": 7, "band": {"c": 18, "n": 2, "line": [49.69, 67.01, 50.31, 73.99]}},
+    {"l": [70, 68.7, 84, 58], "w": 3, "c": 19},
+    {"o": [85.5, 52.7, 2.3], "c": 20},
+    {"o": [88.16, 54.63, 2.3], "c": 20},
+    {"o": [87.15, 57.77, 2.3], "c": 20},
+    {"o": [83.85, 57.77, 2.3], "c": 20},
+    {"o": [82.84, 54.63, 2.3], "c": 20},
+    {"o": [85.5, 55.5, 1.6], "c": 10},
+    {"o": [18.0, 67.2, 2.3], "c": 20},
+    {"o": [20.66, 69.13, 2.3], "c": 20},
+    {"o": [19.65, 72.27, 2.3], "c": 20},
+    {"o": [16.35, 72.27, 2.3], "c": 20},
+    {"o": [15.34, 69.13, 2.3], "c": 20},
+    {"o": [18, 70, 1.6], "c": 10},
+    {"e": [50, 50, 12, 18, 12], "band": {"c": 7, "n": 3, "line": [50, 33, 50, 67], "wave": 0.03}},
+    {"e": [56, 55, 8.5, 15, 18], "c": 13},
+    {"e": [55, 46, 5.6, 7, 18], "c": 10},
+    {"e": [57, 56, 5.2, 6, 18], "c": 14},
+    {"e": [58.5, 64.5, 4.2, 5.5, 18], "c": 11},
+    {"o": [44, 30, 9.5], "c": 8},
+    {"e": [39.5, 30.5, 4.8, 6, -10], "c": 15},
+    {"p": [36, 26.5, 31, 27.5, 28.2, 31.5, 29.6, 36.5, 32.5, 33, 36, 33.2], "c": 16},
+    {"p": [32.5, 33, 29.6, 36.5, 32.8, 38.2, 36, 35.8, 36, 33.2], "c": 17}],
+   "deco": [
+    {"o": [40.5, 28.5, 1.4], "c": "#1B1B26"},
+    {"o": [40, 28, 0.45], "c": "#FFFFFF"},
+    {"o": [37.6, 31.5, 0.35], "c": "#ADB5BD"},
+    {"o": [38.8, 33.4, 0.35], "c": "#ADB5BD"},
+    {"o": [40.4, 34.6, 0.35], "c": "#ADB5BD"},
+    {"o": [41.4, 32.4, 0.35], "c": "#ADB5BD"},
+    {"l": [46, 67.5, 45, 72], "w": 1.1, "c": "#6C757D"},
+    {"l": [52, 67, 52, 71.5], "w": 1.1, "c": "#6C757D"},
+    {"l": [44, 71.5, 46.5, 72.5], "w": 1.1, "c": "#6C757D"},
+    {"l": [50.8, 71, 53.2, 71.5], "w": 1.1, "c": "#6C757D"}]},
+  {"id": "lighthouse", "name": "Lighthouse", "level": 4, "sp": 9, "res": 480,
+   "colors": ["#D7ECFF", "#BCDDFB", "#A2CCF5", "#88BAEE", "#FFFFFF", "#DCE3EA", "#5BC0EB", "#3A8DDE", "#2B63B5", "#ADB5BD", "#868E96", "#5C636A", "#EF4444", "#B91C1C", "#FFD60A", "#2B2D42", "#FFF3B0", "#7CB342", "#4E7D2C", "#7F5539"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 4, "line": [0, 58, 0, 0], "wave": 0.03}},
+    {"p": [44, 20, 100, 6, 100, 26], "c": 17},
+    {"p": [36, 20, 0, 8, 0, 24], "c": 17},
+    {"e": [76, 40, 10, 3.5], "c": 5},
+    {"o": [72, 37, 4.5], "c": 5},
+    {"o": [79, 36, 5.5], "c": 5},
+    {"e": [16, 44, 9, 3], "c": 5},
+    {"o": [13, 41.5, 4], "c": 5},
+    {"o": [19, 40.5, 4.5], "c": 5},
+    {"e": [60, 12, 6, 2.2], "c": 5},
+    {"o": [58, 10.5, 2.6], "c": 5},
+    {"o": [62, 10, 3], "c": 5},
+    {"r": [0, 58, 100, 42], "band": {"c": 7, "n": 3, "line": [0, 58, 0, 100], "wave": 0.05}},
+    {"e": [10, 64, 6, 1.5], "c": 5},
+    {"e": [84, 62, 7, 1.5], "c": 5},
+    {"e": [90, 74, 6, 1.5], "c": 5},
+    {"e": [8, 78, 6, 1.5], "c": 5},
+    {"e": [56, 88, 9, 1.5], "c": 5},
+    {"e": [20, 92, 8, 1.5], "c": 5},
+    {"e": [82, 90, 8, 1.5], "c": 5},
+    {"e": [74, 82, 5, 1.5], "c": 5},
+    {"p": [18, 74, 22, 62, 30, 56, 46, 54, 58, 58, 66, 66, 70, 76, 60, 80, 30, 80], "band": {"c": 10, "n": 3, "line": [44, 54, 44, 80], "wave": 0.06}},
+    {"o": [80, 79, 3.6], "c": 11},
+    {"o": [86.5, 81, 2.6], "c": 12},
+    {"o": [12, 85, 2.8], "c": 12},
+    {"p": [24, 61, 30, 56, 46, 54, 58, 58, 61, 61, 50, 60.2, 40, 59.5, 30, 60.5], "band": {"c": 18, "n": 2, "line": [0, 54, 0, 61]}},
+    {"p": [33, 58, 47, 58, 45, 22, 35, 22], "band": {"c": 13, "n": 2, "line": [34, 40, 46, 40]}},
+    {"r": [30, 31, 20, 9], "band": {"c": 5, "n": 2, "line": [34, 0, 46, 0]}, "in": {"p": [33, 58, 47, 58, 45, 22, 35, 22]}},
+    {"r": [30, 49, 20, 9], "band": {"c": 5, "n": 2, "line": [34, 0, 46, 0]}, "in": {"p": [33, 58, 47, 58, 45, 22, 35, 22]}},
+    {"r": [38, 52, 4, 6.2], "c": 20},
+    {"o": [40, 52, 2], "c": 20},
+    {"r": [32, 20.4, 16, 2.8], "c": 16},
+    {"r": [35, 14.5, 10, 6], "c": 15},
+    {"p": [33.5, 14.8, 40, 8.5, 46.5, 14.8], "c": 16},
+    {"o": [40, 8, 1.3], "c": 16}],
+   "deco": [
+    {"l": [37.5, 14.5, 37.5, 20.4], "w": 0.5, "c": "#2B2D42"},
+    {"l": [40, 14.5, 40, 20.4], "w": 0.5, "c": "#2B2D42"},
+    {"l": [42.5, 14.5, 42.5, 20.4], "w": 0.5, "c": "#2B2D42"},
+    {"r": [39.2, 36, 1.6, 2.4], "c": "#2B2D42"},
+    {"r": [39.3, 44, 1.4, 2.2], "c": "#2B2D42"},
+    {"l": [60, 30, 62, 32, 64, 30], "w": 0.7, "c": "#4A5568"},
+    {"l": [68, 26, 69.5, 27.5, 71, 26], "w": 0.7, "c": "#4A5568"},
+    {"l": [20, 26, 22, 28, 24, 26], "w": 0.7, "c": "#4A5568"}]},
+  {"id": "autumn", "name": "Autumn Valley", "level": 5, "sp": 8, "res": 600,
+   "colors": ["#FFF3D6", "#FFE0B0", "#FFC98F", "#FDAE84", "#F08F7E", "#C9738A", "#FFFBEA", "#FFEBB0", "#C2AED6", "#A992C4", "#8F78B0", "#D9A383", "#C98B68", "#B37352", "#FFC24B", "#FB9A2A", "#E8781A", "#C25A12", "#F25C54", "#D63A35", "#B02A28", "#7E1D1D", "#FFE680", "#F9CF45", "#E0AE1B", "#B5C95A", "#7FA046", "#557A32", "#7F5539", "#5C3D2E", "#B8E0EC", "#8CC8DE", "#5FA9C9", "#E3B27A", "#CC9862", "#B07E4D", "#C3C8CE", "#9097A0", "#F4ECE4", "#9A2A2A"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 6, "line": [0, 48, 0, 0], "wave": 0.04}},
+    {"o": [72, 40, 9], "band": {"c": 7, "n": 2, "radial": [72, 40, 0, 9]}},
+    {"p": [0, 56, 0, 44, 12, 40, 24, 45, 36, 38, 50, 44, 62, 40, 74, 46, 86, 39, 100, 43, 100, 56], "band": {"c": 9, "n": 3, "line": [0, 38, 0, 56], "wave": 0.05}},
+    {"p": [0, 64, 0, 52, 15, 48, 30, 54, 45, 50, 60, 56, 75, 51, 90, 55, 100, 52, 100, 64], "band": {"c": 12, "n": 3, "line": [0, 48, 0, 61], "wave": 0.05}},
+    {"r": [0, 60, 100, 40], "band": {"c": 34, "n": 3, "line": [0, 60, 0, 100], "wave": 0.05}},
+    {"p": [55, 60, 45.5, 68, 52, 76, 38, 86, 43, 100, 61, 100, 50, 86, 60, 76, 50.5, 68, 57, 60], "band": {"c": 31, "n": 3, "line": [0, 60, 0, 100], "wave": 0.03}},
+    {"o": [36, 90, 2.2], "c": 37},
+    {"o": [40, 95, 1.8], "c": 38},
+    {"o": [64, 96, 2.4], "c": 37},
+    {"o": [60.5, 88, 1.6], "c": 38},
+    {"o": [34.5, 81.5, 1.7], "c": 38},
+    {"o": [59, 71, 1.5], "c": 37},
+    {"r": [28.7, 54.8, 2.6, 5.88], "c": 29},
+    {"o": [30.0, 53.0, 3.6], "band": {"c": 26, "n": 3, "radial": [28.74, 51.74, 0, 5.22], "wave": 0.04}},
+    {"o": [27.77, 54.01, 2.16], "band": {"c": 26, "n": 3, "radial": [28.74, 51.74, 0, 5.22], "wave": 0.04}},
+    {"o": [32.16, 53.9, 2.23], "band": {"c": 26, "n": 3, "radial": [28.74, 51.74, 0, 5.22], "wave": 0.04}},
+    {"o": [30.36, 51.02, 2.16], "band": {"c": 26, "n": 3, "radial": [28.74, 51.74, 0, 5.22], "wave": 0.04}},
+    {"r": [22.7, 53.1, 2.6, 5.56], "c": 30},
+    {"o": [24.0, 51.5, 3.2], "band": {"c": 23, "n": 3, "radial": [22.88, 50.38, 0, 4.64], "wave": 0.04}},
+    {"o": [22.02, 52.4, 1.92], "band": {"c": 23, "n": 3, "radial": [22.88, 50.38, 0, 4.64], "wave": 0.04}},
+    {"o": [25.92, 52.3, 1.98], "band": {"c": 23, "n": 3, "radial": [22.88, 50.38, 0, 4.64], "wave": 0.04}},
+    {"o": [24.32, 49.74, 1.92], "band": {"c": 23, "n": 3, "radial": [22.88, 50.38, 0, 4.64], "wave": 0.04}},
+    {"r": [89.7, 53.9, 2.6, 6.04], "c": 29},
+    {"o": [91.0, 52.0, 3.8], "band": {"c": 15, "n": 4, "radial": [89.67, 50.67, 0, 5.51], "wave": 0.04}},
+    {"o": [88.64, 53.06, 2.28], "band": {"c": 15, "n": 4, "radial": [89.67, 50.67, 0, 5.51], "wave": 0.04}},
+    {"o": [93.28, 52.95, 2.36], "band": {"c": 15, "n": 4, "radial": [89.67, 50.67, 0, 5.51], "wave": 0.04}},
+    {"o": [91.38, 49.91, 2.28], "band": {"c": 15, "n": 4, "radial": [89.67, 50.67, 0, 5.51], "wave": 0.04}},
+    {"r": [10.7, 64.25, 2.6, 9.8], "c": 30},
+    {"o": [12.0, 60.0, 8.5], "band": {"c": 15, "n": 4, "radial": [9.03, 57.02, 0, 12.32], "wave": 0.04}},
+    {"o": [6.73, 62.38, 5.1], "band": {"c": 15, "n": 4, "radial": [9.03, 57.02, 0, 12.32], "wave": 0.04}},
+    {"o": [17.1, 62.12, 5.27], "band": {"c": 15, "n": 4, "radial": [9.03, 57.02, 0, 12.32], "wave": 0.04}},
+    {"o": [12.85, 55.33, 5.1], "band": {"c": 15, "n": 4, "radial": [9.03, 57.02, 0, 12.32], "wave": 0.04}},
+    {"r": [25.7, 68.25, 2.6, 8.2], "c": 29},
+    {"o": [27.0, 65.0, 6.5], "band": {"c": 19, "n": 4, "radial": [24.73, 62.73, 0, 9.42], "wave": 0.04}},
+    {"o": [22.97, 66.82, 3.9], "band": {"c": 19, "n": 4, "radial": [24.73, 62.73, 0, 9.42], "wave": 0.04}},
+    {"o": [30.9, 66.62, 4.03], "band": {"c": 19, "n": 4, "radial": [24.73, 62.73, 0, 9.42], "wave": 0.04}},
+    {"o": [27.65, 61.42, 3.9], "band": {"c": 19, "n": 4, "radial": [24.73, 62.73, 0, 9.42], "wave": 0.04}},
+    {"r": [82.7, 65.75, 2.6, 10.6], "c": 30},
+    {"o": [84.0, 61.0, 9.5], "band": {"c": 23, "n": 3, "radial": [80.67, 57.67, 0, 13.78], "wave": 0.04}},
+    {"o": [78.11, 63.66, 5.7], "band": {"c": 23, "n": 3, "radial": [80.67, 57.67, 0, 13.78], "wave": 0.04}},
+    {"o": [89.7, 63.38, 5.89], "band": {"c": 23, "n": 3, "radial": [80.67, 57.67, 0, 13.78], "wave": 0.04}},
+    {"o": [84.95, 55.77, 5.7], "band": {"c": 23, "n": 3, "radial": [80.67, 57.67, 0, 13.78], "wave": 0.04}},
+    {"r": [93.7, 73.75, 2.6, 7.4], "c": 29},
+    {"o": [95.0, 71.0, 5.5], "band": {"c": 19, "n": 4, "radial": [93.08, 69.08, 0, 7.97], "wave": 0.04}},
+    {"o": [91.59, 72.54, 3.3], "band": {"c": 19, "n": 4, "radial": [93.08, 69.08, 0, 7.97], "wave": 0.04}},
+    {"o": [98.3, 72.38, 3.41], "band": {"c": 19, "n": 4, "radial": [93.08, 69.08, 0, 7.97], "wave": 0.04}},
+    {"o": [95.55, 67.97, 3.3], "band": {"c": 19, "n": 4, "radial": [93.08, 69.08, 0, 7.97], "wave": 0.04}},
+    {"r": [69.7, 73.25, 2.6, 8.2], "c": 30},
+    {"o": [71.0, 70.0, 6.5], "band": {"c": 15, "n": 4, "radial": [68.72, 67.72, 0, 9.42], "wave": 0.04}},
+    {"o": [66.97, 71.82, 3.9], "band": {"c": 15, "n": 4, "radial": [68.72, 67.72, 0, 9.42], "wave": 0.04}},
+    {"o": [74.9, 71.62, 4.03], "band": {"c": 15, "n": 4, "radial": [68.72, 67.72, 0, 9.42], "wave": 0.04}},
+    {"o": [71.65, 66.42, 3.9], "band": {"c": 15, "n": 4, "radial": [68.72, 67.72, 0, 9.42], "wave": 0.04}},
+    {"r": [17.7, 83.25, 2.6, 9.8], "c": 29},
+    {"o": [19.0, 79.0, 8.5], "band": {"c": 26, "n": 3, "radial": [16.02, 76.03, 0, 12.32], "wave": 0.04}},
+    {"o": [13.73, 81.38, 5.1], "band": {"c": 26, "n": 3, "radial": [16.02, 76.03, 0, 12.32], "wave": 0.04}},
+    {"o": [24.1, 81.12, 5.27], "band": {"c": 26, "n": 3, "radial": [16.02, 76.03, 0, 12.32], "wave": 0.04}},
+    {"o": [19.85, 74.33, 5.1], "band": {"c": 26, "n": 3, "radial": [16.02, 76.03, 0, 12.32], "wave": 0.04}},
+    {"r": [79.7, 88.25, 2.6, 9.8], "c": 30},
+    {"o": [81.0, 84.0, 8.5], "band": {"c": 19, "n": 4, "radial": [78.03, 81.03, 0, 12.32], "wave": 0.04}},
+    {"o": [75.73, 86.38, 5.1], "band": {"c": 19, "n": 4, "radial": [78.03, 81.03, 0, 12.32], "wave": 0.04}},
+    {"o": [86.1, 86.12, 5.27], "band": {"c": 19, "n": 4, "radial": [78.03, 81.03, 0, 12.32], "wave": 0.04}},
+    {"o": [81.85, 79.33, 5.1], "band": {"c": 19, "n": 4, "radial": [78.03, 81.03, 0, 12.32], "wave": 0.04}},
+    {"r": [5.7, 92.25, 2.6, 8.2], "c": 29},
+    {"o": [7.0, 89.0, 6.5], "band": {"c": 23, "n": 3, "radial": [4.72, 86.72, 0, 9.42], "wave": 0.04}},
+    {"o": [2.97, 90.82, 3.9], "band": {"c": 23, "n": 3, "radial": [4.72, 86.72, 0, 9.42], "wave": 0.04}},
+    {"o": [10.9, 90.62, 4.03], "band": {"c": 23, "n": 3, "radial": [4.72, 86.72, 0, 9.42], "wave": 0.04}},
+    {"o": [7.65, 85.42, 3.9], "band": {"c": 23, "n": 3, "radial": [4.72, 86.72, 0, 9.42], "wave": 0.04}},
+    {"r": [40, 58, 9, 6], "c": 39},
+    {"p": [38.5, 58.5, 44.5, 53.5, 50.5, 58.5], "c": 40},
+    {"e": [18, 22, 1.8, 1.05, 30], "c": 16},
+    {"e": [34, 30, 1.8, 1.05, -20], "c": 20},
+    {"e": [50, 16, 1.8, 1.05, 45], "c": 24},
+    {"e": [58, 28, 1.8, 1.05, -35], "c": 17},
+    {"e": [88, 20, 1.8, 1.05, 20], "c": 19},
+    {"e": [8, 36, 1.8, 1.05, -10], "c": 23},
+    {"e": [44, 34, 1.8, 1.05, 25], "c": 21}],
+   "deco": [
+    {"r": [43.4, 60.5, 2.2, 3.5], "c": "#5C3D2E"},
+    {"r": [41, 59.4, 1.6, 1.6], "c": "#FFD166"},
+    {"r": [46.6, 59.4, 1.6, 1.6], "c": "#FFD166"},
+    {"l": [22, 12, 24, 14, 26, 12], "w": 0.6, "c": "#6B4E71"},
+    {"l": [30, 16, 31.5, 17.5, 33, 16], "w": 0.6, "c": "#6B4E71"},
+    {"l": [60, 10, 62, 12, 64, 10], "w": 0.6, "c": "#6B4E71"}]},
+  {"id": "peacock", "name": "Peacock", "level": 5, "sp": 8, "res": 600,
+   "colors": ["#F1F7E8", "#E2EFD3", "#D0E4BC", "#BCD7A4", "#A7C88C", "#95D5B2", "#74C69D", "#52B788", "#2D6A4F", "#48CAE4", "#0096C7", "#FFE066", "#FFC300", "#E09F00", "#4CC9F0", "#4361EE", "#3A0CA3", "#10002B", "#C68B59", "#9C6644", "#56CFE1", "#4EA8DE", "#5390D9", "#5E60CE", "#64DFDF", "#80FFDB", "#FFFFFF", "#E6CCB2", "#DDB892", "#B08968", "#7F5539", "#D4D9B8", "#BFC5A0", "#A8AF88", "#8D99AE", "#FFAFCC", "#FF8FAB", "#FFD166", "#6A994E", "#4F772D"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 5, "radial": [52, 58, 30, 80], "wave": 0.03}},
+    {"e": [32.5, 54.56, 18.72, 5.4, 190], "band": {"c": 6, "n": 2, "line": [48.45, 57.37, 14.77, 51.44]}},
+    {"e": [21.51, 52.62, 5.6, 4.6, 190], "c": 12},
+    {"e": [21.51, 52.62, 3.4, 2.8, 190], "c": 15},
+    {"e": [21.12, 52.55, 1.6, 1.3, 190], "c": 18},
+    {"e": [34.2, 49.32, 18.72, 5.4, 206], "band": {"c": 8, "n": 2, "line": [48.76, 56.42, 18.03, 41.43]}},
+    {"e": [24.17, 44.43, 5.6, 4.6, 206], "c": 13},
+    {"e": [24.17, 44.43, 3.4, 2.8, 206], "c": 16},
+    {"e": [23.81, 44.25, 1.6, 1.3, 206], "c": 18},
+    {"e": [37.29, 44.75, 18.72, 5.4, 222], "band": {"c": 10, "n": 2, "line": [49.32, 55.59, 23.91, 32.71]}},
+    {"e": [28.99, 37.28, 5.6, 4.6, 222], "c": 14},
+    {"e": [28.99, 37.28, 3.4, 2.8, 222], "c": 17},
+    {"e": [28.69, 37.02, 1.6, 1.3, 222], "c": 18},
+    {"e": [41.51, 41.21, 18.72, 5.4, 238], "band": {"c": 6, "n": 2, "line": [50.09, 54.95, 31.97, 25.94]}},
+    {"e": [35.59, 31.74, 5.6, 4.6, 238], "c": 12},
+    {"e": [35.59, 31.74, 3.4, 2.8, 238], "c": 15},
+    {"e": [35.38, 31.41, 1.6, 1.3, 238], "c": 18},
+    {"e": [46.54, 38.97, 18.72, 5.4, 254], "band": {"c": 8, "n": 2, "line": [51.01, 54.54, 41.58, 21.66]}},
+    {"e": [43.47, 28.24, 5.6, 4.6, 254], "c": 13},
+    {"e": [43.47, 28.24, 3.4, 2.8, 254], "c": 16},
+    {"e": [43.36, 27.85, 1.6, 1.3, 254], "c": 18},
+    {"e": [52.0, 38.2, 18.72, 5.4, 270], "band": {"c": 10, "n": 2, "line": [52.0, 54.4, 52.0, 20.2]}},
+    {"e": [52.0, 27.04, 5.6, 4.6, 270], "c": 14},
+    {"e": [52.0, 27.04, 3.4, 2.8, 270], "c": 17},
+    {"e": [52.0, 26.64, 1.6, 1.3, 270], "c": 18},
+    {"e": [57.46, 38.97, 18.72, 5.4, 286], "band": {"c": 6, "n": 2, "line": [52.99, 54.54, 62.42, 21.66]}},
+    {"e": [60.53, 28.24, 5.6, 4.6, 286], "c": 12},
+    {"e": [60.53, 28.24, 3.4, 2.8, 286], "c": 15},
+    {"e": [60.64, 27.85, 1.6, 1.3, 286], "c": 18},
+    {"e": [62.49, 41.21, 18.72, 5.4, 302], "band": {"c": 8, "n": 2, "line": [53.91, 54.95, 72.03, 25.94]}},
+    {"e": [68.41, 31.74, 5.6, 4.6, 302], "c": 13},
+    {"e": [68.41, 31.74, 3.4, 2.8, 302], "c": 16},
+    {"e": [68.62, 31.41, 1.6, 1.3, 302], "c": 18},
+    {"e": [66.71, 44.75, 18.72, 5.4, 318], "band": {"c": 10, "n": 2, "line": [54.68, 55.59, 80.09, 32.71]}},
+    {"e": [75.01, 37.28, 5.6, 4.6, 318], "c": 14},
+    {"e": [75.01, 37.28, 3.4, 2.8, 318], "c": 17},
+    {"e": [75.31, 37.02, 1.6, 1.3, 318], "c": 18},
+    {"e": [69.8, 49.32, 18.72, 5.4, 334], "band": {"c": 6, "n": 2, "line": [55.24, 56.42, 85.97, 41.43]}},
+    {"e": [79.83, 44.43, 5.6, 4.6, 334], "c": 12},
+    {"e": [79.83, 44.43, 3.4, 2.8, 334], "c": 15},
+    {"e": [80.19, 44.25, 1.6, 1.3, 334], "c": 18},
+    {"e": [71.5, 54.56, 18.72, 5.4, 350], "band": {"c": 8, "n": 2, "line": [55.55, 57.37, 89.23, 51.44]}},
+    {"e": [82.49, 52.62, 5.6, 4.6, 350], "c": 13},
+    {"e": [82.49, 52.62, 3.4, 2.8, 350], "c": 16},
+    {"e": [82.88, 52.55, 1.6, 1.3, 350], "c": 18},
+    {"e": [39.6, 53.49, 12.48, 4.6, 200.0], "band": {"c": 8, "n": 2, "line": [49.74, 57.18, 28.32, 49.38]}},
+    {"e": [32.6, 50.94, 4.6, 3.8, 200.0], "c": 19},
+    {"e": [32.6, 50.94, 2.8, 2.3, 200.0], "c": 16},
+    {"e": [32.23, 50.8, 1.3, 1.1, 200.0], "c": 18},
+    {"e": [41.53, 49.96, 12.48, 4.6, 217.5], "band": {"c": 10, "n": 2, "line": [50.1, 56.54, 32.01, 42.66]}},
+    {"e": [35.63, 45.44, 4.6, 3.8, 217.5], "c": 20},
+    {"e": [35.63, 45.44, 2.8, 2.3, 217.5], "c": 17},
+    {"e": [35.31, 45.19, 1.3, 1.1, 217.5], "c": 18},
+    {"e": [44.43, 47.19, 12.48, 4.6, 235.0], "band": {"c": 6, "n": 2, "line": [50.62, 56.03, 37.55, 37.36]}},
+    {"e": [40.16, 41.09, 4.6, 3.8, 235.0], "c": 19},
+    {"e": [40.16, 41.09, 2.8, 2.3, 235.0], "c": 15},
+    {"e": [39.93, 40.77, 1.3, 1.1, 235.0], "c": 18},
+    {"e": [48.03, 45.41, 12.48, 4.6, 252.5], "band": {"c": 8, "n": 2, "line": [51.28, 55.71, 44.42, 33.97]}},
+    {"e": [45.79, 38.32, 4.6, 3.8, 252.5], "c": 20},
+    {"e": [45.79, 38.32, 2.8, 2.3, 252.5], "c": 16},
+    {"e": [45.67, 37.93, 1.3, 1.1, 252.5], "c": 18},
+    {"e": [52.0, 44.8, 12.48, 4.6, 270.0], "band": {"c": 10, "n": 2, "line": [52.0, 55.6, 52.0, 32.8]}},
+    {"e": [52.0, 37.36, 4.6, 3.8, 270.0], "c": 19},
+    {"e": [52.0, 37.36, 2.8, 2.3, 270.0], "c": 17},
+    {"e": [52.0, 36.96, 1.3, 1.1, 270.0], "c": 18},
+    {"e": [55.97, 45.41, 12.48, 4.6, 287.5], "band": {"c": 6, "n": 2, "line": [52.72, 55.71, 59.58, 33.97]}},
+    {"e": [58.21, 38.32, 4.6, 3.8, 287.5], "c": 20},
+    {"e": [58.21, 38.32, 2.8, 2.3, 287.5], "c": 15},
+    {"e": [58.33, 37.93, 1.3, 1.1, 287.5], "c": 18},
+    {"e": [59.57, 47.19, 12.48, 4.6, 305.0], "band": {"c": 8, "n": 2, "line": [53.38, 56.03, 66.45, 37.36]}},
+    {"e": [63.84, 41.09, 4.6, 3.8, 305.0], "c": 19},
+    {"e": [63.84, 41.09, 2.8, 2.3, 305.0], "c": 16},
+    {"e": [64.07, 40.77, 1.3, 1.1, 305.0], "c": 18},
+    {"e": [62.47, 49.96, 12.48, 4.6, 322.5], "band": {"c": 10, "n": 2, "line": [53.9, 56.54, 71.99, 42.66]}},
+    {"e": [68.37, 45.44, 4.6, 3.8, 322.5], "c": 20},
+    {"e": [68.37, 45.44, 2.8, 2.3, 322.5], "c": 17},
+    {"e": [68.69, 45.19, 1.3, 1.1, 322.5], "c": 18},
+    {"e": [64.4, 53.49, 12.48, 4.6, 340.0], "band": {"c": 6, "n": 2, "line": [54.26, 57.18, 75.68, 49.38]}},
+    {"e": [71.4, 50.94, 4.6, 3.8, 340.0], "c": 19},
+    {"e": [71.4, 50.94, 2.8, 2.3, 340.0], "c": 15},
+    {"e": [71.77, 50.8, 1.3, 1.1, 340.0], "c": 18},
+    {"e": [50, 108, 72, 22], "band": {"c": 32, "n": 3, "line": [0, 86, 0, 100]}},
+    {"r": [0, 94, 100, 6], "band": {"c": 32, "n": 3, "line": [0, 86, 0, 100]}},
+    {"p": [3, 92, 5, 82.5, 7, 92], "c": 39},
+    {"p": [8, 92, 10, 82.5, 12, 92], "c": 40},
+    {"p": [13, 92, 15, 82.5, 17, 92], "c": 39},
+    {"p": [22, 92, 24, 82.5, 26, 92], "c": 40},
+    {"p": [74, 92, 76, 82.5, 78, 92], "c": 39},
+    {"p": [85, 92, 87, 82.5, 89, 92], "c": 40},
+    {"p": [90, 92, 92, 82.5, 94, 92], "c": 39},
+    {"p": [95, 92, 97, 82.5, 99, 92], "c": 40},
+    {"o": [12.0, 81.4, 2.2], "c": 36},
+    {"o": [14.47, 83.2, 2.2], "c": 37},
+    {"o": [13.53, 86.1, 2.2], "c": 36},
+    {"o": [10.47, 86.1, 2.2], "c": 37},
+    {"o": [9.53, 83.2, 2.2], "c": 36},
+    {"o": [12, 84, 1.5], "c": 38},
+    {"o": [88.0, 80.4, 2.2], "c": 37},
+    {"o": [90.47, 82.2, 2.2], "c": 36},
+    {"o": [89.53, 85.1, 2.2], "c": 37},
+    {"o": [86.47, 85.1, 2.2], "c": 36},
+    {"o": [85.53, 82.2, 2.2], "c": 37},
+    {"o": [88, 83, 1.5], "c": 38},
+    {"l": [50, 76, 49, 88], "w": 2, "c": 35},
+    {"l": [56, 77, 57, 88], "w": 2, "c": 35},
+    {"e": [55, 66, 11, 13, -20], "band": {"c": 29, "n": 3, "line": [45, 56, 65, 76]}},
+    {"e": [46, 64, 7.5, 11, 15], "band": {"c": 21, "n": 4, "line": [42, 34, 46, 75], "wave": 0.02}},
+    {"e": [42, 48, 4.2, 10, -8], "band": {"c": 21, "n": 4, "line": [42, 34, 46, 75], "wave": 0.02}},
+    {"o": [40, 36, 5], "band": {"c": 21, "n": 4, "line": [42, 34, 46, 75], "wave": 0.02}},
+    {"e": [38, 35.3, 2.6, 1.6, -15], "c": 27},
+    {"p": [35.5, 35.2, 30, 37.5, 35.5, 39.6], "c": 28},
+    {"o": [36, 24, 1.6], "c": 25},
+    {"o": [39.5, 22.3, 1.6], "c": 26},
+    {"o": [43, 24, 1.6], "c": 25}],
+   "deco": [
+    {"l": [39.5, 31, 36, 24.5], "w": 0.5, "c": "#2D6A4F"},
+    {"l": [40.5, 31, 39.5, 22.8], "w": 0.5, "c": "#2D6A4F"},
+    {"l": [41.5, 31, 43, 24.5], "w": 0.5, "c": "#2D6A4F"},
+    {"o": [39, 34.6, 0.9], "c": "#10002B"},
+    {"o": [38.7, 34.3, 0.3], "c": "#FFFFFF"},
+    {"l": [49, 88, 46.5, 89.5], "w": 0.8, "c": "#5C677D"},
+    {"l": [49, 88, 51.5, 89.5], "w": 0.8, "c": "#5C677D"},
+    {"l": [57, 88, 54.5, 89.5], "w": 0.8, "c": "#5C677D"},
+    {"l": [57, 88, 59.5, 89.5], "w": 0.8, "c": "#5C677D"}]},
+  {"id": "mandala", "name": "Mandala", "level": 6, "sp": 8, "res": 800,
+   "colors": ["#F4F0FF", "#E8E0FF", "#D9CCFA", "#C8B7F2", "#FFD6E0", "#FFB3C6", "#FF8FAB", "#F06292", "#FFDCC5", "#FFBC97", "#F7965E", "#E06D35", "#FFF3C4", "#FFE066", "#FFC93C", "#E5A50A", "#EEF8CC", "#D3EE8F", "#B5DB5C", "#8DBF3F", "#D8F3DC", "#A7E3B8", "#74C69D", "#40916C", "#CFF4F6", "#90E0EF", "#48CAE4", "#0096C7", "#D4DAFF", "#A6B4FF", "#7B8CF2", "#5465D6", "#EBD9FF", "#D0A8F5", "#B47BE8", "#9150D4", "#FFD6F2", "#F7A1D9", "#E86FC0", "#C9469F", "#F0E2D2", "#DBBE9E", "#BC9168", "#8F6644", "#3C4A7A", "#232B52", "#FFFFFF", "#FFF8E6"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 4, "radial": [50, 50, 42, 60], "wave": 0.02}},
+    {"o": [0, 0, 17], "band": {"c": 17, "n": 4, "radial": [0, 0, 10, 17]}},
+    {"o": [0, 0, 10], "band": {"c": 9, "n": 4, "radial": [0, 0, 4.5, 10]}},
+    {"o": [0, 0, 4.5], "c": 8},
+    {"o": [13.33, 2.11, 1.1], "c": 47},
+    {"o": [12.03, 6.13, 1.1], "c": 47},
+    {"o": [9.55, 9.55, 1.1], "c": 47},
+    {"o": [6.13, 12.03, 1.1], "c": 47},
+    {"o": [2.11, 13.33, 1.1], "c": 47},
+    {"o": [100, 0, 17], "band": {"c": 17, "n": 4, "radial": [100, 0, 10, 17]}},
+    {"o": [100, 0, 10], "band": {"c": 9, "n": 4, "radial": [100, 0, 4.5, 10]}},
+    {"o": [100, 0, 4.5], "c": 8},
+    {"o": [97.89, 13.33, 1.1], "c": 47},
+    {"o": [93.87, 12.03, 1.1], "c": 47},
+    {"o": [90.45, 9.55, 1.1], "c": 47},
+    {"o": [87.97, 6.13, 1.1], "c": 47},
+    {"o": [86.67, 2.11, 1.1], "c": 47},
+    {"o": [100, 100, 17], "band": {"c": 17, "n": 4, "radial": [100, 100, 10, 17]}},
+    {"o": [100, 100, 10], "band": {"c": 9, "n": 4, "radial": [100, 100, 4.5, 10]}},
+    {"o": [100, 100, 4.5], "c": 8},
+    {"o": [86.67, 97.89, 1.1], "c": 47},
+    {"o": [87.97, 93.87, 1.1], "c": 47},
+    {"o": [90.45, 90.45, 1.1], "c": 47},
+    {"o": [93.87, 87.97, 1.1], "c": 47},
+    {"o": [97.89, 86.67, 1.1], "c": 47},
+    {"o": [0, 100, 17], "band": {"c": 17, "n": 4, "radial": [0, 100, 10, 17]}},
+    {"o": [0, 100, 10], "band": {"c": 9, "n": 4, "radial": [0, 100, 4.5, 10]}},
+    {"o": [0, 100, 4.5], "c": 8},
+    {"o": [2.11, 86.67, 1.1], "c": 47},
+    {"o": [6.13, 87.97, 1.1], "c": 47},
+    {"o": [9.55, 90.45, 1.1], "c": 47},
+    {"o": [12.03, 93.87, 1.1], "c": 47},
+    {"o": [13.33, 97.89, 1.1], "c": 47},
+    {"p": [90.5, 43.59, 98.5, 50.0, 90.5, 56.41], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [89.51, 56.26, 94.92, 62.04, 87.34, 64.33], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [88.28, 64.69, 92.0, 74.25, 81.86, 75.8], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [81.09, 75.17, 82.88, 82.88, 75.17, 81.09], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [75.8, 81.86, 74.25, 92.0, 64.69, 88.28], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [64.33, 87.34, 62.04, 94.92, 56.26, 89.51], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [56.41, 90.5, 50.0, 98.5, 43.59, 90.5], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [43.74, 89.51, 37.96, 94.92, 35.67, 87.34], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [35.31, 88.28, 25.75, 92.0, 24.2, 81.86], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [24.83, 81.09, 17.12, 82.88, 18.91, 75.17], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [18.14, 75.8, 8.0, 74.25, 11.72, 64.69], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [12.66, 64.33, 5.08, 62.04, 10.49, 56.26], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [9.5, 56.41, 1.5, 50.0, 9.5, 43.59], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [10.49, 43.74, 5.08, 37.96, 12.66, 35.67], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [11.72, 35.31, 8.0, 25.75, 18.14, 24.2], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [18.91, 24.83, 17.12, 17.12, 24.83, 18.91], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [24.2, 18.14, 25.75, 8.0, 35.31, 11.72], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [35.67, 12.66, 37.96, 5.08, 43.74, 10.49], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [43.59, 9.5, 50.0, 1.5, 56.41, 9.5], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [56.26, 10.49, 62.04, 5.08, 64.33, 12.66], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [64.69, 11.72, 74.25, 8.0, 75.8, 18.14], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [75.17, 18.91, 82.88, 17.12, 81.09, 24.83], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"p": [81.86, 24.2, 92.0, 25.75, 88.28, 35.31], "band": {"c": 41, "n": 4, "radial": [50, 50, 43, 48.5]}},
+    {"p": [87.34, 35.67, 94.92, 37.96, 89.51, 43.74], "band": {"c": 39, "n": 2, "radial": [50, 50, 43, 46.5]}},
+    {"o": [89.5, 50.0, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [88.15, 60.22, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [84.21, 69.75, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [77.93, 77.93, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [69.75, 84.21, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [60.22, 88.15, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [50.0, 89.5, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [39.78, 88.15, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [30.25, 84.21, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [22.07, 77.93, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [15.79, 69.75, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [11.85, 60.22, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [10.5, 50.0, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [11.85, 39.78, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [15.79, 30.25, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [22.07, 22.07, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [30.25, 15.79, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [39.78, 11.85, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [50.0, 10.5, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [60.22, 11.85, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [69.75, 15.79, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [77.93, 22.07, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [84.21, 30.25, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [88.15, 39.78, 3.6], "band": {"c": 21, "n": 4, "radial": [50, 50, 36, 43]}},
+    {"o": [90.2, 50.0, 1.1], "c": 14},
+    {"o": [88.83, 60.4, 1.1], "c": 14},
+    {"o": [84.81, 70.1, 1.1], "c": 14},
+    {"o": [78.43, 78.43, 1.1], "c": 14},
+    {"o": [70.1, 84.81, 1.1], "c": 14},
+    {"o": [60.4, 88.83, 1.1], "c": 14},
+    {"o": [50.0, 90.2, 1.1], "c": 14},
+    {"o": [39.6, 88.83, 1.1], "c": 14},
+    {"o": [29.9, 84.81, 1.1], "c": 14},
+    {"o": [21.57, 78.43, 1.1], "c": 14},
+    {"o": [15.19, 70.1, 1.1], "c": 14},
+    {"o": [11.17, 60.4, 1.1], "c": 14},
+    {"o": [9.8, 50.0, 1.1], "c": 14},
+    {"o": [11.17, 39.6, 1.1], "c": 14},
+    {"o": [15.19, 29.9, 1.1], "c": 14},
+    {"o": [21.57, 21.57, 1.1], "c": 14},
+    {"o": [29.9, 15.19, 1.1], "c": 14},
+    {"o": [39.6, 11.17, 1.1], "c": 14},
+    {"o": [50.0, 9.8, 1.1], "c": 14},
+    {"o": [60.4, 11.17, 1.1], "c": 14},
+    {"o": [70.1, 15.19, 1.1], "c": 14},
+    {"o": [78.43, 21.57, 1.1], "c": 14},
+    {"o": [84.81, 29.9, 1.1], "c": 14},
+    {"o": [88.83, 39.6, 1.1], "c": 14},
+    {"ring": [50, 50, 35.5, 2.4], "c": 46},
+    {"o": [85.5, 50.0, 0.85], "c": 47},
+    {"o": [84.96, 56.16, 0.85], "c": 47},
+    {"o": [83.36, 62.14, 0.85], "c": 47},
+    {"o": [80.74, 67.75, 0.85], "c": 47},
+    {"o": [77.19, 72.82, 0.85], "c": 47},
+    {"o": [72.82, 77.19, 0.85], "c": 47},
+    {"o": [67.75, 80.74, 0.85], "c": 47},
+    {"o": [62.14, 83.36, 0.85], "c": 47},
+    {"o": [56.16, 84.96, 0.85], "c": 47},
+    {"o": [50.0, 85.5, 0.85], "c": 47},
+    {"o": [43.84, 84.96, 0.85], "c": 47},
+    {"o": [37.86, 83.36, 0.85], "c": 47},
+    {"o": [32.25, 80.74, 0.85], "c": 47},
+    {"o": [27.18, 77.19, 0.85], "c": 47},
+    {"o": [22.81, 72.82, 0.85], "c": 47},
+    {"o": [19.26, 67.75, 0.85], "c": 47},
+    {"o": [16.64, 62.14, 0.85], "c": 47},
+    {"o": [15.04, 56.16, 0.85], "c": 47},
+    {"o": [14.5, 50.0, 0.85], "c": 47},
+    {"o": [15.04, 43.84, 0.85], "c": 47},
+    {"o": [16.64, 37.86, 0.85], "c": 47},
+    {"o": [19.26, 32.25, 0.85], "c": 47},
+    {"o": [22.81, 27.18, 0.85], "c": 47},
+    {"o": [27.18, 22.81, 0.85], "c": 47},
+    {"o": [32.25, 19.26, 0.85], "c": 47},
+    {"o": [37.86, 16.64, 0.85], "c": 47},
+    {"o": [43.84, 15.04, 0.85], "c": 47},
+    {"o": [50.0, 14.5, 0.85], "c": 47},
+    {"o": [56.16, 15.04, 0.85], "c": 47},
+    {"o": [62.14, 16.64, 0.85], "c": 47},
+    {"o": [67.75, 19.26, 0.85], "c": 47},
+    {"o": [72.82, 22.81, 0.85], "c": 47},
+    {"o": [77.19, 27.18, 0.85], "c": 47},
+    {"o": [80.74, 32.25, 0.85], "c": 47},
+    {"o": [83.36, 37.86, 0.85], "c": 47},
+    {"o": [84.96, 43.84, 0.85], "c": 47},
+    {"e": [78.5, 50.0, 6.8, 3.6], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [78.8, 50.0, 3.8, 1.7], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [82.37, 56.44, 1.8], "c": 7},
+    {"e": [76.33, 60.91, 6.8, 3.6, 22.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [76.61, 61.02, 3.8, 1.7, 22.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [77.44, 68.33, 1.8], "c": 7},
+    {"e": [70.15, 70.15, 6.8, 3.6, 45.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [70.36, 70.36, 3.8, 1.7, 45.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [68.33, 77.44, 1.8], "c": 7},
+    {"e": [60.91, 76.33, 6.8, 3.6, 67.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [61.02, 76.61, 3.8, 1.7, 67.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [56.44, 82.37, 1.8], "c": 7},
+    {"e": [50.0, 78.5, 6.8, 3.6, 90.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [50.0, 78.8, 3.8, 1.7, 90.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [43.56, 82.37, 1.8], "c": 7},
+    {"e": [39.09, 76.33, 6.8, 3.6, 112.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [38.98, 76.61, 3.8, 1.7, 112.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [31.67, 77.44, 1.8], "c": 7},
+    {"e": [29.85, 70.15, 6.8, 3.6, 135.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [29.64, 70.36, 3.8, 1.7, 135.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [22.56, 68.33, 1.8], "c": 7},
+    {"e": [23.67, 60.91, 6.8, 3.6, 157.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [23.39, 61.02, 3.8, 1.7, 157.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [17.63, 56.44, 1.8], "c": 7},
+    {"e": [21.5, 50.0, 6.8, 3.6, 180.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [21.2, 50.0, 3.8, 1.7, 180.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [17.63, 43.56, 1.8], "c": 7},
+    {"e": [23.67, 39.09, 6.8, 3.6, 202.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [23.39, 38.98, 3.8, 1.7, 202.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [22.56, 31.67, 1.8], "c": 7},
+    {"e": [29.85, 29.85, 6.8, 3.6, 225.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [29.64, 29.64, 3.8, 1.7, 225.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [31.67, 22.56, 1.8], "c": 7},
+    {"e": [39.09, 23.67, 6.8, 3.6, 247.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [38.98, 23.39, 3.8, 1.7, 247.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [43.56, 17.63, 1.8], "c": 7},
+    {"e": [50.0, 21.5, 6.8, 3.6, 270.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [50.0, 21.2, 3.8, 1.7, 270.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [56.44, 17.63, 1.8], "c": 7},
+    {"e": [60.91, 23.67, 6.8, 3.6, 292.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [61.02, 23.39, 3.8, 1.7, 292.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [68.33, 22.56, 1.8], "c": 7},
+    {"e": [70.15, 29.85, 6.8, 3.6, 315.0], "band": {"c": 33, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [70.36, 29.64, 3.8, 1.7, 315.0], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [77.44, 31.67, 1.8], "c": 7},
+    {"e": [76.33, 39.09, 6.8, 3.6, 337.5], "band": {"c": 29, "n": 4, "radial": [50, 50, 21.5, 35.5]}},
+    {"e": [76.61, 38.98, 3.8, 1.7, 337.5], "band": {"c": 37, "n": 2, "radial": [50, 50, 25, 32.6]}},
+    {"o": [82.37, 43.56, 1.8], "c": 7},
+    {"ring": [50, 50, 21, 1.6], "c": 45},
+    {"o": [70.82, 52.74, 0.75], "c": 13},
+    {"o": [69.4, 58.04, 0.75], "c": 13},
+    {"o": [66.66, 62.78, 0.75], "c": 13},
+    {"o": [62.78, 66.66, 0.75], "c": 13},
+    {"o": [58.04, 69.4, 0.75], "c": 13},
+    {"o": [52.74, 70.82, 0.75], "c": 13},
+    {"o": [47.26, 70.82, 0.75], "c": 13},
+    {"o": [41.96, 69.4, 0.75], "c": 13},
+    {"o": [37.22, 66.66, 0.75], "c": 13},
+    {"o": [33.34, 62.78, 0.75], "c": 13},
+    {"o": [30.6, 58.04, 0.75], "c": 13},
+    {"o": [29.18, 52.74, 0.75], "c": 13},
+    {"o": [29.18, 47.26, 0.75], "c": 13},
+    {"o": [30.6, 41.96, 0.75], "c": 13},
+    {"o": [33.34, 37.22, 0.75], "c": 13},
+    {"o": [37.22, 33.34, 0.75], "c": 13},
+    {"o": [41.96, 30.6, 0.75], "c": 13},
+    {"o": [47.26, 29.18, 0.75], "c": 13},
+    {"o": [52.74, 29.18, 0.75], "c": 13},
+    {"o": [58.04, 30.6, 0.75], "c": 13},
+    {"o": [62.78, 33.34, 0.75], "c": 13},
+    {"o": [66.66, 37.22, 0.75], "c": 13},
+    {"o": [69.4, 41.96, 0.75], "c": 13},
+    {"o": [70.82, 47.26, 0.75], "c": 13},
+    {"e": [65.26, 54.09, 5, 2.7, 15], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [67.5, 50.0, 1.3], "c": 15},
+    {"e": [61.17, 61.17, 5, 2.7, 45], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [65.16, 58.75, 1.3], "c": 15},
+    {"e": [54.09, 65.26, 5, 2.7, 75], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [58.75, 65.16, 1.3], "c": 15},
+    {"e": [45.91, 65.26, 5, 2.7, 105], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [50.0, 67.5, 1.3], "c": 15},
+    {"e": [38.83, 61.17, 5, 2.7, 135], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [41.25, 65.16, 1.3], "c": 15},
+    {"e": [34.74, 54.09, 5, 2.7, 165], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [34.84, 58.75, 1.3], "c": 15},
+    {"e": [34.74, 45.91, 5, 2.7, 195], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [32.5, 50.0, 1.3], "c": 15},
+    {"e": [38.83, 38.83, 5, 2.7, 225], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [34.84, 41.25, 1.3], "c": 15},
+    {"e": [45.91, 34.74, 5, 2.7, 255], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [41.25, 34.84, 1.3], "c": 15},
+    {"e": [54.09, 34.74, 5, 2.7, 285], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [50.0, 32.5, 1.3], "c": 15},
+    {"e": [61.17, 38.83, 5, 2.7, 315], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [58.75, 34.84, 1.3], "c": 15},
+    {"e": [65.26, 45.91, 5, 2.7, 345], "band": {"c": 25, "n": 4, "radial": [50, 50, 11, 21]}},
+    {"o": [65.16, 41.25, 1.3], "c": 15},
+    {"ring": [50, 50, 10.5, 1.4], "c": 16},
+    {"e": [57.2, 50.0, 3.2, 1.9], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [55.09, 55.09, 3.2, 1.9, 45], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [50.0, 57.2, 3.2, 1.9, 90], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [44.91, 55.09, 3.2, 1.9, 135], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [42.8, 50.0, 3.2, 1.9, 180], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [44.91, 44.91, 3.2, 1.9, 225], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [50.0, 42.8, 3.2, 1.9, 270], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"e": [55.09, 44.91, 3.2, 1.9, 315], "band": {"c": 5, "n": 4, "radial": [50, 50, 4.5, 10.4]}},
+    {"o": [50, 50, 4.5], "band": {"c": 13, "n": 3, "radial": [50, 50, 0, 4.5]}},
+    {"o": [50, 50, 1.2], "c": 48}],
+   "deco": [
+]},
+  {"id": "reef", "name": "Coral Reef", "level": 6, "sp": 6, "res": 800,
+   "colors": ["#BDEBFF", "#8FDAF7", "#5FC3EC", "#3AA4DB", "#2A7FBF", "#E2F7FF", "#F6E3B4", "#EBCD8E", "#D9B26C", "#B7A9C9", "#978AAE", "#74688F", "#FFB3C6", "#FF7FA3", "#E8507E", "#E0C3FC", "#C08CF2", "#9B5DE5", "#D8F3A6", "#B5DB6E", "#8DBF3F", "#FFD39A", "#FFA94D", "#F07F1E", "#FF9EE5", "#E055C1", "#8BD8A5", "#4FB477", "#2E8B57", "#FF8C42", "#E8661A", "#FFFFFF", "#6EC6FF", "#2F7EEB", "#1E4FBF", "#FFE45E", "#F7C400", "#B8F2E6", "#5E60CE", "#A3B86C", "#7E9A48", "#5B7532", "#C9D88F", "#FF6B6B", "#D64545", "#FFF1E0", "#F2C9A0", "#F3D9FF", "#DDB2F7", "#E3E8EE", "#B8C2CC"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 5, "line": [0, 0, 0, 100], "wave": 0.03}},
+    {"p": [20, 0, 30, 0, 48, 70, 38, 70], "c": 6},
+    {"p": [45, 0, 52, 0, 64, 60, 57, 60], "c": 6},
+    {"p": [70, 0, 78, 0, 86, 55, 80, 55], "c": 6},
+    {"p": [0, 82, 10, 74, 22, 76, 30, 70, 42, 74, 56, 68, 68, 73, 80, 70, 92, 75, 100, 72, 100, 92, 0, 92], "band": {"c": 10, "n": 3, "line": [0, 68, 0, 92], "wave": 0.05}},
+    {"e": [30, 100, 48, 12], "band": {"c": 7, "n": 3, "line": [0, 86, 0, 100], "wave": 0.04}},
+    {"e": [78, 102, 42, 13], "band": {"c": 7, "n": 3, "line": [0, 86, 0, 100], "wave": 0.04}},
+    {"r": [0, 93, 100, 7], "band": {"c": 7, "n": 3, "line": [0, 86, 0, 100], "wave": 0.04}},
+    {"l": [4, 96, 2, 86, 6, 76, 3, 66, 6, 58], "w": 2.6, "c": 27},
+    {"l": [10, 97, 13, 88, 9, 80, 12, 71], "w": 2.6, "c": 28},
+    {"l": [94, 96, 97, 86, 93, 77, 96, 68, 93, 60], "w": 2.6, "c": 29},
+    {"l": [48, 95, 46, 88, 49, 81], "w": 2.6, "c": 27},
+    {"l": [22, 92, 22, 72], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [22, 84, 16, 76, 14, 68], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [22, 82, 28, 74, 30, 66], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [16, 76, 19, 68], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [28, 74, 25, 67], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [14, 68, 12, 63], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [30, 66, 33, 61], "w": 2.6, "band": {"c": 13, "n": 3, "line": [0, 60, 0, 92]}},
+    {"l": [74, 93, 74, 85], "w": 2.2, "c": 18},
+    {"e": [74, 76, 13, 11], "band": {"c": 16, "n": 3, "radial": [74, 87, 2, 14]}, "in": {"r": [0, 0, 100, 86]}},
+    {"e": [44, 91, 7, 5], "band": {"c": 19, "n": 3, "radial": [43, 89, 0, 7.5]}},
+    {"r": [55, 82, 2.4, 11], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"e": [56.2, 82, 1.2, 0.9], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"r": [58, 79, 2.6, 14], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"e": [59.3, 79, 1.3, 0.9], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"r": [61.5, 84, 2.3, 9], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"e": [62.65, 84, 1.15, 0.9], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"r": [64.3, 86, 2.2, 7], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"e": [65.4, 86, 1.1, 0.9], "band": {"c": 22, "n": 3, "line": [0, 78, 0, 94]}},
+    {"e": [84.1, 90.75, 4.2, 1.3, -150], "c": 25},
+    {"e": [84.82, 89.82, 4.2, 1.3, -135], "c": 26},
+    {"e": [85.75, 89.1, 4.2, 1.3, -120], "c": 25},
+    {"e": [86.84, 88.65, 4.2, 1.3, -105], "c": 26},
+    {"e": [88.0, 88.5, 4.2, 1.3, -90], "c": 25},
+    {"e": [89.16, 88.65, 4.2, 1.3, -75], "c": 26},
+    {"e": [90.25, 89.1, 4.2, 1.3, -60], "c": 25},
+    {"e": [91.18, 89.82, 4.2, 1.3, -45], "c": 26},
+    {"e": [91.9, 90.75, 4.2, 1.3, -30], "c": 25},
+    {"e": [88, 94.5, 5, 2.2], "c": 26},
+    {"p": [86.75, 80, 89.45, 77.45, 89.45, 82.55], "c": 31},
+    {"e": [82, 80, 5, 3], "band": {"c": 30, "n": 2, "line": [77, 80, 87, 80]}},
+    {"e": [79.5, 80, 0.8, 3], "c": 32, "in": {"e": [82, 80, 5, 3]}},
+    {"e": [83, 80, 0.7, 3], "c": 32, "in": {"e": [82, 80, 5, 3]}},
+    {"p": [31.45, 42, 26.5, 37.33, 26.5, 46.67], "c": 36},
+    {"e": [40, 42, 9, 5.5], "band": {"c": 33, "n": 3, "line": [40, 36.5, 40, 47.5]}},
+    {"p": [72.17, 30, 77.12, 25.32, 77.12, 34.67], "c": 37},
+    {"e": [66, 30, 6.5, 5.5], "band": {"c": 36, "n": 2, "radial": [64, 28, 0, 7]}},
+    {"p": [17, 24.5, 21, 18, 23, 24.8], "c": 39},
+    {"p": [17, 35.5, 21, 42, 23, 35.2], "c": 39},
+    {"p": [25, 30, 28.5, 26.5, 28.5, 33.5], "c": 38},
+    {"e": [20, 30, 5.5, 6.8], "c": 38},
+    {"e": [18.2, 30, 0.9, 6.8], "c": 39, "in": {"e": [20, 30, 5.5, 6.8]}},
+    {"e": [21.8, 30, 0.9, 6.8], "c": 39, "in": {"e": [20, 30, 5.5, 6.8]}},
+    {"p": [59.72, 44, 58.73, 43.06, 58.73, 44.94], "c": 51},
+    {"e": [62, 44, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [62, 42.9, 62, 45.1]}},
+    {"p": [65.72, 42, 64.73, 41.06, 64.73, 42.94], "c": 51},
+    {"e": [68, 42, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [68, 40.9, 68, 43.1]}},
+    {"p": [71.72, 45, 70.73, 44.06, 70.73, 45.94], "c": 51},
+    {"e": [74, 45, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [74, 43.9, 74, 46.1]}},
+    {"p": [63.72, 48, 62.73, 47.06, 62.73, 48.94], "c": 51},
+    {"e": [66, 48, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [66, 46.9, 66, 49.1]}},
+    {"p": [69.72, 50, 68.73, 49.06, 68.73, 50.94], "c": 51},
+    {"e": [72, 50, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [72, 48.9, 72, 51.1]}},
+    {"p": [75.72, 48, 74.73, 47.06, 74.73, 48.94], "c": 51},
+    {"e": [78, 48, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [78, 46.9, 78, 49.1]}},
+    {"p": [57.72, 49, 56.73, 48.06, 56.73, 49.94], "c": 51},
+    {"e": [60, 49, 2.4, 1.1], "band": {"c": 50, "n": 2, "line": [60, 47.9, 60, 50.1]}},
+    {"e": [57, 53.5, 6, 2, -40], "c": 43},
+    {"e": [56, 70, 5.5, 1.9, 35], "c": 43},
+    {"e": [41, 56.5, 3.6, 1.5, 25], "c": 43},
+    {"e": [41, 67, 3.6, 1.5, -25], "c": 43},
+    {"e": [50, 62, 10, 7, -10], "band": {"c": 40, "n": 3, "radial": [50, 62, 0, 10]}},
+    {"o": [61.5, 58.5, 2.8], "c": 43},
+    {"e": [86, 22, 6, 5], "band": {"c": 48, "n": 2, "radial": [86, 22, 0, 6]}, "in": {"r": [0, 0, 100, 22]}},
+    {"e": [86, 22, 6, 1.1], "c": 49},
+    {"star": [36, 96.5, 3.4, 1.5], "band": {"c": 44, "n": 2, "radial": [36, 96.5, 0, 3.4]}},
+    {"star": [67, 97.5, 2.8, 1.3], "c": 45},
+    {"e": [14, 96.5, 2.4, 1.7], "band": {"c": 46, "n": 2, "line": [11.6, 96.5, 16.4, 96.5]}},
+    {"e": [52, 97.6, 2, 1.4], "c": 47},
+    {"o": [7, 93, 4], "c": 12},
+    {"o": [97, 90, 3.5], "c": 11},
+    {"o": [44, 28, 1.2], "c": 32},
+    {"o": [45.5, 23, 0.9], "c": 32},
+    {"o": [43, 18, 1.4], "c": 32},
+    {"o": [70, 16, 1], "c": 32},
+    {"o": [72, 11, 1.3], "c": 32},
+    {"o": [30, 50, 1], "c": 32},
+    {"o": [29, 45, 0.8], "c": 32}],
+   "deco": [
+    {"o": [79.25, 79.4, 0.48], "c": "#14213D"},
+    {"o": [44.95, 40.9, 0.88], "c": "#14213D"},
+    {"l": [36, 38.5, 40, 40.5, 45, 40, 47, 38.5], "w": 0.8, "c": "#14213D"},
+    {"o": [62.42, 28.9, 0.88], "c": "#14213D"},
+    {"o": [16.6, 28.8, 0.7], "c": "#14213D"},
+    {"o": [63.32, 43.78, 0.45], "c": "#14213D"},
+    {"o": [69.32, 41.78, 0.45], "c": "#14213D"},
+    {"o": [75.32, 44.78, 0.45], "c": "#14213D"},
+    {"o": [67.32, 47.78, 0.45], "c": "#14213D"},
+    {"o": [73.32, 49.78, 0.45], "c": "#14213D"},
+    {"o": [79.32, 47.78, 0.45], "c": "#14213D"},
+    {"o": [61.32, 48.78, 0.45], "c": "#14213D"},
+    {"o": [62.6, 57.6, 0.5], "c": "#14213D"},
+    {"l": [46, 58, 50, 56, 54, 58, 54, 63, 50, 65, 46, 63, 46, 58], "w": 0.45, "c": "#4A6128"},
+    {"l": [46, 58, 42, 59], "w": 0.45, "c": "#4A6128"},
+    {"l": [54, 58, 57.5, 57.5], "w": 0.45, "c": "#4A6128"},
+    {"l": [54, 63, 57.5, 64.5], "w": 0.45, "c": "#4A6128"},
+    {"l": [46, 63, 42.5, 64.5], "w": 0.45, "c": "#4A6128"},
+    {"l": [50, 56, 50.5, 55.3], "w": 0.45, "c": "#4A6128"},
+    {"l": [50, 65, 49.5, 68.5], "w": 0.45, "c": "#4A6128"},
+    {"l": [82, 23, 81, 27, 83, 31, 81.5, 35], "w": 0.5, "c": "#C79BE8"},
+    {"l": [85, 23, 84, 27, 86, 31, 84.5, 35], "w": 0.5, "c": "#C79BE8"},
+    {"l": [88, 23, 87, 27, 89, 31, 87.5, 35], "w": 0.5, "c": "#C79BE8"},
+    {"l": [90.5, 23, 89.5, 27, 91.5, 31, 90.0, 35], "w": 0.5, "c": "#C79BE8"}]},
+  {"id": "city", "name": "Night City", "level": 6, "sp": 6, "res": 800,
+   "colors": ["#0B1026", "#151C40", "#222A5C", "#34307A", "#4B3A8C", "#FFF6D8", "#FFE9A6", "#3C4A8A", "#FFFFFF", "#2A2550", "#221D40", "#3D5A80", "#33506F", "#283F5C", "#5E548E", "#4F4579", "#3F3762", "#2A6F75", "#225C61", "#1A484C", "#8C4A4A", "#763D3D", "#5E3030", "#6C7A89", "#5A6775", "#46525E", "#FFE8A3", "#FFD166", "#FFB347", "#1B2238", "#2B3352", "#C44536", "#9C2F24", "#1D2B5A", "#18234B", "#121B3B", "#0D142D", "#E8C36A", "#B9934A", "#565D6B", "#FF5DA2", "#5DF2FF"],
+   "shapes": [
+    {"r": [0, 0, 100, 100], "band": {"c": 1, "n": 5, "line": [0, 0, 0, 46], "wave": 0.02}},
+    {"o": [33.09, 6.83, 0.8], "c": 9},
+    {"o": [64.49, 4.32, 0.8], "c": 9},
+    {"o": [53.44, 13.7, 0.8], "c": 9},
+    {"o": [7.57, 18.24, 0.8], "c": 9},
+    {"o": [5.6, 15.88, 0.8], "c": 9},
+    {"o": [8.71, 4.9, 0.8], "c": 9},
+    {"o": [42.75, 28.46, 0.8], "c": 9},
+    {"o": [13.88, 9.14, 0.8], "c": 9},
+    {"o": [62.23, 32.33, 0.8], "c": 9},
+    {"o": [57.4, 14.69, 0.8], "c": 9},
+    {"o": [95.72, 3.49, 0.8], "c": 9},
+    {"o": [15.85, 5.77, 0.8], "c": 9},
+    {"o": [31.61, 28.12, 0.8], "c": 9},
+    {"o": [19.35, 20.61, 0.8], "c": 9},
+    {"o": [63.34, 13.92, 0.8], "c": 9},
+    {"o": [54.58, 4.01, 0.8], "c": 9},
+    {"o": [7.72, 8.59, 0.8], "c": 9},
+    {"o": [32.16, 20.74, 0.8], "c": 9},
+    {"o": [80, 16, 10.5], "c": 8},
+    {"o": [80, 16, 6.5], "band": {"c": 6, "n": 2, "radial": [78, 14, 0, 8]}},
+    {"p": [0, 62, 0, 40.2, 5.09, 40.2, 5.09, 45.79, 11.37, 45.79, 11.37, 44.04, 15.72, 44.04, 15.72, 48.25, 21.06, 48.25, 21.06, 40.03, 27.11, 40.03, 27.11, 37.65, 34.04, 37.65, 34.04, 46.6, 39.01, 46.6, 39.01, 42.85, 43.04, 42.85, 43.04, 45.36, 46.68, 45.36, 46.68, 44.02, 52.85, 44.02, 52.85, 40.39, 59.42, 40.39, 59.42, 44.32, 65.35, 44.32, 65.35, 42.39, 70.88, 42.39, 70.88, 49.23, 77.32, 49.23, 77.32, 45.3, 82.48, 45.3, 82.48, 45.82, 86.19, 45.82, 86.19, 49.9, 91.96, 49.9, 91.96, 39.98, 98.33, 39.98, 98.33, 45.36, 100, 45.36, 100, 62], "band": {"c": 10, "n": 2, "line": [0, 36, 0, 62]}},
+    {"r": [2, 46, 8, 16], "band": {"c": 18, "n": 3, "line": [2, 0, 10, 0]}},
+    {"r": [3.6, 47.4, 1.8, 2.4], "c": 28},
+    {"r": [6.6, 47.4, 1.8, 2.4], "c": 29},
+    {"r": [3.6, 51.4, 1.8, 2.4], "c": 27},
+    {"r": [6.6, 51.4, 1.8, 2.4], "c": 28},
+    {"r": [3.6, 55.4, 1.8, 2.4], "c": 27},
+    {"r": [6.6, 55.4, 1.8, 2.4], "c": 28},
+    {"r": [11, 40, 9, 22], "band": {"c": 15, "n": 3, "line": [11, 0, 20, 0]}},
+    {"r": [13.1, 41.4, 1.8, 2.4], "c": 28},
+    {"r": [16.1, 41.4, 1.8, 2.4], "c": 28},
+    {"r": [13.1, 45.4, 1.8, 2.4], "c": 31},
+    {"r": [16.1, 45.4, 1.8, 2.4], "c": 31},
+    {"r": [13.1, 49.4, 1.8, 2.4], "c": 31},
+    {"r": [16.1, 49.4, 1.8, 2.4], "c": 31},
+    {"r": [13.1, 53.4, 1.8, 2.4], "c": 30},
+    {"r": [16.1, 53.4, 1.8, 2.4], "c": 27},
+    {"r": [21, 44, 11, 18], "band": {"c": 24, "n": 3, "line": [21, 0, 32, 0]}},
+    {"r": [22.6, 45.4, 1.8, 2.4], "c": 27},
+    {"r": [25.6, 45.4, 1.8, 2.4], "c": 29},
+    {"r": [28.6, 45.4, 1.8, 2.4], "c": 28},
+    {"r": [22.6, 49.4, 1.8, 2.4], "c": 28},
+    {"r": [25.6, 49.4, 1.8, 2.4], "c": 29},
+    {"r": [28.6, 49.4, 1.8, 2.4], "c": 30},
+    {"r": [22.6, 53.4, 1.8, 2.4], "c": 30},
+    {"r": [25.6, 53.4, 1.8, 2.4], "c": 29},
+    {"r": [28.6, 53.4, 1.8, 2.4], "c": 31},
+    {"r": [34, 30, 9, 32], "band": {"c": 12, "n": 3, "line": [34, 0, 43, 0]}},
+    {"r": [36.1, 31.4, 1.8, 2.4], "c": 28},
+    {"r": [39.1, 31.4, 1.8, 2.4], "c": 29},
+    {"r": [36.1, 35.4, 1.8, 2.4], "c": 27},
+    {"r": [39.1, 35.4, 1.8, 2.4], "c": 27},
+    {"r": [36.1, 39.4, 1.8, 2.4], "c": 27},
+    {"r": [39.1, 39.4, 1.8, 2.4], "c": 27},
+    {"r": [36.1, 43.4, 1.8, 2.4], "c": 29},
+    {"r": [39.1, 43.4, 1.8, 2.4], "c": 27},
+    {"r": [36.1, 47.4, 1.8, 2.4], "c": 30},
+    {"r": [39.1, 47.4, 1.8, 2.4], "c": 27},
+    {"r": [36.1, 51.4, 1.8, 2.4], "c": 30},
+    {"r": [39.1, 51.4, 1.8, 2.4], "c": 31},
+    {"r": [36.1, 55.4, 1.8, 2.4], "c": 31},
+    {"r": [39.1, 55.4, 1.8, 2.4], "c": 28},
+    {"r": [43.5, 40, 7, 22], "band": {"c": 21, "n": 3, "line": [43.5, 0, 50.5, 0]}},
+    {"r": [46.1, 41.4, 1.8, 2.4], "c": 31},
+    {"r": [46.1, 45.4, 1.8, 2.4], "c": 28},
+    {"r": [46.1, 49.4, 1.8, 2.4], "c": 27},
+    {"r": [46.1, 53.4, 1.8, 2.4], "c": 31},
+    {"r": [51, 22, 10, 40], "band": {"c": 15, "n": 3, "line": [51, 0, 61, 0]}},
+    {"r": [53.0, 16, 6.0, 6.2], "band": {"c": 15, "n": 3, "line": [51, 0, 61, 0]}},
+    {"r": [54.8, 12, 2.4, 4.2], "band": {"c": 15, "n": 3, "line": [51, 0, 61, 0]}},
+    {"r": [53.6, 23.4, 1.8, 2.4], "c": 29},
+    {"r": [56.6, 23.4, 1.8, 2.4], "c": 27},
+    {"r": [53.6, 27.4, 1.8, 2.4], "c": 29},
+    {"r": [56.6, 27.4, 1.8, 2.4], "c": 29},
+    {"r": [53.6, 31.4, 1.8, 2.4], "c": 27},
+    {"r": [56.6, 31.4, 1.8, 2.4], "c": 31},
+    {"r": [53.6, 35.4, 1.8, 2.4], "c": 30},
+    {"r": [56.6, 35.4, 1.8, 2.4], "c": 31},
+    {"r": [53.6, 39.4, 1.8, 2.4], "c": 27},
+    {"r": [56.6, 39.4, 1.8, 2.4], "c": 27},
+    {"r": [53.6, 43.4, 1.8, 2.4], "c": 29},
+    {"r": [56.6, 43.4, 1.8, 2.4], "c": 27},
+    {"r": [53.6, 47.4, 1.8, 2.4], "c": 30},
+    {"r": [56.6, 47.4, 1.8, 2.4], "c": 31},
+    {"r": [53.6, 51.4, 1.8, 2.4], "c": 30},
+    {"r": [56.6, 51.4, 1.8, 2.4], "c": 28},
+    {"r": [53.6, 55.4, 1.8, 2.4], "c": 27},
+    {"r": [56.6, 55.4, 1.8, 2.4], "c": 31},
+    {"p": [60.9, 36.2, 65.5, 30, 70.1, 36.2], "c": 20},
+    {"r": [61.5, 36, 8, 26], "band": {"c": 18, "n": 3, "line": [61.5, 0, 69.5, 0]}},
+    {"r": [63.1, 37.4, 1.8, 2.4], "c": 27},
+    {"r": [66.1, 37.4, 1.8, 2.4], "c": 31},
+    {"r": [63.1, 41.4, 1.8, 2.4], "c": 29},
+    {"r": [66.1, 41.4, 1.8, 2.4], "c": 31},
+    {"r": [63.1, 45.4, 1.8, 2.4], "c": 27},
+    {"r": [66.1, 45.4, 1.8, 2.4], "c": 27},
+    {"r": [63.1, 49.4, 1.8, 2.4], "c": 28},
+    {"r": [66.1, 49.4, 1.8, 2.4], "c": 30},
+    {"r": [63.1, 53.4, 1.8, 2.4], "c": 29},
+    {"r": [66.1, 53.4, 1.8, 2.4], "c": 29},
+    {"r": [70, 28, 11, 34], "band": {"c": 24, "n": 3, "line": [70, 0, 81, 0]}},
+    {"r": [71.6, 29.4, 1.8, 2.4], "c": 29},
+    {"r": [74.6, 29.4, 1.8, 2.4], "c": 28},
+    {"r": [77.6, 29.4, 1.8, 2.4], "c": 30},
+    {"r": [71.6, 33.4, 1.8, 2.4], "c": 27},
+    {"r": [74.6, 33.4, 1.8, 2.4], "c": 29},
+    {"r": [77.6, 33.4, 1.8, 2.4], "c": 29},
+    {"r": [71.6, 37.4, 1.8, 2.4], "c": 28},
+    {"r": [74.6, 37.4, 1.8, 2.4], "c": 30},
+    {"r": [77.6, 37.4, 1.8, 2.4], "c": 30},
+    {"r": [71.6, 41.4, 1.8, 2.4], "c": 30},
+    {"r": [74.6, 41.4, 1.8, 2.4], "c": 28},
+    {"r": [77.6, 41.4, 1.8, 2.4], "c": 30},
+    {"r": [71.6, 45.4, 1.8, 2.4], "c": 31},
+    {"r": [74.6, 45.4, 1.8, 2.4], "c": 31},
+    {"r": [77.6, 45.4, 1.8, 2.4], "c": 29},
+    {"r": [71.6, 49.4, 1.8, 2.4], "c": 27},
+    {"r": [74.6, 49.4, 1.8, 2.4], "c": 30},
+    {"r": [77.6, 49.4, 1.8, 2.4], "c": 27},
+    {"r": [71.6, 53.4, 1.8, 2.4], "c": 27},
+    {"r": [74.6, 53.4, 1.8, 2.4], "c": 30},
+    {"r": [77.6, 53.4, 1.8, 2.4], "c": 27},
+    {"r": [81.5, 42, 7.5, 20], "band": {"c": 12, "n": 3, "line": [81.5, 0, 89.0, 0]}},
+    {"r": [84.35, 43.4, 1.8, 2.4], "c": 27},
+    {"r": [84.35, 47.4, 1.8, 2.4], "c": 31},
+    {"r": [84.35, 51.4, 1.8, 2.4], "c": 28},
+    {"r": [84.35, 55.4, 1.8, 2.4], "c": 30},
+    {"r": [89.5, 33, 10.5, 29], "band": {"c": 21, "n": 3, "line": [89.5, 0, 100.0, 0]}},
+    {"r": [91.6, 27, 6.3, 6.2], "band": {"c": 21, "n": 3, "line": [89.5, 0, 100.0, 0]}},
+    {"r": [93.49, 23, 2.52, 4.2], "band": {"c": 21, "n": 3, "line": [89.5, 0, 100.0, 0]}},
+    {"r": [92.35, 34.4, 1.8, 2.4], "c": 31},
+    {"r": [95.35, 34.4, 1.8, 2.4], "c": 31},
+    {"r": [92.35, 38.4, 1.8, 2.4], "c": 30},
+    {"r": [95.35, 38.4, 1.8, 2.4], "c": 29},
+    {"r": [92.35, 42.4, 1.8, 2.4], "c": 28},
+    {"r": [95.35, 42.4, 1.8, 2.4], "c": 30},
+    {"r": [92.35, 46.4, 1.8, 2.4], "c": 30},
+    {"r": [95.35, 46.4, 1.8, 2.4], "c": 28},
+    {"r": [92.35, 50.4, 1.8, 2.4], "c": 30},
+    {"r": [95.35, 50.4, 1.8, 2.4], "c": 31},
+    {"r": [92.35, 54.4, 1.8, 2.4], "c": 31},
+    {"r": [95.35, 54.4, 1.8, 2.4], "c": 30},
+    {"r": [44.2, 43.6, 5.6, 2], "c": 41},
+    {"r": [82.3, 46.5, 5.9, 1.9], "c": 42},
+    {"r": [8, 42, 2.4, 20], "c": 33},
+    {"r": [26, 42, 2.4, 20], "c": 33},
+    {"r": [0, 57.6, 35, 2.2], "c": 32},
+    {"r": [0, 62, 100, 1.8], "c": 40},
+    {"r": [0, 63.8, 100, 36.2], "band": {"c": 34, "n": 4, "line": [0, 63.8, 0, 100], "wave": 0.04}},
+    {"e": [5.6, 67, 2.2, 0.9], "c": 38},
+    {"e": [6.4, 71.5, 1.8, 0.9], "c": 39},
+    {"e": [5.6, 76, 1.5, 0.9], "c": 38},
+    {"e": [6.4, 81, 1.2, 0.9], "c": 39},
+    {"e": [15.1, 67, 2.2, 0.9], "c": 39},
+    {"e": [15.9, 71.5, 1.8, 0.9], "c": 38},
+    {"e": [15.1, 76, 1.5, 0.9], "c": 39},
+    {"e": [15.9, 81, 1.2, 0.9], "c": 38},
+    {"e": [26.1, 67, 2.2, 0.9], "c": 38},
+    {"e": [26.9, 71.5, 1.8, 0.9], "c": 39},
+    {"e": [26.1, 76, 1.5, 0.9], "c": 38},
+    {"e": [26.9, 81, 1.2, 0.9], "c": 39},
+    {"e": [38.1, 67, 2.2, 0.9], "c": 39},
+    {"e": [38.9, 71.5, 1.8, 0.9], "c": 38},
+    {"e": [38.1, 76, 1.5, 0.9], "c": 39},
+    {"e": [38.9, 81, 1.2, 0.9], "c": 38},
+    {"e": [46.6, 67, 2.2, 0.9], "c": 38},
+    {"e": [47.4, 71.5, 1.8, 0.9], "c": 39},
+    {"e": [46.6, 76, 1.5, 0.9], "c": 38},
+    {"e": [47.4, 81, 1.2, 0.9], "c": 39},
+    {"e": [55.6, 67, 2.2, 0.9], "c": 39},
+    {"e": [56.4, 71.5, 1.8, 0.9], "c": 38},
+    {"e": [55.6, 76, 1.5, 0.9], "c": 39},
+    {"e": [56.4, 81, 1.2, 0.9], "c": 38},
+    {"e": [65.1, 67, 2.2, 0.9], "c": 38},
+    {"e": [65.9, 71.5, 1.8, 0.9], "c": 39},
+    {"e": [65.1, 76, 1.5, 0.9], "c": 38},
+    {"e": [65.9, 81, 1.2, 0.9], "c": 39},
+    {"e": [75.1, 67, 2.2, 0.9], "c": 39},
+    {"e": [75.9, 71.5, 1.8, 0.9], "c": 38},
+    {"e": [75.1, 76, 1.5, 0.9], "c": 39},
+    {"e": [75.9, 81, 1.2, 0.9], "c": 38},
+    {"e": [84.6, 67, 2.2, 0.9], "c": 38},
+    {"e": [85.4, 71.5, 1.8, 0.9], "c": 39},
+    {"e": [84.6, 76, 1.5, 0.9], "c": 38},
+    {"e": [85.4, 81, 1.2, 0.9], "c": 39},
+    {"e": [94.1, 67, 2.2, 0.9], "c": 39},
+    {"e": [94.9, 71.5, 1.8, 0.9], "c": 38},
+    {"e": [94.1, 76, 1.5, 0.9], "c": 39},
+    {"e": [94.9, 81, 1.2, 0.9], "c": 38},
+    {"e": [80, 66, 4.0, 0.9], "c": 7},
+    {"e": [80, 70, 3.4, 0.9], "c": 7},
+    {"e": [80, 74, 2.8, 0.9], "c": 7},
+    {"e": [80, 78, 2.2, 0.9], "c": 7},
+    {"e": [80, 82, 1.6, 0.9], "c": 7},
+    {"p": [18, 84, 36, 84, 33.5, 87.5, 20.5, 87.5], "c": 26},
+    {"r": [22, 81, 9, 3], "c": 24},
+    {"r": [23, 81.7, 1.6, 1.4], "c": 28},
+    {"r": [25.6, 81.7, 1.6, 1.4], "c": 28},
+    {"r": [28.2, 81.7, 1.6, 1.4], "c": 28},
+    {"e": [27, 90, 3, 0.8], "c": 38}],
+   "deco": [
+    {"l": [15.5, 40, 15.5, 34], "w": 0.5, "c": "#9AA4B5"},
+    {"o": [15.5, 34, 0.6], "c": "#FF5D5D"},
+    {"l": [38.5, 30, 38.5, 24], "w": 0.5, "c": "#9AA4B5"},
+    {"o": [38.5, 24, 0.6], "c": "#FF5D5D"},
+    {"l": [75.5, 28, 75.5, 22], "w": 0.5, "c": "#9AA4B5"},
+    {"o": [75.5, 22, 0.6], "c": "#FF5D5D"},
+    {"l": [9.2, 42, 0, 57.6], "w": 0.4, "c": "#E27D60"},
+    {"l": [9.2, 42, 18, 57.6], "w": 0.4, "c": "#E27D60"},
+    {"l": [27.2, 42, 18, 57.6], "w": 0.4, "c": "#E27D60"},
+    {"l": [27.2, 42, 35, 57.6], "w": 0.4, "c": "#E27D60"}]}
+]/*END*/;
+
+const LEVELS = [
+  { n: 1, note: 'Big sections. A good place to start.' },
+  { n: 2, note: 'More sections and more colors.' },
+  { n: 3, note: 'Lots of tiny sections. Pinch the picture or use the zoom buttons to get close.' },
+  { n: 4, note: '20 colors, with shades that look alike. Watch the numbers closely.' },
+  { n: 5, note: '40 colors and hundreds of sections. A big picture to finish over a few days.' },
+  { n: 6, note: 'Around 50 colors and 600 tiny sections. For the most patient painters.' },
+];
+
+/*GEN*/
+// Cutting a picture into sections, on an L x L grid (set per picture).
+let L = 240;
+
+function rng(a) {
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function prepShape(s) {
+  if (s.star && !s.p) {
+    const [cx, cy, R, r] = s.star;
+    s.p = [];
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? r : R;
+      s.p.push(cx + d * Math.cos(a), cy + d * Math.sin(a));
+    }
+  }
+  let b;
+  if (s.r) b = [s.r[0], s.r[1], s.r[0] + s.r[2], s.r[1] + s.r[3]];
+  else if (s.o) b = [s.o[0] - s.o[2], s.o[1] - s.o[2], s.o[0] + s.o[2], s.o[1] + s.o[2]];
+  else if (s.e) { const m = Math.max(s.e[2], s.e[3]); b = [s.e[0] - m, s.e[1] - m, s.e[0] + m, s.e[1] + m]; }
+  else if (s.ring) { const m = s.ring[2] + s.ring[3] / 2; b = [s.ring[0] - m, s.ring[1] - m, s.ring[0] + m, s.ring[1] + m]; }
+  else {
+    const q = s.p || s.l, h = s.l ? s.w / 2 : 0;
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < q.length; k += 2) {
+      b[0] = Math.min(b[0], q[k] - h); b[1] = Math.min(b[1], q[k + 1] - h);
+      b[2] = Math.max(b[2], q[k] + h); b[3] = Math.max(b[3], q[k + 1] + h);
+    }
+  }
+  s.bb = b;
+  if (s.in) prepShape(s.in);
+}
+
+function inPoly(q, x, y) {
+  let inside = false;
+  for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) {
+    const xi = q[i], yi = q[i + 1], xj = q[j], yj = q[j + 1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function nearLine(q, x, y, h) {
+  for (let k = 0; k + 3 < q.length; k += 2) {
+    const ax = q[k], ay = q[k + 1], dx = q[k + 2] - ax, dy = q[k + 3] - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    const ex = ax + t * dx - x, ey = ay + t * dy - y;
+    if (ex * ex + ey * ey <= h * h) return true;
+  }
+  return false;
+}
+function contains(s, x, y) {
+  const b = s.bb;
+  if (x < b[0] || y < b[1] || x > b[2] || y > b[3]) return false;
+  let hit;
+  if (s.r) hit = true;
+  else if (s.o) { const dx = x - s.o[0], dy = y - s.o[1]; hit = dx * dx + dy * dy <= s.o[2] * s.o[2]; }
+  else if (s.e) {
+    const [cx, cy, rx, ry, deg = 0] = s.e;
+    let dx = x - cx, dy = y - cy;
+    if (deg) { const a = (-deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a); const tx = dx * c - dy * sn; dy = dx * sn + dy * c; dx = tx; }
+    hit = (dx / rx) ** 2 + (dy / ry) ** 2 <= 1;
+  }
+  else if (s.ring) { const d = Math.hypot(x - s.ring[0], y - s.ring[1]); hit = Math.abs(d - s.ring[2]) <= s.ring[3] / 2; }
+  else if (s.l) hit = nearLine(s.l, x, y, s.w / 2);
+  else hit = inPoly(s.p, x, y);
+  return hit && (!s.in || contains(s.in, x, y));
+}
+
+// Shapes with "band" shade across several neighbouring paint pots: along a line, or outward from a point.
+function colorAt(s, x, y) {
+  const b = s.band;
+  if (!b) return s.c - 1;
+  let t;
+  if (b.line) {
+    const [x0, y0, x1, y1] = b.line, dx = x1 - x0, dy = y1 - y0;
+    t = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy);
+  } else t = (Math.hypot(x - b.radial[0], y - b.radial[1]) - b.radial[2]) / (b.radial[3] - b.radial[2]);
+  if (b.wave) t += b.wave * (Math.sin(x * 0.35 + y * 0.12) + 0.6 * Math.sin(y * 0.5 - x * 0.2));
+  return b.c - 1 + Math.min(b.n - 1, Math.max(0, Math.floor(t * b.n)));
+}
+
+// 4-connected labelling of the grid; same(i, j) says whether neighbours belong together.
+function components(same) {
+  const N = L * L, lab = new Int32Array(N).fill(-1), stack = new Int32Array(N);
+  let n = 0;
+  for (let s = 0; s < N; s++) {
+    if (lab[s] >= 0) continue;
+    lab[s] = n;
+    let top = 0;
+    stack[top++] = s;
+    while (top) {
+      const i = stack[--top], x = i % L;
+      if (x > 0 && lab[i - 1] < 0 && same(i, i - 1)) { lab[i - 1] = n; stack[top++] = i - 1; }
+      if (x < L - 1 && lab[i + 1] < 0 && same(i, i + 1)) { lab[i + 1] = n; stack[top++] = i + 1; }
+      if (i >= L && lab[i - L] < 0 && same(i, i - L)) { lab[i - L] = n; stack[top++] = i - L; }
+      if (i < N - L && lab[i + L] < 0 && same(i, i + L)) { lab[i + L] = n; stack[top++] = i + L; }
+    }
+    n++;
+  }
+  return { lab, n };
+}
+
+// Distance from each pixel to the nearest section edge or detail drawn on top.
+function distanceField(reg, mask) {
+  const N = L * L, d = new Float32Array(N), D = Math.SQRT2;
+  for (let i = 0; i < N; i++) {
+    const x = i % L, y = (i / L) | 0, r = reg[i];
+    const edge = mask[i] || x === 0 || y === 0 || x === L - 1 || y === L - 1 ||
+      reg[i - 1] !== r || reg[i + 1] !== r || reg[i - L] !== r || reg[i + L] !== r;
+    d[i] = edge ? 0.5 : 1e9;
+  }
+  for (let y = 1; y < L; y++) for (let x = 1; x < L - 1; x++) {
+    const i = y * L + x;
+    d[i] = Math.min(d[i], d[i - 1] + 1, d[i - L] + 1, d[i - L - 1] + D, d[i - L + 1] + D);
+  }
+  for (let y = L - 2; y >= 0; y--) for (let x = L - 2; x >= 1; x--) {
+    const i = y * L + x;
+    d[i] = Math.min(d[i], d[i + 1] + 1, d[i + L] + 1, d[i + L + 1] + D, d[i + L - 1] + D);
+  }
+  return d;
+}
+
+function regionStats(reg, n, col, d) {
+  const area = new Int32Array(n), color = new Int8Array(n), rIn = new Float32Array(n), at = new Int32Array(n);
+  const x0 = new Int16Array(n).fill(L), y0 = new Int16Array(n).fill(L), x1 = new Int16Array(n), y1 = new Int16Array(n);
+  const border = new Map();
+  const bump = (a, b) => { const k = a < b ? a * 65536 + b : b * 65536 + a; border.set(k, (border.get(k) || 0) + 1); };
+  for (let i = 0; i < L * L; i++) {
+    const r = reg[i], x = i % L, y = (i / L) | 0;
+    area[r]++;
+    color[r] = col[i];
+    if (d && d[i] > rIn[r]) { rIn[r] = d[i]; at[r] = i; }
+    if (x < x0[r]) x0[r] = x;
+    if (x > x1[r]) x1[r] = x;
+    if (y < y0[r]) y0[r] = y;
+    if (y > y1[r]) y1[r] = y;
+    if (x < L - 1 && reg[i + 1] !== r) bump(r, reg[i + 1]);
+    if (y < L - 1 && reg[i + L] !== r) bump(r, reg[i + L]);
+  }
+  return { area, color, rIn, at, x0, y0, x1, y1, border };
+}
+
+// Fold sections that are too small to tap into the same-colour neighbour they share the most edge with.
+// With a col grid passed in, any neighbour will do and the folded pixels take its colour.
+function mergeOnce(reg, n, st, want, col) {
+  const parent = Int32Array.from({ length: n }, (_, k) => k);
+  const busy = new Uint8Array(n);
+  const nb = Array.from({ length: n }, () => []);
+  st.border.forEach((len, k) => {
+    const a = Math.floor(k / 65536), b = k % 65536;
+    if (col || st.color[a] === st.color[b]) { nb[a].push([b, len]); nb[b].push([a, len]); }
+  });
+  const order = [];
+  for (let r = 0; r < n; r++) if (want(r) && nb[r].length) order.push(r);
+  order.sort((a, b) => st.area[a] - st.area[b]);
+  let merged = 0;
+  for (const r of order) {
+    if (busy[r]) continue;
+    let to = -1, best = 0;
+    for (const [q, len] of nb[r]) if (!busy[q] && len > best) { best = len; to = q; }
+    if (to < 0) continue;
+    parent[r] = to;
+    busy[r] = busy[to] = 1;
+    merged++;
+  }
+  if (!merged) return 0;
+  const remap = new Int32Array(n).fill(-1);
+  let m = 0;
+  for (let r = 0; r < n; r++) { const p = parent[r]; if (remap[p] < 0) remap[p] = m++; }
+  for (let i = 0; i < reg.length; i++) {
+    const p = parent[reg[i]];
+    if (col) col[i] = st.color[p];
+    reg[i] = remap[p];
+  }
+  return m;
+}
+
+function build(pic) {
+  L = pic.res || 240;
+  const U = L / 100, N = L * L;
+  pic.shapes.forEach(prepShape);
+  pic.deco.forEach(prepShape);
+  const col = new Int8Array(N), mask = new Uint8Array(N);
+  // Paint each shape over the ones before it, visiting only the pixels inside its box.
+  const paint = (list, put) => list.forEach((s, k) => {
+    const x0 = Math.max(0, Math.floor(s.bb[0] * U)), x1 = Math.min(L - 1, Math.ceil(s.bb[2] * U));
+    const y0 = Math.max(0, Math.floor(s.bb[1] * U)), y1 = Math.min(L - 1, Math.ceil(s.bb[3] * U));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const ux = (x + 0.5) / U, uy = (y + 0.5) / U;
+      if (contains(s, ux, uy)) put(y * L + x, s, k, ux, uy);
+    }
+  });
+  paint(pic.shapes, (i, s, k, ux, uy) => { col[i] = colorAt(s, ux, uy); });
+  paint(pic.deco, (i, s, k) => { mask[i] = k + 1; });
+  // Sharp tips leave crumbs a few pixels big; give them the colour next door.
+  const cc = components((i, j) => col[i] === col[j]);
+  const ccArea = new Int32Array(cc.n);
+  for (let i = 0; i < N; i++) ccArea[cc.lab[i]]++;
+  const keep = Uint8Array.from(cc.lab, (c) => (ccArea[c] >= 24 ? 1 : 0));
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = 0;
+    for (let i = 0; i < N; i++) {
+      if (keep[i]) continue;
+      const x = i % L;
+      for (const j of [x > 0 ? i - 1 : -1, x < L - 1 ? i + 1 : -1, i - L, i + L]) {
+        if (j >= 0 && j < N && keep[j]) { col[i] = col[j]; keep[i] = 1; changed++; break; }
+      }
+    }
+    if (!changed) break;
+  }
+
+  // Semi-random cells: a jittered grid of seeds, looked up through a gentle wave so cell edges curve.
+  const rand = rng(hashStr(pic.id)), S = pic.sp * U, G = Math.ceil(L / S);
+  const sx = new Float32Array(G * G), sy = new Float32Array(G * G);
+  for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+    sx[gy * G + gx] = (gx + 0.15 + 0.7 * rand()) * S;
+    sy[gy * G + gx] = (gy + 0.15 + 0.7 * rand()) * S;
+  }
+  const A = 0.3 * S, f = (2 * Math.PI) / (2.2 * S);
+  const ph = [rand(), rand(), rand(), rand()].map((v) => v * 2 * Math.PI);
+  const cell = new Int32Array(N);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    const px = x + 0.5, py = y + 0.5;
+    const wx = px + A * (Math.sin(py * f + ph[0]) + 0.5 * Math.sin((px + py) * f * 1.7 + ph[1]));
+    const wy = py + A * (Math.sin(px * f + ph[2]) + 0.5 * Math.sin((px - py) * f * 1.7 + ph[3]));
+    const gx0 = Math.floor(wx / S), gy0 = Math.floor(wy / S);
+    let best = 0, bd = Infinity;
+    for (let gy = Math.max(0, gy0 - 2); gy <= Math.min(G - 1, gy0 + 2); gy++) {
+      for (let gx = Math.max(0, gx0 - 2); gx <= Math.min(G - 1, gx0 + 2); gx++) {
+        const j = gy * G + gx, dx = wx - sx[j], dy = wy - sy[j], dd = dx * dx + dy * dy;
+        if (dd < bd) { bd = dd; best = j; }
+      }
+    }
+    cell[y * L + x] = best;
+  }
+
+  // A section is a connected piece of one cell in one colour.
+  let { lab: reg, n } = components((i, j) => cell[i] === cell[j] && col[i] === col[j]);
+  const minArea = 0.2 * S * S, minR = 5.5;
+  let st;
+  for (let round = 0; round < 12; round++) {
+    st = regionStats(reg, n, col, null);
+    const m = mergeOnce(reg, n, st, (r) => st.area[r] < minArea);
+    if (!m) break;
+    n = m;
+  }
+  for (let round = 0; round < 8; round++) {
+    st = regionStats(reg, n, col, distanceField(reg, mask));
+    const m = mergeOnce(reg, n, st, (r) => st.rIn[r] < minR);
+    if (!m) break;
+    n = m;
+  }
+  // Slivers left between shades with nothing of their own colour nearby: hand them to a neighbour.
+  for (let round = 0; round < 6; round++) {
+    st = regionStats(reg, n, col, distanceField(reg, mask));
+    const m = mergeOnce(reg, n, st, (r) => st.rIn[r] < 3.5, col);
+    if (!m) break;
+    n = m;
+  }
+  st = regionStats(reg, n, col, distanceField(reg, mask));
+  return {
+    L, reg, n, col, mask,
+    color: st.color, rIn: st.rIn, area: st.area,
+    lx: Array.from(st.at, (i) => (i % L) + 0.5), ly: Array.from(st.at, (i) => ((i / L) | 0) + 0.5),
+    x0: st.x0, y0: st.y0, x1: st.x1, y1: st.y1,
+  };
+}
+
+// Outline of every section, walked along pixel edges with the inside on the right.
+function traceLoops(lab, n) {
+  const VW = L + 1, maps = Array.from({ length: n }, () => new Map());
+  const add = (a, from, to) => {
+    const m = maps[a], e = m.get(from);
+    if (e === undefined) m.set(from, to); else if (typeof e === 'number') m.set(from, [e, to]); else e.push(to);
+  };
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    const i = y * L + x, a = lab[i], v = y * VW + x;
+    if (y === 0 || lab[i - L] !== a) add(a, v, v + 1);
+    if (x === L - 1 || lab[i + 1] !== a) add(a, v + 1, v + 1 + VW);
+    if (y === L - 1 || lab[i + L] !== a) add(a, v + 1 + VW, v + VW);
+    if (x === 0 || lab[i - 1] !== a) add(a, v + VW, v);
+  }
+  return maps.map((m) => {
+    const loops = [];
+    while (m.size) {
+      const start = m.keys().next().value, pts = [start];
+      let prev = -1, cur = start;
+      for (;;) {
+        const e = m.get(cur);
+        if (e === undefined) break;
+        let next;
+        if (typeof e === 'number') { next = e; m.delete(cur); }
+        else {
+          let k = 0;
+          if (prev >= 0) {
+            const dx = (cur % VW) - (prev % VW), dy = ((cur / VW) | 0) - ((prev / VW) | 0);
+            k = Math.max(0, e.indexOf(cur - dy + dx * VW)); // turn right: keep hugging the inside
+          }
+          next = e[k];
+          e.splice(k, 1);
+          if (e.length === 1) m.set(cur, e[0]);
+        }
+        if (next === start) break;
+        pts.push(next);
+        prev = cur;
+        cur = next;
+      }
+      loops.push(pts);
+    }
+    return loops;
+  });
+}
+
+function dropStraight(X, Y, closed) {
+  const n = X.length, KX = [], KY = [];
+  for (let k = 0; k < n; k++) {
+    if (!closed && (k === 0 || k === n - 1)) { KX.push(X[k]); KY.push(Y[k]); continue; }
+    const p = (k - 1 + n) % n, q = (k + 1) % n;
+    const cr = (X[k] - X[p]) * (Y[q] - Y[k]) - (Y[k] - Y[p]) * (X[q] - X[k]);
+    if (Math.abs(cr) > 1e-6) { KX.push(X[k]); KY.push(Y[k]); }
+  }
+  return KX.length >= (closed ? 3 : 2) ? [KX, KY] : [X, Y];
+}
+function cutCorners(X, Y, closed, c) {
+  const n = X.length, NX = [], NY = [];
+  for (let k = 0; k < n; k++) {
+    if (!closed && (k === 0 || k === n - 1)) { NX.push(X[k]); NY.push(Y[k]); continue; }
+    const p = (k - 1 + n) % n, q = (k + 1) % n;
+    const t1 = Math.min(0.5, c / (Math.hypot(X[p] - X[k], Y[p] - Y[k]) || 1));
+    const t2 = Math.min(0.5, c / (Math.hypot(X[q] - X[k], Y[q] - Y[k]) || 1));
+    NX.push(X[k] + (X[p] - X[k]) * t1, X[k] + (X[q] - X[k]) * t2);
+    NY.push(Y[k] + (Y[p] - Y[k]) * t1, Y[k] + (Y[q] - Y[k]) * t2);
+  }
+  return [NX, NY];
+}
+// Pixel staircase -> soft line. Open chains keep their end points so neighbours still meet.
+function smoothPts(vs, closed) {
+  const VW = L + 1, n = vs.length, vx = (v) => v % VW, vy = (v) => (v / VW) | 0;
+  let X = [], Y = [];
+  if (!closed) { X.push(vx(vs[0])); Y.push(vy(vs[0])); }
+  const m = closed ? n : n - 1;
+  for (let k = 0; k < m; k++) {
+    const a = vs[k], b = vs[(k + 1) % n];
+    X.push((vx(a) + vx(b)) / 2);
+    Y.push((vy(a) + vy(b)) / 2);
+  }
+  if (!closed) { X.push(vx(vs[n - 1])); Y.push(vy(vs[n - 1])); }
+  [X, Y] = dropStraight(X, Y, closed);
+  [X, Y] = cutCorners(X, Y, closed, 1.6);
+  [X, Y] = cutCorners(X, Y, closed, 0.8);
+  const out = [];
+  for (let k = 0; k < X.length; k++) out.push(X[k], Y[k]);
+  return out;
+}
+const reversePts = (p) => { const o = []; for (let k = p.length - 2; k >= 0; k -= 2) o.push(p[k], p[k + 1]); return o; };
+
+// Every shared edge is smoothed once and reused by both sections, so fills and lines line up exactly.
+function buildGeometry(g) {
+  L = g.L;
+  const VW = L + 1, reg = g.reg;
+  const at = (x, y) => (x < 0 || y < 0 || x >= L || y >= L ? -1 : reg[y * L + x]);
+  const isJunction = (v) => {
+    const x = v % VW, y = (v / VW) | 0;
+    const a = at(x - 1, y - 1), b = at(x, y - 1), c = at(x - 1, y), d = at(x, y);
+    let k = 1;
+    if (b !== a) k++;
+    if (c !== a && c !== b) k++;
+    if (d !== a && d !== b && d !== c) k++;
+    return k >= 3 || (k === 2 && a === d && b === c);
+  };
+  const leftOf = (u, w) => {
+    const ux = u % VW, uy = (u / VW) | 0, dx = (w % VW) - ux, dy = ((w / VW) | 0) - uy;
+    if (dx === 1) return at(ux, uy - 1);
+    if (dy === 1) return at(ux, uy);
+    if (dx === -1) return at(ux - 1, uy);
+    return at(ux - 1, uy - 1);
+  };
+  // chains: each shared edge once, kind 0 = sheet border, 1 = thin cut, 2 = bold outline between colours
+  const cache = new Map(), chains = [], edges = Array.from({ length: g.n }, () => []);
+  const chainPoints = (seg, closed, r) => {
+    let canon, flipped, key;
+    if (closed) {
+      const nn = seg.length;
+      let m = 0;
+      for (let k = 1; k < nn; k++) if (seg[k] < seg[m]) m = k;
+      flipped = seg[(m - 1 + nn) % nn] < seg[(m + 1) % nn];
+      canon = [];
+      for (let k = 0; k < nn; k++) canon.push(seg[flipped ? (m - k + nn) % nn : (m + k) % nn]);
+      key = 'i' + canon[0] + ',' + canon[1];
+    } else {
+      const a = seg[0], b = seg[seg.length - 1];
+      flipped = a > b || (a === b && seg[1] > seg[seg.length - 2]);
+      canon = flipped ? seg.slice().reverse() : seg;
+      key = canon[0] + ',' + canon[1] + ',' + canon[canon.length - 1];
+    }
+    let idx = cache.get(key);
+    if (idx === undefined) {
+      const other = leftOf(seg[0], seg[1]);
+      idx = chains.length;
+      chains.push({ pts: smoothPts(canon, closed), closed, kind: other < 0 ? 0 : g.color[other] !== g.color[r] ? 2 : 1 });
+      cache.set(key, idx);
+    }
+    edges[r].push(idx);
+    const pts = chains[idx].pts;
+    return flipped ? reversePts(pts) : pts;
+  };
+  const regionLoops = traceLoops(reg, g.n).map((loops, r) => loops.map((vs) => {
+    const n = vs.length, js = [];
+    for (let k = 0; k < n; k++) if (isJunction(vs[k])) js.push(k);
+    if (!js.length) return chainPoints(vs, true, r);
+    const out = [];
+    for (let q = 0; q < js.length; q++) {
+      const s = js[q], e = q + 1 < js.length ? js[q + 1] : js[0] + n, seg = [];
+      for (let k = s; k <= e; k++) seg.push(vs[k % n]);
+      const pts = chainPoints(seg, false, r);
+      for (let k = out.length ? 2 : 0; k < pts.length; k++) out.push(pts[k]);
+    }
+    return out;
+  }));
+  return { regionLoops, chains, edges };
+}
+/*ENDGEN*/
+
+const $ = (s) => document.querySelector(s);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DUR = REDUCED ? 1 : 380;   // ms for paint to spread across a section
+const INK = '#1E2944';
+const NUM_INK = '#6A7489';
+const LINE = '#2A3350';
+const THIN = 'rgba(30,41,68,.3)';
+const PAPER = '#FFFFFF';
+
+/* ---------- icons ---------- */
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05 1.1-6.45-4.7-4.6 6.5-.95z"/></svg>';
+const ICON = {
+  back: svg('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>'),
+  arrow: svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+  soundOn: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
+  soundOff: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'),
+  reset: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  zoomIn: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/>'),
+  zoomOut: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M7.5 10.5h6"/>'),
+};
+document.querySelectorAll('[data-i]').forEach((el) => { el.outerHTML = ICON[el.dataset.i]; });
+$('.stars').innerHTML = STAR.repeat(3);
+
+/* ---------- storage (per device, may be unavailable) ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: keep going */ } },
+};
+const KEY = (id) => 'paintpots:v2:' + id;
+const SETTINGS = 'paintpots:v2:settings';
+
+/* ---------- colour helpers ---------- */
+const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgbCss = (a) => `rgb(${a[0]},${a[1]},${a[2]})`;
+const WHITE = [255, 255, 255];
+const LINE_RGB = hexRgb(LINE);
+
+PICS.forEach((p) => {
+  p.rgb = p.colors.map(hexRgb);
+  p.on = p.rgb.map((c) => (lum(c) > 0.36 ? INK : '#FFFFFF'));
+  // Unpainted sections of the chosen pot get a light wash; very pale paints use a blue-grey wash instead.
+  p.hi = p.rgb.map((c) => rgbCss(lum(c) > 0.72 ? mix(WHITE, [96, 122, 170], 0.24) : mix(WHITE, c, 0.4)));
+  p.decoRgb = p.deco.map((s) => hexRgb(s.c));
+});
+
+/* ---------- cutting pictures up, in a background worker so the page stays responsive ---------- */
+const GEN_FNS = [rng, hashStr, prepShape, inPoly, nearLine, contains, colorAt, components, distanceField, regionStats, mergeOnce, build, traceLoops, dropStraight, cutCorners, smoothPts, buildGeometry];
+function makeWorker() {
+  const src = `let L = 240;\nconst reversePts = ${reversePts};\n${GEN_FNS.map(String).join('\n')}\n` +
+    'onmessage = (e) => {\n' +
+    '  const g = build(e.data), gm = buildGeometry(g);\n' +
+    '  gm.regionLoops = gm.regionLoops.map((loops) => loops.map((pts) => Float32Array.from(pts)));\n' +
+    '  gm.chains.forEach((ch) => { ch.pts = Float32Array.from(ch.pts); });\n' +
+    '  postMessage({ id: e.data.id, g, gm }, [g.reg.buffer, g.col.buffer, g.mask.buffer]);\n' +
+    '};\n';
+  return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+}
+const queue = [];
+let worker, working = null;
+function prepare(p) {
+  if (!p.ready) {
+    p.ready = new Promise((resolve) => { p.resolveReady = resolve; });
+    queue.push(p);
+    pump();
+  }
+  return p.ready;
+}
+function hurry(p) {
+  const i = queue.indexOf(p);
+  if (i > 0) { queue.splice(i, 1); queue.unshift(p); }
+}
+function pump() {
+  if (working || !queue.length) return;
+  working = queue.shift();
+  if (worker === undefined) {
+    try {
+      worker = makeWorker();
+      worker.onmessage = (e) => finish(PICS.find((q) => q.id === e.data.id), e.data.g, e.data.gm);
+      worker.onerror = (e) => {
+        // No worker allowed here: cut the pictures on the page instead.
+        e.preventDefault();
+        worker = null;
+        if (working) { queue.unshift(working); working = null; }
+        pump();
+      };
+    } catch (err) { worker = null; }
+  }
+  const p = working;
+  if (worker) worker.postMessage({ id: p.id, sp: p.sp, res: p.res, shapes: p.shapes, deco: p.deco });
+  else setTimeout(() => { const g = build(p); finish(p, g, buildGeometry(g)); }, 0);
+}
+function finish(p, g, gm) {
+  p.g = g;
+  p.gm = gm;
+  p.total = p.colors.map(() => 0);
+  g.color.forEach((t) => { p.total[t]++; });
+  working = null;
+  p.resolveReady(p);
+  pump();
+}
+
+/* ---------- progress ---------- */
+const memo = {};
+const pending = {};  // progress handed over by a page update, used when this device can't store it
+function getPainted(p) {
+  if (memo[p.id]) return memo[p.id];
+  const n = p.g.n, a = new Uint8Array(n), s = store.get(KEY(p.id)) || pending[p.id];
+  if (s && s.length === n) for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i) === 49 ? 1 : 0;
+  memo[p.id] = a;
+  return a;
+}
+function savePainted(p) { store.set(KEY(p.id), Array.from(getPainted(p)).join('')); }
+const countPainted = (a) => a.reduce((n, v) => n + v, 0);
+
+let settings = { sound: true };
+try { Object.assign(settings, JSON.parse(store.get(SETTINGS) || '{}')); } catch (e) { /* keep defaults */ }
+const saveSettings = () => store.set(SETTINGS, JSON.stringify(settings));
+
+/* ---------- sound ---------- */
+let actx = null;
+function audio() {
+  if (!settings.sound) return null;
+  try {
+    if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; actx = new A(); }
+    // Safari also has 'interrupted', e.g. after the iPad was locked or another app took the speaker.
+    if (actx.state !== 'running') Promise.resolve(actx.resume()).catch(() => {});
+    return actx;
+  } catch (e) { return null; }
+}
+// Browsers only let sound start during a tap or key press, so wake it on the first one anywhere on the page,
+// with a silent blip, which is what older iPads need before they play anything.
+function wakeAudio() {
+  if (actx && actx.state === 'running') return;
+  const a = audio();
+  if (!a) return;
+  try {
+    const s = a.createBufferSource();
+    s.buffer = a.createBuffer(1, 1, 22050);
+    s.connect(a.destination);
+    s.start(0);
+  } catch (e) { /* nothing to wake */ }
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, wakeAudio, { capture: true, passive: true }));
+function tone(freq, delay, dur, type, vol) {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  g.connect(a.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]; // C major pentatonic
+const popSound = (t) => { const f = NOTES[t % NOTES.length]; tone(f, 0, 0.16, 'triangle', 0.22); tone(f * 1.5, 0.06, 0.18, 'sine', 0.08); };
+const chime = () => [1046.5, 1318.51, 1567.98].forEach((f, i) => tone(f, i * 0.07, 0.35, 'sine', 0.13));
+const boop = () => { tone(196, 0, 0.14, 'sine', 0.16); tone(174.61, 0.08, 0.16, 'sine', 0.12); };
+const fanfare = () => {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle', 0.2));
+  [523.25, 659.25, 783.99, 1046.5].forEach((f) => tone(f, 0.5, 1.0, 'sine', 0.07));
+};
+
+function renderSound() {
+  document.querySelectorAll('.sound').forEach((b) => {
+    b.innerHTML = settings.sound ? ICON.soundOn : ICON.soundOff;
+    b.setAttribute('aria-pressed', String(settings.sound));
+    b.setAttribute('aria-label', 'Sound');
+    b.title = settings.sound ? 'Sound is on' : 'Sound is off';
+  });
+}
+document.querySelectorAll('.sound').forEach((b) => b.addEventListener('click', () => {
+  settings.sound = !settings.sound;
+  saveSettings();
+  renderSound();
+  if (settings.sound) tone(880, 0, 0.12, 'sine', 0.15);
+}));
+
+/* ---------- shelf ---------- */
+const shelfScreen = $('#shelf-screen');
+const shelf = $('#shelf');
+const cards = new Map();
+
+// A small copy of the sheet: outlines, details and whatever is painted so far.
+function drawThumb(canvas, p) {
+  const g = p.g, painted = getPainted(p), L = g.L, T = Math.min(L, 300), f = L / T;
+  canvas.width = T;
+  canvas.height = T;
+  const x = canvas.getContext('2d'), img = x.createImageData(T, T), d = img.data;
+  const at = (tx, ty) => Math.min(L - 1, Math.floor((ty + 0.5) * f)) * L + Math.min(L - 1, Math.floor((tx + 0.5) * f));
+  for (let ty = 0; ty < T; ty++) for (let tx = 0; tx < T; tx++) {
+    const i = at(tx, ty), ci = g.col[i];
+    let c;
+    if (g.mask[i]) c = p.decoRgb[g.mask[i] - 1];
+    else if ((tx > 0 && g.col[at(tx - 1, ty)] !== ci) || (tx < T - 1 && g.col[at(tx + 1, ty)] !== ci) ||
+      (ty > 0 && g.col[at(tx, ty - 1)] !== ci) || (ty < T - 1 && g.col[at(tx, ty + 1)] !== ci)) c = LINE_RGB;
+    else c = painted[g.reg[i]] ? p.rgb[ci] : WHITE;
+    const o = (ty * T + tx) * 4;
+    d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+}
+
+function fillCard(p) {
+  const b = cards.get(p.id);
+  if (!b) return;
+  const painted = getPainted(p), n = countPainted(painted), done = n === p.g.n, pct = Math.round((n / p.g.n) * 100);
+  b.setAttribute('aria-label', `${p.name}, level ${p.level}, ${p.g.n} sections, ${done ? 'finished' : pct + '% colored'}`);
+  drawThumb(b.querySelector('canvas'), p);
+  b.classList.remove('is-loading');
+  b.querySelector('.badge').hidden = !done;
+  b.querySelector('.card-status').innerHTML = done ? '<span class="done-tag">Done</span>' : `<span class="meter"><span style="width:${pct}%"></span></span>`;
+}
+
+function renderShelf() {
+  shelf.textContent = '';
+  cards.clear();
+  LEVELS.forEach((lv) => {
+    const sec = document.createElement('section');
+    sec.className = 'level';
+    sec.innerHTML =
+      `<div class="level-head"><h2>Level ${lv.n}</h2>` +
+      `<span class="marks" role="img" aria-label="Difficulty ${lv.n} of ${LEVELS.length}">${LEVELS.map((l) => `<i class="${l.n <= lv.n ? 'on' : ''}"></i>`).join('')}</span>` +
+      `<p>${lv.note}</p></div><div class="shelf"></div>`;
+    const grid = sec.querySelector('.shelf');
+    PICS.filter((p) => p.level === lv.n).forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'card is-loading';
+      b.setAttribute('aria-label', p.name);
+      b.innerHTML =
+        `<span class="thumb"><canvas></canvas><span class="badge" hidden>${STAR}</span></span>` +
+        `<span class="card-name">${p.name}</span>` +
+        `<span class="card-foot">${p.colors.length > 10 ? `<span class="ncol">${p.colors.length} colors</span>` : `<span class="dots">${p.colors.map((c) => `<i style="--c:${c}"></i>`).join('')}</span>`}<span class="card-status" style="display:contents"></span></span>`;
+      b.addEventListener('click', () => go(p.id));
+      grid.append(b);
+      cards.set(p.id, b);
+    });
+    shelf.append(sec);
+  });
+  // Pictures get cut up in order, easiest first; each card fills in when its picture is ready.
+  PICS.forEach((p) => (p.g ? fillCard(p) : prepare(p).then(() => fillCard(p))));
+}
+
+/* ---------- board ---------- */
+const board = $('#board-screen');
+const stage = $('#stage');
+const cv = $('#cv');
+const ctx = cv.getContext('2d');
+const snap = document.createElement('canvas');  // the last full drawing, at the view it was drawn for
+const sctx = snap.getContext('2d');
+const base = document.createElement('canvas');  // the whole sheet at zoom 1, shown at the edges while zooming
+const bctx = base.getContext('2d');
+const BASE_VIEW = { z: 1, x: 0, y: 0 };
+const loadingEl = $('#loading');
+const potsEl = $('#pots');
+const doneEl = $('#done');
+const meter = board.querySelector('.meter');
+const meterFill = $('#meter-fill');
+const resetBtn = $('#reset');
+const resetLbl = $('#reset-lbl');
+const zoomInBtn = $('#zoom-in');
+const zoomOutBtn = $('#zoom-out');
+
+let cur = null;  // the picture being colored
+let k = 1;       // CSS px per grid px at zoom 1
+let dpr = 1;
+let hintTimer = 0;
+let snapView = null, baseOK = false, baseTimer = 0, lastWheel = -1e9;
+
+const isDone = () => cur.left.every((v) => v === 0);
+function nextLeft(left, from) {
+  for (let s = 1; s <= left.length; s++) { const t = (from + s) % left.length; if (left[t] > 0) return t; }
+  return -1;
+}
+
+function addPts(path, pts, closed) {
+  path.moveTo(pts[0], pts[1]);
+  for (let q = 2; q < pts.length; q += 2) path.lineTo(pts[q], pts[q + 1]);
+  if (closed) path.closePath();
+}
+function shapePath(s) {
+  const p = new Path2D();
+  if (s.r) p.rect(s.r[0], s.r[1], s.r[2], s.r[3]);
+  else if (s.o) p.arc(s.o[0], s.o[1], s.o[2], 0, Math.PI * 2);
+  else if (s.e) p.ellipse(s.e[0], s.e[1], s.e[2], s.e[3], ((s.e[4] || 0) * Math.PI) / 180, 0, Math.PI * 2);
+  else if (s.ring) p.arc(s.ring[0], s.ring[1], s.ring[2], 0, Math.PI * 2);
+  else {
+    const q = s.p || s.l;
+    p.moveTo(q[0], q[1]);
+    for (let i = 2; i < q.length; i += 2) p.lineTo(q[i], q[i + 1]);
+    if (s.p) p.closePath();
+  }
+  return p;
+}
+function geometry(p) {
+  if (!p.geo) {
+    const gm = p.gm, thin = new Path2D(), bold = new Path2D();
+    gm.chains.forEach((ch) => { if (ch.kind) addPts(ch.kind === 2 ? bold : thin, ch.pts, ch.closed); });
+    p.geo = {
+      regions: gm.regionLoops.map((loops) => { const path = new Path2D(); loops.forEach((pts) => addPts(path, pts, true)); return path; }),
+      thin, bold, chains: gm.chains, edges: gm.edges, edgePaths: [],
+      deco: p.deco.map((s) => ({ path: shapePath(s), clip: s.in ? shapePath(s.in) : null, w: s.l ? s.w : s.ring ? s.ring[3] : 0, c: s.c })),
+    };
+    delete gm.regionLoops;
+  }
+  return p.geo;
+}
+
+function openBoard(p) {
+  if (cur && cur.pic === p && !board.hidden) return;
+  shelfScreen.hidden = true;
+  board.hidden = false;
+  $('#pic-name').textContent = p.name;
+  $('#pic-level').textContent = `Level ${p.level}`;
+  disarmReset();
+  if (!p.g) {
+    // Still being cut up: show the empty sheet and come back when it's ready.
+    cur = null;
+    loadingEl.hidden = false;
+    potsEl.textContent = '';
+    potsEl.hidden = false;
+    doneEl.hidden = true;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    hurry(p);
+    prepare(p).then(() => { if (!cur && !board.hidden && decodeURIComponent(location.hash.slice(1)) === p.id) openBoard(p); });
+    return;
+  }
+  loadingEl.hidden = true;
+  const g = p.g, painted = getPainted(p);
+  const left = p.total.slice();
+  for (let r = 0; r < g.n; r++) if (painted[r]) left[g.color[r]]--;
+  cur = {
+    pic: p, g, geo: geometry(p), painted, left, sel: nextLeft(left, left.length - 1),
+    anims: new Map(), flash: null, pulse: 0, cursor: -1, kbd: false,
+    view: { z: 1, x: 0, y: 0 }, viewAnim: null, zMax: p.level >= 6 ? 10 : p.level >= 4 ? 8 : p.level >= 3 ? 6 : 3, size: 0,
+  };
+  snapView = null;
+  baseOK = false;
+  cv.setAttribute('aria-label', `${p.name} coloring sheet. Arrow keys pick a section, Enter colors it, number keys or the [ and ] keys pick a paint pot, plus and minus zoom.`);
+  renderPots();
+  updateMeter();
+  if (isDone()) showDone(false); else hideDone();
+  fit();
+  updateZoomBtns();
+  armHint();
+}
+
+function showShelf() {
+  cur = null;
+  clearTimeout(hintTimer);
+  board.hidden = true;
+  shelfScreen.hidden = false;
+  renderShelf();
+}
+
+function renderPots() {
+  const p = cur.pic, grid = document.createElement('div');
+  grid.className = 'pot-grid';
+  potsEl.textContent = '';
+  potsEl.scrollLeft = 0;
+  potsEl.append(grid);
+  p.colors.forEach((c, t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pot';
+    b.setAttribute('role', 'radio');
+    b.dataset.t = t;
+    b.style.setProperty('--c', c);
+    b.style.setProperty('--on', p.on[t]);
+    b.innerHTML = `<span class="pot-in"><span class="pot-num">${t + 1}</span>${ICON.check}</span>`;
+    b.addEventListener('click', () => select(t));
+    b.addEventListener('animationend', () => b.classList.remove('nudge'));
+    grid.append(b);
+  });
+  layoutPots();
+  updatePots();
+}
+
+// Up to 10 pots sit in one row; more go in two rows that scroll sideways when they don't fit.
+function layoutPots() {
+  const grid = potsEl.firstElementChild, w = potsEl.clientWidth;
+  if (!cur || !grid || !w) return;
+  const n = cur.pic.colors.length, rows = n > 10 ? 2 : 1, cols = Math.ceil(n / rows), gap = rows > 1 ? 8 : 12;
+  const size = Math.max(rows > 1 ? 46 : 36, Math.min(rows > 1 ? 56 : 68, Math.floor((w - 16 - gap * (cols - 1)) / cols)));
+  grid.style.setProperty('--cols', cols);
+  grid.style.setProperty('--pot', size + 'px');
+  grid.style.setProperty('--gap', gap + 'px');
+}
+function revealPot(t) {
+  const b = potsEl.querySelector(`[data-t="${t}"]`);
+  if (!b || potsEl.scrollWidth <= potsEl.clientWidth) return;
+  const pr = potsEl.getBoundingClientRect(), br = b.getBoundingClientRect();
+  if (br.left < pr.left + 8 || br.right > pr.right - 8) {
+    potsEl.scrollBy({ left: br.left + br.width / 2 - (pr.left + pr.width / 2), behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+}
+
+function updatePots() {
+  const p = cur.pic;
+  potsEl.querySelectorAll('.pot').forEach((b) => {
+    const t = +b.dataset.t, done = cur.left[t] === 0;
+    b.classList.toggle('is-done', done);
+    b.disabled = done;
+    b.setAttribute('aria-checked', String(t === cur.sel));
+    b.setAttribute('aria-label', `Paint ${t + 1}, ${done ? 'all done' : cur.left[t] + ' left'}`);
+    b.style.setProperty('--p', p.total[t] ? 1 - cur.left[t] / p.total[t] : 1);
+  });
+}
+
+function updateMeter() {
+  const pct = Math.round((countPainted(cur.painted) / cur.g.n) * 100);
+  meterFill.style.width = pct + '%';
+  meter.setAttribute('aria-valuenow', String(pct));
+}
+
+function select(t) {
+  if (!cur || cur.left[t] === 0) return;
+  if (cur.sel === t) { showWhere(); return; }  // tapping the chosen pot again shows where its sections are
+  cur.sel = t;
+  cur.cursor = -1;
+  updatePots();
+  invalidate();
+  armHint();
+  tone(NOTES[t % NOTES.length], 0, 0.1, 'sine', 0.1);
+}
+
+// Sections still waiting for the chosen paint, top to bottom.
+function waiting() {
+  const g = cur.g, list = [];
+  for (let r = 0; r < g.n; r++) if (!cur.painted[r] && g.color[r] === cur.sel) list.push(r);
+  return list.sort((a, b) => (g.ly[a] - g.ly[b]) || (g.lx[a] - g.lx[b]));
+}
+
+function showWhere() {
+  if (!cur || isDone()) return;
+  const list = waiting();
+  if (!list.length) return;
+  // Zoomed in and none of them on screen: glide to the nearest one first.
+  if (cur.view.z > 1 && !list.some(onScreen)) {
+    const v = cur.view, s = k * v.z, cx = (cur.size / 2 - v.x) / s, cy = (cur.size / 2 - v.y) / s;
+    let best = list[0], bd = Infinity;
+    for (const r of list) { const d = (cur.g.lx[r] - cx) ** 2 + (cur.g.ly[r] - cy) ** 2; if (d < bd) { bd = d; best = r; } }
+    centerOn(best);
+  }
+  cur.pulse = performance.now();
+  requestDraw();
+}
+function armHint() {
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(showWhere, 9000);
+}
+
+function nudgePot(t) {
+  const b = potsEl.querySelector(`[data-t="${t}"]`);
+  if (!b || b.getAttribute('aria-checked') === 'true') return;
+  revealPot(t);
+  b.classList.remove('nudge');
+  void b.offsetWidth;
+  b.classList.add('nudge');
+}
+
+/* ---------- zoom and pan ---------- */
+// view: z = zoom, x/y = where the sheet's top-left corner sits, in CSS px.
+function clamped(v) {
+  const S = cur.size, z = Math.min(cur.zMax, Math.max(1, v.z));
+  return { z, x: Math.min(0, Math.max(S - S * z, v.x)), y: Math.min(0, Math.max(S - S * z, v.y)) };
+}
+function setView(v) { cur.view = clamped(v); cur.viewAnim = null; updateZoomBtns(); requestDraw(); }
+function animateView(v) {
+  const to = clamped(v);
+  cur.viewAnim = { from: { ...cur.view }, to, t0: performance.now() };
+  updateZoomBtns(to.z);
+  requestDraw();
+}
+function zoomedAround(px, py, nz, v = cur.view) {
+  const cx = (px - v.x) / v.z, cy = (py - v.y) / v.z;
+  nz = Math.min(cur.zMax, Math.max(1, nz));
+  return { z: nz, x: px - cx * nz, y: py - cy * nz };
+}
+function zoomBy(f) {
+  if (!cur) return;
+  const z = (cur.viewAnim ? cur.viewAnim.to.z : cur.view.z) * f;
+  animateView(zoomedAround(cur.size / 2, cur.size / 2, z < 1.1 ? 1 : z));
+}
+function updateZoomBtns(z = cur.view.z) {
+  zoomInBtn.disabled = z >= cur.zMax - 0.01;
+  zoomOutBtn.disabled = z <= 1.001;
+}
+function onScreen(r) {
+  const v = cur.view, s = k * v.z, x = cur.g.lx[r] * s + v.x, y = cur.g.ly[r] * s + v.y;
+  return x >= 0 && y >= 0 && x <= cur.size && y <= cur.size;
+}
+function centerOn(r) {
+  const v = cur.view, s = k * v.z;
+  animateView({ z: v.z, x: cur.size / 2 - cur.g.lx[r] * s, y: cur.size / 2 - cur.g.ly[r] * s });
+}
+zoomInBtn.addEventListener('click', () => zoomBy(1.8));
+zoomOutBtn.addEventListener('click', () => zoomBy(1 / 1.8));
+
+/* sizing */
+function fit() {
+  if (!cur) return;
+  layoutPots();
+  const pad = 2 * 10 + 4;
+  const size = Math.max(180, Math.min(780, Math.floor(Math.min(stage.clientWidth - pad, stage.clientHeight - 20 - pad))));
+  if (cur.size && cur.size !== size) { const r = size / cur.size; cur.view.x *= r; cur.view.y *= r; }
+  cur.size = size;
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  k = size / cur.g.L;
+  cv.style.width = size + 'px';
+  cv.style.height = size + 'px';
+  cv.width = snap.width = base.width = Math.round(size * dpr);
+  cv.height = snap.height = base.height = Math.round(size * dpr);
+  cur.view = clamped(cur.view);
+  invalidate();
+}
+new ResizeObserver(fit).observe(stage);
+
+/* ---------- drawing ----------
+   A full drawing of the sheet is kept in `snap`. Frames just copy it, then add whatever is moving:
+   paint spreading into a section, the red "not this one" outline, the blue "here they are" pulse.
+   While the picture is being zoomed or dragged, the copy is stretched and slid instead, and the
+   full drawing is redone once the fingers stop. */
+let raf = 0;
+function requestDraw() { if (!raf) raf = requestAnimationFrame(draw); }
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const sameView = (a, b) => !!a && Math.abs(a.z - b.z) < 1e-4 && Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05;
+const boldWidth = (v) => Math.max(1.4, Math.min(2.6, cur.size / 290)) * Math.min(1.8, 1 + (v.z - 1) * 0.25);
+const sheetTransform = (c, v) => { const s = k * v.z; c.setTransform(dpr * s, 0, 0, dpr * s, dpr * v.x, dpr * v.y); return s; };
+
+function invalidate() {
+  snapView = null;
+  baseOK = false;
+  requestDraw();
+}
+function scheduleBase() {
+  if (baseOK || baseTimer) return;
+  baseTimer = setTimeout(() => {
+    baseTimer = 0;
+    if (!cur || baseOK) return;
+    renderScene(bctx, BASE_VIEW);
+    baseOK = true;
+  }, 300);
+}
+function isMoving(now) {
+  return !!cur.viewAnim || !!trackpadPinch || !!(gesture && (gesture.kind === 'pan' || gesture.kind === 'pinch')) || now - lastWheel < 160;
+}
+
+function drawDeco(c) {
+  const U = cur.g.L / 100;
+  c.save();
+  c.scale(U, U);
+  for (const d of cur.geo.deco) {
+    c.save();
+    if (d.clip) c.clip(d.clip);
+    if (d.w) { c.strokeStyle = d.c; c.lineWidth = d.w; c.stroke(d.path); }
+    else { c.fillStyle = d.c; c.fill(d.path); }
+    c.restore();
+  }
+  c.restore();
+}
+
+// Everything on the sheet except things in motion, for view v.
+function renderScene(c, v) {
+  const p = cur.pic, g = cur.g, geo = cur.geo, done = isDone(), S = cur.size;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = PAPER;
+  c.fillRect(0, 0, S, S);
+  const s = sheetTransform(c, v);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  // the part of the sheet on screen, in grid px; sections outside it are skipped while zoomed in
+  const vx0 = -v.x / s, vy0 = -v.y / s, vx1 = (S - v.x) / s, vy1 = (S - v.y) / s;
+  for (let r = 0; r < g.n; r++) {
+    if (g.x1[r] + 1 < vx0 || g.x0[r] > vx1 || g.y1[r] + 1 < vy0 || g.y0[r] > vy1) continue;
+    const t = g.color[r], path = geo.regions[r];
+    if (cur.painted[r] && !cur.anims.has(r)) {
+      c.fillStyle = c.strokeStyle = p.colors[t];
+      c.lineWidth = 0.6;
+      c.fill(path, 'evenodd');
+      c.stroke(path);
+    } else if (t === cur.sel && !done) {
+      c.fillStyle = p.hi[t];
+      c.fill(path, 'evenodd');
+    }
+  }
+  if (!done) {
+    c.strokeStyle = THIN;
+    c.lineWidth = 1.1 / s;
+    c.stroke(geo.thin);
+  }
+  c.strokeStyle = LINE;
+  c.lineWidth = boldWidth(v) / s;
+  c.stroke(geo.bold);
+  drawDeco(c);
+  if (done) return;
+
+  // numbers, in CSS px so they stay crisp; sections too small to read get a dot until you zoom in
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  let font = 0;
+  for (let r = 0; r < g.n; r++) {
+    if (cur.painted[r]) continue;
+    const X = g.lx[r] * s + v.x, Y = g.ly[r] * s + v.y;
+    if (X < -30 || Y < -30 || X > S + 30 || Y > S + 30) continue;
+    const t = g.color[r], hl = t === cur.sel, natural = g.rIn[r] * s * (t >= 9 ? 0.85 : 1.1);
+    c.fillStyle = hl ? INK : NUM_INK;
+    if (natural < 7.5) {
+      c.beginPath();
+      c.arc(X, Y, hl ? 2.4 : 1.7, 0, Math.PI * 2);
+      c.fill();
+      continue;
+    }
+    const size = Math.round(Math.max(9, Math.min(28, natural)));
+    if (size !== font) { font = size; c.font = `700 ${size}px "Atkinson Hyperlegible", system-ui, sans-serif`; }
+    c.fillText(String(t + 1), X, Y + size * 0.06);
+  }
+}
+
+// One section's own share of the outlines and details, redrawn after paint lands in it.
+function edgesOf(r) {
+  const geo = cur.geo;
+  let e = geo.edgePaths[r];
+  if (!e) {
+    e = { thin: new Path2D(), bold: new Path2D() };
+    for (const i of geo.edges[r]) { const ch = geo.chains[i]; if (ch.kind) addPts(ch.kind === 2 ? e.bold : e.thin, ch.pts, ch.closed); }
+    geo.edgePaths[r] = e;
+  }
+  return e;
+}
+function inkSection(c, r, v) {
+  const s = k * v.z, e = edgesOf(r);
+  c.save();
+  c.clip(cur.geo.regions[r], 'evenodd');
+  if (!isDone()) { c.strokeStyle = THIN; c.lineWidth = 1.1 / s; c.stroke(e.thin); }
+  c.strokeStyle = LINE;
+  c.lineWidth = boldWidth(v) / s;
+  c.stroke(e.bold);
+  drawDeco(c);
+  c.restore();
+}
+// Bring a kept drawing up to date after section r is painted, without redrawing the rest.
+function paintInto(c, v, r) {
+  const path = cur.geo.regions[r];
+  sheetTransform(c, v);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  c.fillStyle = c.strokeStyle = cur.pic.colors[cur.g.color[r]];
+  c.lineWidth = 0.6;
+  c.save();
+  c.clip(path, 'evenodd');
+  c.fill(path, 'evenodd');
+  c.stroke(path);
+  c.restore();
+  inkSection(c, r, v);
+}
+
+function drawArcs(c, v, now) {
+  if (!cur.anims.size) return false;
+  let busy = false;
+  for (const [r, a] of cur.anims) {
+    const e = Math.min(1, (now - a.t0) / DUR), path = cur.geo.regions[r];
+    sheetTransform(c, v);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    c.save();
+    c.clip(path, 'evenodd');
+    c.beginPath();
+    c.arc(a.x, a.y, Math.max(0.1, a.R * easeOut(e)), 0, Math.PI * 2);
+    c.fillStyle = cur.pic.colors[cur.g.color[r]];
+    c.fill();
+    c.restore();
+    inkSection(c, r, v);
+    if (e >= 1) { cur.anims.delete(r); settle(r); } else busy = true;
+  }
+  return busy;
+}
+function settle(r) {
+  if (isDone() && !cur.anims.size) { invalidate(); return; }  // finished: redraw without numbers and thin lines
+  if (snapView) paintInto(sctx, snapView, r);
+  if (baseOK) paintInto(bctx, BASE_VIEW, r);
+}
+
+function drawOverlays(c, v, now) {
+  const g = cur.g, geo = cur.geo, s = sheetTransform(c, v);
+  let busy = false;
+  if (cur.flash) {
+    const e = now - cur.flash.t0;
+    if (e < 650) {
+      busy = true;
+      c.globalAlpha = 1 - e / 650;
+      c.strokeStyle = '#E5484D';
+      c.lineWidth = 4 / s;
+      c.stroke(geo.regions[cur.flash.r]);
+      c.globalAlpha = 1;
+    } else cur.flash = null;
+  }
+  if (cur.pulse) {
+    const e = now - cur.pulse;
+    if (e < 1800 && !isDone()) {
+      busy = true;
+      c.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin((e / 1800) * Math.PI * 3));
+      c.strokeStyle = '#2F6BFF';
+      c.lineWidth = 4 / s;
+      for (let r = 0; r < g.n; r++) if (!cur.painted[r] && g.color[r] === cur.sel) c.stroke(geo.regions[r]);
+      c.globalAlpha = 1;
+    } else cur.pulse = 0;
+  }
+  if (cur.kbd && cur.cursor >= 0 && document.activeElement === cv && !isDone()) {
+    c.strokeStyle = '#2F6BFF';
+    c.lineWidth = 3.5 / s;
+    c.stroke(geo.regions[cur.cursor]);
+  }
+  return busy;
+}
+
+function draw(now) {
+  raf = 0;
+  if (!cur || board.hidden) return;
+  let busy = false;
+  if (cur.viewAnim) {
+    const a = cur.viewAnim, e = Math.min(1, (now - a.t0) / 280), t = easeOut(e);
+    cur.view = { z: a.from.z + (a.to.z - a.from.z) * t, x: a.from.x + (a.to.x - a.from.x) * t, y: a.from.y + (a.to.y - a.from.y) * t };
+    if (e >= 1) { cur.view = a.to; cur.viewAnim = null; }
+  }
+  const v = cur.view;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (isMoving(now) && (snapView || baseOK)) {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    if (baseOK) { ctx.setTransform(v.z, 0, 0, v.z, v.x * dpr, v.y * dpr); ctx.drawImage(base, 0, 0); }
+    if (snapView) {
+      const f = v.z / snapView.z;
+      ctx.setTransform(f, 0, 0, f, (v.x - snapView.x * f) * dpr, (v.y - snapView.y * f) * dpr);
+      ctx.drawImage(snap, 0, 0);
+    }
+    drawArcs(ctx, v, now);
+    busy = true;  // keep going until the movement stops, then draw it sharp
+  } else {
+    if (!sameView(snapView, v)) {
+      renderScene(sctx, v);
+      snapView = { ...v };
+      scheduleBase();
+    }
+    ctx.drawImage(snap, 0, 0);
+    busy = drawArcs(ctx, v, now) || busy;
+    busy = drawOverlays(ctx, v, now) || busy;
+  }
+  if (busy) requestDraw();
+}
+
+/* painting */
+function paintRegion(r, x, y) {
+  const g = cur.g, t = g.color[r];
+  cur.painted[r] = 1;
+  cur.left[t]--;
+  const R = Math.hypot(Math.max(x - g.x0[r], g.x1[r] + 1 - x), Math.max(y - g.y0[r], g.y1[r] + 1 - y));
+  cur.anims.set(r, { t0: performance.now(), x, y, R });
+  cur.pulse = 0;
+  popSound(t);
+  savePainted(cur.pic);
+  updateMeter();
+  if (cur.left[t] === 0) {
+    const next = nextLeft(cur.left, t);
+    if (next < 0) {
+      const pic = cur.pic;
+      clearTimeout(hintTimer);
+      setTimeout(() => { if (cur && cur.pic === pic && isDone()) celebrate(); }, DUR + 150);
+    } else {
+      setTimeout(chime, 150);
+      cur.sel = next;
+      cur.cursor = -1;
+      invalidate();
+    }
+  }
+  if (!isDone()) armHint();
+  updatePots();
+  if (cur.left[t] === 0) revealPot(cur.sel);
+  requestDraw();
+}
+
+// A small finger near the right section still counts: look a few pixels around the tap.
+function nearestWanted(x, y) {
+  const g = cur.g, L = g.L, rad = Math.max(2, Math.round(9 / (k * cur.view.z)));
+  let best = -1, bd = Infinity;
+  for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+    const px = (x | 0) + dx, py = (y | 0) + dy;
+    if (px < 0 || py < 0 || px >= L || py >= L) continue;
+    const r = g.reg[py * L + px], dd = dx * dx + dy * dy;
+    if (dd <= rad * rad && dd < bd && !cur.painted[r] && g.color[r] === cur.sel) { bd = dd; best = r; }
+  }
+  return best;
+}
+
+function tapAt(x, y) {
+  const g = cur.g, L = g.L;
+  if (x < 0 || y < 0 || x >= L || y >= L) return;
+  const r = g.reg[(y | 0) * L + (x | 0)];
+  if (!cur.painted[r] && g.color[r] === cur.sel) { paintRegion(r, x, y); return; }
+  const near = nearestWanted(x, y);
+  if (near >= 0) { paintRegion(near, g.lx[near], g.ly[near]); return; }
+  if (cur.painted[r]) return;
+  cur.flash = { r, t0: performance.now() };
+  boop();
+  nudgePot(g.color[r]);
+  requestDraw();
+}
+
+/* touch, pen and mouse: tap to paint, drag to move around, pinch to zoom */
+const touches = new Map();
+let gesture = null;
+const local = (e) => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+const toSheet = (pt) => ({ x: (pt.x - cur.view.x) / (k * cur.view.z), y: (pt.y - cur.view.y) / (k * cur.view.z) });
+
+function startPinch() {
+  const [a, b] = [...touches.values()];
+  gesture = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, from: { ...cur.view } };
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (!cur) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
+  const pt = local(e);
+  touches.set(e.pointerId, pt);
+  cur.kbd = false;
+  if (cur.viewAnim) { cur.view = cur.viewAnim.to; cur.viewAnim = null; }
+  if (touches.size === 1) gesture = { kind: 'tap', sx: pt.x, sy: pt.y, from: { ...cur.view } };
+  else if (touches.size === 2) startPinch();
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!cur || !gesture || !touches.has(e.pointerId)) return;
+  const pt = local(e);
+  touches.set(e.pointerId, pt);
+  if (gesture.kind === 'tap' || gesture.kind === 'pan') {
+    const dx = pt.x - gesture.sx, dy = pt.y - gesture.sy;
+    if (gesture.kind === 'tap' && cur.view.z > 1 && Math.hypot(dx, dy) > 10) gesture.kind = 'pan';
+    if (gesture.kind === 'pan') setView({ z: gesture.from.z, x: gesture.from.x + dx, y: gesture.from.y + dy });
+  } else if (gesture.kind === 'pinch' && touches.size >= 2) {
+    const [a, b] = [...touches.values()], f = gesture.from;
+    const nz = Math.min(cur.zMax, Math.max(1, (f.z * Math.hypot(a.x - b.x, a.y - b.y)) / gesture.d0));
+    const cx = (gesture.mx - f.x) / f.z, cy = (gesture.my - f.y) / f.z; // the sheet point that started under the fingers
+    setView({ z: nz, x: (a.x + b.x) / 2 - cx * nz, y: (a.y + b.y) / 2 - cy * nz });
+  }
+});
+function endPointer(e) {
+  if (!touches.has(e.pointerId)) return;
+  const pt = touches.get(e.pointerId);
+  touches.delete(e.pointerId);
+  if (!cur || !gesture) return;
+  if (gesture.kind === 'tap') {
+    if (e.type === 'pointerup' && !touches.size && !isDone() && Math.hypot(pt.x - gesture.sx, pt.y - gesture.sy) < 24) {
+      const q = toSheet({ x: gesture.sx, y: gesture.sy });
+      tapAt(q.x, q.y);
+    }
+    gesture = null;
+  } else if (gesture.kind === 'pinch' && touches.size === 1) {
+    const q = [...touches.values()][0];
+    gesture = { kind: 'pan', sx: q.x, sy: q.y, from: { ...cur.view } };
+  } else if (!touches.size) gesture = null;
+  requestDraw();
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+// Trackpad and mouse. Chrome, Edge and Firefox report a trackpad pinch as a wheel event with ctrlKey set;
+// a two-finger scroll moves the zoomed picture; a mouse wheel (line-sized steps) zooms.
+let trackpadPinch = null;  // Safari's own pinch events, see below
+cv.addEventListener('wheel', (e) => {
+  if (!cur) return;
+  e.preventDefault();
+  if (trackpadPinch) return;
+  lastWheel = performance.now();
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cur.size : 1;
+  const dx = e.deltaX * unit, dy = e.deltaY * unit, pt = local(e);
+  if (cur.viewAnim) { cur.view = cur.viewAnim.to; cur.viewAnim = null; }
+  if (e.ctrlKey || e.metaKey) setView(zoomedAround(pt.x, pt.y, cur.view.z * Math.exp(-dy * 0.01)));
+  else if (e.deltaMode === 1 || (dx === 0 && Math.abs(dy) >= 50)) setView(zoomedAround(pt.x, pt.y, cur.view.z * Math.exp(-dy * 0.002)));
+  else setView({ z: cur.view.z, x: cur.view.x - dx, y: cur.view.y - dy });
+}, { passive: false });
+// Safari reports a trackpad pinch as gesture events with a running scale. On iPad the same events come
+// with a touch pinch, which the pointer code above already handles, so they're ignored while fingers are down.
+document.addEventListener('gesturestart', (e) => {
+  e.preventDefault();
+  if (!cur || board.hidden || touches.size) return;
+  let pt = local(e);
+  if (pt.x < 0 || pt.y < 0 || pt.x > cur.size || pt.y > cur.size) pt = { x: cur.size / 2, y: cur.size / 2 };
+  if (cur.viewAnim) { cur.view = cur.viewAnim.to; cur.viewAnim = null; }
+  trackpadPinch = { pt, from: { ...cur.view } };
+});
+document.addEventListener('gesturechange', (e) => {
+  e.preventDefault();
+  if (!trackpadPinch || !cur || touches.size) return;
+  const { pt, from } = trackpadPinch;
+  setView(zoomedAround(pt.x, pt.y, from.z * e.scale, from));
+});
+document.addEventListener('gestureend', (e) => { e.preventDefault(); trackpadPinch = null; requestDraw(); });
+
+// Keyboard: arrows step through the sections still waiting for the chosen paint.
+cv.addEventListener('keydown', (e) => {
+  if (!cur || isDone()) return;
+  const list = waiting();
+  if (!list.length) return;
+  const at = list.indexOf(cur.cursor);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') cur.cursor = list[(at + 1) % list.length];
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') cur.cursor = list[(at - 1 + list.length) % list.length];
+  else if (e.key === 'Enter' || e.key === ' ') {
+    const r = at >= 0 ? cur.cursor : list[0];
+    paintRegion(r, cur.g.lx[r], cur.g.ly[r]);
+    cur.cursor = -1;
+  } else return;
+  e.preventDefault();
+  cur.kbd = true;
+  if (cur.cursor >= 0 && !onScreen(cur.cursor)) centerOn(cur.cursor);
+  requestDraw();
+});
+cv.addEventListener('focus', requestDraw);
+cv.addEventListener('blur', requestDraw);
+
+document.addEventListener('keydown', (e) => {
+  if (!cur || board.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[1-9]$/.test(e.key)) { const t = +e.key - 1; if (t < cur.pic.colors.length) select(t); }
+  else if (e.key === ']' || e.key === '[') {
+    const n = cur.left.length, d = e.key === ']' ? 1 : n - 1;
+    for (let s = 1, t = cur.sel; s < n; s++) { t = (t + d) % n; if (cur.left[t] > 0) { select(t); revealPot(t); break; } }
+  }
+  else if (e.key === '+' || e.key === '=') zoomBy(1.8);
+  else if (e.key === '-') zoomBy(1 / 1.8);
+  else if (e.key === 'Escape') go('');
+});
+
+/* start over: tap twice */
+let armTimer = 0;
+function disarmReset() {
+  clearTimeout(armTimer);
+  armTimer = 0;
+  resetBtn.classList.remove('armed');
+  resetLbl.textContent = 'Start over';
+}
+function clearPicture() {
+  cur.painted.fill(0);
+  cur.left = cur.pic.total.slice();
+  cur.sel = 0;
+  cur.anims.clear();
+  cur.cursor = -1;
+  savePainted(cur.pic);
+  hideDone();
+  updatePots();
+  updateMeter();
+  invalidate();
+  armHint();
+}
+resetBtn.addEventListener('click', () => {
+  if (!cur) return;
+  if (armTimer) { disarmReset(); clearPicture(); return; }
+  if (countPainted(cur.painted) === 0) return;
+  resetBtn.classList.add('armed');
+  resetLbl.textContent = 'Tap again to clear';
+  armTimer = setTimeout(disarmReset, 3000);
+});
+
+/* finishing */
+function showDone(fresh) {
+  potsEl.hidden = true;
+  doneEl.hidden = false;
+  doneEl.classList.toggle('fresh', fresh);
+  $('#done-title').textContent = `You colored the ${cur.pic.name.toLowerCase()}!`;
+}
+function hideDone() { doneEl.hidden = true; potsEl.hidden = false; layoutPots(); }
+function celebrate() {
+  animateView({ z: 1, x: 0, y: 0 });
+  fanfare();
+  showDone(true);
+  confetti(cur.pic.colors);
+}
+$('#next').addEventListener('click', () => {
+  const i = PICS.indexOf(cur.pic);
+  go(PICS[(i + 1) % PICS.length].id);
+});
+$('#again').addEventListener('click', () => { if (cur) clearPicture(); });
+$('#back').addEventListener('click', () => go(''));
+
+function confetti(colors) {
+  if (REDUCED) return;
+  const fx = $('#fx'), x = fx.getContext('2d'), W = innerWidth, H = innerHeight;
+  fx.hidden = false;
+  fx.width = W * dpr;
+  fx.height = H * dpr;
+  const bits = Array.from({ length: 150 }, () => ({
+    x: W / 2 + (Math.random() - 0.5) * W * 0.4,
+    y: H * 0.7,
+    vx: (Math.random() - 0.5) * 15,
+    vy: -9 - Math.random() * 13,
+    s: 7 + Math.random() * 8,
+    r: Math.random() * 6,
+    vr: (Math.random() - 0.5) * 0.4,
+    c: colors[(Math.random() * colors.length) | 0],
+  }));
+  const t0 = performance.now();
+  const step = (now) => {
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, W, H);
+    for (const b of bits) {
+      b.vy += 0.38; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      x.save();
+      x.translate(b.x, b.y);
+      x.rotate(b.r);
+      x.fillStyle = b.c;
+      x.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+      x.strokeStyle = 'rgba(30,41,68,.25)';
+      x.lineWidth = 1;
+      x.strokeRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+      x.restore();
+    }
+    if (now - t0 < 2800) requestAnimationFrame(step);
+    else { x.clearRect(0, 0, W, H); fx.hidden = true; }
+  };
+  requestAnimationFrame(step);
+}
+
+/* ---------- routing: #fish opens the fish ---------- */
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const p = PICS.find((q) => q.id === id);
+  if (p) openBoard(p); else if (cur || shelfScreen.hidden || !cards.size) showShelf();
+}
+function go(id) {
+  if (location.hash.slice(1) !== id) location.hash = id;
+  route();
+}
+addEventListener('hashchange', route);
+
+/* ---------- start ---------- */
+function start(data) {
+  if (data && data.progress) Object.assign(pending, data.progress);
+  renderSound();
+  route();
+  if (document.fonts && document.fonts.load) document.fonts.load('700 20px "Atkinson Hyperlegible"').then(() => { if (cur) invalidate(); }, () => {});
+}
+window.claude?.hot?.snapshot?.(() => ({
+  progress: Object.fromEntries(Object.entries(memo).map(([id, a]) => [id, Array.from(a).join('')])),
+}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
