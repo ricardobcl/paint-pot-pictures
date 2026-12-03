@@ -30,6 +30,26 @@ const TESTS = {
     b.check('heap after loading', true, `${await b.heapMB()} MB`);
     return t;
   },
+  // A picture whose card is drawn (and whose cut was let go) opens at once, even while the shelf is still filling.
+  async reopen(b) {
+    await b.open('');
+    await b.until(`document.querySelectorAll('.card').length === ${PICS.length}`, 30000);
+    await b.until(`!document.querySelector('.card').classList.contains('is-loading')`, 20000);
+    const first = PICS.find((p) => p.theme === THEMES[0].id).id;
+    await b.ev(`location.hash = '${first}'`);
+    const ms = await b.until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 10000);
+    const waiting = await b.ev(`document.querySelectorAll('.card.is-loading').length`);
+    b.check('a picture already cut once opens before the waiting cards', ms >= 0 && ms < 3000 && waiting > 0, `${ms} ms, ${waiting} cards still waiting`);
+  },
+  // A card scrolled into view is cut before the cards above it that are still waiting.
+  async scroll(b) {
+    await b.open('');
+    await b.until(`document.querySelectorAll('.card').length === ${PICS.length}`, 30000);
+    await b.ev(`[...document.querySelectorAll('.card')].at(-1).scrollIntoView()`);
+    const ms = await b.until(`!document.querySelectorAll('.card')[${PICS.length - 1}].classList.contains('is-loading')`, 60000);
+    const waiting = await b.ev(`document.querySelectorAll('.card.is-loading').length`);
+    b.check('the last card fills in first when scrolled to', ms >= 0 && waiting > PICS.length / 3, `${ms} ms, ${waiting} cards above still waiting`);
+  },
   // The shelves hold the pictures in index.html's order, and Next stays on the shelf, going round at the end.
   async shelves(b) {
     await b.open('');
@@ -197,7 +217,7 @@ async function browser(base) {
   return b;
 }
 
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['load', 'shelves', 'paint', 'stuck', 'refresh'];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['load', 'shelves', 'scroll', 'reopen', 'paint', 'stuck', 'refresh'];
 const unknown = names.filter((n) => !TESTS[n]);
 if (unknown.length) { console.error(`no test called ${unknown.join(', ')}; there are ${Object.keys(TESTS).join(', ')}`); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
