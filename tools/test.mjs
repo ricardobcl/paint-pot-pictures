@@ -1,0 +1,225 @@
+// Browser tests: each runs in a fresh headless Chrome with its sound muted, on a local server for index.html.
+//
+//   node tools/test.mjs              the quick tests: load, shelves, paint, stuck, refresh
+//   node tools/test.mjs soak         a long session of opening and closing pictures (or name any tests)
+//
+// Set CHROME to the browser if it isn't Google Chrome in /Applications. What the tests expect (how many cards,
+// which shelf holds what, where Next goes) is read from index.html, so adding pictures needs no change here.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const OUT = path.join(ROOT, 'tools', 'out');
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const PICS = JSON.parse(page.match(/\/\*PICS\*\/([\s\S]*?)\/\*END\*\//)[1]);
+const themesSrc = page.slice(page.indexOf('const THEMES'), page.indexOf('];', page.indexOf('const THEMES')));
+const THEMES = [...themesSrc.matchAll(/\{ id: '([\w-]+)', title: '([^']+)'/g)].map((m) => ({ id: m[1], title: m[2] }));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const TESTS = {
+  // Every card gets its picture, cut by one worker, without errors.
+  async load(b) {
+    const t = await b.open('', { worker: true });
+    const ms = await b.until(`document.querySelectorAll('.card').length === ${PICS.length} && !document.querySelector('.card.is-loading')`, 120000);
+    b.check(`all ${PICS.length} cards drawn`, ms >= 0, `${ms} ms`);
+    b.check('one worker cut them', (await b.ev('window.__workers')) === 1);
+    b.check('heap after loading', true, `${await b.heapMB()} MB`);
+    return t;
+  },
+  // The shelves hold the pictures in index.html's order, and Next stays on the shelf, going round at the end.
+  async shelves(b) {
+    await b.open('');
+    await b.until(`document.querySelectorAll('.card').length === ${PICS.length}`, 30000);
+    const want = [
+      ...THEMES.map((t) => ({ title: t.title, names: PICS.filter((p) => p.theme === t.id).map((p) => p.name) })),
+      ...[1, 2, 3, 4, 5, 6].map((n) => ({ title: `Level ${n}`, names: PICS.filter((p) => !p.theme && p.level === n).map((p) => p.name) })),
+    ];
+    const got = await b.ev(`[...document.querySelectorAll('section.level')].map((s) => ({ title: s.querySelector('h2').textContent, names: [...s.querySelectorAll('.card-name')].map((n) => n.textContent) }))`);
+    b.check('shelves in order, each with its pictures', JSON.stringify(got) === JSON.stringify(want), got.map((s) => `${s.title} (${s.names.length})`).join(', '));
+    for (const theme of [...THEMES.map((t) => t.id), undefined]) {
+      const mates = PICS.filter((p) => p.theme === theme);
+      for (const i of [0, mates.length - 1]) {
+        const from = mates[i].id, to = mates[(i + 1) % mates.length].id;
+        await b.ev(`location.hash = '${from}'`);
+        await b.until(`location.hash === '#${from}' && document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 20000);
+        await b.ev(`document.getElementById('next').click()`);
+        const ok = await b.until(`location.hash === '#${to}'`, 3000) >= 0;
+        b.check(`Next after ${from} goes to ${to}`, ok, ok ? '' : `went to ${await b.ev('location.hash')}`);
+      }
+    }
+  },
+  // Taps paint on the biggest picture, and a trackpad pinch zooms in.
+  async paint(b) {
+    const big = PICS.reduce((a, p) => ((p.res || 240) >= (a.res || 240) && p.shapes.length > a.shapes.length ? p : a));
+    await b.open('#' + big.id);
+    await b.until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 30000);
+    await sleep(500);
+    const box = await b.box('cv');
+    const m0 = await b.meter();
+    let seed = 3; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 80; i++) await b.click(box.x + rand() * box.w, box.y + rand() * box.h);
+    await sleep(500);
+    const m1 = await b.meter();
+    b.check(`80 taps on ${big.id} paint`, m1 > m0, `meter ${m0}% -> ${m1}%`);
+    for (let i = 0; i < 25; i++) { await b.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x + box.w * 0.7, y: box.y + box.h * 0.3, deltaX: 0, deltaY: -6, modifiers: 2 }); await sleep(16); }
+    await sleep(300);
+    b.check('a trackpad pinch zooms in', await b.ev(`!document.getElementById('zoom-out').disabled`));
+  },
+  // iPads sometimes never send the end of a touch; taps and pinches must keep working after one.
+  async stuck(b) {
+    await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await b.open('#' + PICS[0].id, { pointers: true });
+    await b.until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 20000);
+    await sleep(500);
+    const taps = async (n, seed0) => {
+      const m0 = await b.meter();
+      await b.ev(`(() => { const b = document.getElementById('cv').getBoundingClientRect(); let s = ${seed0}; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < ${n}; i++) { const x = b.left + r() * b.width, y = b.top + r() * b.height, id = ${seed0} * 1000 + i; __pe('pointerdown', id, x, y, true); __pe('pointerup', id, x, y, true); } })()`);
+      await sleep(300);
+      return [m0, await b.meter()];
+    };
+    let [a, z] = await taps(25, 7);
+    b.check('taps paint', z > a, `meter ${a}% -> ${z}%`);
+    await b.ev(`(() => { const r = document.getElementById('cv').getBoundingClientRect(); __pe('pointerdown', 4242, r.left + 50, r.top + 50, true); })()`);
+    [a, z] = await taps(25, 11);
+    b.check('taps still paint after a touch that never ended', z > a, `meter ${a}% -> ${z}%`);
+    const box = await b.box('cv'), cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    const tp = (pts) => pts.map(([x, y], i) => ({ x, y, id: i + 1 }));
+    await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp([[cx - 30, cy], [cx + 30, cy]]) });
+    for (let s = 1; s <= 10; s++) { await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp([[cx - 30 - s * 12, cy], [cx + 30 + s * 12, cy]]) }); await sleep(16); }
+    await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(400);
+    b.check('a two-finger pinch zooms in', await b.ev(`!document.getElementById('zoom-out').disabled`));
+    a = await b.meter();
+    let seed = 99; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 40; i++) {
+      const x = box.x + rand() * box.w, y = box.y + rand() * box.h;
+      await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 7 }] });
+      await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    await sleep(400);
+    z = await b.meter();
+    b.check('touch taps paint after the pinch', z > a, `meter ${a}% -> ${z}%`);
+  },
+  // Played from this computer the game stays silent, and the refresh button reloads the page.
+  async refresh(b) {
+    await b.open('#' + PICS[0].id, { audio: true });
+    await b.until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 20000);
+    const box = await b.box('cv');
+    for (let i = 0; i < 10; i++) await b.click(box.x + (i + 1) * box.w / 12, box.y + box.h / 2);
+    await sleep(300);
+    b.check('no sound starts on a local page', (await b.ev('window.__ctx')) === 0, `sound button: ${await b.ev(`document.querySelector('.sound').title`)}`);
+    await b.ev(`location.hash = ''`);
+    await b.until(`!document.getElementById('shelf-screen').hidden`, 5000);
+    await b.ev('window.__marker = 1');
+    const r = await b.box('refresh');
+    await b.click(r.x + r.w / 2, r.y + r.h / 2);
+    const ms = await b.until(`window.__marker === undefined && document.querySelectorAll('.card').length === ${PICS.length}`, 15000);
+    b.check('the refresh button reloads', ms >= 0, `${ms} ms`);
+  },
+  // Not run by default: opens pictures 40 times, checking memory and event listeners don't pile up.
+  async soak(b) {
+    await b.open('', { listeners: true });
+    await b.until(`document.querySelectorAll('.card').length === ${PICS.length} && !document.querySelector('.card.is-loading')`, 120000);
+    const heavy = [...PICS].sort((p, q) => (q.res || 240) - (p.res || 240) || q.shapes.length - p.shapes.length).slice(0, 5).map((p) => p.id);
+    const ids = [PICS[0].id, ...heavy];
+    const h0 = await b.heapMB(), l0 = await b.ev('window.__listeners');
+    for (let r = 0; r < 40; r++) {
+      await b.ev(`location.hash = '${ids[r % ids.length]}'`);
+      await b.until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 20000);
+      await b.ev(`document.getElementById('zoom-in').click()`);
+      await sleep(150);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('shelf-screen').hidden`, 5000);
+    }
+    const h1 = await b.heapMB(), l1 = await b.ev('window.__listeners');
+    b.check('memory stays flat over 40 opens', h1 - h0 < 20, `${h0} MB -> ${h1} MB`);
+    b.check('listeners on lasting targets stay the same', l1 === l0, `${l0} -> ${l1}`);
+  },
+};
+
+// One fresh browser per test.
+async function browser(base) {
+  const profile = fs.mkdtempSync(path.join(OUT, 'chrome-'));
+  const proc = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  let port;
+  for (let i = 0; i < 100 && !port; i++) { try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(100); } }
+  if (!port) throw new Error(`Chrome didn't start: ${CHROME}`);
+  let target;
+  for (let i = 0; i < 50 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(100); } }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r));
+  let id = 0;
+  const waiting = new Map();
+  ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } });
+  const b = {
+    checks: [],
+    send: (method, params = {}) => new Promise((r) => { const i = ++id; waiting.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); }),
+    ev: async (expr) => (await b.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value,
+    async until(expr, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await b.ev(expr)) return Date.now() - t0; await sleep(50); } return -1; },
+    check(name, ok, detail = '') { b.checks.push({ name, ok: !!ok, detail }); },
+    async open(hash, spy = {}) {
+      await b.send('Page.enable');
+      await b.send('Runtime.enable');
+      await b.send('Performance.enable');
+      await b.send('Emulation.setDeviceMetricsOverride', { width: 820, height: 1180, deviceScaleFactor: 2, mobile: !!spy.pointers });
+      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__errs = []; addEventListener('error', (e) => window.__errs.push(e.message));
+        ${spy.worker ? `const RW = window.Worker; window.__workers = 0; window.Worker = function (u) { window.__workers++; return new RW(u); };` : ''}
+        ${spy.audio ? `window.__ctx = 0; const A = window.AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ctx++; } };` : ''}
+        ${spy.pointers ? `window.__pe = (type, id, x, y, primary) => document.getElementById('cv').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: primary, clientX: x, clientY: y, bubbles: true, cancelable: true }));` : ''}
+        ${spy.listeners ? `window.__listeners = 0; const lasting = (t) => t === window || t === document || (t instanceof Element && (t.id || t.closest('header, #stage, .bar')));
+          const ael = EventTarget.prototype.addEventListener, rel = EventTarget.prototype.removeEventListener;
+          EventTarget.prototype.addEventListener = function (...a) { if (lasting(this)) window.__listeners++; return ael.apply(this, a); };
+          EventTarget.prototype.removeEventListener = function (...a) { if (lasting(this)) window.__listeners--; return rel.apply(this, a); };` : ''}` });
+      await b.send('Page.navigate', { url: base + hash });
+      await b.until(`document.readyState === 'complete'`, 10000);
+    },
+    async click(x, y) { for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await sleep(20); },
+    box: (elId) => b.ev(`(() => { const r = document.getElementById('${elId}').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`),
+    meter: async () => +(await b.ev(`document.querySelector('#board-screen .meter').getAttribute('aria-valuenow')`)),
+    async heapMB() { await b.send('HeapProfiler.collectGarbage'); const m = (await b.send('Performance.getMetrics')).result.metrics; return +(m.find((x) => x.name === 'JSHeapUsedSize').value / 1e6).toFixed(1); },
+    async close() {
+      ws.close();
+      const gone = new Promise((r) => proc.once('exit', r));
+      proc.kill();
+      await Promise.race([gone, sleep(3000)]);
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    },
+  };
+  return b;
+}
+
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['load', 'shelves', 'paint', 'stuck', 'refresh'];
+const unknown = names.filter((n) => !TESTS[n]);
+if (unknown.length) { console.error(`no test called ${unknown.join(', ')}; there are ${Object.keys(TESTS).join(', ')}`); process.exit(2); }
+fs.mkdirSync(OUT, { recursive: true });
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/$/, '/index.html'));
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': { '.html': 'text/html', '.png': 'image/png' }[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+let failed = 0;
+for (const name of names) {
+  const b = await browser(base);
+  try {
+    await TESTS[name](b);
+    const errs = await b.ev('window.__errs');
+    b.check('no page errors', errs && !errs.length, errs && errs.length ? errs.join('; ') : '');
+  } catch (e) {
+    b.check('ran to the end', false, e.message);
+  } finally {
+    await b.close();
+  }
+  console.log(name);
+  for (const c of b.checks) { console.log(`  ${c.ok ? 'ok  ' : 'FAIL'} ${c.name}${c.detail ? ` (${c.detail})` : ''}`); if (!c.ok) failed++; }
+}
+server.close();
+console.log(failed ? `${failed} checks failed` : 'all checks passed');
+process.exit(failed ? 1 : 0);

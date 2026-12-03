@@ -4,4 +4,8 @@ A color-by-number game for kids. Pick a paint pot, then tap every section that s
 
 Play it at https://ricardobcl.github.io/paint-pot-pictures/. On an iPad, use Share → Add to Home Screen to open it full screen like an app.
 
-Everything is in `index.html`: no build step, no ads, no tracking. Progress is saved in the browser.
+The game is all in `index.html`: no ads, no tracking, and progress is saved in the browser.
+
+## Making pictures
+
+The pictures are drawn by the Python modules in `tools/gen` and built into `index.html` by `tools/build.py`, which checks them too. `tools/preview.py` draws contact sheets for a new batch, and `tools/test.mjs` runs the browser tests in a muted headless Chrome. `.claude/skills/paint-pot-picture/SKILL.md` has the whole workflow and the rules, including the main one: a published picture's shapes never change, because saved progress depends on them.
