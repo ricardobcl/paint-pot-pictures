@@ -54,9 +54,10 @@ const TESTS = {
   async hub(b) {
     await b.open('');
     await b.until(`document.readyState === 'complete'`, 5000);
-    b.check('the games screen opens first', await b.ev(`!document.getElementById('hub-screen').hidden && document.querySelectorAll('.game').length === 3`));
+    b.check('the games screen opens first', await b.ev(`!document.getElementById('hub-screen').hidden && document.querySelectorAll('.game').length === 6`));
     b.check('nothing is cut up until a game needs it', (await b.ev(`document.querySelectorAll('.card').length`)) === 0);
-    for (const [tile, screen] of [['go-paint', 'shelf-screen'], ['go-puzzles', 'puzzles-screen'], ['go-memory', 'memory-screen']]) {
+    for (const [tile, screen] of [['go-paint', 'shelf-screen'], ['go-puzzles', 'puzzles-screen'], ['go-memory', 'memory-screen'],
+      ['go-dots', 'dots-screen'], ['go-stickers', 'stickers-screen'], ['go-dressup', 'dressup-screen']]) {
       const t = await b.box(tile);
       await b.click(t.x + t.w / 2, t.y + t.h / 2);
       const ok = await b.until(`!document.getElementById('${screen}').hidden && document.getElementById('hub-screen').hidden`, 5000) >= 0;
@@ -119,6 +120,76 @@ const TESTS = {
     const won = await b.until(`!document.getElementById('mem-done').hidden`, 3000);
     b.check('finding every pair wins', won >= 0, `${await b.ev(`document.querySelectorAll('.mcard.matched').length`)} matched`);
     b.check('the faces are drawn', await b.ev(`[...document.querySelectorAll('.mcard canvas')].every((c) => c.width > 0)`));
+  },
+  // Join every dot of a 10-dot picture in order, tapping where the pulsing ring is: the picture shows up.
+  async dots(b) {
+    await b.open('');
+    await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ dots: 10 }))`);
+    await b.open('?settings#dots');
+    const ms = await b.until(`document.querySelectorAll('#dots-shelf .card').length > 30 && !document.querySelector('#dots-shelf .card.is-loading')`, 30000);
+    b.check('the hidden pictures fill in', ms >= 0, `${ms} ms, ${await b.ev(`document.querySelectorAll('#dots-shelf .card').length`)} pictures`);
+    const pic = await b.ev(`document.querySelector('#dots-shelf .card').dataset.pic`);
+    await b.ev(`document.querySelector('#dots-shelf .card').click()`);
+    b.check('the dots open', await b.until(`!document.getElementById('dot-next').hidden`, 10000) >= 0);
+    let taps = 0;
+    for (; taps < 12; taps++) {
+      const at = await b.ev(`(() => { const e = document.getElementById('dot-next'); if (e.hidden) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      if (!at) break;
+      await b.click(at.x, at.y);
+    }
+    const done = await b.until(`!document.getElementById('dot-done').hidden`, 5000);
+    b.check('10 taps join the 10 dots and show the picture', done >= 0 && taps === 10, `${taps} taps`);
+    b.check('it remembers the picture is found', await b.ev(`JSON.parse(localStorage.getItem('paintpots:v2:dots') || '[]').includes('${pic}')`));
+  },
+  // Tap a sticker in the tray, drag it across the scene, and find it there after a reload; then take it off.
+  async stickers(b) {
+    await b.open('#stickers');
+    await b.until(`document.querySelectorAll('.tray-sticker').length > 30 && document.querySelectorAll('.scene-btn').length === 6`, 10000);
+    const t = await b.ev(`(() => { const r = document.querySelectorAll('.tray-sticker')[2].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await b.click(t.x, t.y);
+    b.check('a tap puts a sticker on the scene', (await b.ev(`document.querySelectorAll('.placed').length`)) === 1);
+    const p0 = await b.ev(`(() => { const r = document.querySelector('.placed').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p0.x, y: p0.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 5; i++) await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p0.x - i * 30, y: p0.y + i * 12, button: 'left', buttons: 1 });
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p0.x - 150, y: p0.y + 60, button: 'left', buttons: 0, clickCount: 1 });
+    const p1 = await b.ev(`(() => { const r = document.querySelector('.placed').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    b.check('dragging moves it', Math.abs(p1.x - (p0.x - 150)) < 3 && Math.abs(p1.y - (p0.y + 60)) < 3, `${Math.round(p0.x)},${Math.round(p0.y)} -> ${Math.round(p1.x)},${Math.round(p1.y)}`);
+    await b.open('?again#stickers');
+    b.check('it is still there after a reload', await b.until(`document.querySelectorAll('.placed').length === 1`, 5000) >= 0);
+    await sleep(300);  // the tray settles into its rows and the scene is laid out again
+    const p2 = await b.ev(`(() => { const r = document.querySelector('.placed').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await b.click(p2.x, p2.y);
+    await b.until(`!document.getElementById('sticker-tools').hidden`, 2000);
+    await b.ev(`document.querySelector('#sticker-tools [data-act="remove"]').click()`);
+    b.check('the trash button takes it off', (await b.ev(`document.querySelectorAll('.placed').length`)) === 0);
+    const t2 = await b.ev(`(() => { const r = document.querySelectorAll('.tray-sticker')[5].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    const to = await b.ev(`(() => { const r = document.getElementById('scene-cv').getBoundingClientRect(); return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.4 }; })()`);
+    await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: t2.x, y: t2.y, button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 8; i++) await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: t2.x + ((to.x - t2.x) * i) / 8, y: t2.y + ((to.y - t2.y) * i) / 8, button: 'left', buttons: 1 });
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 });
+    const p3 = await b.ev(`(() => { const e = document.querySelector('.placed'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    b.check('a sticker pulled up out of the tray lands where it is dropped', !!p3 && Math.hypot(p3.x - to.x, p3.y - to.y) < 4, p3 ? `${Math.round(p3.x)},${Math.round(p3.y)}` : 'none');
+  },
+  // Pick a dress, a hair color and a surprise outfit: each one changes and is remembered.
+  async dressup(b) {
+    await b.open('#dressup');
+    await b.until(`document.querySelectorAll('.dress-tab').length === 5 && document.querySelectorAll('.dress-opt').length > 3`, 5000);
+    const pick = () => b.ev(`JSON.parse(localStorage.getItem('paintpots:v2:dressup') || '{}')`);
+    const opt = await b.ev(`document.querySelectorAll('.dress-opt')[2].dataset.style`);
+    const box = async (sel, i) => b.ev(`(() => { const r = document.querySelectorAll('${sel}')[${i}].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    let c = await box('.dress-opt', 2);
+    await b.click(c.x, c.y);
+    b.check('a dress button dresses her', (await pick()).styles?.dress === opt, opt);
+    c = await box('.dress-tab', 1);
+    await b.click(c.x, c.y);
+    c = await box('.swatch', 3);
+    await b.click(c.x, c.y);
+    b.check('the hair tab changes her hair color', (await pick()).colors?.hair === 3);
+    const before = JSON.stringify(await pick());
+    let changed = false;
+    for (let i = 0; i < 3 && !changed; i++) { await b.ev(`document.getElementById('dress-random').click()`); changed = JSON.stringify(await pick()) !== before; }
+    b.check('surprise picks a new outfit', changed);
+    b.check('she is drawn', await b.ev(`document.getElementById('dress-cv').width > 100`));
   },
   // The shelves hold the pictures in index.html's order, and Next stays on the shelf, going round at the end.
   async shelves(b) {
@@ -287,7 +358,7 @@ async function browser(base) {
   return b;
 }
 
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['hub', 'load', 'shelves', 'scroll', 'reopen', 'paint', 'stuck', 'refresh', 'jigsaw', 'memory'];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['hub', 'load', 'shelves', 'scroll', 'reopen', 'paint', 'stuck', 'refresh', 'jigsaw', 'memory', 'dots', 'stickers', 'dressup'];
 const unknown = names.filter((n) => !TESTS[n]);
 if (unknown.length) { console.error(`no test called ${unknown.join(', ')}; there are ${Object.keys(TESTS).join(', ')}`); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });

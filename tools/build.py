@@ -4,6 +4,8 @@
   python3 tools/build.py --fast   skip cutting the pictures (no section checks)
   python3 tools/build.py --lock   also lock the pictures that aren't locked yet; do this when you publish them
 
+It also writes ART_DATA, the stickers, scenes and dress-up princess from the modules in STICKERS, SCENES and DRESSUP.
+
 A locked picture can't change its shapes, colors, deco, sp or res: saved progress is kept per section, so a picture
 that cuts differently loses it. Its name, level and shelf can still change.
 """
@@ -15,6 +17,7 @@ sys.path.insert(0, GEN)
 import level45, level6, princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts
 import christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families
 import ocean, bugs, dinosaurs, sweets, toys, space
+import stickers, stickers2, scenes, dressup
 
 # The numbered levels: 1 to 3 are drawn by hand in handmade.json, 4 to 6 come from these modules.
 LEVELS = [level45, level6]
@@ -47,6 +50,10 @@ SHELVES = {
     "children": ["happy-kid", "kite-flyer", "swings", "beach-day", "playground", "birthday-party"],
     "families": ["mom-and-baby", "dad-and-me", "grandparents", "family-photo", "family-wall", "big-family"],
 }
+# Art for the Stickers and Dress Up games, drawn straight onto the screen: ART_DATA in index.html.
+STICKERS = [stickers, stickers2]
+SCENES = [scenes]
+DRESSUP = dressup
 LOCKED = os.path.join(TOOLS, "locked.json")
 ARTIFACT_META = '<meta name="claude:viewport-fit-sides" content="cover">\n'
 
@@ -74,6 +81,42 @@ def picture_list():
                 by_id[i].d["theme"] = theme
                 parts.append(by_id[i].js())
     return ",\n".join(parts), errors
+
+
+def art_text():
+    """ART_DATA: stickers, scenes and the dress-up princess, one item to a line."""
+    one = lambda v: json.dumps(v, separators=(",", ":"))
+    sticks = [json.loads(a.js()) for m in STICKERS for a in m.stickers]
+    places = [json.loads(a.js()) for m in SCENES for a in m.scenes]
+    d = DRESSUP.dressup
+    out = '{"stickers": [\n' + ",\n".join(one(a) for a in sticks) + '],\n"scenes": [\n' + ",\n".join(one(a) for a in places)
+    out += '],\n"dressup": {' + ",\n".join(f"{json.dumps(k)}: {one(v)}" for k, v in d.items()) + "}}"
+    return out, sticks, places, d
+
+
+def validate_art(sticks, places, d):
+    errors = []
+    def colors_ok(name, art, items, slots=()):
+        for s in items:
+            for c in ([s["c"]] if "c" in s else []) + ([s["band"]["c"], s["band"]["c"] + s["band"]["n"] - 1] if "band" in s else []):
+                ok = (isinstance(c, int) and 1 <= c <= len(art.get("colors", []))) or (isinstance(c, str) and (re.fullmatch(r"#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?", c) or c in slots))
+                if not ok:
+                    errors.append(f"{name}: color {c!r} is neither a paint, a #RRGGBB(AA) nor a slot")
+                    return
+    for kind, items in (("sticker", sticks), ("scene", places)):
+        ids = [a["id"] for a in items]
+        errors += [f"{kind} {i}: id used twice" for i in sorted(set(ids)) if ids.count(i) > 1]
+        for a in items: colors_ok(f"{kind} {a['id']}", a, a["shapes"] + a["deco"])
+    slots = {name + (str(i + 1) if i else "") for name, opts in d["slots"].items() for i in range(min(len(o) for o in opts))}
+    parts = [("base " + k, v) for k, v in d["base"].items()]
+    for cat in d["categories"]:
+        if cat.get("slot") and cat["slot"] not in d["slots"]: errors.append(f"dress-up {cat['id']}: no slot {cat['slot']}")
+        for st in cat["styles"]:
+            for layer, v in st["layers"].items():
+                if layer not in d["layers"]: errors.append(f"dress-up {cat['id']}/{st['id']}: no layer {layer}")
+                parts.append((f"dress-up {cat['id']}/{st['id']}", v))
+    for name, v in parts: colors_ok(name, d, v.get("shapes", []) + v.get("deco", []), slots)
+    return errors
 
 
 def validate(pics, themes):
@@ -114,6 +157,9 @@ def main():
     pics = json.loads("[" + text + "]")
     more, notes, locked, unlocked = validate(pics, themes)
     errors += more
+    with contextlib.redirect_stdout(io.StringIO()):
+        art, sticks, places, d = art_text()
+    errors += validate_art(sticks, places, d)
     for n in notes: print("note:", n, flush=True)
     if errors:
         for e in errors: print("error:", e)
@@ -121,6 +167,8 @@ def main():
 
     a, b = page.index("/*PICS*/[") + len("/*PICS*/["), page.index("]/*END*/")
     page = page[:a] + "\n" + text + "\n" + page[b:]
+    a, b = page.index("/*ART*/") + len("/*ART*/"), page.index("/*ENDART*/")
+    page = page[:a] + art + page[b:]
     page = re.sub(r"\d+ pictures, with shelves", f"{len(pics)} pictures, with shelves", page, count=1)
     open(page_path, "w").write(page)
     readme = os.path.join(ROOT, "README.md")
@@ -130,7 +178,7 @@ def main():
     art = page[page.index("<title>"):]
     art = art.replace("</title>\n", "</title>\n" + ARTIFACT_META, 1)
     open(os.path.join(OUT, "artifact.html"), "w").write(art)
-    print(f"wrote index.html and tools/out/artifact.html: {len(pics)} pictures", flush=True)
+    print(f"wrote index.html and tools/out/artifact.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes", flush=True)
 
     if "--fast" not in args:
         r = subprocess.run(["node", os.path.join(TOOLS, "check.mjs"), "--quiet"])

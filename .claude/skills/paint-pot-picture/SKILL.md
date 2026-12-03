@@ -30,7 +30,7 @@ numbered sections, and a child paints them by tapping, mostly on an iPad, pinchi
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app: the games screen, painting, jigsaw puzzles and memory, which all draw on `PICS`. Edit its code directly; the build only rewrites `PICS`, the picture count in the meta description, and `README.md`'s count. |
+| `index.html` | The whole app: the games screen, painting, jigsaw puzzles, memory and dot to dot (which all draw on `PICS`), and stickers and dress up (which draw on `ART_DATA`). Edit its code directly; the build only rewrites `PICS`, the picture count in the meta description, and `README.md`'s count. |
 | `tools/gen/shapes.py` | Shape constructors and geometry helpers, plus `Pic`. |
 | `tools/gen/royal.py` | Shared figures: `princess`, `unicorn`, `mermaid`, `baby_dragon`, `little_fish`, `scallop`, `snowflake`, `smile`. |
 | `tools/gen/handmade.json` | Levels 1 to 3, drawn by hand. |
@@ -39,6 +39,8 @@ numbered sections, and a child paints them by tapping, mostly on an iPad, pinchi
 | `tools/build.py` | `SHELVES` (which picture goes on which themed shelf, in order); builds and checks everything. |
 | `tools/check.mjs` | Cuts pictures with the game's own code, checks them, and draws contact sheets. |
 | `tools/preview.py` | Previews one module before its pictures are on a shelf. |
+| `tools/gen/stickers*.py`, `scenes.py`, `dressup.py` | Art for the Stickers and Dress Up games; see below. |
+| `tools/preview_art.py` | Draws a sheet of an art module's stickers, scenes or dress-up styles, with the game's own drawing code. |
 | `tools/test.mjs` | Browser tests in a muted headless Chrome. |
 | `tools/out/` | Build output and sheets. Git ignores it. |
 
@@ -139,6 +141,21 @@ Level 1 and 2 pictures are one big, bold subject. Levels 5 and 6 are full scenes
    the home screen.
 10. Republish the claude.ai artifact from `tools/out/artifact.html`, with the Artifact tool's `url` set to
     https://claude.ai/artifact/SWyNqPThyQqTr1vCoUWkcz. In a new conversation, read that artifact first.
+
+## Stickers, scenes and the dress-up princess
+
+These are drawn straight onto the screen as cartoons, never cut into sections, so none of the cutting rules or level
+targets apply. They are `Art` objects (`Art(id, name, w=100, h=100)`, same API as `Pic`); `tools/build.py` writes them
+into `ART_DATA` from the modules in its `STICKERS`, `SCENES` and `DRESSUP` lists.
+
+- Every shape gets an ink outline, except that a run of shapes with the same paint added one after another merges into
+  one outlined part. Deco has no outline. Bands render as smooth gradients. Colors may be `#RRGGBBAA`.
+- Stickers fill most of their 100 x 100 box and get a white die-cut edge. Scenes are 100 x 75 and leave their middle
+  open for stickers.
+- `dressup.py` documents its own format: palettes the child picks from (slots like `skin`, `hair2`), layers drawn back
+  to front, and categories of styles. Every combination must look right.
+- Preview with `python3 tools/preview_art.py <module>` and read `tools/out/<module>-art.png`.
+- Saved stickers refer to sticker ids, so keep ids; changing a sticker's drawing is fine.
 
 ## Drawing many pictures at once
 

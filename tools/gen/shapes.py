@@ -42,6 +42,15 @@ class Pic:
         out += ",\n".join("    " + json.dumps(s) for s in self.deco) + "]}"
         return out
 
+class Art(Pic):
+    """A sticker, a scene or a dress-up part: drawn straight onto the screen as a cartoon, never cut into sections.
+
+    Same API as Pic (pal, add, dec). Every shape gets an ink outline, except where it touches shapes of the same
+    color added right before it: those merge, so build a part from several same-colored shapes in a row."""
+    def __init__(self, id, name, w=100, h=100):
+        self.d = {"id": id, "name": name, "box": [w, h]}
+        self.colors, self.shapes, self.deco = [], [], []
+
 def flower(p, cx, cy, petal_r, dist, petal_cs, center_c, center_r):
     for k in range(5):
         a = math.radians(-90 + k * 72)
