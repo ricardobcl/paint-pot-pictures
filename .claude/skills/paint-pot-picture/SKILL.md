@@ -35,7 +35,7 @@ numbered sections, and a child paints them by tapping, mostly on an iPad, pinchi
 | `tools/gen/royal.py` | Shared figures: `princess`, `unicorn`, `mermaid`, `baby_dragon`, `little_fish`, `scallop`, `snowflake`, `smile`. |
 | `tools/gen/handmade.json` | Levels 1 to 3, drawn by hand. |
 | `tools/gen/level45.py`, `level6.py` | The generated pictures for levels 4 to 6. |
-| `tools/gen/princess*.py`, `hearts.py` | The themed shelves, one module per batch of about six pictures. |
+| `tools/gen/princess*.py`, `hearts.py`, `christmas.py`, `bears.py`, `bunnies.py`, `animals.py`, `houses.py`, `children.py`, `families.py` | The themed shelves, one module per batch of about six pictures. Some hold figures worth reusing: `bear_face()`, `sitting_bear()` and `walking_bear()` in `bears.py`; `bunny()` (five poses) in `bunnies.py`; `kitten()`, `hen()`, `chick()` and `mushroom()` in `animals.py`; `pony()`, `rider()` and `skater()` in `princess7.py`; `kid()` (arm and leg poses, hairstyles, glasses) in `children.py`; `bust()`, `sitter()`, `stander()`, `dog()` and `cat()` in `families.py`. |
 | `tools/build.py` | `SHELVES` (which picture goes on which themed shelf, in order); builds and checks everything. |
 | `tools/check.mjs` | Cuts pictures with the game's own code, checks them, and draws contact sheets. |
 | `tools/preview.py` | Previews one module before its pictures are on a shelf. |

@@ -94,10 +94,14 @@ const TESTS = {
     await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(400);
     b.check('a two-finger pinch zooms in', await b.ev(`!document.getElementById('zoom-out').disabled`));
+    // Zoomed in, the view may hold no section of the chosen paint. Tapping the chosen pot again glides to one,
+    // the way a child would find it; then tap around the middle.
+    await b.ev(`document.querySelector('#pots [aria-checked="true"]').click()`);
+    await sleep(800);
     a = await b.meter();
     let seed = 99; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 40; i++) {
-      const x = box.x + rand() * box.w, y = box.y + rand() * box.h;
+      const x = box.x + (0.3 + 0.4 * rand()) * box.w, y = box.y + (0.3 + 0.4 * rand()) * box.h;
       await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 7 }] });
       await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }

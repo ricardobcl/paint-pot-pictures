@@ -12,19 +12,30 @@ import hashlib, io, json, os, re, subprocess, sys, contextlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS, GEN, OUT = os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "gen"), os.path.join(ROOT, "tools", "out")
 sys.path.insert(0, GEN)
-import level45, level6, princess, princess2, princess3, princess4, princess5, princess6, hearts
+import level45, level6, princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts
+import christmas, bears, bunnies, animals, houses, children, families
 
 # The numbered levels: 1 to 3 are drawn by hand in handmade.json, 4 to 6 come from these modules.
 LEVELS = [level45, level6]
 # The themed shelves, shown above the levels, each easiest first. The shelf ids are THEMES in index.html.
-THEMED = [princess, princess2, princess3, princess4, princess5, princess6, hearts]
+THEMED = [princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts,
+          christmas, bears, bunnies, animals, houses, children, families]
 SHELVES = {
-    "princess-easy": ["crown", "slipper", "magic-wand", "frog-prince", "little-castle", "ball-gown", "unicorn-face", "little-dragon"],
-    "princess": ["tiara", "unicorn", "baby-unicorn", "rainbow-unicorn", "jewel-box", "swans", "ballerina",
-                 "princess", "fairy", "tea-party", "mermaid", "tall-tower", "dragon-friend", "princess-bedroom"],
-    "princess-big": ["royal-ball", "flying-unicorn", "mermaid-lagoon", "snow-palace", "royal-garden", "throne-room",
-                     "rose-palace", "portrait", "carriage", "unicorn-garden", "stained-glass", "unicorn-meadow", "fairy-castle", "unicorn-window"],
+    "princess-easy": ["crown", "slipper", "magic-wand", "royal-cupcake", "frog-prince", "little-castle", "ball-gown", "unicorn-face",
+                      "little-dragon", "princess-face"],
+    "princess": ["tiara", "unicorn", "baby-unicorn", "rainbow-unicorn", "jewel-box", "swans", "ballerina", "pea-princess",
+                 "princess", "fairy", "tea-party", "mermaid", "tall-tower", "dragon-friend", "princess-bedroom", "princess-pony"],
+    "princess-big": ["royal-ball", "flying-unicorn", "mermaid-lagoon", "snow-palace", "royal-garden", "throne-room", "skating-princesses",
+                     "rose-palace", "portrait", "carriage", "unicorn-garden", "stained-glass", "unicorn-meadow", "fairy-castle", "unicorn-window",
+                     "royal-parade"],
+    "christmas": ["bauble", "snowman", "christmas-tree", "gingerbread-house", "santa-sleigh", "christmas-eve"],
     "hearts": ["heart-balloons", "teddy", "love-letter", "heart-garden", "patchwork", "heart-mandala"],
+    "bears": ["bear-face", "honey-bear", "panda", "polar-bears", "bear-picnic", "bear-forest"],
+    "bunnies": ["bunny-face", "carrot-bunny", "easter-bunny", "bunny-burrow", "bunny-garden", "bunny-meadow"],
+    "animals": ["piggy", "puppy", "kittens", "fox-cub", "farm", "jungle"],
+    "houses": ["birdhouse", "mushroom-house", "treehouse", "cottage", "village-street", "rainbow-town"],
+    "children": ["happy-kid", "kite-flyer", "swings", "beach-day", "playground", "birthday-party"],
+    "families": ["mom-and-baby", "dad-and-me", "grandparents", "family-photo", "family-wall", "big-family"],
 }
 LOCKED = os.path.join(TOOLS, "locked.json")
 ARTIFACT_META = '<meta name="claude:viewport-fit-sides" content="cover">\n'
