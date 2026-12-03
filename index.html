@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A color-by-number game for kids: tap each numbered section with its paint. 161 pictures, with shelves of princesses, unicorns, Christmas, hearts, bears, bunnies, animals, sea creatures, bugs, dinosaurs, sweets, toys, houses, space, children and families.">
+<meta name="description" content="Little games for kids: color by number, jigsaw puzzles and memory. 161 pictures, with shelves of princesses, unicorns, Christmas, hearts, bears, bunnies, animals, sea creatures, bugs, dinosaurs, sweets, toys, houses, space, children and families.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paint Pots">
@@ -89,7 +89,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .wrap { width: 100%; max-width: 1080px; margin-inline: auto; }
 
 /* ---------- Shelf ---------- */
-#shelf-screen { overflow-y: auto; overscroll-behavior: contain; }
+.screen.scroll { overflow-y: auto; overscroll-behavior: contain; }
 .shelf-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
   padding-block: 28px 22px;
@@ -173,6 +173,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border-radius: 14px; background: var(--card); color: var(--ink);
   font-weight: 700; font-size: 15px; box-shadow: var(--shadow);
+  text-decoration: none;
 }
 .btn svg { width: 22px; height: 22px; flex: none; }
 .btn.icon { padding: 0; width: 44px; }
@@ -236,6 +237,83 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
+/* ---------- Games hub ---------- */
+.brand .home { margin-bottom: 14px; }
+.brand .home + h1 { margin-top: 0; }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; padding-block: 6px 32px; }
+.game {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 16px 16px 20px; border-radius: 28px;
+  background: var(--card); color: var(--ink); text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: transform .18s ease;
+  -webkit-touch-callout: none;
+}
+.game:hover { transform: translateY(-3px); }
+.game:active { transform: scale(.97); }
+.game:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.game-art { width: 100%; max-width: 320px; aspect-ratio: 1; border-radius: 20px; background: var(--c); display: grid; place-items: center; }
+.game-art svg { width: 82%; height: 82%; }
+.game-name { font: 800 32px/1 var(--font-display); }
+
+/* ---------- Choosers: how many pieces, how many cards ---------- */
+.sizes { display: flex; flex-wrap: wrap; gap: 10px; }
+#piece-sizes { padding-block: 0 26px; }
+.size {
+  appearance: none; border: 0; cursor: pointer;
+  min-height: 52px; padding: 6px 14px 6px 8px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow);
+  font: 800 20px/1 var(--font-display);
+  touch-action: manipulation;
+}
+.size svg { width: 38px; height: 38px; flex: none; }
+.size[aria-checked="true"] { background: var(--sun); color: var(--on-sun); box-shadow: 0 0 0 3px var(--ink), var(--shadow); }
+.tools .size { min-height: 44px; font-size: 17px; }
+.tools .size svg { width: 30px; height: 30px; }
+
+/* ---------- Jigsaw and memory boards ---------- */
+.play-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.jig-board { position: absolute; left: 0; top: 0; border-radius: 10px; box-shadow: var(--shadow); background: var(--paper); }
+.piece {
+  position: absolute; left: 0; top: 0; transform-origin: 50% 50%;
+  filter: drop-shadow(0 4px 5px rgba(30, 41, 68, .35));
+  transition: transform .16s ease;
+  pointer-events: none;
+}
+.piece.held { filter: drop-shadow(0 10px 12px rgba(30, 41, 68, .4)); transition: none; }
+.piece.placed { filter: none; }
+.mem-grid {
+  position: absolute; inset: 0; margin: auto; width: max-content; height: max-content;
+  display: grid; gap: var(--gap, 12px); grid-template-columns: repeat(var(--cols, 4), var(--card, 120px));
+}
+.mcard {
+  appearance: none; border: 0; padding: 0; background: none; cursor: pointer;
+  width: var(--card, 120px); height: var(--card, 120px); perspective: 900px;
+  touch-action: manipulation;
+}
+.mcard-in { position: relative; display: block; width: 100%; height: 100%; transition: transform .35s ease; transform-style: preserve-3d; }
+.mcard.up .mcard-in { transform: rotateY(180deg); }
+.mcard-back, .mcard-face {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border-radius: 16px; box-shadow: var(--shadow);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.mcard-back {
+  color: rgba(255, 255, 255, .92);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .18) 0 22%, transparent 23%) 0 0 / 22% 22%,
+    linear-gradient(135deg, #8E5CE6, #4BA6E6);
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .55), var(--shadow);
+}
+.mcard-back svg { width: 42%; height: 42%; }
+.mcard-face { background: var(--paper); transform: rotateY(180deg); padding: 7%; }
+.mcard-face canvas { display: block; width: 100%; height: 100%; border-radius: 8px; }
+.mcard.matched .mcard-face { box-shadow: 0 0 0 4px var(--sun), var(--shadow); }
+.mcard.matched .mcard-in { animation: hop .5s ease; }
+@keyframes hop { 40% { transform: rotateY(180deg) translateY(-10px) scale(1.06); } 100% { transform: rotateY(180deg); } }
+.mcard:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 16px; }
+
 @media (max-width: 600px) {
   .bar { gap: 8px; }
   .lbl, .board-sound, .lvl-tag { display: none; }
@@ -250,22 +328,55 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 }
 </style>
 
-<section id="shelf-screen" class="screen">
+<section id="hub-screen" class="screen scroll">
   <header class="shelf-head wrap">
     <div class="brand">
       <span class="tray-deco" aria-hidden="true">
         <i style="--c:#EF3E5C;--on:#fff">1</i><i style="--c:#FF8A33;--on:#1E2944">2</i><i style="--c:#FFD447;--on:#1E2944">3</i><i style="--c:#57C15A;--on:#1E2944">4</i><i style="--c:#4BA6E6;--on:#fff">5</i><i style="--c:#8E5CE6;--on:#fff">6</i>
       </span>
       <h1>Paint Pot Pictures</h1>
-      <p>Pick a picture. Tap a paint pot, then tap every section that has its number. Can't find one? Tap the pot again.</p>
+      <p>Pick a game.</p>
     </div>
     <div class="head-tools">
       <button id="refresh" class="btn icon" type="button" aria-label="Get the newest version" title="Get the newest version"><span data-i="refresh"></span></button>
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
+  <nav class="games wrap" aria-label="Games">
+    <a id="go-paint" class="game" href="#paint" style="--c:#FFE3EC"><span class="game-art" data-art="paint"></span><span class="game-name">Paint</span></a>
+    <a id="go-puzzles" class="game" href="#puzzles" style="--c:#FFF1C2"><span class="game-art" data-art="puzzle"></span><span class="game-name">Puzzles</span></a>
+    <a id="go-memory" class="game" href="#memory" style="--c:#D9EEFF"><span class="game-art" data-art="memory"></span><span class="game-name">Memory</span></a>
+  </nav>
+</section>
+
+<section id="shelf-screen" class="screen scroll" hidden>
+  <header class="shelf-head wrap">
+    <div class="brand">
+      <a class="btn has-lbl home" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
+      <h1>Paint</h1>
+      <p>Pick a picture. Tap a paint pot, then tap every section that has its number. Can't find one? Tap the pot again.</p>
+    </div>
+    <div class="head-tools">
+      <button class="btn icon sound" type="button"></button>
+    </div>
+  </header>
   <div id="shelf" class="levels wrap"></div>
   <p class="shelf-note wrap">Your coloring is saved on this device, so you can stop and come back later.</p>
+</section>
+
+<section id="puzzles-screen" class="screen scroll" hidden>
+  <header class="shelf-head wrap">
+    <div class="brand">
+      <a class="btn has-lbl home" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
+      <h1>Puzzles</h1>
+      <p>Pick how many pieces, then a picture. Every picture you finish painting turns up here too.</p>
+    </div>
+    <div class="head-tools">
+      <button class="btn icon sound" type="button"></button>
+    </div>
+  </header>
+  <div id="piece-sizes" class="sizes wrap" role="radiogroup" aria-label="Pieces"></div>
+  <div id="puzzle-shelf" class="levels wrap"></div>
 </section>
 
 <section id="board-screen" class="screen" hidden>
@@ -299,6 +410,57 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
       <div class="done-actions">
         <button id="next" class="btn primary" type="button"><span>Next picture</span><span data-i="arrow"></span></button>
         <button id="again" class="btn" type="button"><span data-i="reset"></span><span>Color again</span></button>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<section id="jigsaw-screen" class="screen" hidden>
+  <header class="bar">
+    <a class="btn has-lbl" href="#puzzles" aria-label="All puzzles"><span data-i="back"></span><span class="lbl">Puzzles</span></a>
+    <div class="bar-title"><h2 id="jig-name">Puzzle</h2></div>
+    <div class="tools">
+      <button class="btn icon sound" type="button"></button>
+    </div>
+  </header>
+  <div id="jig-stage" class="play-stage">
+    <canvas id="jig-board" class="jig-board"></canvas>
+    <p id="jig-loading" class="loading" hidden>Getting the puzzle ready…</p>
+  </div>
+  <footer class="tray">
+    <div id="jig-done" class="done" hidden>
+      <div class="done-msg">
+        <span class="stars" aria-hidden="true"></span>
+        <h3>You did it!</h3>
+      </div>
+      <div class="done-actions">
+        <button id="jig-again" class="btn primary" type="button"><span data-i="reset"></span><span>Play again</span></button>
+        <a class="btn" href="#puzzles"><span>More puzzles</span><span data-i="arrow"></span></a>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<section id="memory-screen" class="screen" hidden>
+  <header class="bar">
+    <a class="btn has-lbl" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
+    <div class="bar-title"><h2>Memory</h2></div>
+    <div class="tools">
+      <div id="pair-sizes" class="sizes" role="radiogroup" aria-label="Cards"></div>
+      <button class="btn icon sound" type="button"></button>
+    </div>
+  </header>
+  <div id="mem-stage" class="play-stage">
+    <div id="mem-grid" class="mem-grid"></div>
+  </div>
+  <footer class="tray">
+    <div id="mem-done" class="done" hidden>
+      <div class="done-msg">
+        <span class="stars" aria-hidden="true"></span>
+        <h3>You found them all!</h3>
+      </div>
+      <div class="done-actions">
+        <button id="mem-again" class="btn primary" type="button"><span data-i="reset"></span><span>Play again</span></button>
       </div>
     </div>
   </footer>
@@ -22583,7 +22745,7 @@ const ICON = {
   zoomOut: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M7.5 10.5h6"/>'),
 };
 document.querySelectorAll('[data-i]').forEach((el) => { el.outerHTML = ICON[el.dataset.i]; });
-$('.stars').innerHTML = STAR.repeat(3);
+document.querySelectorAll('.stars').forEach((el) => { el.innerHTML = STAR.repeat(3); });
 
 /* ---------- storage (per device, may be unavailable) ---------- */
 const store = {
@@ -22666,6 +22828,20 @@ let recent = [];
 function release(p) {
   p.g = p.gm = p.geo = p.ready = null;
 }
+// Pictures a game is drawing from right now (a puzzle, memory cards) keep their whole cut until it lets go.
+const holds = new Set();
+const inAddress = (p) => decodeURIComponent(location.hash.slice(1)) === p.id;
+const kept = (p) => recent.includes(p) || holds.has(p) || inAddress(p);
+function hold(p) {
+  holds.add(p);
+  const ready = prepare(p);
+  hurry(p);
+  return ready;
+}
+function letGo(p) {
+  holds.delete(p);
+  if (p.g && !kept(p)) release(p);
+}
 function thumbOf(g) {
   const L = g.L, T = Math.min(L, 300), f = L / T, N = T * T;
   const th = { T, reg: g.n < 65536 ? new Uint16Array(N) : new Int32Array(N), col: new Int8Array(N), mask: new Uint8Array(N) };
@@ -22687,7 +22863,7 @@ function finish(p, g, gm) {
     g.color.forEach((t) => { p.total[t]++; });
     p.resolveReady(p);
     // Cut just for its card: let it go. The board waits on the picture in the address.
-    if (!recent.includes(p) && decodeURIComponent(location.hash.slice(1)) !== p.id) release(p);
+    if (!kept(p)) release(p);
   } finally {
     working = null;  // whatever happened, the next picture still gets its turn
     pump();
@@ -22798,9 +22974,9 @@ const shelfScreen = $('#shelf-screen');
 const shelf = $('#shelf');
 const cards = new Map();
 
-// A small copy of the sheet: outlines, details and whatever is painted so far.
-function drawThumb(canvas, p) {
-  const th = p.th, painted = getPainted(p), T = th.T;
+// A small copy of the sheet: outlines, details and whatever is painted so far (or all of it).
+function drawThumb(canvas, p, all = false) {
+  const th = p.th, painted = all ? null : getPainted(p), T = th.T;
   canvas.width = T;
   canvas.height = T;
   const x = canvas.getContext('2d'), img = x.createImageData(T, T), d = img.data;
@@ -22810,7 +22986,7 @@ function drawThumb(canvas, p) {
     if (th.mask[i]) c = p.decoRgb[th.mask[i] - 1];
     else if ((tx > 0 && th.col[i - 1] !== ci) || (tx < T - 1 && th.col[i + 1] !== ci) ||
       (ty > 0 && th.col[i - T] !== ci) || (ty < T - 1 && th.col[i + T] !== ci)) c = LINE_RGB;
-    else c = painted[th.reg[i]] ? p.rgb[ci] : WHITE;
+    else c = all || painted[th.reg[i]] ? p.rgb[ci] : WHITE;
     const o = i * 4;
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
   }
@@ -22864,18 +23040,23 @@ function renderShelf() {
   });
   // Pictures get cut up in shelf order, top first; each card fills in when its picture is ready.
   order.forEach((p) => (p.th ? fillCard(p) : prepare(p).then(() => fillCard(p))));
-  // Cards scrolled into view jump the queue, so a long shelf fills in where the child is looking.
   if (watcher) watcher.disconnect();
-  watcher = 'IntersectionObserver' in window ? new IntersectionObserver((seen) => {
-    [...seen].reverse().forEach((en) => {
-      const p = order.find((q) => cards.get(q.id) === en.target);
-      if (!p || p.th) watcher.unobserve(en.target);
-      else if (en.isIntersecting) hurry(p);
-    });
-  }) : null;
-  if (watcher) order.forEach((p) => { if (!p.th) watcher.observe(cards.get(p.id)); });
+  watcher = hurryWhenSeen(new Map(order.map((p) => [cards.get(p.id), p])));
 }
 let watcher = null;
+// Cards scrolled into view jump the cutting queue, so a long shelf fills in where the child is looking.
+function hurryWhenSeen(byCard) {
+  if (!('IntersectionObserver' in window)) return null;
+  const io = new IntersectionObserver((seen) => {
+    [...seen].reverse().forEach((en) => {
+      const p = byCard.get(en.target);
+      if (!p || p.th) io.unobserve(en.target);
+      else if (en.isIntersecting) hurry(p);
+    });
+  });
+  byCard.forEach((p, card) => { if (!p.th) io.observe(card); });
+  return io;
+}
 
 /* ---------- board ---------- */
 const board = $('#board-screen');
@@ -22945,8 +23126,7 @@ function geometry(p) {
 function openBoard(p) {
   if (cur && cur.pic === p && !board.hidden) return;
   resetInput();
-  shelfScreen.hidden = true;
-  board.hidden = false;
+  showScreen(board);
   $('#pic-name').textContent = p.name;
   $('#pic-level').textContent = `Level ${p.level}`;
   disarmReset();
@@ -22962,14 +23142,14 @@ function openBoard(p) {
     // Queue it first (a picture cut before and let go has left the queue), then put it at the front.
     prepare(p).then(() => {
       if (!cur && !board.hidden && decodeURIComponent(location.hash.slice(1)) === p.id) openBoard(p);
-      else if (!recent.includes(p)) release(p);
+      else if (!kept(p)) release(p);
     });
     hurry(p);
     return;
   }
   loadingEl.hidden = true;
   recent = [p, ...recent.filter((q) => q !== p)];
-  recent.splice(KEEP).forEach(release);
+  recent.splice(KEEP).forEach((q) => { if (!holds.has(q)) release(q); });
   const g = p.g, painted = getPainted(p);
   const left = p.total.slice();
   for (let r = 0; r < g.n; r++) if (painted[r]) left[g.color[r]]--;
@@ -22989,12 +23169,20 @@ function openBoard(p) {
   armHint();
 }
 
-function showShelf() {
+// One screen at a time: the games, the painting shelf, the board, the puzzles, a puzzle, memory.
+const screens = [...document.querySelectorAll('.screen')];
+function showScreen(el) {
+  screens.forEach((s) => { if (s.hidden !== (s !== el)) s.hidden = s !== el; });
+}
+function leaveBoard() {
+  if (!cur && board.hidden) return;
   cur = null;
   resetInput();
   clearTimeout(hintTimer);
-  board.hidden = true;
-  shelfScreen.hidden = false;
+}
+function showShelf() {
+  leaveBoard();
+  showScreen(shelfScreen);
   // The shelf is built once. Coming back only redraws the cards of pictures that were colored since, instead of
   // making new canvases for every card each time (iPad Safari is slow to free canvas memory).
   if (!cards.size) renderShelf();
@@ -23212,11 +23400,12 @@ function isMoving(now) {
   return !!cur.viewAnim || !!trackpadPinch || !!(gesture && (gesture.kind === 'pan' || gesture.kind === 'pinch')) || now - lastWheel < 160;
 }
 
-function drawDeco(c) {
-  const U = cur.g.L / 100;
+function drawDeco(c) { decoOn(c, cur.g.L, cur.geo); }
+function decoOn(c, L, geo) {
+  const U = L / 100;
   c.save();
   c.scale(U, U);
-  for (const d of cur.geo.deco) {
+  for (const d of geo.deco) {
     c.save();
     if (d.clip) c.clip(d.clip);
     if (d.w) { c.strokeStyle = d.c; c.lineWidth = d.w; c.stroke(d.path); }
@@ -23663,14 +23852,14 @@ $('#next').addEventListener('click', () => {
   go(shelfMates[(i + 1) % shelfMates.length].id);
 });
 $('#again').addEventListener('click', () => { if (cur) clearPicture(); });
-$('#back').addEventListener('click', () => go(''));
+$('#back').addEventListener('click', () => go('paint'));
 
 function confetti(colors) {
   if (REDUCED) return;
-  const fx = $('#fx'), x = fx.getContext('2d'), W = innerWidth, H = innerHeight;
+  const fx = $('#fx'), x = fx.getContext('2d'), W = innerWidth, H = innerHeight, r = Math.min(2, window.devicePixelRatio || 1);
   fx.hidden = false;
-  fx.width = W * dpr;
-  fx.height = H * dpr;
+  fx.width = W * r;
+  fx.height = H * r;
   const bits = Array.from({ length: 150 }, () => ({
     x: W / 2 + (Math.random() - 0.5) * W * 0.4,
     y: H * 0.7,
@@ -23683,7 +23872,7 @@ function confetti(colors) {
   }));
   const t0 = performance.now();
   const step = (now) => {
-    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.setTransform(r, 0, 0, r, 0, 0);
     x.clearRect(0, 0, W, H);
     for (const b of bits) {
       b.vy += 0.38; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
@@ -23703,11 +23892,526 @@ function confetti(colors) {
   requestAnimationFrame(step);
 }
 
-/* ---------- routing: #fish opens the fish ---------- */
+/* ---------- a whole picture, crisp at any size ---------- */
+// Drawn from the picture's cut, so hold() it first: painted all over, or left white as a coloring sheet, with its
+// outlines and details on top. c is already scaled for the screen; S is the size in CSS px.
+function drawPicture(c, p, S, painted) {
+  const g = p.g, geo = geometry(p), s = S / g.L;
+  c.save();
+  c.fillStyle = PAPER;
+  c.fillRect(0, 0, S, S);
+  c.scale(s, s);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  if (painted) {
+    c.lineWidth = 0.6;
+    for (let r = 0; r < g.n; r++) {
+      c.fillStyle = c.strokeStyle = p.colors[g.color[r]];
+      c.fill(geo.regions[r], 'evenodd');
+      c.stroke(geo.regions[r]);
+    }
+  } else {
+    c.strokeStyle = THIN;
+    c.lineWidth = 1.1 / s;
+    c.stroke(geo.thin);
+  }
+  c.strokeStyle = LINE;
+  c.lineWidth = Math.max(1.4, Math.min(2.6, S / 290)) / s;
+  c.stroke(geo.bold);
+  decoOn(c, g.L, geo);
+  c.restore();
+}
+// A canvas w x h CSS px, with as many pixels as the screen has; returns its context, scaled to CSS px.
+function fitCanvas(cv, w, h = w) {
+  const r = Math.min(3, window.devicePixelRatio || 1), pw = Math.round(w * r), ph = Math.round(h * r);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  cv.style.width = w + 'px';
+  cv.style.height = h + 'px';
+  const c = cv.getContext('2d');
+  c.setTransform(r, 0, 0, r, 0, 0);
+  return c;
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// The pieces-or-cards chooser: a row of buttons with a little grid on each.
+function gridIcon(cols, rows, fill) {
+  const gap = 3, s = Math.min((40 - gap * (cols - 1)) / cols, (40 - gap * (rows - 1)) / rows);
+  const ox = (40 - cols * s - gap * (cols - 1)) / 2, oy = (40 - rows * s - gap * (rows - 1)) / 2;
+  let out = '';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    out += `<rect x="${(ox + c * (s + gap)).toFixed(1)}" y="${(oy + r * (s + gap)).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" rx="${(s * 0.25).toFixed(1)}" fill="${fill(r, c)}"/>`;
+  }
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
+}
+function renderSizes(el, list, chosen, icon, label, pick) {
+  el.innerHTML = list.map((x) => `<button class="size" type="button" role="radio" aria-checked="${x.n === chosen}" aria-label="${label(x)}" data-n="${x.n}">${icon(x)}<span>${x.shown || x.n}</span></button>`).join('');
+  el.onclick = (e) => { const b = e.target.closest('.size'); if (b) pick(+b.dataset.n); };
+}
+const sizeOf = (list, n, fallback) => list.find((x) => x.n === n) || list.find((x) => x.n === fallback);
+const FUN = ['#EF3E5C', '#FFD447', '#4BA6E6', '#57C15A'];
+
+/* ---------- jigsaw piece shapes ---------- */
+// One edge with a knob, as a chain of cubic curves from (0,0) to (1,0), the knob bulging towards +y.
+const KNOB = [0, 0, 0.13, 0, 0.25, 0, 0.38, 0, 0.42, 0, 0.44, 0.04, 0.41, 0.09, 0.36, 0.17, 0.42, 0.28, 0.5, 0.28,
+  0.58, 0.28, 0.64, 0.17, 0.59, 0.09, 0.56, 0.04, 0.58, 0, 0.62, 0, 0.75, 0, 0.87, 0, 1, 0];
+const FLAT = [0, 0, 1 / 3, 0, 2 / 3, 0, 1, 0];
+// Which way each inside edge's knob points (s), and how far off the middle it sits (j). The frame is flat.
+function jigEdges(cols, rows) {
+  const knob = () => ({ s: Math.random() < 0.5 ? 1 : -1, j: (Math.random() - 0.5) * 0.1 });
+  return {
+    h: Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: cols }, () => (i === 0 || i === rows ? null : knob()))),
+    v: Array.from({ length: cols + 1 }, (_, i) => Array.from({ length: rows }, () => (i === 0 || i === cols ? null : knob()))),
+  };
+}
+// Edge k of row line i ('h') or column line i ('v'), in board units: J has the cell size w x h and knob size T.
+function edgePts(J, dir, i, k) {
+  const e = J.edges[dir][i][k], src = e ? KNOB : FLAT, out = [];
+  for (let q = 0; q < src.length; q += 2) {
+    const a = e && q > 0 && q < src.length - 2 ? src[q] + e.j : src[q], b = e ? src[q + 1] * e.s * J.T : 0;
+    if (dir === 'h') out.push((k + a) * J.w, i * J.h + b);
+    else out.push(i * J.w + b, (k + a) * J.h);
+  }
+  return out;
+}
+// A piece's outline, clockwise: top, right, then bottom and left walked backwards.
+const pieceChains = (J, r, c) => [edgePts(J, 'h', r, c), edgePts(J, 'v', c + 1, r), reversePts(edgePts(J, 'h', r + 1, c)), reversePts(edgePts(J, 'v', c, r))];
+function piecePath(J, r, c) {
+  const path = new Path2D();
+  pieceChains(J, r, c).forEach((q, n) => {
+    if (!n) path.moveTo(q[0], q[1]);
+    for (let i = 2; i < q.length; i += 6) path.bezierCurveTo(q[i], q[i + 1], q[i + 2], q[i + 3], q[i + 4], q[i + 5]);
+  });
+  path.closePath();
+  return path;
+}
+function pieceD(J, r, c) {
+  let d = '';
+  pieceChains(J, r, c).forEach((q, n) => {
+    if (!n) d += `M${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+    for (let i = 2; i < q.length; i += 6) d += 'C' + q.slice(i, i + 6).map((v) => v.toFixed(1)).join(' ');
+  });
+  return d + 'Z';
+}
+
+/* ---------- the games ---------- */
+const hubScreen = $('#hub-screen');
+const INKLINE = 'stroke="#2A3350" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const heartD = (x, y, r) => `M${x} ${y + r}C${x - 1.7 * r} ${y - 0.15 * r} ${x - 1.05 * r} ${y - 1.3 * r} ${x} ${y - 0.45 * r}` +
+  `C${x + 1.05 * r} ${y - 1.3 * r} ${x + 1.7 * r} ${y - 0.15 * r} ${x} ${y + r}Z`;
+const ART = {
+  paint: `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect x="12" y="10" width="82" height="100" rx="9" fill="#fff" ${INKLINE}/>
+    <clipPath id="art-half"><rect x="0" y="0" width="53" height="120"/></clipPath>
+    <path d="${heartD(53, 58, 27)}" fill="#EF3E5C" clip-path="url(#art-half)"/>
+    <path d="${heartD(53, 58, 27)}" fill="none" ${INKLINE}/>
+    <text x="66" y="63" text-anchor="middle" font-family="Grandstander, sans-serif" font-weight="800" font-size="17" fill="#6A7489">1</text>
+    <g transform="translate(82 67) rotate(-38)">
+      <path d="M-7 16Q-7 4 0-4Q7 4 7 16Z" fill="#EF3E5C" ${INKLINE}/>
+      <rect x="-7.5" y="16" width="15" height="9" fill="#C3CAD6" ${INKLINE}/>
+      <rect x="-5.5" y="25" width="11" height="27" rx="5.5" fill="#FFD447" ${INKLINE}/>
+    </g>
+  </svg>`,
+  puzzle: (() => {
+    const out = { s: 1, j: 0 }, inn = { s: -1, j: 0 };
+    const J = { w: 44, h: 44, T: 44, edges: { h: [[null, null], [out, inn], [null, null]], v: [[null, null], [inn, out], [null, null]] } };
+    let d = '';
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+      const loose = r === 1 && c === 1 ? ' transform="translate(9 10) rotate(10 66 66)"' : '';
+      d += `<path d="${pieceD(J, r, c)}" fill="${FUN[r * 2 + c]}" ${INKLINE}${loose}/>`;
+    }
+    return `<svg viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(13 11)">${d}</g></svg>`;
+  })(),
+  memory: `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <g transform="rotate(-10 34 59)"><rect x="12" y="30" width="44" height="58" rx="8" fill="#fff" ${INKLINE}/><path d="${heartD(34, 60, 11)}" fill="#EF3E5C" ${INKLINE}/></g>
+    <g transform="rotate(10 86 59)"><rect x="64" y="30" width="44" height="58" rx="8" fill="#fff" ${INKLINE}/><path d="${heartD(86, 60, 11)}" fill="#EF3E5C" ${INKLINE}/></g>
+    <g transform="rotate(-3 60 81)"><rect x="38" y="52" width="44" height="58" rx="8" fill="#8E5CE6" ${INKLINE}/>
+      <path transform="translate(46.2 67.2) scale(1.15)" d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05 1.1-6.45-4.7-4.6 6.5-.95z" fill="#fff"/></g>
+  </svg>`,
+};
+document.querySelectorAll('[data-art]').forEach((el) => { el.innerHTML = ART[el.dataset.art]; });
+
+/* ---------- puzzles: pick a picture ---------- */
+const puzzlesScreen = $('#puzzles-screen');
+const puzzleShelf = $('#puzzle-shelf');
+const PIECES = [{ n: 4, cols: 2, rows: 2 }, { n: 6, cols: 3, rows: 2 }, { n: 9, cols: 3, rows: 3 }, { n: 16, cols: 4, rows: 4 }];
+const pieceCount = () => sizeOf(PIECES, settings.pieces, 6);
+let puzzleKey = null, puzzleWatch = null;
+
+// Finished: every section painted, in this visit or in what this device saved.
+function isFinished(p) {
+  if (memo[p.id]) return memo[p.id].every((v) => v === 1);
+  const s = store.get(KEY(p.id)) || pending[p.id];
+  return !!s && !s.includes('0');
+}
+function renderPieceSizes() {
+  renderSizes($('#piece-sizes'), PIECES, pieceCount().n, (x) => gridIcon(x.cols, x.rows, (r, c) => FUN[(r + c * 3) % 4]),
+    (x) => `${x.n} pieces`, (n) => { settings.pieces = n; saveSettings(); renderPieceSizes(); });
+}
+function showPuzzles() {
+  showScreen(puzzlesScreen);
+  renderPieceSizes();
+  // Built again only when the finished pictures change: iPad Safari is slow to free canvas memory.
+  const mine = PICS.filter(isFinished), key = mine.map((p) => p.id).join();
+  if (key === puzzleKey) return;
+  puzzleKey = key;
+  const groups = [];
+  if (mine.length) groups.push({ title: 'You painted these', note: 'Every picture you finish painting turns into a puzzle.', pics: mine });
+  groups.push({ title: 'More puzzles', note: 'Big, bright pictures to start with.', pics: PICS.filter((p) => p.level <= 2 && !mine.includes(p)) });
+  puzzleShelf.textContent = '';
+  const byCard = new Map();
+  groups.forEach((gr) => {
+    const sec = document.createElement('section');
+    sec.className = 'level';
+    sec.innerHTML = `<div class="level-head"><h2>${gr.title}</h2><p>${gr.note}</p></div><div class="shelf"></div>`;
+    gr.pics.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'card is-loading';
+      b.dataset.pic = p.id;
+      b.setAttribute('aria-label', `${p.name} puzzle`);
+      b.innerHTML = `<span class="thumb"><canvas></canvas></span><span class="card-name">${p.name}</span>`;
+      b.addEventListener('click', () => go('puzzle/' + p.id));
+      sec.querySelector('.shelf').append(b);
+      byCard.set(b, p);
+    });
+    puzzleShelf.append(sec);
+  });
+  const fill = (b, p) => { drawThumb(b.querySelector('canvas'), p, true); b.classList.remove('is-loading'); };
+  byCard.forEach((p, b) => (p.th ? fill(b, p) : prepare(p).then(() => fill(b, p))));
+  if (puzzleWatch) puzzleWatch.disconnect();
+  puzzleWatch = hurryWhenSeen(byCard);
+}
+
+/* ---------- a jigsaw puzzle ----------
+   The board shows the picture faded, with the pieces' seams dashed in. The pieces start smaller, in the space
+   beside or below the board; picked up, a piece grows to full size, and dropped near its place it snaps in. */
+const jigScreen = $('#jigsaw-screen');
+const jigStage = $('#jig-stage');
+const jigBoard = $('#jig-board');
+const jigLoading = $('#jig-loading');
+const jigDone = $('#jig-done');
+const hitCtx = document.createElement('canvas').getContext('2d');
+let jig = null;
+
+function openJigsaw(p) {
+  if (jig && jig.p === p) { showScreen(jigScreen); return; }
+  stopJigsaw();
+  showScreen(jigScreen);
+  $('#jig-name').textContent = p.name;
+  const J = jig = { p, pieces: [], img: document.createElement('canvas'), ready: false, drag: null };
+  jigLoading.hidden = false;
+  jigBoard.hidden = true;
+  hold(p).then(() => {
+    if (jig !== J) return;
+    jigLoading.hidden = true;
+    jigBoard.hidden = false;
+    J.ready = true;
+    newPieces(J);
+  });
+}
+function newPieces(J) {
+  J.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
+  const { n, cols, rows } = pieceCount();
+  Object.assign(J, { n, cols, rows, left: n, z: 10, done: false, tall: undefined, edges: jigEdges(cols, rows), pieces: [] });
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const el = document.createElement('canvas');
+    el.className = 'piece';
+    el.dataset.r = r;
+    el.dataset.c = c;
+    jigStage.append(el);
+    J.pieces.push({ r, c, el, placed: false, big: false, x: 0, y: 0, s: 1, z: 0, fx: null, fy: null });
+  }
+  jigDone.hidden = true;
+  jigDone.classList.remove('fresh');
+  layoutJigsaw();
+}
+function stopJigsaw() {
+  if (!jig) return;
+  const J = jig;
+  jig = null;
+  J.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
+  J.img.width = J.img.height = 0;
+  jigBoard.width = jigBoard.height = 0;
+  jigDone.hidden = true;
+  letGo(J.p);
+}
+function placePiece(J, pc) {
+  pc.el.style.transform = `translate(${(pc.x - J.bw / 2).toFixed(1)}px, ${(pc.y - J.bh / 2).toFixed(1)}px) scale(${pc.s})`;
+  pc.el.style.zIndex = pc.z;
+}
+function keepIn(J, pc) {
+  const hw = (J.w * pc.s) / 2, hh = (J.h * pc.s) / 2;
+  pc.x = Math.max(hw, Math.min(J.W - hw, pc.x));
+  pc.y = Math.max(hh, Math.min(J.H - hh, pc.y));
+  pc.fx = pc.x / J.W;
+  pc.fy = pc.y / J.H;
+}
+// Spread the loose pieces over the free space, a jittered grid so they don't all pile up.
+function scatter(J, list) {
+  const t = J.tray, tw = t.x1 - t.x0, th = t.y1 - t.y0;
+  const cols = Math.max(1, Math.round(Math.sqrt((list.length * tw) / th))), rows = Math.ceil(list.length / cols);
+  shuffle(list.slice()).forEach((pc, i) => {
+    pc.x = t.x0 + (tw * ((i % cols) + 0.5 + (Math.random() - 0.5) * 0.3)) / cols;
+    pc.y = t.y0 + (th * (Math.floor(i / cols) + 0.5 + (Math.random() - 0.5) * 0.3)) / rows;
+    pc.s = J.ts;
+    pc.z = ++J.z;
+    keepIn(J, pc);
+  });
+}
+function layoutJigsaw() {
+  const J = jig;
+  if (!J || !J.ready || jigScreen.hidden) return;
+  const W = jigStage.clientWidth, H = jigStage.clientHeight;
+  if (W < 60 || H < 60) return;
+  if (J.drag) { J.drag.pc.el.classList.remove('held'); J.drag = null; }
+  const tall = H >= W * 0.9;
+  // turned the other way: the free space moved, so the loose pieces move into it
+  if (J.tall !== undefined && J.tall !== tall) J.pieces.forEach((pc) => { if (!pc.placed) { pc.fx = pc.fy = null; pc.big = false; } });
+  J.tall = tall;
+  const B = Math.floor(tall ? Math.min(W - 24, H * 0.6, 760) : Math.min(H - 16, W * 0.56, 760));
+  const ox = tall ? Math.round((W - B) / 2) : 12, oy = tall ? 8 : Math.round((H - B) / 2);
+  const tray = tall ? { x0: 6, y0: oy + B + 10, x1: W - 6, y1: H - 6 } : { x0: ox + B + 14, y0: 6, x1: W - 6, y1: H - 6 };
+  Object.assign(J, { W, H, B, ox, oy, tray, w: B / J.cols, h: B / J.rows });
+  J.T = Math.min(J.w, J.h);
+  J.pad = Math.ceil(J.T * 0.3) + 3;
+  J.bw = J.w + 2 * J.pad;
+  J.bh = J.h + 2 * J.pad;
+  J.ts = Math.max(0.45, Math.min(1, Math.sqrt(((tray.x1 - tray.x0) * (tray.y1 - tray.y0)) / (J.n * J.w * J.h * 1.7))));
+  drawPicture(fitCanvas(J.img, B), J.p, B, true);
+  const bc = fitCanvas(jigBoard, B);
+  jigBoard.style.transform = `translate(${ox}px, ${oy}px)`;
+  bc.drawImage(J.img, 0, 0, B, B);
+  if (!J.done) {
+    // the picture, faded, shows where things go
+    bc.fillStyle = 'rgba(255,255,255,.7)';
+    bc.fillRect(0, 0, B, B);
+    bc.strokeStyle = 'rgba(30,41,68,.28)';
+    bc.lineWidth = 1.5;
+    bc.setLineDash([5, 5]);
+    J.pieces.forEach((pc) => bc.stroke(piecePath(J, pc.r, pc.c)));
+    bc.setLineDash([]);
+  }
+  const fresh = [];
+  J.pieces.forEach((pc) => {
+    pc.path = piecePath(J, pc.r, pc.c);
+    pc.hx = ox + (pc.c + 0.5) * J.w;
+    pc.hy = oy + (pc.r + 0.5) * J.h;
+    const c = fitCanvas(pc.el, J.bw, J.bh);
+    c.translate(J.pad - pc.c * J.w, J.pad - pc.r * J.h);
+    c.save();
+    c.clip(pc.path);
+    c.drawImage(J.img, 0, 0, B, B);
+    c.restore();
+    c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(255,255,255,.8)';
+    c.lineWidth = 2.5;
+    c.stroke(pc.path);
+    c.strokeStyle = 'rgba(30,41,68,.5)';
+    c.lineWidth = 1;
+    c.stroke(pc.path);
+    pc.el.hidden = J.done;
+    if (pc.placed) Object.assign(pc, { x: pc.hx, y: pc.hy, s: 1, z: 1 });
+    else if (pc.fx === null) fresh.push(pc);
+    else { pc.s = pc.big ? 1 : J.ts; pc.x = pc.fx * W; pc.y = pc.fy * H; keepIn(J, pc); }
+  });
+  if (fresh.length) scatter(J, fresh);
+  J.pieces.forEach((pc) => placePiece(J, pc));
+}
+new ResizeObserver(() => layoutJigsaw()).observe(jigStage);
+
+const stagePt = (e) => { const b = jigStage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+// The loose piece under a finger, top one first. A near miss still picks up the closest piece.
+function pieceAt(J, x, y) {
+  const loose = J.pieces.filter((pc) => !pc.placed).sort((a, b) => b.z - a.z);
+  for (const pc of loose) {
+    if (hitCtx.isPointInPath(pc.path, (pc.c + 0.5) * J.w + (x - pc.x) / pc.s, (pc.r + 0.5) * J.h + (y - pc.y) / pc.s)) return pc;
+  }
+  let best = null, bd = Infinity;
+  for (const pc of loose) { const d = Math.hypot(x - pc.x, y - pc.y) / pc.s; if (d < bd) { bd = d; best = pc; } }
+  return best && bd < J.T * 0.7 ? best : null;
+}
+jigStage.addEventListener('pointerdown', (e) => {
+  const J = jig;
+  if (!J || !J.ready || J.done || J.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const pt = stagePt(e), pc = pieceAt(J, pt.x, pt.y);
+  if (!pc) return;
+  e.preventDefault();
+  try { jigStage.setPointerCapture(e.pointerId); } catch (err) { /* the drag works without it */ }
+  // the spot under the finger stays under it as the piece grows to full size
+  J.drag = { pc, id: e.pointerId, dx: (pc.x - pt.x) / pc.s, dy: (pc.y - pt.y) / pc.s };
+  Object.assign(pc, { s: 1, x: pt.x + J.drag.dx, y: pt.y + J.drag.dy, z: ++J.z });
+  pc.el.classList.add('held');
+  placePiece(J, pc);
+  tone(660, 0, 0.07, 'sine', 0.07);
+});
+jigStage.addEventListener('pointermove', (e) => {
+  const J = jig, d = J && J.drag;
+  if (!d || d.id !== e.pointerId) return;
+  const pt = stagePt(e);
+  d.pc.x = pt.x + d.dx;
+  d.pc.y = pt.y + d.dy;
+  placePiece(J, d.pc);
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => jigStage.addEventListener(t, (e) => {
+  if (jig && jig.drag && jig.drag.id === e.pointerId) dropPiece(jig);
+}));
+function dropPiece(J) {
+  const pc = J.drag.pc;
+  J.drag = null;
+  pc.el.classList.remove('held');
+  if (Math.hypot(pc.x - pc.hx, pc.y - pc.hy) < J.T * 0.4) {
+    Object.assign(pc, { placed: true, x: pc.hx, y: pc.hy, s: 1, z: 1 });
+    pc.el.classList.add('placed');
+    placePiece(J, pc);
+    J.left--;
+    popSound(J.n - J.left);
+    if (!J.left) setTimeout(() => finishJigsaw(J), 250);
+    return;
+  }
+  // left on the board it stays full size; anywhere else it shrinks back down
+  pc.big = pc.x > J.ox && pc.x < J.ox + J.B && pc.y > J.oy && pc.y < J.oy + J.B;
+  pc.s = pc.big ? 1 : J.ts;
+  keepIn(J, pc);
+  placePiece(J, pc);
+}
+function finishJigsaw(J) {
+  if (jig !== J) return;
+  J.done = true;
+  jigBoard.getContext('2d').drawImage(J.img, 0, 0, J.B, J.B);
+  J.pieces.forEach((pc) => { pc.el.hidden = true; });
+  jigDone.hidden = false;
+  jigDone.classList.add('fresh');
+  fanfare();
+  confetti(J.p.colors);
+}
+$('#jig-again').addEventListener('click', () => { if (jig && jig.ready) newPieces(jig); });
+
+/* ---------- memory ---------- */
+const memScreen = $('#memory-screen');
+const memStage = $('#mem-stage');
+const memGrid = $('#mem-grid');
+const memDone = $('#mem-done');
+const PAIRS = [{ n: 3, cols: 3, rows: 2, shown: 6 }, { n: 6, cols: 4, rows: 3, shown: 12 }, { n: 8, cols: 4, rows: 4, shown: 16 }];
+const pairCount = () => sizeOf(PAIRS, settings.pairs, 6);
+let mem = null;
+
+function renderPairSizes() {
+  renderSizes($('#pair-sizes'), PAIRS, pairCount().n, (x) => gridIcon(x.cols, x.rows, () => '#8E5CE6'), (x) => `${x.shown} cards`,
+    (n) => { settings.pairs = n; saveSettings(); renderPairSizes(); newMemory(); });
+}
+function showMemory() {
+  showScreen(memScreen);
+  renderPairSizes();
+  if (!mem) newMemory(); else layoutMemory();
+}
+function newMemory() {
+  stopMemory();
+  const n = pairCount().n, M = mem = { n, cards: [], open: [], found: 0, timer: 0, done: false, size: 0 };
+  // the level 1 and 2 pictures: one big, bright thing each, easy to tell apart
+  const pics = shuffle(PICS.filter((p) => p.level <= 2)).slice(0, n);
+  memDone.hidden = true;
+  memDone.classList.remove('fresh');
+  shuffle([...pics, ...pics]).forEach((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mcard';
+    b.dataset.pic = p.id;
+    b.setAttribute('aria-label', 'A card, face down');
+    b.innerHTML = `<span class="mcard-in"><span class="mcard-back">${STAR}</span><span class="mcard-face"><canvas></canvas></span></span>`;
+    const card = { p, el: b, up: false, matched: false };
+    b.addEventListener('click', () => flipCard(M, card));
+    memGrid.append(b);
+    M.cards.push(card);
+  });
+  layoutMemory();
+  pics.forEach((p) => hold(p).then(() => {
+    if (mem === M) drawFaces(M, p);
+    letGo(p);
+  }));
+}
+function stopMemory() {
+  if (!mem) return;
+  clearTimeout(mem.timer);
+  mem.cards.forEach((c) => { const cv = c.el.querySelector('canvas'); cv.width = cv.height = 0; });
+  memGrid.textContent = '';
+  mem = null;
+}
+// Faces are drawn once, for the card size the game started with, and scaled after that.
+function drawFaces(M, p) {
+  const S = Math.max(60, Math.round(M.size * 0.86)), px = Math.min(640, Math.round(S * Math.min(3, window.devicePixelRatio || 1)));
+  M.cards.filter((c) => c.p === p).forEach((card) => {
+    const cv = card.el.querySelector('canvas');
+    cv.width = cv.height = px;
+    const c = cv.getContext('2d');
+    c.setTransform(px / S, 0, 0, px / S, 0, 0);
+    drawPicture(c, p, S, true);
+  });
+}
+function layoutMemory() {
+  const M = mem;
+  if (!M || memScreen.hidden) return;
+  const W = memStage.clientWidth - 16, H = memStage.clientHeight - 16, n = M.cards.length, gap = W < 500 ? 8 : 14;
+  if (W < 60 || H < 60) return;
+  let best = { size: 0, cols: 2 };
+  for (let cols = 2; cols <= 8; cols++) {
+    const rows = Math.ceil(n / cols), size = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows);
+    if (size > best.size) best = { size, cols };
+  }
+  const size = Math.floor(Math.min(best.size, 230));
+  memGrid.style.setProperty('--cols', best.cols);
+  memGrid.style.setProperty('--card', size + 'px');
+  memGrid.style.setProperty('--gap', gap + 'px');
+  if (!M.size) M.size = size;
+}
+new ResizeObserver(() => layoutMemory()).observe(memStage);
+function flipCard(M, card) {
+  if (mem !== M || M.done || card.up) return;
+  if (M.open.length === 2) closeCards(M);  // two that didn't match: turn them back now
+  card.up = true;
+  card.el.classList.add('up');
+  card.el.setAttribute('aria-label', card.p.name);
+  tone(M.open.length ? 880 : 740, 0, 0.09, 'triangle', 0.09);
+  M.open.push(card);
+  if (M.open.length < 2) return;
+  const [a, b] = M.open;
+  if (a.p !== b.p) { M.timer = setTimeout(() => closeCards(M), 1200); return; }
+  M.open = [];
+  M.found++;
+  [a, b].forEach((c) => { c.matched = true; c.el.classList.add('matched'); c.el.setAttribute('aria-label', `${c.p.name}, found`); });
+  setTimeout(chime, 250);
+  if (M.found === M.n) { M.done = true; setTimeout(() => winMemory(M), 900); }
+}
+function closeCards(M) {
+  clearTimeout(M.timer);
+  M.open.forEach((c) => { c.up = false; c.el.classList.remove('up'); c.el.setAttribute('aria-label', 'A card, face down'); });
+  M.open = [];
+}
+function winMemory(M) {
+  if (mem !== M) return;
+  memDone.hidden = false;
+  memDone.classList.add('fresh');
+  fanfare();
+  confetti([...new Set(M.cards.flatMap((c) => c.p.colors.slice(1, 4)))]);
+}
+$('#mem-again').addEventListener('click', newMemory);
+
+/* ---------- routing: the games at #, the painting shelf at #paint, #fish paints the fish,
+   #puzzles and #puzzle/fish for puzzles, #memory for the memory game ---------- */
 function route() {
   const id = decodeURIComponent(location.hash.slice(1));
   const p = PICS.find((q) => q.id === id);
-  if (p) openBoard(p); else if (cur || shelfScreen.hidden || !cards.size) showShelf();
+  const puzzle = id.startsWith('puzzle/') && PICS.find((q) => q.id === id.slice(7));
+  if (!puzzle) stopJigsaw();
+  if (id !== 'memory') stopMemory();
+  if (p) { openBoard(p); return; }
+  leaveBoard();
+  if (id === 'paint') showShelf();
+  else if (id === 'puzzles') showPuzzles();
+  else if (puzzle) openJigsaw(puzzle);
+  else if (id === 'memory') showMemory();
+  else showScreen(hubScreen);
 }
 function go(id) {
   if (location.hash.slice(1) !== id) location.hash = id;

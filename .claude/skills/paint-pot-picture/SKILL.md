@@ -30,7 +30,7 @@ numbered sections, and a child paints them by tapping, mostly on an iPad, pinchi
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole game. Edit its code directly; the build only rewrites `PICS`, the picture count in the meta description, and `README.md`'s count. |
+| `index.html` | The whole app: the games screen, painting, jigsaw puzzles and memory, which all draw on `PICS`. Edit its code directly; the build only rewrites `PICS`, the picture count in the meta description, and `README.md`'s count. |
 | `tools/gen/shapes.py` | Shape constructors and geometry helpers, plus `Pic`. |
 | `tools/gen/royal.py` | Shared figures: `princess`, `unicorn`, `mermaid`, `baby_dragon`, `little_fish`, `scallop`, `snowflake`, `smile`. |
 | `tools/gen/handmade.json` | Levels 1 to 3, drawn by hand. |

@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TESTS = {
   // Every card gets its picture, cut by one worker, without errors.
   async load(b) {
-    const t = await b.open('', { worker: true });
+    const t = await b.open('#paint', { worker: true });
     const ms = await b.until(`document.querySelectorAll('.card').length === ${PICS.length} && !document.querySelector('.card.is-loading')`, 120000);
     b.check(`all ${PICS.length} cards drawn`, ms >= 0, `${ms} ms`);
     b.check('one worker cut them', (await b.ev('window.__workers')) === 1);
@@ -32,7 +32,7 @@ const TESTS = {
   },
   // A picture whose card is drawn (and whose cut was let go) opens at once, even while the shelf is still filling.
   async reopen(b) {
-    await b.open('');
+    await b.open('#paint');
     await b.until(`document.querySelectorAll('.card').length === ${PICS.length}`, 30000);
     await b.until(`!document.querySelector('.card').classList.contains('is-loading')`, 20000);
     const first = PICS.find((p) => p.theme === THEMES[0].id).id;
@@ -43,16 +43,86 @@ const TESTS = {
   },
   // A card scrolled into view is cut before the cards above it that are still waiting.
   async scroll(b) {
-    await b.open('');
+    await b.open('#paint');
     await b.until(`document.querySelectorAll('.card').length === ${PICS.length}`, 30000);
     await b.ev(`[...document.querySelectorAll('.card')].at(-1).scrollIntoView()`);
     const ms = await b.until(`!document.querySelectorAll('.card')[${PICS.length - 1}].classList.contains('is-loading')`, 60000);
     const waiting = await b.ev(`document.querySelectorAll('.card.is-loading').length`);
     b.check('the last card fills in first when scrolled to', ms >= 0 && waiting > PICS.length / 3, `${ms} ms, ${waiting} cards above still waiting`);
   },
+  // The games screen opens first, and each game's tile leads to it and back.
+  async hub(b) {
+    await b.open('');
+    await b.until(`document.readyState === 'complete'`, 5000);
+    b.check('the games screen opens first', await b.ev(`!document.getElementById('hub-screen').hidden && document.querySelectorAll('.game').length === 3`));
+    b.check('nothing is cut up until a game needs it', (await b.ev(`document.querySelectorAll('.card').length`)) === 0);
+    for (const [tile, screen] of [['go-paint', 'shelf-screen'], ['go-puzzles', 'puzzles-screen'], ['go-memory', 'memory-screen']]) {
+      const t = await b.box(tile);
+      await b.click(t.x + t.w / 2, t.y + t.h / 2);
+      const ok = await b.until(`!document.getElementById('${screen}').hidden && document.getElementById('hub-screen').hidden`, 5000) >= 0;
+      await b.ev(`document.querySelector('#${screen} a[href="#"]').click()`);
+      const back = await b.until(`!document.getElementById('hub-screen').hidden`, 5000) >= 0;
+      b.check(`${tile.slice(3)} opens and goes back`, ok && back);
+    }
+  },
+  // Drag every piece of a 9-piece puzzle to its place: they snap in and the puzzle is done.
+  async jigsaw(b) {
+    await b.open('');
+    const big = PICS.find((p) => p.level === 6).id;
+    await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ pieces: 9 })); localStorage.setItem('paintpots:v2:${big}', '1111')`);
+    await b.open('?settings#puzzles');  // a new address, so the page loads again and reads the settings
+    const ms = await b.until(`document.querySelectorAll('#puzzle-shelf .card').length > 0 && !document.querySelector('#puzzle-shelf .card').classList.contains('is-loading')`, 20000);
+    b.check('the puzzle shelf fills in', ms >= 0, `${ms} ms, ${await b.ev(`document.querySelectorAll('#puzzle-shelf .card').length`)} puzzles`);
+    b.check('a finished painting comes first', await b.ev(`document.querySelector('#puzzle-shelf h2').textContent === 'You painted these' && document.querySelector('#puzzle-shelf .card').dataset.pic === '${big}'`));
+    await b.ev(`document.querySelector('#puzzle-shelf .card').click()`);
+    const ready = await b.until(`document.querySelectorAll('.piece').length === 9 && document.getElementById('jig-loading').hidden`, 20000);
+    b.check('the puzzle is cut into 9 pieces', ready >= 0);
+    await sleep(300);
+    for (let i = 0; i < 9; i++) {
+      // the topmost loose piece, dragged from its middle to where it belongs
+      const m = await b.ev(`(() => {
+        const pcs = [...document.querySelectorAll('.piece')].filter((e) => e.style.zIndex !== '1');
+        if (!pcs.length) return null;
+        const e = pcs.sort((a, b) => b.style.zIndex - a.style.zIndex)[0], r = e.getBoundingClientRect(), bd = document.getElementById('jig-board').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, tx: bd.left + (+e.dataset.c + 0.5) * bd.width / 3, ty: bd.top + (+e.dataset.r + 0.5) * bd.height / 3 };
+      })()`);
+      if (!m) break;
+      await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: m.x, y: m.y, button: 'left', buttons: 1, clickCount: 1 });
+      for (let s = 1; s <= 6; s++) await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: m.x + ((m.tx - m.x) * s) / 6, y: m.y + ((m.ty - m.y) * s) / 6, button: 'left', buttons: 1 });
+      await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: m.tx, y: m.ty, button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(60);
+    }
+    const done = await b.until(`!document.getElementById('jig-done').hidden`, 3000);
+    b.check('every piece snaps in and the puzzle is done', done >= 0, `${await b.ev(`document.querySelectorAll('.piece.placed').length`)} placed`);
+  },
+  // Turn up two cards that don't match (they turn back), then every pair.
+  async memory(b) {
+    await b.open('');
+    await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ pairs: 3 }))`);
+    await b.open('?settings#memory');
+    b.check('3 pairs make 6 cards', await b.until(`document.querySelectorAll('.mcard').length === 6`, 5000) >= 0);
+    await sleep(500);
+    const cards = await b.ev(`[...document.querySelectorAll('.mcard')].map((e) => { const r = e.getBoundingClientRect(); return { pic: e.dataset.pic, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })`);
+    const tap = (c) => b.click(c.x, c.y);
+    const a = cards[0], other = cards.find((c) => c.pic !== a.pic);
+    await tap(a);
+    await tap(other);
+    await sleep(100);
+    const up = await b.ev(`document.querySelectorAll('.mcard.up').length`);
+    await sleep(1500);
+    const down = await b.ev(`document.querySelectorAll('.mcard.up').length`);
+    b.check('two cards that differ turn back over', up === 2 && down === 0, `${up} up, then ${down}`);
+    for (const pic of [...new Set(cards.map((c) => c.pic))]) {
+      for (const c of cards.filter((c) => c.pic === pic)) await tap(c);
+      await sleep(150);
+    }
+    const won = await b.until(`!document.getElementById('mem-done').hidden`, 3000);
+    b.check('finding every pair wins', won >= 0, `${await b.ev(`document.querySelectorAll('.mcard.matched').length`)} matched`);
+    b.check('the faces are drawn', await b.ev(`[...document.querySelectorAll('.mcard canvas')].every((c) => c.width > 0)`));
+  },
   // The shelves hold the pictures in index.html's order, and Next stays on the shelf, going round at the end.
   async shelves(b) {
-    await b.open('');
+    await b.open('#paint');
     await b.until(`document.querySelectorAll('.card').length === ${PICS.length}`, 30000);
     const want = [
       ...THEMES.map((t) => ({ title: t.title, names: PICS.filter((p) => p.theme === t.id).map((p) => p.name) })),
@@ -138,16 +208,16 @@ const TESTS = {
     await sleep(300);
     b.check('no sound starts on a local page', (await b.ev('window.__ctx')) === 0, `sound button: ${await b.ev(`document.querySelector('.sound').title`)}`);
     await b.ev(`location.hash = ''`);
-    await b.until(`!document.getElementById('shelf-screen').hidden`, 5000);
+    await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
     await b.ev('window.__marker = 1');
     const r = await b.box('refresh');
     await b.click(r.x + r.w / 2, r.y + r.h / 2);
-    const ms = await b.until(`window.__marker === undefined && document.querySelectorAll('.card').length === ${PICS.length}`, 15000);
+    const ms = await b.until(`window.__marker === undefined && !document.getElementById('hub-screen').hidden`, 15000);
     b.check('the refresh button reloads', ms >= 0, `${ms} ms`);
   },
   // Not run by default: opens pictures 40 times, checking memory and event listeners don't pile up.
   async soak(b) {
-    await b.open('', { listeners: true });
+    await b.open('#paint', { listeners: true });
     await b.until(`document.querySelectorAll('.card').length === ${PICS.length} && !document.querySelector('.card.is-loading')`, 120000);
     const heavy = [...PICS].sort((p, q) => (q.res || 240) - (p.res || 240) || q.shapes.length - p.shapes.length).slice(0, 5).map((p) => p.id);
     const ids = [PICS[0].id, ...heavy];
@@ -157,7 +227,7 @@ const TESTS = {
       await b.until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden`, 20000);
       await b.ev(`document.getElementById('zoom-in').click()`);
       await sleep(150);
-      await b.ev(`location.hash = ''`);
+      await b.ev(`location.hash = 'paint'`);
       await b.until(`!document.getElementById('shelf-screen').hidden`, 5000);
     }
     const h1 = await b.heapMB(), l1 = await b.ev('window.__listeners');
@@ -217,7 +287,7 @@ async function browser(base) {
   return b;
 }
 
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['load', 'shelves', 'scroll', 'reopen', 'paint', 'stuck', 'refresh'];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : ['hub', 'load', 'shelves', 'scroll', 'reopen', 'paint', 'stuck', 'refresh', 'jigsaw', 'memory'];
 const unknown = names.filter((n) => !TESTS[n]);
 if (unknown.length) { console.error(`no test called ${unknown.join(', ')}; there are ${Object.keys(TESTS).join(', ')}`); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
