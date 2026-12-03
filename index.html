@@ -74,6 +74,7 @@ body {
   background-size: 32px 32px;
   color: var(--ink);
   font: 16px/1.45 var(--font-body);
+  margin: 0;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   overflow: hidden;
@@ -199,7 +200,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   width: 100%; max-width: 100%; aspect-ratio: 1; padding: calc(var(--pot, 60px) * .09); border-radius: 50%;
   background: conic-gradient(var(--c) calc(var(--p, 0) * 1turn), var(--track) 0);
   box-shadow: var(--shadow);
-  transition: transform .18s ease, opacity .2s ease;
+  transition: transform .18s ease, opacity .2s ease, scale .12s ease;
 }
 .pot-in {
   width: 100%; height: 100%; border-radius: 50%;
@@ -275,6 +276,10 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 /* ---------- Jigsaw and memory boards ---------- */
 .play-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
 .jig-board { position: absolute; left: 0; top: 0; border-radius: 10px; box-shadow: var(--shadow); background: var(--paper); }
+.jig-glow { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.jig-glow path { fill: rgba(255, 200, 61, .4); stroke: var(--sun); stroke-width: 4; stroke-linejoin: round; }
+.jig-glow.on { animation: glow 1.5s ease-in-out 2 both; }
+@keyframes glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .piece {
   position: absolute; left: 0; top: 0; transform-origin: 50% 50%;
   filter: drop-shadow(0 4px 5px rgba(30, 41, 68, .35));
@@ -312,6 +317,10 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .mcard.matched .mcard-face { box-shadow: 0 0 0 4px var(--sun), var(--shadow); }
 .mcard.matched .mcard-in { animation: hop .5s ease; }
 @keyframes hop { 40% { transform: rotateY(180deg) translateY(-10px) scale(1.06); } 100% { transform: rotateY(180deg); } }
+.mcard.nope .mcard-in { animation: nope .5s ease .35s; }
+@keyframes nope { 20%, 60% { transform: rotateY(180deg) rotate(-5deg); } 40%, 80% { transform: rotateY(180deg) rotate(5deg); } }
+.mcard-back { transition: scale .12s ease; }
+.mcard:not(.up):active .mcard-back { scale: .94; }
 .mcard:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 16px; }
 
 /* ---------- Dot to dot ---------- */
@@ -360,7 +369,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .dress-layout { flex: 1; min-height: 0; display: flex; gap: 18px; padding-block: 8px 14px; }
 .dress-layout.tall { flex-direction: column; }
 .dress-stage { position: relative; flex: 1; min-width: 0; min-height: 0; }
-#dress-cv { position: absolute; left: 0; top: 0; }
+#dress-cv { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; }
 .dress-panel { flex: none; width: min(50%, 460px); display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .tall .dress-stage { flex: 1 1 0; }
 .tall .dress-panel { width: 100%; flex: 0 1 auto; max-height: 46%; }
@@ -383,6 +392,19 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   background: var(--c); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55), var(--shadow); touch-action: manipulation;
 }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--mat), 0 0 0 6px var(--ink); }
+
+/* ---------- Feedback: a pressed button squishes, and stars burst out when something good happens ---------- */
+.btn, .size, .swatch, .dress-tab, .dress-opt, .scene-btn, .tray-sticker { transition: scale .12s ease; }
+.btn:active:not(:disabled), .size:active, .swatch:active, .dress-tab:active, .dress-opt:active, .scene-btn:active,
+.tray-sticker:active, .pot:active:not(.is-done) { scale: .9; }
+#sparks { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+#sparks i {
+  position: absolute; left: 0; top: 0;
+  clip-path: polygon(50% 0, 63% 34%, 98% 36%, 70% 59%, 80% 95%, 50% 74%, 20% 95%, 30% 59%, 2% 36%, 37% 34%);
+}
+.game-art svg { animation: bob 3.4s ease-in-out infinite; }
+.game:nth-child(even) .game-art svg { animation-delay: -1.7s; }
+@keyframes bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
 
 @media (max-width: 600px) {
   .bar { gap: 8px; }
@@ -498,6 +520,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   </header>
   <div id="jig-stage" class="play-stage">
     <canvas id="jig-board" class="jig-board"></canvas>
+    <svg id="jig-glow" class="jig-glow" hidden aria-hidden="true"><path/></svg>
     <p id="jig-loading" class="loading" hidden>Getting the puzzle ready…</p>
   </div>
   <footer class="tray">
@@ -23048,18 +23071,22 @@ let recent = [];
 function release(p) {
   p.g = p.gm = p.geo = p.ready = null;
 }
-// Pictures a game is drawing from right now (a puzzle, memory cards) keep their whole cut until it lets go.
-const holds = new Set();
-const inAddress = (p) => decodeURIComponent(location.hash.slice(1)) === p.id;
+// Pictures a game is drawing from right now (a puzzle, memory cards) keep their whole cut until it lets go. Holds
+// are counted: two games can wait on the same picture, and the first to let go mustn't take it from the other.
+const holds = new Map();
+// What the address points at, after the #. A hand-typed or broken % mustn't throw.
+const address = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch (e) { return h; } };
+const inAddress = (p) => address() === p.id;
 const kept = (p) => recent.includes(p) || holds.has(p) || inAddress(p);
 function hold(p, urgent = true) {
-  holds.add(p);
+  holds.set(p, (holds.get(p) || 0) + 1);
   const ready = prepare(p);
   if (urgent) hurry(p);
   return ready;
 }
 function letGo(p) {
-  holds.delete(p);
+  const n = (holds.get(p) || 0) - 1;
+  if (n > 0) holds.set(p, n); else holds.delete(p);
   if (p.g && !kept(p)) release(p);
 }
 function thumbOf(g) {
@@ -23135,30 +23162,169 @@ function wakeAudio() {
   } catch (e) { /* nothing to wake */ }
 }
 ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, wakeAudio, { capture: true, passive: true }));
-function tone(freq, delay, dur, type, vol) {
+// The sounds are all made on the spot: soft mallet notes, bells, bubbles, swishes and clicks. They go through one
+// gentle compressor, with a little room echo, so sounds that pile up blend instead of clipping.
+let bus = null;
+function busOf(a) {
+  if (bus && bus.a === a) return bus;
+  const comp = a.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.knee.value = 10;
+  comp.ratio.value = 6;
+  comp.attack.value = 0.002;
+  comp.release.value = 0.2;
+  const vol = a.createGain();
+  vol.gain.value = 0.7;
+  comp.connect(vol);
+  vol.connect(a.destination);
+  // the echo: a second of fading noise, the sound of a small room
+  const len = Math.round(a.sampleRate * 1.1), ir = a.createBuffer(2, len, a.sampleRate), room = a.createConvolver();
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4;
+  }
+  room.buffer = ir;
+  const wet = a.createGain();
+  wet.gain.value = 0.5;
+  room.connect(wet);
+  wet.connect(comp);
+  const noise = a.createBuffer(1, a.sampleRate, a.sampleRate), nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  bus = { a, out: comp, room, noise };
+  return bus;
+}
+// The volume of one part: a quick rise and a long fall, some of it sent to the echo.
+function shape(m, node, src, t, o) {
+  const g = m.a.createGain(), end = t + o.dur;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.vol, t + (o.rise || 0.004));
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  node.connect(g);
+  g.connect(m.out);
+  if (o.echo) { const s = m.a.createGain(); s.gain.value = o.echo; g.connect(s); s.connect(m.room); }
+  if (src.buffer) src.start(t, Math.random() * 0.4); else src.start(t);
+  src.stop(end + 0.05);
+}
+// A wave, sliding from f to `to` if given.
+function blip(m, t, o) {
+  const src = m.a.createOscillator();
+  src.type = o.type || 'sine';
+  src.frequency.setValueAtTime(o.f, t);
+  if (o.to) src.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || o.dur));
+  shape(m, src, src, t, o);
+}
+// Noise through a filter, sweeping from f to `to` if given: swishes, clicks and pats.
+function hiss(m, t, o) {
+  const src = m.a.createBufferSource(), flt = m.a.createBiquadFilter();
+  src.buffer = m.noise;
+  src.loop = true;
+  flt.type = o.filter || 'bandpass';
+  flt.Q.value = o.q || 1;
+  flt.frequency.setValueAtTime(o.f, t);
+  if (o.to) flt.frequency.exponentialRampToValueAtTime(o.to, t + o.dur);
+  src.connect(flt);
+  shape(m, flt, src, t, o);
+}
+// A soft mallet note, like a little marimba: the note, and a short bright knock four times higher.
+const mallet = (m, t, f, vol = 0.2, dur = 0.5) => {
+  blip(m, t, { f, vol, dur, echo: 0.25 });
+  blip(m, t, { f: f * 4, vol: vol * 0.2, dur: 0.07, rise: 0.002 });
+};
+// A bell: partials that don't line up, ringing longer, with more echo.
+const bell = (m, t, f, vol = 0.1, dur = 1.1) => {
+  blip(m, t, { f, vol, dur, echo: 0.45 });
+  blip(m, t, { f: f * 2.76, vol: vol * 0.35, dur: dur * 0.45, echo: 0.45 });
+  blip(m, t, { f: f * 5.4, vol: vol * 0.12, dur: dur * 0.2 });
+};
+// A bubble: a quick chirp up.
+const bubble = (m, t, f, vol = 0.12) => blip(m, t, { f: f * 0.6, to: f * 1.5, glide: 0.06, vol, dur: 0.1, rise: 0.003, echo: 0.15 });
+// Notes: the C major pentatonic from C5 upwards, so any notes played together sound right; and the major scale.
+const penta = (i) => 523.25 * 2 ** (([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12);
+const major = (i) => 392 * 2 ** (([0, 2, 4, 5, 7, 9, 11][i % 7] + 12 * Math.floor(i / 7)) / 12);
+const FANFARES = [
+  [[523.25, 0], [659.25, 0.11], [783.99, 0.22], [1046.5, 0.36]],
+  [[783.99, 0], [783.99, 0.1], [880, 0.2], [1046.5, 0.32], [1318.51, 0.44]],
+  [[523.25, 0], [587.33, 0.08], [659.25, 0.16], [783.99, 0.24], [880, 0.32], [1046.5, 0.44]],
+];
+// Play a sound made from the parts above. A sound that can't play must never stop the game.
+let waitingSound = null;
+function play(make) {
   const a = audio();
   if (!a) return;
-  try {
-    const t0 = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g);
-    g.connect(a.destination);
-    o.start(t0);
-    o.stop(t0 + dur + 0.05);
-  } catch (e) { /* a sound that can't play must never stop the game */ }
+  const sound = () => { try { make(busOf(a), a.currentTime + 0.005); } catch (e) { /* no sound this time */ } };
+  if (a.state === 'running') { sound(); return; }
+  // Not running: just woken by this tap, or stopped by the iPad (a call, the lock button). Sounds scheduled on its
+  // stopped clock would all play at once when it starts again, so only the newest waits, and only briefly.
+  const asked = performance.now();
+  waitingSound = make;
+  Promise.resolve(a.resume()).then(() => {
+    if (waitingSound === make && a.state === 'running' && performance.now() - asked < 400) { waitingSound = null; sound(); }
+  }, () => {});
 }
-const NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]; // C major pentatonic
-const popSound = (t) => { const f = NOTES[t % NOTES.length]; tone(f, 0, 0.16, 'triangle', 0.22); tone(f * 1.5, 0.06, 0.18, 'sine', 0.08); };
-const chime = () => [1046.5, 1318.51, 1567.98].forEach((f, i) => tone(f, i * 0.07, 0.35, 'sine', 0.13));
-const boop = () => { tone(196, 0, 0.14, 'sine', 0.16); tone(174.61, 0.08, 0.16, 'sine', 0.12); };
-const fanfare = () => {
-  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle', 0.2));
-  [523.25, 659.25, 783.99, 1046.5].forEach((f) => tone(f, 0.5, 1.0, 'sine', 0.07));
+// Each sound is a recipe: what to play on the mix m from time t0, then the game's own arguments.
+const SOUNDS = {
+  // a section painted, a sticker added: a bubble, then a mallet note picked by the paint's number
+  pop: (m, t0, t) => { bubble(m, t0, penta(t % 8) / 2, 0.1); mallet(m, t0 + 0.02, penta(t % 8), 0.2); },
+  // choosing a paint pot, a color or a tab
+  pick: (m, t0, i) => mallet(m, t0, penta(i % 8), 0.13, 0.35),
+  // a button
+  tap: (m, t0) => blip(m, t0, { f: 1100, to: 700, vol: 0.16, dur: 0.05, rise: 0.001 }),
+  // the wrong spot: a soft "uh-oh", two notes down
+  oops: (m, t0) => { mallet(m, t0, 392, 0.09, 0.25); mallet(m, t0 + 0.14, 329.63, 0.08, 0.4); },
+  // one paint finished: a little run of bells
+  chime: (m, t0) => [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => bell(m, t0 + i * 0.07, f, i === 3 ? 0.05 : 0.08, 0.8)),
+  // a picture, a puzzle or a game finished: one of three little tunes, a bass note, a ringing chord and a sparkle
+  fanfare: (m, t0) => {
+    const tune = FANFARES[(Math.random() * FANFARES.length) | 0], end = t0 + tune[tune.length - 1][1] + 0.14;
+    tune.forEach(([f, at]) => mallet(m, t0 + at, f, 0.14, 0.4));
+    mallet(m, t0, 130.81, 0.15, 0.7);
+    mallet(m, end, 130.81, 0.15, 1.2);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f) => bell(m, end, f, 0.04, 1.6));
+    for (let i = 0; i < 6; i++) bell(m, end + 0.15 + i * 0.05, penta(10 + i), 0.025, 0.5);
+  },
+  // magic: a quick harp run up two octaves
+  magic: (m, t0) => { for (let i = 0; i < 11; i++) bell(m, t0 + i * 0.045, penta(i), 0.05, 0.7); },
+  // a puzzle piece or a sticker picked up
+  lift: (m, t0) => { hiss(m, t0, { f: 700, to: 2600, q: 1.4, vol: 0.14, dur: 0.12 }); bubble(m, t0 + 0.02, 659.25, 0.08); },
+  // put down: a soft pat
+  drop: (m, t0) => { blip(m, t0, { f: 260, to: 150, vol: 0.3, dur: 0.1, rise: 0.002 }); hiss(m, t0, { filter: 'lowpass', f: 1200, vol: 0.08, dur: 0.05 }); },
+  // a puzzle piece clicks into its place, with a note that climbs as the puzzle fills
+  snap: (m, t0, n) => {
+    hiss(m, t0, { filter: 'highpass', f: 2500, vol: 0.12, dur: 0.035, rise: 0.001 });
+    blip(m, t0, { f: 1400, to: 900, vol: 0.06, dur: 0.04, rise: 0.001 });
+    mallet(m, t0 + 0.04, penta(n % 11), 0.18);
+  },
+  // a card turning over
+  flip: (m, t0, up) => hiss(m, t0, { f: up ? 1200 : 2600, to: up ? 3200 : 1000, q: 1.2, vol: 0.8, dur: 0.11 }),
+  // a pair that matches
+  match: (m, t0) => { bell(m, t0, 1046.5, 0.09); bell(m, t0 + 0.12, 1567.98, 0.09); bell(m, t0 + 0.24, 2093, 0.05); },
+  // a pair that doesn't: two quiet notes, down
+  miss: (m, t0) => { mallet(m, t0, 392, 0.07, 0.25); mallet(m, t0 + 0.12, 349.23, 0.06, 0.3); },
+  // dot to dot: each dot a step up the major scale, with a twinkle every fifth one
+  dot: (m, t0, i) => { mallet(m, t0, major(i % 14), 0.2, 0.5); if (i % 5 === 4) bell(m, t0 + 0.05, major(i % 14) * 2, 0.04, 0.6); },
+  // a sticker grows or shrinks: a slide whistle
+  grow: (m, t0, up) => blip(m, t0, { type: 'triangle', f: up ? 440 : 880, to: up ? 880 : 440, vol: 0.1, dur: 0.2, rise: 0.02, echo: 0.2 }),
+  // turning a sticker round, changing scenes or tabs
+  whoosh: (m, t0) => hiss(m, t0, { f: 500, to: 2400, q: 0.9, vol: 0.16, dur: 0.22, rise: 0.08, echo: 0.2 }),
+  // into the bin
+  bin: (m, t0) => { blip(m, t0, { type: 'triangle', f: 700, to: 160, vol: 0.1, dur: 0.28, rise: 0.01 }); hiss(m, t0 + 0.05, { filter: 'lowpass', f: 1200, to: 300, vol: 0.06, dur: 0.2 }); },
+  // all the stickers off at once
+  clear: (m, t0) => { hiss(m, t0, { f: 3000, to: 300, q: 0.8, vol: 0.09, dur: 0.45, rise: 0.05, echo: 0.3 }); blip(m, t0, { type: 'triangle', f: 900, to: 200, vol: 0.08, dur: 0.4, rise: 0.02 }); },
+  // a new dress, hairstyle or crown: a swish and a twinkle
+  swish: (m, t0) => { hiss(m, t0, { f: 1800, to: 5000, vol: 0.05, dur: 0.16, rise: 0.04 }); bell(m, t0 + 0.06, penta(8 + ((Math.random() * 4) | 0)), 0.06, 0.6); },
+  // a game on the games screen: its own little hello
+  hello: (m, t0, i) => { bubble(m, t0, penta(i), 0.08); mallet(m, t0 + 0.05, penta(i + 2), 0.11, 0.4); mallet(m, t0 + 0.15, penta(i + 5), 0.1, 0.5); },
+  // the sound just switched on
+  on: (m, t0) => { mallet(m, t0, 659.25, 0.11, 0.3); mallet(m, t0 + 0.09, 880, 0.11, 0.4); },
 };
+const sfx = Object.fromEntries(Object.entries(SOUNDS).map(([name, make]) => [name, (...args) => play((m, t0) => make(m, t0, ...args))]));
+// A button gives a soft tick, unless it makes its own sound.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.btn, .size');
+  if (b && !b.matches('.sound, [data-act], #dress-random, #sticker-clear')) sfx.tap();
+});
+// iPad Safari only shows :active, the squish of a pressed button, on a page that listens for touchstart.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 function renderSound() {
   document.querySelectorAll('.sound').forEach((b) => {
@@ -23172,7 +23338,7 @@ document.querySelectorAll('.sound').forEach((b) => b.addEventListener('click', (
   settings.sound = !settings.sound;
   saveSettings();
   renderSound();
-  if (settings.sound) tone(880, 0, 0.12, 'sine', 0.15);
+  if (settings.sound) sfx.on();
 }));
 
 // A Home Screen app has no reload button. Fetch the page past the browser cache, then reload it.
@@ -23265,16 +23431,17 @@ function renderShelf() {
 }
 let watcher = null;
 // Cards scrolled into view jump the cutting queue, so a long shelf fills in where the child is looking.
-function hurryWhenSeen(byCard) {
+// ready(p) says the card needs nothing more cut: by default, once it has its thumbnail.
+function hurryWhenSeen(byCard, ready = (p) => p.th) {
   if (!('IntersectionObserver' in window)) return null;
   const io = new IntersectionObserver((seen) => {
     [...seen].reverse().forEach((en) => {
       const p = byCard.get(en.target);
-      if (!p || p.th) io.unobserve(en.target);
+      if (!p || ready(p)) io.unobserve(en.target);
       else if (en.isIntersecting) hurry(p);
     });
   });
-  byCard.forEach((p, card) => { if (!p.th) io.observe(card); });
+  byCard.forEach((p, card) => { if (!ready(p)) io.observe(card); });
   return io;
 }
 
@@ -23462,11 +23629,14 @@ function openBoard(p) {
     potsEl.textContent = '';
     potsEl.hidden = false;
     doneEl.hidden = true;
+    meterFill.style.width = '0%';
+    meter.setAttribute('aria-valuenow', '0');
+    zoomInBtn.disabled = zoomOutBtn.disabled = true;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
     // Queue it first (a picture cut before and let go has left the queue), then put it at the front.
     prepare(p).then(() => {
-      if (!cur && !board.hidden && decodeURIComponent(location.hash.slice(1)) === p.id) openBoard(p);
+      if (!cur && !board.hidden && inAddress(p)) openBoard(p);
       else if (!kept(p)) release(p);
     });
     hurry(p);
@@ -23496,9 +23666,24 @@ function openBoard(p) {
 
 // One screen at a time: the games, the painting shelf, the board, the puzzles, a puzzle, memory.
 const screens = [...document.querySelectorAll('.screen')];
+// A quick double tap: the first tap opens a screen, and the second would land on whatever the new screen has in the
+// same spot (a picture, a card). A tap that soon after a switch, in the same spot as the tap that switched, is dropped.
+let lastTap = null, switched = null;
 function showScreen(el) {
+  const now = performance.now();
+  if (el.hidden && lastTap && now - lastTap.t < 1000) switched = { t: now, x: lastTap.x, y: lastTap.y };
   screens.forEach((s) => { if (s.hidden !== (s !== el)) s.hidden = s !== el; });
 }
+document.addEventListener('click', (e) => {
+  if (!e.isTrusted) return;
+  const now = performance.now();
+  if (switched && now - switched.t < 350 && Math.hypot(e.clientX - switched.x, e.clientY - switched.y) < 40) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
+  lastTap = { t: now, x: e.clientX, y: e.clientY };
+}, true);
 function leaveBoard() {
   if (!cur && board.hidden) return;
   cur = null;
@@ -23585,7 +23770,7 @@ function select(t) {
   updatePots();
   invalidate();
   armHint();
-  tone(NOTES[t % NOTES.length], 0, 0.1, 'sine', 0.1);
+  sfx.pick(t);
 }
 
 // Sections still waiting for the chosen paint, top to bottom.
@@ -23947,7 +24132,7 @@ function paintRegion(r, x, y) {
       clearTimeout(hintTimer);
       setTimeout(() => { if (cur && cur.pic === pic && isDone()) celebrate(); }, DUR + 150);
     } else {
-      setTimeout(chime, 150);
+      setTimeout(sfx.chime, 150);
       cur.sel = next;
       cur.cursor = -1;
       invalidate();
@@ -23955,9 +24140,13 @@ function paintRegion(r, x, y) {
   }
   if (!isDone()) armHint();
   updatePots();
-  if (cur.left[t] === 0) revealPot(cur.sel);
+  if (cur.left[t] === 0) {
+    revealPot(cur.sel);
+    const pot = potsEl.querySelector(`[data-t="${t}"]`);
+    if (pot) sparkle(...mid(pot));
+  }
   requestDraw();
-  popSound(t);  // last, so nothing about sound can get in the way of the paint
+  sfx.pop(t);  // last, so nothing about sound can get in the way of the paint
 }
 
 // A small finger near the right section still counts: look a few pixels around the tap.
@@ -23982,7 +24171,7 @@ function tapAt(x, y) {
   if (near >= 0) { paintRegion(near, g.lx[near], g.ly[near]); return; }
   if (cur.painted[r]) return;
   cur.flash = { r, t0: performance.now() };
-  boop();
+  sfx.oops();
   nudgePot(g.color[r]);
   requestDraw();
 }
@@ -24166,7 +24355,7 @@ function showDone(fresh) {
 function hideDone() { doneEl.hidden = true; potsEl.hidden = false; layoutPots(); }
 function celebrate() {
   animateView({ z: 1, x: 0, y: 0 });
-  fanfare();
+  sfx.fanfare();
   showDone(true);
   confetti(cur.pic.colors);
 }
@@ -24216,6 +24405,33 @@ function confetti(colors) {
   };
   requestAnimationFrame(step);
 }
+
+// A little burst of stars at a point on the screen: a piece that clicks in, a pair found, a new dress.
+const SPARKS = ['#FFC83D', '#FF8FB1', '#7FD1FF', '#B98CFF'];
+const sparks = document.createElement('div');
+sparks.id = 'sparks';
+document.body.append(sparks);
+function sparkle(x, y, colors = SPARKS, n = 8, reach = 56) {
+  if (REDUCED || sparks.childElementCount > 120) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i'), z = 14 + Math.random() * 14, a = ((i + Math.random() * 0.6) / n) * 2 * Math.PI;
+    const d = reach * (0.6 + Math.random() * 0.5);
+    const at = (k, sc, rot) => `translate(${(x - z / 2 + Math.cos(a) * d * k).toFixed(1)}px, ${(y - z / 2 + Math.sin(a) * d * k + (k > 1 ? 10 : 0)).toFixed(1)}px) scale(${sc}) rotate(${rot}deg)`;
+    s.style.width = s.style.height = z.toFixed(1) + 'px';
+    s.style.background = colors[i % colors.length];
+    sparks.append(s);
+    const run = s.animate([
+      { transform: at(0, 0.2, 0) },
+      { transform: at(1, 1, 90), opacity: 1, offset: 0.55 },
+      { transform: at(1.2, 0.3, 160), opacity: 0 },
+    ], { duration: 650 + Math.random() * 250, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    run.onfinish = run.oncancel = () => s.remove();
+  }
+}
+// The middle of an element on the screen.
+const mid = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+// A quick grow and settle, for something positioned by its transform (base) that holds still meanwhile.
+const boing = (el, base, by = 1.12) => { if (!REDUCED) el.animate([{ transform: `${base} scale(${by})` }, { transform: base }], { duration: 260, easing: 'ease-out' }); };
 
 /* ---------- a whole picture, crisp at any size ---------- */
 // Drawn from the picture's cut, so hold() it first: painted all over, or left white as a coloring sheet, with its
@@ -24272,7 +24488,7 @@ function gridIcon(cols, rows, fill) {
 }
 function renderSizes(el, list, chosen, icon, label, pick) {
   el.innerHTML = list.map((x) => `<button class="size" type="button" role="radio" aria-checked="${x.n === chosen}" aria-label="${label(x)}" data-n="${x.n}">${icon(x)}<span>${x.shown || x.n}</span></button>`).join('');
-  el.onclick = (e) => { const b = e.target.closest('.size'); if (b) pick(+b.dataset.n); };
+  el.onclick = (e) => { const b = e.target.closest('.size'); if (b && +b.dataset.n !== chosen) pick(+b.dataset.n); };
 }
 const sizeOf = (list, n, fallback) => list.find((x) => x.n === n) || list.find((x) => x.n === fallback);
 const FUN = ['#EF3E5C', '#FFD447', '#4BA6E6', '#57C15A'];
@@ -24388,6 +24604,7 @@ TILE_ART.dressup = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <path d="M22 70l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#8E5CE6"/>
 </svg>`;
 document.querySelectorAll('[data-art]').forEach((el) => { el.innerHTML = TILE_ART[el.dataset.art]; });
+document.querySelectorAll('.game').forEach((g, i) => g.addEventListener('click', () => sfx.hello(i)));
 
 /* ---------- puzzles: pick a picture ---------- */
 const puzzlesScreen = $('#puzzles-screen');
@@ -24449,6 +24666,7 @@ const jigStage = $('#jig-stage');
 const jigBoard = $('#jig-board');
 const jigLoading = $('#jig-loading');
 const jigDone = $('#jig-done');
+const jigGlow = $('#jig-glow');
 const hitCtx = document.createElement('canvas').getContext('2d');
 let jig = null;
 
@@ -24483,11 +24701,14 @@ function newPieces(J) {
   jigDone.hidden = true;
   jigDone.classList.remove('fresh');
   layoutJigsaw();
+  armJigHint(J);
 }
 function stopJigsaw() {
   if (!jig) return;
   const J = jig;
   jig = null;
+  clearTimeout(J.hint);
+  jigGlow.setAttribute('hidden', '');
   J.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
   J.img.width = J.img.height = 0;
   jigBoard.width = jigBoard.height = 0;
@@ -24531,6 +24752,7 @@ function layoutJigsaw() {
   const ox = tall ? Math.round((W - B) / 2) : 12, oy = tall ? 8 : Math.round((H - B) / 2);
   const tray = tall ? { x0: 6, y0: oy + B + 10, x1: W - 6, y1: H - 6 } : { x0: ox + B + 14, y0: 6, x1: W - 6, y1: H - 6 };
   Object.assign(J, { W, H, B, ox, oy, tray, w: B / J.cols, h: B / J.rows });
+  jigGlow.setAttribute('hidden', '');
   J.T = Math.min(J.w, J.h);
   J.pad = Math.ceil(J.T * 0.3) + 3;
   J.bw = J.w + 2 * J.pad;
@@ -24591,7 +24813,9 @@ function pieceAt(J, x, y) {
 }
 jigStage.addEventListener('pointerdown', (e) => {
   const J = jig;
-  if (!J || !J.ready || J.done || J.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!J || !J.ready || J.done || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (J.drag && e.isPrimary) dropPiece(J);  // the first finger of a new touch: the old one's lift got lost
+  if (J.drag) return;
   const pt = stagePt(e), pc = pieceAt(J, pt.x, pt.y);
   if (!pc) return;
   e.preventDefault();
@@ -24599,9 +24823,11 @@ jigStage.addEventListener('pointerdown', (e) => {
   // the spot under the finger stays under it as the piece grows to full size
   J.drag = { pc, id: e.pointerId, dx: (pc.x - pt.x) / pc.s, dy: (pc.y - pt.y) / pc.s };
   Object.assign(pc, { s: 1, x: pt.x + J.drag.dx, y: pt.y + J.drag.dy, z: ++J.z });
+  pc.el.getAnimations().forEach((a) => a.cancel());
   pc.el.classList.add('held');
   placePiece(J, pc);
-  tone(660, 0, 0.07, 'sine', 0.07);
+  sfx.lift();
+  armJigHint(J);
 });
 jigStage.addEventListener('pointermove', (e) => {
   const J = jig, d = J && J.drag;
@@ -24622,11 +24848,17 @@ function dropPiece(J) {
     Object.assign(pc, { placed: true, x: pc.hx, y: pc.hy, s: 1, z: 1 });
     pc.el.classList.add('placed');
     placePiece(J, pc);
+    boing(pc.el, pc.el.style.transform, 1.08);
+    const b = jigStage.getBoundingClientRect();
+    sparkle(b.left + pc.hx, b.top + pc.hy, SPARKS, 8, J.T * 0.6);
     J.left--;
-    popSound(J.n - J.left);
+    sfx.snap(J.n - J.left);
     if (!J.left) setTimeout(() => finishJigsaw(J), 250);
+    else armJigHint(J);
     return;
   }
+  sfx.drop();
+  armJigHint(J);
   // left on the board it stays full size; anywhere else it shrinks back down
   pc.big = pc.x > J.ox && pc.x < J.ox + J.B && pc.y > J.oy && pc.y < J.oy + J.B;
   pc.s = pc.big ? 1 : J.ts;
@@ -24640,8 +24872,34 @@ function finishJigsaw(J) {
   J.pieces.forEach((pc) => { pc.el.hidden = true; });
   jigDone.hidden = false;
   jigDone.classList.add('fresh');
-  fanfare();
+  clearTimeout(J.hint);
+  jigGlow.setAttribute('hidden', '');
+  sfx.fanfare();
   confetti(J.p.colors);
+}
+// Left alone a while, a loose piece wiggles and its place on the board lights up.
+function armJigHint(J) {
+  clearTimeout(J.hint);
+  J.hint = setTimeout(() => jigHint(J), 12000);
+}
+function jigHint(J) {
+  if (jig !== J || J.done || jigScreen.hidden) return;
+  armJigHint(J);
+  const loose = J.pieces.filter((pc) => !pc.placed);
+  if (J.drag || !loose.length) return;
+  const pc = loose[(Math.random() * loose.length) | 0], base = pc.el.style.transform;
+  if (!REDUCED) pc.el.animate([0, -10, 9, -6, 3, 0].map((d) => ({ transform: `${base} rotate(${d}deg)` })), { duration: 900, easing: 'ease-in-out' });
+  jigGlow.setAttribute('viewBox', `0 0 ${J.B} ${J.B}`);
+  jigGlow.setAttribute('width', J.B);
+  jigGlow.setAttribute('height', J.B);
+  jigGlow.style.transform = `translate(${J.ox}px, ${J.oy}px)`;
+  jigGlow.querySelector('path').setAttribute('d', pieceD(J, pc.r, pc.c));
+  jigGlow.classList.remove('on');
+  jigGlow.removeAttribute('hidden');  // an svg has no .hidden
+  void jigGlow.getBoundingClientRect();
+  jigGlow.classList.add('on');
+  clearTimeout(J.glow);
+  J.glow = setTimeout(() => jigGlow.setAttribute('hidden', ''), 3100);
 }
 $('#jig-again').addEventListener('click', () => { if (jig && jig.ready) newPieces(jig); });
 
@@ -24729,27 +24987,39 @@ function flipCard(M, card) {
   card.up = true;
   card.el.classList.add('up');
   card.el.setAttribute('aria-label', card.p.name);
-  tone(M.open.length ? 880 : 740, 0, 0.09, 'triangle', 0.09);
+  sfx.flip(true);
   M.open.push(card);
   if (M.open.length < 2) return;
   const [a, b] = M.open;
-  if (a.p !== b.p) { M.timer = setTimeout(() => closeCards(M), 1200); return; }
+  if (a.p !== b.p) {
+    // not a pair: they give a little shake, then turn back
+    a.el.classList.add('nope');
+    b.el.classList.add('nope');
+    setTimeout(() => { if (mem === M && M.open.includes(b)) sfx.miss(); }, 350);
+    M.timer = setTimeout(() => closeCards(M), 1200);
+    return;
+  }
   M.open = [];
   M.found++;
   [a, b].forEach((c) => { c.matched = true; c.el.classList.add('matched'); c.el.setAttribute('aria-label', `${c.p.name}, found`); });
-  setTimeout(chime, 250);
+  setTimeout(() => {
+    if (mem !== M) return;
+    sfx.match();
+    [a, b].forEach((c) => sparkle(...mid(c.el), SPARKS, 8, c.el.offsetWidth * 0.6));
+  }, 250);
   if (M.found === M.n) { M.done = true; setTimeout(() => winMemory(M), 900); }
 }
 function closeCards(M) {
   clearTimeout(M.timer);
-  M.open.forEach((c) => { c.up = false; c.el.classList.remove('up'); c.el.setAttribute('aria-label', 'A card, face down'); });
+  if (M.open.length) sfx.flip(false);
+  M.open.forEach((c) => { c.up = false; c.el.classList.remove('up', 'nope'); c.el.setAttribute('aria-label', 'A card, face down'); });
   M.open = [];
 }
 function winMemory(M) {
   if (mem !== M) return;
   memDone.hidden = false;
   memDone.classList.add('fresh');
-  fanfare();
+  sfx.fanfare();
   confetti([...new Set(M.cards.flatMap((c) => c.p.colors.slice(1, 4)))]);
 }
 $('#mem-again').addEventListener('click', newMemory);
@@ -24774,7 +25044,7 @@ const dotCount = () => sizeOf(DOT_SIZES, settings.dots, 10).n;
 const dotsDone = new Set((() => { try { return JSON.parse(store.get(DOTS_DONE) || '[]'); } catch (e) { return []; } })());
 const dotCache = new Map();
 const dotPics = () => PICS.filter((p) => p.level <= 2 && !NO_DOTS.includes(p.id));
-let dotsKey = null, dotGame = null;
+let dotsKey = null, dotGame = null, dotsWatch = null;
 
 function subjectMask(g) {
   const L = g.L, col = g.col, N = L * L, bg = new Uint8Array(N), stack = [];
@@ -24898,7 +25168,12 @@ function dotsOf(g, n) {
 }
 function dotsFor(p, n) {
   const key = p.id + ':' + n;
-  if (!dotCache.has(key)) dotCache.set(key, p.g ? dotsOf(p.g, n) : null);
+  if (!dotCache.has(key)) {
+    if (!p.g) return undefined;  // not cut: nothing known yet
+    const dots = dotsOf(p.g, n);
+    if (dots) dots.L = p.g.L;
+    dotCache.set(key, dots);
+  }
   return dotCache.get(key);
 }
 function dotIcon(n) {
@@ -24913,8 +25188,8 @@ function renderDotSizes() {
   renderSizes($('#dot-sizes'), DOT_SIZES, dotCount(), (x) => dotIcon(x.n), (x) => `${x.n} dots`,
     (n) => { settings.dots = n; saveSettings(); renderDotSizes(); showDots(); });
 }
-function drawDotThumb(cv, p, dots) {
-  const c = fitCanvas(cv, 150), s = 150 / p.g.L;
+function drawDotThumb(cv, dots) {
+  const c = fitCanvas(cv, 150), s = 150 / dots.L;
   c.fillStyle = PAPER;
   c.fillRect(0, 0, 150, 150);
   c.fillStyle = INK;
@@ -24931,8 +25206,11 @@ function showDots() {
   sec.className = 'level';
   sec.innerHTML = '<div class="level-head"><h2>Hidden pictures</h2><p>Each one is a surprise until all its dots are joined.</p></div><div class="shelf"></div>';
   dotsShelf.append(sec);
+  const byCard = new Map();
   dotPics().forEach((p) => {
-    const done = dotsDone.has(p.id), b = document.createElement('button');
+    const done = dotsDone.has(p.id), known = dotCache.get(p.id + ':' + n);
+    if (known === null) return;  // its outline doesn't make good dots
+    const b = document.createElement('button');
     b.type = 'button';
     b.className = 'card is-loading';
     b.dataset.pic = p.id;
@@ -24942,16 +25220,21 @@ function showDots() {
     b.addEventListener('click', () => go('dots/' + p.id));
     sec.querySelector('.shelf').append(b);
     const cv = b.querySelector('canvas');
+    // already known (coming back to the shelf, say after finishing one): no need to cut the picture again
     if (done && p.th) { drawThumb(cv, p, true); b.classList.remove('is-loading'); return; }
+    if (known && !done) { drawDotThumb(cv, known); b.classList.remove('is-loading'); return; }
+    byCard.set(b, p);
     hold(p, false).then(() => {
       const dots = dotsFor(p, n);
       if (!dots) b.remove();
       else if (done) drawThumb(cv, p, true);
-      else drawDotThumb(cv, p, dots);
+      else drawDotThumb(cv, dots);
       b.classList.remove('is-loading');
       letGo(p);
     });
   });
+  if (dotsWatch) dotsWatch.disconnect();
+  dotsWatch = hurryWhenSeen(byCard, (p) => dotCache.has(p.id + ':' + n));
 }
 function openDots(p) {
   if (dotGame && dotGame.p === p) { showScreen(dotPlay); return; }
@@ -25045,23 +25328,24 @@ function reachDot(D, pt, tap) {
   const near = (d, r) => Math.hypot(D.ox + d.x * D.s - pt.x, D.oy + d.y * D.s - pt.y) < r;
   if (near(D.dots[D.k], 32)) { joinDot(D); return; }
   if (tap && D.dots.some((d, i) => i > D.k && near(d, 26))) {
-    boop();
+    sfx.oops();
     dotNext.classList.remove('nudge');
     void dotNext.offsetWidth;
     dotNext.classList.add('nudge');
     setTimeout(() => dotNext.classList.remove('nudge'), 900);
   }
 }
-const SCALE = [0, 2, 4, 5, 7, 9, 11];
 function joinDot(D) {
-  const i = D.k % 14;
-  tone(392 * Math.pow(2, (SCALE[i % 7] + 12 * Math.floor(i / 7)) / 12), 0, 0.22, 'triangle', 0.18);
+  const d = D.dots[D.k], b = dotStage.getBoundingClientRect();
+  sfx.dot(D.k);
+  sparkle(b.left + D.ox + d.x * D.s, b.top + D.oy + d.y * D.s, SPARKS, 5, 30);
   D.k++;
   if (D.k === D.dots.length) { D.done = true; setTimeout(() => revealDots(D), 350); }
   drawDots(D);
 }
 function revealDots(D) {
   if (dotGame !== D) return;
+  sfx.magic();
   const t0 = performance.now();
   const step = (now) => {
     if (dotGame !== D) return;
@@ -25079,7 +25363,7 @@ function finishDots(D) {
   $('#dot-title').textContent = `It's the ${D.p.name.toLowerCase()}!`;
   dotDone.hidden = false;
   dotDone.classList.add('fresh');
-  fanfare();
+  sfx.fanfare();
   confetti(D.p.colors);
 }
 $('#dot-again').addEventListener('click', () => {
@@ -25137,7 +25421,7 @@ function showStickers() {
       const c = fitCanvas(cv, 92, 69);
       c.scale(0.92, 0.92);
       drawArt(c, sc, sc, null, 1.1);
-      b.addEventListener('click', () => { if (stk.scene !== sc) { tone(660, 0, 0.12, 'sine', 0.1); openScene(sc.id); } });
+      b.addEventListener('click', () => { if (stk.scene !== sc) { sfx.whoosh(); openScene(sc.id); } });
       strip.append(b);
     });
     ART_DATA.stickers.forEach((a) => {
@@ -25159,6 +25443,7 @@ function showStickers() {
 }
 function openScene(id) {
   const S = stk;
+  disarmClear();
   S.items.forEach((it) => { it.el.width = it.el.height = 0; it.el.remove(); });
   S.scene = ART_DATA.scenes.find((x) => x.id === id);
   settings.scene = id;
@@ -25169,6 +25454,15 @@ function openScene(id) {
   S.items = saved.filter((o) => STICKS.has(o.id)).map(makeItem);
   S.sel = null;
   layoutStickers();
+  // an empty scene: after a moment, the stickers in the tray hop to say "pick me"
+  clearTimeout(S.invite);
+  if (!S.items.length) S.invite = setTimeout(() => { if (stk === S && !S.items.length && !S.drag && !stickersScreen.hidden) inviteTray(); }, 2500);
+}
+function inviteTray() {
+  if (REDUCED) return;
+  const r = trayRow.getBoundingClientRect();
+  [...trayRow.children].filter((b) => { const q = b.getBoundingClientRect(); return q.right > r.left && q.left < r.right; }).slice(0, 14)
+    .forEach((b, i) => b.animate([{ transform: 'none' }, { transform: 'translateY(-12px)', offset: 0.4 }, { transform: 'none' }], { duration: 500, delay: i * 70, easing: 'ease-out' }));
 }
 function makeItem(o) {
   const el = document.createElement('canvas');
@@ -25236,20 +25530,23 @@ function raiseItem(it) {
 }
 function addSticker(id, x, y) {
   const S = stk;
-  if (S.items.length >= STICK_MAX) { boop(); return null; }
+  if (S.items.length >= STICK_MAX) { sfx.oops(); return null; }
   const it = makeItem({ id, x, y, s: 1 });
   S.items.push(it);
   placeItem(it);
-  popSound(S.items.length);
+  sfx.pop(S.items.length);
   return it;
 }
 function removeItem(it) {
-  const S = stk;
-  S.items.splice(S.items.indexOf(it), 1);
+  const S = stk, i = S.items.indexOf(it);
+  if (i < 0) return;  // already gone, with the rest of the scene
+  S.items.splice(i, 1);
+  const at = mid(it.el);
   it.el.width = it.el.height = 0;
   it.el.remove();
   if (S.sel === it) S.sel = null;
-  boop();
+  sfx.bin();
+  sparkle(...at, ['#FFFFFF', '#D5DCE8', '#AEB9CC'], 7, 40);
   saveStickers();
   placeTools();
 }
@@ -25269,6 +25566,7 @@ const overTrash = (pt) => {
 const touchPts = new Map();
 function startDrag(it, id, pt) {
   const S = stk;
+  it.el.getAnimations().forEach((a) => a.cancel());
   raiseItem(it);
   selectItem(it);
   S.drag = { it, id, dx: it.x - (pt.x - S.ox) / S.k, dy: it.y - (pt.y - S.oy) / S.k, pinch: null };
@@ -25278,17 +25576,29 @@ stickerStage.addEventListener('pointerdown', (e) => {
   const S = stk;
   if (!S || e.target.closest('.sticker-tools') || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const pt = stkPt(e);
-  touchPts.set(e.pointerId, pt);
+  if (e.isPrimary) {
+    // the first finger of a new touch: nothing else can still be down, whatever lifts went missing
+    touchPts.clear();
+    S.tray = null;
+    if (S.drag) dropSticker(S, null);
+  }
   if (S.drag) {
-    // a second finger on the sticker being moved: pinch to resize it
-    if (touchPts.size === 2) { const [a, b] = [...touchPts.values()]; S.drag.pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: S.drag.it.s }; }
+    // a second finger on or near the sticker being moved: pinch to resize it. Anywhere else, it's ignored.
+    const it = S.drag.it, cx = S.ox + it.x * S.k, cy = S.oy + it.y * S.k;
+    if (touchPts.size === 1 && Math.abs(pt.x - cx) < it.w / 2 + 60 && Math.abs(pt.y - cy) < it.h / 2 + 60) {
+      touchPts.set(e.pointerId, pt);
+      const [a, b] = [...touchPts.values()];
+      S.drag.pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: it.s };
+    }
     return;
   }
+  touchPts.set(e.pointerId, pt);
   const it = itemAt(pt);
   if (!it) { selectItem(null); return; }
   e.preventDefault();
   try { stickerStage.setPointerCapture(e.pointerId); } catch (err) { /* the drag works without it */ }
   startDrag(it, e.pointerId, pt);
+  sfx.lift();
 });
 document.addEventListener('pointermove', (e) => {
   const S = stk;
@@ -25300,7 +25610,7 @@ document.addEventListener('pointermove', (e) => {
     if (dy < -14 && Math.abs(dy) > Math.abs(dx)) {
       S.tray = null;
       const pt = stkPt(e), it = addSticker(T.sticker, (pt.x - S.ox) / S.k, (pt.y - S.oy) / S.k);
-      if (it) startDrag(it, e.pointerId, pt);
+      if (it) { touchPts.set(e.pointerId, pt); startDrag(it, e.pointerId, pt); }
     }
     return;
   }
@@ -25332,30 +25642,43 @@ function endSticker(e) {
     // a tap on a sticker in the tray puts it near the middle of the scene
     if (e.type === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 12) {
       const it = addSticker(T.sticker, 50 + (Math.random() - 0.5) * 60, 42 + (Math.random() - 0.5) * 34);
-      if (it) { raiseItem(it); selectItem(it); saveStickers(); }
+      if (it) {
+        raiseItem(it);
+        selectItem(it);
+        saveStickers();
+        if (!REDUCED) it.el.animate([{ transform: `${it.el.style.transform} scale(.3)` }, { transform: `${it.el.style.transform} scale(1.12)`, offset: 0.6 }, { transform: it.el.style.transform }], { duration: 320, easing: 'ease-out' });
+        sparkle(...mid(it.el), SPARKS, 6, it.w * 0.7);
+      }
     }
     return;
   }
   const D = S.drag;
   if (!D) return;
   if (e.pointerId !== D.id) { if (touchPts.size < 2) D.pinch = null; return; }
+  dropSticker(S, stkPt(e));
+}
+// Let go of the sticker being moved: into the bin if it was dropped there (pt), or wherever it is.
+function dropSticker(S, pt) {
+  const D = S.drag;
   S.drag = null;
+  const binned = D.moved && pt && overTrash(pt);  // before the bin hides: hidden, it has no size to drop on
   stickerTrash.hidden = true;
-  const pt = stkPt(e);
-  if (D.moved && overTrash(pt)) { stickerTrash.classList.remove('hot'); removeItem(D.it); return; }
   stickerTrash.classList.remove('hot');
+  if (binned) { removeItem(D.it); return; }
   D.it.x = Math.max(0, Math.min(100, D.it.x));
   D.it.y = Math.max(0, Math.min(75, D.it.y));
   placeItem(D.it);
-  if (D.moved) tone(523.25, 0, 0.1, 'sine', 0.1);
+  if (D.moved) { sfx.drop(); boing(D.it.el, D.it.el.style.transform, 1.06); }
   saveStickers();
   placeTools();
 }
 ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, endSticker));
 trayRow.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.tray-sticker');
-  if (!b || !stk || stk.drag) return;
-  stk.tray = { id: e.pointerId, sticker: b.dataset.id, x: e.clientX, y: e.clientY };
+  if (!b || !stk) return;
+  if (e.isPrimary && stk.drag) { touchPts.clear(); dropSticker(stk, null); }  // as on the stage: a lost lift
+  if (stk.drag) return;
+  stk.tray ={ id: e.pointerId, sticker: b.dataset.id, x: e.clientX, y: e.clientY };
 });
 stickerTools.addEventListener('click', (e) => {
   const b = e.target.closest('button'), S = stk, it = S && S.sel;
@@ -25364,8 +25687,7 @@ stickerTools.addEventListener('click', (e) => {
   if (act === 'remove') { removeItem(it); return; }
   if (act === 'bigger') it.s = Math.min(3, it.s * 1.25);
   if (act === 'smaller') it.s = Math.max(0.4, it.s / 1.25);
-  if (act === 'flip') it.f = !it.f;
-  tone(act === 'smaller' ? 440 : 660, 0, 0.1, 'sine', 0.1);
+  if (act === 'flip') { it.f = !it.f; sfx.whoosh(); } else sfx.grow(act === 'bigger');
   placeItem(it);
   placeTools();
   saveStickers();
@@ -25391,9 +25713,10 @@ clearBtn.addEventListener('click', () => {
   S.sel = null;
   saveStickers();
   placeTools();
-  boop();
+  sfx.clear();
 });
-new ResizeObserver(() => layoutStickers()).observe(stickerStage);
+// a frame later: layoutStickers can change the stage's own size, and doing that inside the observer loops it
+new ResizeObserver(() => requestAnimationFrame(layoutStickers)).observe(stickerStage);
 
 /* ---------- dress up ---------- */
 const dressScreen = $('#dressup-screen');
@@ -25441,7 +25764,7 @@ function buildDressTabs() {
     b.addEventListener('click', () => {
       if (dress.tab === cat.id) return;
       dress.tab = cat.id;
-      tone(587.33, 0, 0.1, 'sine', 0.1);
+      sfx.pick(DU.categories.indexOf(cat) + 2);
       buildDressOptions();
       refreshDress();
     });
@@ -25497,8 +25820,15 @@ function refreshDress() {
 }
 function dressChanged() {
   store.set(DRESS_KEY, JSON.stringify(dress.pick));
-  tone(NOTES[(Math.random() * NOTES.length) | 0], 0, 0.14, 'triangle', 0.16);
+  sfx.swish();
   refreshDress();
+  twirl(1);
+}
+// The princess bounces in her new clothes, with stars around her.
+function twirl(stars) {
+  const base = dressCv.style.transform, b = dressCv.getBoundingClientRect();
+  if (!REDUCED) dressCv.animate([{ transform: base }, { transform: `${base} scale(1.04, 0.97)`, offset: 0.25 }, { transform: `${base} translateY(-3%) scale(0.98, 1.03)`, offset: 0.55 }, { transform: base }], { duration: 420, easing: 'ease-out' });
+  for (let i = 0; i < stars; i++) sparkle(b.left + b.width * (0.2 + Math.random() * 0.6), b.top + b.height * (0.15 + Math.random() * 0.6), SPARKS, 6, 40);
 }
 function layoutDress() {
   if (!dress || dressScreen.hidden) return;
@@ -25509,7 +25839,7 @@ function layoutDress() {
   drawDressInto(dressCv, dress.pick, [0, 0, bw, bh], w, h);
   dressCv.style.transform = `translate(${Math.round((W - w) / 2)}px, ${Math.round((H - h) / 2)}px)`;
 }
-new ResizeObserver(() => layoutDress()).observe(dressStage);
+new ResizeObserver(() => requestAnimationFrame(layoutDress)).observe(dressStage);  // as for the stickers
 $('#dress-random').addEventListener('click', () => {
   if (!dress) return;
   const any = (n) => (Math.random() * n) | 0;
@@ -25518,21 +25848,29 @@ $('#dress-random').addEventListener('click', () => {
     if (c.slot) dress.pick.colors[c.slot] = any(DU.slots[c.slot].length);
   });
   store.set(DRESS_KEY, JSON.stringify(dress.pick));
-  chime();
+  sfx.magic();
   refreshDress();
+  twirl(4);
 });
 
 /* ---------- routing: the games at #, the painting shelf at #paint, #fish paints the fish,
    #puzzles and #puzzle/fish for puzzles, #memory, #dots and #dots/fish, #stickers, #dressup ---------- */
 function route() {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const id = address();
   const p = PICS.find((q) => q.id === id);
   const puzzle = id.startsWith('puzzle/') && PICS.find((q) => q.id === id.slice(7));
   const dotsPic = id.startsWith('dots/') && PICS.find((q) => q.id === id.slice(5));
   if (!puzzle) stopJigsaw();
   if (!dotsPic) stopDots();
   if (id !== 'memory') stopMemory();
-  if (stk && id !== 'stickers') { stk.drag = stk.tray = null; selectItem(null); }
+  if (stk && id !== 'stickers') {
+    if (stk.drag) dropSticker(stk, null);
+    stk.tray = null;
+    touchPts.clear();
+    selectItem(null);
+    disarmClear();
+    clearTimeout(stk.invite);
+  }
   if (p) { openBoard(p); return; }
   leaveBoard();
   if (id === 'paint') showShelf();
