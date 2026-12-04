@@ -1,0 +1,181 @@
+// Tidy-Up Baskets: rounds played by finger at every level, and the game surviving what an iPad does to it.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// What's on the screen: the toys on the floor, the baskets (with what each takes), the odd-one-out choices.
+const STATE = `(() => {
+  const vis = (e) => !e.hidden && e.getClientRects().length, at = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  const feats = (e) => ({ color: e.dataset.color, kind: e.dataset.kind, shape: e.dataset.shape });
+  const g = document.getElementById('game-tidy-up');
+  const items = [...g.querySelectorAll('.tu-item')].filter((e) => vis(e) && !e.classList.contains('tu-in')).map((e) => ({ a: e.dataset.a, ...feats(e), ...at(e) }));
+  const sorted = [...g.querySelectorAll('.tu-item.tu-in')].filter(vis).length;
+  const bks = [...g.querySelectorAll('.tu-bk')].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return { ...feats(e), x: r.left + r.width / 2, y: r.top + r.height * 0.45 }; });
+  const picks = [...g.querySelectorAll('.tu-pick')].filter(vis).map((e) => ({ a: e.dataset.a, ...feats(e), ...at(e) }));
+  const done = !g.querySelector('.done').hidden;
+  return { items, sorted, bks, picks, done, phase: done ? 'done' : picks.length ? 'odd' : 'sort' };
+})()`;
+const fits = (it, bk) => ['color', 'kind', 'shape'].every((f) => !bk[f] || bk[f] === it[f]);
+const key = (bks) => bks.map((q) => [q.color, q.kind, q.shape].filter(Boolean).join('+')).join(' | ');
+// The state once the game's toys and baskets have stopped moving (they spill out of the box, and the box is busy
+// until then). The pointing hand and the stars don't count.
+const CALM = `document.getElementById('game-tidy-up').getAnimations({ subtree: true }).every((a) => a.playState !== 'running' ||
+  a.effect?.getComputedTiming().iterations === Infinity || !!a.effect?.target?.matches?.('.tu-hand, .tu-ghost'))`;
+async function ready(b) { await b.until(CALM, 6000); await sleep(120); await b.until(CALM, 6000); return b.ev(STATE); }
+// Drag the first toy on the floor to its basket (or to a wrong one): the state after.
+async function sortOne(b, wrong = false) {
+  const s = await ready(b), it = s.items[0];
+  if (!it) return s;
+  const to = s.bks.find((q) => (wrong ? !fits(it, q) : fits(it, q)));
+  if (to) await b.swipe([[it.x, it.y], [to.x, to.y]], 6);
+  return ready(b);
+}
+// Sort the toys on the floor now (not the ones that come out after the switch).
+async function sortAll(b) { const n = (await ready(b)).items.length; for (let i = 0; i < n; i++) await sortOne(b); }
+// The one of the four that differs from the other three in some feature.
+function oddOne(picks) {
+  for (const f of ['color', 'kind', 'shape']) {
+    const n = {};
+    picks.forEach((p) => { if (p[f]) n[p[f]] = (n[p[f]] || 0) + 1; });
+    const three = Object.keys(n).find((k) => n[k] === 3);
+    if (three) { const i = picks.findIndex((p) => p[f] !== three); if (i >= 0) return i; }
+  }
+  return -1;
+}
+async function openAt(b, level, tag, extra = '') {
+  await b.open('');
+  await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:game:tidy-up:level', '${level}'); ${extra}`);
+  await b.open(`?${tag}#tidy-up`);
+  await b.until(`!!document.querySelector('#game-tidy-up .tu-bk')`, 10000);
+  return ready(b);
+}
+const inStage = `(() => { const s = document.querySelector('#game-tidy-up .play-stage').getBoundingClientRect();
+  return [...document.querySelectorAll('#game-tidy-up .tu-item:not(.tu-in), #game-tidy-up .tu-bk, #game-tidy-up .tu-pick')].filter((e) => !e.hidden && e.getClientRects().length).every((e) => {
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > s.left && x < s.right && y > s.top && y < s.bottom; }); })()`;
+
+async function playLevels(b, levels) {
+  for (const [level, n] of levels) {
+    let s = await openAt(b, level, `l${level}`);
+    b.check(`level ${level}: ${n} baskets, each with a picture, and toys on the floor`, s.bks.length === n && s.items.length >= 4 &&
+      (await b.ev(`[...document.querySelectorAll('#game-tidy-up .tu-bk:not([hidden]) .tu-tag canvas')].every((c) => c.width > 0)`)), `${s.bks.length} baskets, ${s.items.length} toys`);
+    const count = s.items.length;
+    s = await sortOne(b, true);
+    b.check(`level ${level}: a toy dropped on the wrong basket bounces back to the floor`, s.items.length === count && s.sorted === 0, `${s.items.length} on the floor, ${s.sorted} sorted`);
+    s = await sortOne(b);
+    b.check(`level ${level}: a toy dropped on its basket goes in`, s.sorted === 1 && s.items.length === count - 1);
+    const first = key(s.bks);
+    await sortAll(b);
+    if (level > 4) {
+      s = await ready(b);
+      await b.until(`(${STATE}).items.length > 0`, 4000);
+      s = await ready(b);
+      b.check(`level ${level}: halfway, the baskets change and more toys spill out`, s.phase === 'sort' && key(s.bks) !== first && s.items.length >= 4 && s.sorted === 0, `${first} → ${key(s.bks)}`);
+      await sortAll(b);
+    }
+    const odd = await b.until(`(${STATE}).picks.length === 4`, 5000) >= 0;
+    s = await ready(b);
+    const i = oddOne(s.picks);
+    b.check(`level ${level}: the round ends with four things, one of them different`, odd && i >= 0, JSON.stringify(s.picks.map((p) => p.a)));
+    if (i < 0) continue;
+    const wrong = s.picks[(i + 1) % 4];
+    await b.tap(wrong.x, wrong.y);
+    await sleep(300);
+    b.check(`level ${level}: tapping one that belongs does nothing worse than a wiggle`, (await b.ev(STATE)).phase === 'odd');
+    await b.tap(s.picks[i].x, s.picks[i].y);
+    b.check(`level ${level}: tapping the odd one out finishes the round`, await b.until(`(${STATE}).phase === 'done'`, 4000) >= 0);
+  }
+}
+
+export default {
+  'tidy-up': {
+    about: 'Tidy-Up Baskets at 4 and 5 by finger: a wrong basket bounces back, the rule switches at 5, and the odd one out ends the round',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await playLevels(b, [[4, 2], [5, 3]]);
+    },
+  },
+  'tidy-up-grid': {
+    about: 'Tidy-Up Baskets at 6+: four baskets by two features, a switch with no sparkle; then play again and the level buttons',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await playLevels(b, [[6, 4]]);
+      // play again, and the level buttons
+      await b.ev(`document.querySelector('#game-tidy-up .done .btn').click()`);
+      let s = await ready(b);
+      b.check('play again deals a new round', s.phase === 'sort' && s.items.length >= 4 && s.sorted === 0);
+      const btn = await b.at('#game-tidy-up .size[data-n="5"]');
+      await b.tap(btn.x, btn.y);
+      s = await ready(b);
+      b.check('the middle level button gives three baskets, and is remembered', s.bks.length === 3 && (await b.ev(`localStorage.getItem('paintpots:v2:game:tidy-up:level')`)) === '5');
+    },
+  },
+  'tidy-up-life': {
+    about: 'Tidy-Up Baskets kept while away, after a reload and a turn; lost and extra fingers; broken saved data',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      let s = await openAt(b, 5, 'life');
+      await sortOne(b);
+      // left alone, after a quiet spell a hand shows a toy going into its basket
+      const hint = await b.until(`document.querySelector('#game-tidy-up .tu-hand').getAnimations().length > 0`, 16000);
+      b.check('after about 12 quiet seconds, a hand shows what to do', hint > 9000, `${hint} ms`);
+      s = await sortOne(b);
+      const was = { sorted: s.sorted, bks: key(s.bks), floor: s.items.map((i) => i.a).sort().join() };
+      const same = (t) => t.sorted === was.sorted && key(t.bks) === was.bks && t.items.map((i) => i.a).sort().join() === was.floor;
+      // away to the games and back
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const quiet = await b.ev(`document.getElementById('game-tidy-up').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length === 0`);
+      await b.ev(`location.hash = 'tidy-up'`);
+      s = await ready(b);
+      b.check('left halfway and opened again, the round is as it was, and nothing moved while away', same(s) && quiet, JSON.stringify({ was, now: { sorted: s.sorted, bks: key(s.bks) } }));
+      await b.reload();
+      await b.until(`!!document.querySelector('#game-tidy-up .tu-bk')`, 10000);
+      s = await ready(b);
+      b.check('after a reload the round is as it was', same(s), `${s.sorted} sorted, ${key(s.bks)}`);
+      // turned mid-game
+      await b.rotate();
+      await b.frames(3);
+      s = await ready(b);
+      const fit = await b.ev(`${inStage} && document.documentElement.scrollWidth <= innerWidth`);
+      s = await sortOne(b);
+      b.check('turned sideways, the toys and baskets fit, and sorting goes on', fit && s.sorted === was.sorted + 1, `fits ${fit}, ${s.sorted} sorted`);
+      await b.rotate();
+      await b.frames(3);
+      s = await ready(b);
+      b.check('turned back upright, it all fits again', await b.ev(inStage));
+      // a finger whose lift was lost, then a new one
+      let it = s.items[0];
+      await b.ev(`__pe('pointerdown', 4242, ${it.x}, ${it.y}, true, document.querySelector('#game-tidy-up .play-stage'))`);
+      const n0 = s.sorted;
+      s = await sortOne(b);
+      b.check('after a lost touch, the next finger still sorts', s.sorted === n0 + 1, `${n0} → ${s.sorted}`);
+      // broken saved data: the game still opens and plays
+      const bad = [];
+      for (const val of ['{oops', 'null', '42', '"text"', '[]', '{}', '{"v":1,"level":5,"type":"sticker","halves":[{"feats":["color"],"baskets":[{},{}],"items":[{"a":"nope"}]}],"half":0,"phase":"sort"}',
+        '{"v":1,"level":4,"type":"block","halves":[{"feats":["shape"],"baskets":[{"shape":"star"},{"shape":"heart"}],"items":[{"a":"block:red:star","fx":9,"fy":null,"b":1}]}],"half":0,"phase":"odd","odd":{"f":"shape","items":[],"ans":7}}']) {
+        await b.open('');
+        await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:game:tidy-up:round', ${JSON.stringify(val)}); localStorage.setItem('paintpots:v2:game:tidy-up:level', '"x"'); localStorage.setItem('paintpots:v2:game:tidy-up:count', '-3')`);
+        await b.open(`?broken=${bad.length}${val.length}#tidy-up`);
+        await b.until(`!!document.querySelector('#game-tidy-up .tu-bk')`, 10000);
+        const s0 = await ready(b);
+        s = await sortOne(b);
+        if (!(s.bks.length === 2 && s.sorted === 1) || b.errors.length) bad.push(val + ' ' + (b.errors[0] || `${s.bks.length} baskets, ${s.sorted} sorted; ${JSON.stringify(s0.items[0])} ${JSON.stringify(s0.bks)} ${await b.ev('innerWidth + "x" + innerHeight')}`));
+      }
+      b.check('broken saved rounds, levels and counts give a fresh round that plays', !bad.length, bad.join('; '));
+      // two fingers at once: the first drags its toy in, the second is ignored. (Last: after a second touch point,
+      // Chrome's touch emulation drops every touch on the next few pages it opens.)
+      s = await openAt(b, 4, 'fingers');
+      if (s.items.length >= 2) {
+        const [p, q] = s.items, to = s.bks.find((k) => fits(p, k)), n1 = s.sorted;
+        await b.fingers('touchStart', [[p.x, p.y, 1]]);
+        await b.fingers('touchStart', [[p.x, p.y, 1], [q.x, q.y, 2]]);
+        for (let k = 1; k <= 6; k++) await b.fingers('touchMove', [[p.x + ((to.x - p.x) * k) / 6, p.y + ((to.y - p.y) * k) / 6, 1], [q.x + k * 12, q.y - k * 10, 2]]);
+        await b.frames(1);
+        await b.fingers('touchEnd');
+        s = await ready(b);
+        const q1 = s.items.find((i) => i.a === q.a);
+        b.check('with two fingers down, only the first one\'s toy moves', s.sorted === n1 + 1 && !!q1 && Math.hypot(q1.x - q.x, q1.y - q.y) < 4, `${s.sorted - n1} sorted`);
+      }
+    },
+  },
+};
