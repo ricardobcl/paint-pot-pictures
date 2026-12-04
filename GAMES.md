@@ -77,7 +77,8 @@ The game's hub tile is listed in `HUB` in `index.html`, by id. Every game in thi
 | Name | What it is |
 |---|---|
 | `tr({ en, pt }, vars)`, `lang`, `onLang(f)` | Words in her language; `{name}` placeholders are filled from `vars`. Re-draw words in `onLang`. |
-| `say({ en, pt }, { then })` | Speaks, if the sound is on and a voice exists; `then` runs when done or at once. `hush()` stops. |
+| `say({ en, pt }, { then })` | Speaks, if the sound is on and a voice exists; `then` runs when done or at once (keep a fallback timer: some voices never report the end). `hush()` stops; `canSay()` says whether she'll hear it. |
+| `setSound(on)` | Turns the sound on or off, as the speaker buttons do: for a game that needs sound and offers a big button for it. |
 | `sfx.*` | `pop(n)`, `pick(n)`, `tap()`, `oops()`, `chime()`, `fanfare()`, `magic()`, `lift()`, `drop()`, `snap(n)`, `flip(up)`, `match()`, `miss()`, `dot(n)`, `grow(up)`, `whoosh()`, `bin()`, `clear()`, `swish()`, `hello(n)` |
 | `mallet`, `bell`, `bubble`, `blip`, `hiss`, `penta(i)`, `major(i)` | Parts for your own sounds: `(m, t0, …)`. `penta(i)` walks the C major pentatonic up from C5. |
 | `sparkle(x, y, colors, n, reach)`, `SPARKS`, `mid(el)`, `boing(el, transform)`, `confetti(colors)` | Stars at a screen point, the middle of an element, a quick grow for something placed by its transform, and the end-of-game confetti. |
@@ -91,7 +92,7 @@ The game's hub tile is listed in `HUB` in `index.html`, by id. Every game in thi
 | `ART_DATA.scenes`, `drawArt(c, art, art, null, line)` | The 6 scenes (100 × 75) and any `Art` drawing. |
 | `DU`, `drawDressInto(canvas, pick, crop, w, h)`, `dressDefault()` | The dress-up princess. `DU.box` is her size; `dress?.pick` is her current outfit. |
 | `ART_DATA.games['<id>']` | The game's own art from `tools/gen/game_<id>.py`: a list of `Art` objects, drawn with `drawArt`. |
-| `ICON`, `STAR`, `$`, `REDUCED`, `shuffle(list)`, `go(address)` | Icons (`back`, `arrow`, `reset`, `check`, `plus`, `minus`, `flip`, `trash`, `sparkle`, …), the star, `querySelector`, reduced motion, shuffling, going to an address. |
+| `ICON`, `STAR`, `$`, `REDUCED`, `shuffle(list)`, `go(address)` | Icons (`back`, `arrow`, `reset`, `check`, `close`, `plus`, `minus`, `flip`, `trash`, `sparkle`, …), the star, `querySelector`, reduced motion, shuffling, going to an address. |
 
 CSS variables to use: `--ink`, `--ink-soft`, `--card`, `--paper`, `--sun`, `--accent`, `--warn`, `--shadow`, `--gloss`, `--font-display` and `--font-body`. The page has light and dark themes, so use the variables rather than fixed colours for anything that isn't art. The classes `.btn`, `.btn.icon`, `.btn.primary`, `.size`, `.sizes` and `.done` are ready to use.
 

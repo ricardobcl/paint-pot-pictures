@@ -23026,6 +23026,7 @@ const ICON = {
   reset: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
   refresh: svg('<path d="M20.5 12a8.5 8.5 0 0 1-14.8 5.7"/><path d="M3.5 12a8.5 8.5 0 0 1 14.8-5.7"/><path d="M18.5 2.5v4h-4"/><path d="M5.5 21.5v-4h4"/>'),
   check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   zoomIn: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/>'),
   zoomOut: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/><path d="M7.5 10.5h6"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
@@ -23381,13 +23382,14 @@ function renderSound() {
     b.title = t(settings.sound ? 'soundOn' : 'soundOff');
   });
 }
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.sound')) return;
-  settings.sound = !settings.sound;
+// Sound on or off, from the speaker buttons or from a game that asks for it (a game that needs sound offers a big one).
+function setSound(on) {
+  settings.sound = !!on;
   saveSettings();
   renderSound();
   if (settings.sound) sfx.on(); else hush();
-});
+}
+document.addEventListener('click', (e) => { if (e.target.closest('.sound')) setSound(!settings.sound); });
 
 // A Home Screen app has no reload button. Fetch the page past the browser cache, then reload it.
 // Reload only once the new page has arrived, so being offline never swaps the game for an error page.
@@ -26205,6 +26207,9 @@ function say(words, { rate = 0.92, pitch = 1.08, then } = {}) {
   } catch (e) { done(); }
 }
 const hush = () => { try { if (canSpeak) speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } };
+// Whether say() will be heard: the sound is on, and the iPad has a voice for her language (voices load late, so ask
+// when it matters, not once at the start).
+const canSay = () => settings.sound && canSpeak && (loadVoices(), !!voiceFor(lang));
 
 /* ---------- the game kit: more games plug in here, each from its own file in games/ (see GAMES.md) ---------- */
 const GAMES = new Map();
@@ -26296,6 +26301,2078 @@ function leaveGame() {
 }
 
 /*GAMES*/
+/* games/first-sound.js */
+(() => {
+// games/first-sound.js: First-Sound Hunt. Listening games with pictures, in her language: drum the beats (syllables)
+// of a word and find the picture that rhymes (4), find the picture that starts like a word (5), and spell a short
+// word with letter tiles (6+). The voice only ever says whole words, never sounds on their own.
+const store = gameStore('first-sound');
+let F = null;   // this game's state while it is open
+
+/* ---------- the words ----------
+   Each: [word, picture (a sticker, or one of ART below), its beats split by '-', its rhyme, how it starts, 1 if it's
+   short enough to spell]. Words rhyme when their rhymes match. "How it starts" is the sound, not the letter: cat and
+   key both start with k, and a blend (sn, tr) only matches the same blend. Words that start with a vowel don't
+   play the first-sound game (''). */
+const WORDS = {
+  en: [
+    ['cat', 'kitten', 'cat', 'at', 'k', 1], ['hat', 'hat', 'hat', 'at', 'h', 1], ['dog', 'puppy', 'dog', 'og', 'd', 1], ['frog', 'frog', 'frog', 'og', 'fr', 1],
+    ['bee', 'bee', 'bee', 'ee', 'b', 1], ['tree', 'tree', 'tree', 'ee', 'tr', 0], ['key', 'key', 'key', 'ee', 'k', 1], ['star', 'star', 'star', 'ar', 'st', 1],
+    ['car', 'car', 'car', 'ar', 'k', 1], ['house', 'house', 'house', 'ouse', 'h', 0], ['mouse', 'mouse', 'mouse', 'ouse', 'm', 0], ['moon', 'moon', 'moon', 'oon', 'm', 1],
+    ['spoon', 'spoon', 'spoon', 'oon', 'sp', 0], ['balloon', 'balloon', 'bal-loon', 'oon', 'b', 0], ['snake', 'snake', 'snake', 'ake', 'sn', 0],
+    ['cake', 'cake', 'cake', 'ake', 'k', 1], ['cupcake', 'cupcake', 'cup-cake', 'ake', 'k', 0], ['boat', 'boat', 'boat', 'oat', 'b', 1], ['goat', 'goat', 'goat', 'oat', 'g', 1],
+    ['whale', 'whale', 'whale', 'ale', 'w', 0], ['snail', 'snail', 'snail', 'ale', 'sn', 0], ['sun', 'sun', 'sun', 'un', 's', 1], ['sock', 'sock', 'sock', 'ock', 's', 1],
+    ['fish', 'fish', 'fish', 'ish', 'f', 1], ['duck', 'duckling', 'duck', 'uck', 'd', 1], ['ball', 'ball', 'ball', 'all', 'b', 1], ['kite', 'kite', 'kite', 'ite', 'k', 1],
+    ['bird', 'bird', 'bird', 'ird', 'b', 1], ['heart', 'heart', 'heart', 'art', 'h', 0], ['hand', 'hand', 'hand', 'and', 'h', 1], ['shoe', 'shoe', 'shoe', 'oo', 'sh', 0],
+    ['sheep', 'sheep', 'sheep', 'eep', 'sh', 0], ['drum', 'drum', 'drum', 'um', 'dr', 1], ['train', 'train', 'train', 'ain', 'tr', 0],
+    ['bunny', 'bunny', 'bun-ny', 'unny', 'b', 0], ['rainbow', 'rainbow', 'rain-bow', 'ow', 'r', 0], ['rocket', 'rocket', 'rock-et', 'ocket', 'r', 0],
+    ['turtle', 'turtle', 'tur-tle', 'urtle', 't', 0], ['teddy', 'teddy', 'ted-dy', 'eddy', 't', 0], ['mermaid', 'mermaid', 'mer-maid', 'aid', 'm', 0],
+    ['candle', 'candle', 'can-dle', 'andle', 'k', 0], ['castle', 'castle', 'cas-tle', 'astle', 'k', 0], ['present', 'present', 'pres-ent', 'ent', 'pr', 0],
+    ['princess', 'princess', 'prin-cess', 'ess', 'pr', 0], ['donut', 'donut', 'do-nut', 'ut', 'd', 0], ['snowman', 'snowman', 'snow-man', 'an', 'sn', 0],
+    ['flower', 'flower', 'flow-er', 'ower', 'fl', 0], ['butterfly', 'butterfly', 'but-ter-fly', 'y', 'b', 0], ['ladybug', 'ladybug', 'la-dy-bug', 'ug', 'l', 0],
+    ['dinosaur', 'dinosaur', 'di-no-saur', 'aur', 'd', 0], ['unicorn', 'unicorn', 'u-ni-corn', 'orn', '', 0],
+  ],
+  pt: [
+    ['gato', 'kitten', 'ga-to', 'ato', 'g', 1], ['pato', 'duckling', 'pa-to', 'ato', 'p', 1], ['rato', 'mouse', 'ra-to', 'ato', 'R', 1], ['sapato', 'shoe', 'sa-pa-to', 'ato', 's', 0],
+    ['cão', 'puppy', 'cão', 'ão', 'k', 1], ['mão', 'hand', 'mão', 'ão', 'm', 1], ['balão', 'balloon', 'ba-lão', 'ão', 'b', 0], ['coração', 'heart', 'co-ra-ção', 'ão', 'k', 0],
+    ['foguetão', 'rocket', 'fo-gue-tão', 'ão', 'f', 0], ['sol', 'sun', 'sol', 'ol', 's', 1], ['caracol', 'snail', 'ca-ra-col', 'ol', 'k', 0],
+    ['abelha', 'bee', 'a-be-lha', 'elha', '', 0], ['ovelha', 'sheep', 'o-ve-lha', 'elha', '', 0], ['sereia', 'mermaid', 'se-rei-a', 'eia', 's', 0],
+    ['baleia', 'whale', 'ba-lei-a', 'eia', 'b', 0], ['meia', 'sock', 'mei-a', 'eia', 'm', 1], ['estrela', 'star', 'es-tre-la', 'ela-e', '', 0],
+    ['vela', 'candle', 've-la', 'ela-E', 'v', 1], ['planeta', 'planet', 'pla-ne-ta', 'eta', 'pl', 0], ['borboleta', 'butterfly', 'bor-bo-le-ta', 'eta', 'b', 0],
+    ['joaninha', 'ladybug', 'jo-a-ni-nha', 'inha', '', 0], ['varinha', 'wand', 'va-ri-nha', 'inha', 'v', 0], ['flor', 'flower', 'flor', 'or', 'fl', 1],
+    ['tambor', 'drum', 'tam-bor', 'or', 't', 0], ['gelado', 'ice-cream', 'ge-la-do', 'ado', '', 0], ['dado', 'die', 'da-do', 'ado', 'd', 1],
+    ['bola', 'ball', 'bo-la', 'ola', 'b', 1], ['bolo', 'cake', 'bo-lo', 'olo', 'b', 1], ['sapo', 'frog', 'sa-po', 'apo', 's', 1], ['casa', 'house', 'ca-sa', 'asa', 'k', 1],
+    ['carro', 'car', 'car-ro', 'arro', 'k', 0], ['peixe', 'fish', 'pei-xe', 'eixe', 'p', 0], ['lua', 'moon', 'lu-a', 'ua', 'l', 1], ['chave', 'key', 'cha-ve', 'ave', 'S', 0],
+    ['chapéu', 'hat', 'cha-péu', 'éu', 'S', 0], ['barco', 'boat', 'bar-co', 'arco', 'b', 0], ['cabra', 'goat', 'ca-bra', 'abra', 'k', 0], ['cobra', 'snake', 'co-bra', 'obra', 'k', 1],
+    ['colher', 'spoon', 'co-lher', 'er', 'k', 0], ['coroa', 'crown', 'co-ro-a', 'oa', 'k', 0], ['comboio', 'train', 'com-boi-o', 'oio', 'k', 0],
+    ['coelho', 'bunny', 'co-e-lho', 'elho', 'k', 0], ['tartaruga', 'turtle', 'tar-ta-ru-ga', 'uga', 't', 0], ['dinossauro', 'dinosaur', 'di-nos-sau-ro', 'auro', 'd', 0],
+    ['princesa', 'princess', 'prin-ce-sa', 'esa', 'pr', 0], ['castelo', 'castle', 'cas-te-lo', 'elo', 'k', 0], ['papagaio', 'kite', 'pa-pa-gai-o', 'aio', 'p', 0],
+    ['urso', 'teddy', 'ur-so', 'urso', '', 1], ['árvore', 'tree', 'ár-vo-re', 'ore', '', 0], ['pássaro', 'bird', 'pás-sa-ro', 'aro', 'p', 0],
+  ],
+};
+const entry = ([w, pic, syl, rh, fs, spell]) => ({ w, pic, syl: syl.split('-'), rh, fs, spell: !!spell });
+const LISTS = { en: WORDS.en.map(entry), pt: WORDS.pt.map(entry) };
+const words = () => LISTS[lang === 'pt' ? 'pt' : 'en'];
+const find = (w) => words().find((e) => e.w === w);
+
+/* ---------- pictures: the stickers, and these, drawn in the same style ---------- */
+const OL = 'stroke="#2A3350" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const eye = (x, y, r = 3.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2A3350"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.38}" r="${r * 0.34}" fill="#fff"/>`;
+const blush = (x, y, rx = 4.4) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx * 0.6}" fill="#FF9DB5"/>`;
+const smile = (x, y, w = 8) => `<path d="M${x - w / 2} ${y}q${w / 2} ${w * 0.55} ${w} 0" fill="none" stroke="#2A3350" stroke-width="2.6" stroke-linecap="round"/>`;
+const shine = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>`;
+const ART = {
+  hat: `<ellipse cx="50" cy="74" rx="44" ry="12" fill="#7646D6" ${OL}/>
+    <path d="M26 74V30q0-7 7-7h34q7 0 7 7v44q-24 10-48 0z" fill="#8E5CE6" ${OL}/>
+    <path d="M26 56q24 8 48 0v12q-24 8-48 0z" fill="#F06BA8" ${OL}/>
+    <circle cx="63" cy="62" r="6.5" fill="#FFD447" ${OL}/><circle cx="63" cy="62" r="2.2" fill="#FF8A33"/>${shine('M33 30v18')}`,
+  key: `<path d="M44 42h46v12h-6v12h-9V54h-6v9h-9v-9H44z" fill="#FFD447" ${OL}/>
+    <circle cx="30" cy="48" r="21" fill="#FFD447" ${OL}/><circle cx="23" cy="48" r="6.5" fill="#fff" ${OL}/>
+    ${eye(33, 41, 2.8)}${eye(40, 47, 2.8)}${blush(30, 58, 3.6)}${shine('M16 36q4-6 10-8')}`,
+  mouse: `<path d="M70 82q24 4 20-16" fill="none" ${OL}/>
+    <circle cx="27" cy="27" r="16" fill="#B8C0CF" ${OL}/><circle cx="73" cy="27" r="16" fill="#B8C0CF" ${OL}/>
+    <circle cx="27" cy="27" r="9" fill="#FFB6C8"/><circle cx="73" cy="27" r="9" fill="#FFB6C8"/>
+    <ellipse cx="50" cy="74" rx="24" ry="19" fill="#B8C0CF" ${OL}/><ellipse cx="50" cy="48" rx="25" ry="22" fill="#C9D0DD" ${OL}/>
+    <ellipse cx="50" cy="77" rx="13" ry="11" fill="#E4E8F0"/>${eye(41, 45)}${eye(59, 45)}${blush(34, 54)}${blush(66, 54)}
+    <circle cx="50" cy="55" r="3.6" fill="#F06BA8" stroke="#2A3350" stroke-width="2"/>
+    <path d="M38 57l-14 -2M38 61l-13 3M62 57l14-2M62 61l13 3" stroke="#2A3350" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="38" cy="92" rx="8" ry="5" fill="#C9D0DD" ${OL}/><ellipse cx="62" cy="92" rx="8" ry="5" fill="#C9D0DD" ${OL}/>`,
+  moon: `<path d="M58 10A40 40 0 1 0 90 66A32 32 0 0 1 58 10z" fill="#FFD447" ${OL}/>
+    <path d="M28 50q5 4 10 0" fill="none" stroke="#2A3350" stroke-width="2.6" stroke-linecap="round"/>${blush(30, 60)}${smile(42, 66, 9)}
+    <path d="M78 14l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#FFC83D" ${OL}/><circle cx="88" cy="40" r="3" fill="#FFC83D"/>${shine('M20 40q2-12 12-20')}`,
+  spoon: `<g transform="rotate(-38 50 52)"><rect x="44" y="48" width="12" height="48" rx="6" fill="#B8C0CF" ${OL}/>
+    <ellipse cx="50" cy="28" rx="17" ry="23" fill="#D5DCE8" ${OL}/><ellipse cx="50" cy="30" rx="10" ry="15" fill="#E9EDF4"/>${shine('M42 16q-3 6-2 14')}</g>`,
+  snake: `<path d="M14 84q22 10 34-6t-10-30 2-30 40 6" fill="none" stroke="#2A3350" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 84q22 10 34-6t-10-30 2-30 40 6" fill="none" stroke="#6CCB5F" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 86l4-6M40 80l-2-7M40 52l7-4M38 30l6 4M56 20l2 7" stroke="#3E9E45" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M90 34l7-3M90 34l7 3" stroke="#EF3E5C" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="80" cy="30" rx="13" ry="11" fill="#6CCB5F" ${OL}/>${eye(77, 26, 2.8)}${eye(85, 26, 2.8)}${blush(74, 34, 3.4)}`,
+  cake: `<ellipse cx="50" cy="86" rx="44" ry="8" fill="#D5DCE8" ${OL}/><rect x="14" y="56" width="72" height="28" rx="7" fill="#F7A8C4" ${OL}/>
+    <rect x="25" y="34" width="50" height="24" rx="7" fill="#FFF1D6" ${OL}/>
+    <path d="M14 64q6 8 12 0t12 0 12 0 12 0 12 0 12 0v-1q0-7-7-7H21q-7 0-7 7z" fill="#fff" ${OL}/>
+    <rect x="46" y="16" width="8" height="19" rx="3" fill="#4BA6E6" ${OL}/><path d="M50 3c6 6 6 11 0 13c-6-2-6-7 0-13z" fill="#FFC83D" ${OL}/>
+    <circle cx="33" cy="45" r="3" fill="#EF3E5C"/><circle cx="50" cy="48" r="3" fill="#57C15A"/><circle cx="67" cy="45" r="3" fill="#8E5CE6"/>
+    ${eye(42, 73, 2.8)}${eye(58, 73, 2.8)}${smile(50, 77, 7)}`,
+  boat: `<path d="M8 88q8-6 16 0t16 0 16 0 16 0 16 0" fill="none" stroke="#4BA6E6" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 10v58" fill="none" ${OL}/><path d="M54 14q30 22 30 50H54z" fill="#fff" ${OL}/><path d="M46 24q-22 18-24 40h24z" fill="#FFD447" ${OL}/>
+    <path d="M50 10l14 5-14 5z" fill="#EF3E5C" ${OL}/><path d="M10 66h80l-11 17H21z" fill="#EF3E5C" ${OL}/>
+    ${eye(38, 73, 2.6)}${eye(50, 73, 2.6)}${smile(44, 76, 6)}<circle cx="70" cy="74" r="4" fill="#fff" ${OL}/>`,
+  goat: `<path d="M34 24q-6-18-22-16 10 6 12 20z" fill="#C9A27A" ${OL}/><path d="M66 24q6-18 22-16-10 6-12 20z" fill="#C9A27A" ${OL}/>
+    <ellipse cx="18" cy="40" rx="14" ry="7" transform="rotate(20 18 40)" fill="#E9E2D4" ${OL}/><ellipse cx="82" cy="40" rx="14" ry="7" transform="rotate(-20 82 40)" fill="#E9E2D4" ${OL}/>
+    <path d="M46 76q4 18 8 0z" fill="#E9E2D4" ${OL}/><path d="M28 30q22-14 44 0 6 26-4 44-18 12-36 0-10-18-4-44z" fill="#F6F2EA" ${OL}/>
+    <ellipse cx="50" cy="66" rx="12" ry="9" fill="#F7D3D3"/>${eye(40, 46)}${eye(60, 46)}${blush(33, 56)}${blush(67, 56)}
+    <path d="M46 64h0M54 64h0" stroke="#2A3350" stroke-width="4" stroke-linecap="round"/>${smile(50, 70, 7)}`,
+  whale: `<path d="M44 22q-4-10 4-14M52 20q2-10 10-10M48 22v-14" fill="none" stroke="#7FD1FF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M10 58q0-30 36-30 28 0 38 22l8-12q6 16-2 26 6 8 0 16l-9-6q-12 16-37 16-34 0-34-32z" fill="#4BA6E6" ${OL}/>
+    <path d="M14 66q16 22 56 8-12 12-30 12-20 0-26-20z" fill="#BFE3FA" ${OL}/>${eye(30, 54)}${blush(22, 62)}${smile(38, 62, 8)}${shine('M24 38q8-6 18-6')}`,
+  snail: `<path d="M8 84q0-8 10-8h50q14 0 18-14q8 6 6 16-2 10-18 10H14q-6 0-6-4z" fill="#FFE08A" ${OL}/><path d="M80 62L76 34M88 64l6-26" fill="none" ${OL}/>
+    <circle cx="76" cy="32" r="5" fill="#FFE08A" ${OL}/><circle cx="94" cy="36" r="5" fill="#FFE08A" ${OL}/>
+    <circle cx="76" cy="32" r="2" fill="#2A3350"/><circle cx="94" cy="36" r="2" fill="#2A3350"/><circle cx="44" cy="52" r="28" fill="#F28B6C" ${OL}/>
+    <path d="M44 52m-4 0a4 4 0 1 1 8 0a9 9 0 1 1-18 0a14 14 0 1 1 28 0a19 19 0 1 1-38 0" fill="none" stroke="#2A3350" stroke-width="3" stroke-linecap="round"/>
+    ${blush(84, 74, 3.6)}${smile(90, 70, 6)}`,
+  sock: `<path d="M34 8h32v48l20 12q12 8 4 20-8 10-22 2L40 74q-6-4-6-12z" fill="#fff" ${OL}/><path d="M34 8h32v12H34z" fill="#EF3E5C" ${OL}/>
+    <path d="M35 30h30v8H35zM35 46h30v8H35z" fill="#4BA6E6"/><path d="M71 74l13-8q10 6 6 16-4 8-13 5z" fill="#EF3E5C" ${OL}/>
+    <path d="M34 62q0 8 6 12l12 7q2-10-6-16z" fill="#EF3E5C" ${OL}/>`,
+  shoe: `<path d="M10 70q0-24 12-34l22-4q6 10 14 12 18 4 30 12 8 6 8 14v4H10z" fill="#4BA6E6" ${OL}/>
+    <path d="M8 70h88v6q0 8-8 8H16q-8 0-8-8z" fill="#fff" ${OL}/><path d="M68 56q16 4 22 12v2H64q-4-8 4-14z" fill="#fff" ${OL}/>
+    <path d="M42 42l10 8M38 50l12 6M34 58l12 6" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M20 44q4-6 10-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>`,
+  sheep: (() => {
+    const puffs = [[28, 42], [44, 32], [60, 32], [74, 42], [78, 58], [66, 70], [48, 72], [30, 68], [22, 56], [50, 52]];
+    return `<rect x="30" y="68" width="9" height="22" rx="4" fill="#4F5D7C" ${OL}/><rect x="60" y="68" width="9" height="22" rx="4" fill="#4F5D7C" ${OL}/>
+      ${puffs.slice(0, -1).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="#2A3350"/>`).join('')}
+      ${puffs.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12.5" fill="#fff"/>`).join('')}
+      <ellipse cx="18" cy="42" rx="9" ry="5" transform="rotate(25 18 42)" fill="#4F5D7C" ${OL}/><ellipse cx="22" cy="50" rx="13" ry="16" fill="#5E6B8A" ${OL}/>
+      ${eye(17, 48, 2.8)}${eye(27, 48, 2.8)}${blush(14, 56, 3.2)}${blush(30, 56, 3.2)}`;
+  })(),
+  hand: `<path d="M30 94V60L16 46q-6-7 0-12 6-4 12 2l8 8V18q0-7 7-7t7 7v24-28q0-7 7-7t7 7v28-22q0-7 7-7t7 7v26-14q0-7 7-7t7 7v34q0 32-30 32H38q-8 0-8-8z" fill="#FFD3B0" ${OL}/>
+    <path d="M50 42v10M64 42v10M78 46v8" stroke="#E8A882" stroke-width="2.6" stroke-linecap="round"/>${blush(48, 74, 5)}${blush(74, 74, 5)}${eye(54, 66, 3)}${eye(68, 66, 3)}${smile(61, 72, 7)}`,
+  drum: `<path d="M28 8l20 30M74 8L56 36" stroke="#2A3350" stroke-width="9" stroke-linecap="round"/><path d="M28 8l20 30M74 8L56 36" stroke="#D9A066" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="28" cy="8" r="6" fill="#FFF7E6" ${OL}/><circle cx="74" cy="8" r="6" fill="#FFF7E6" ${OL}/>
+    <path d="M14 44v32q0 14 36 14t36-14V44z" fill="#EF3E5C" ${OL}/>
+    <path d="M14 50l12 34 12-34 12 36 12-36 12 34 12-34" fill="none" stroke="#FFD447" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M14 76q0 14 36 14t36-14" fill="none" stroke="#2A3350" stroke-width="9"/><path d="M14 76q0 14 36 14t36-14" fill="none" stroke="#FFD447" stroke-width="4.5"/>
+    <ellipse cx="50" cy="44" rx="36" ry="12" fill="#FFF7E6" ${OL}/>`,
+  candle: `<ellipse cx="50" cy="88" rx="28" ry="8" fill="#FFD447" ${OL}/><rect x="36" y="34" width="28" height="54" rx="5" fill="#B98CFF" ${OL}/>
+    <path d="M36 42q0 10 5 10t5-8q0 14 5 14t5-14q2 6 8 6v-8q0-8-6-8H42q-6 0-6 8z" fill="#E3D1FF" ${OL}/>
+    <path d="M50 34v-7" stroke="#2A3350" stroke-width="3" stroke-linecap="round"/>
+    <path d="M50 6c8 8 8 16 0 20c-8-4-8-12 0-20z" fill="#FFC83D" ${OL}/><path d="M50 15c3 3 3 6 0 8c-3-2-3-5 0-8z" fill="#FF8A33"/>${eye(44, 66, 2.6)}${eye(56, 66, 2.6)}${smile(50, 70, 6)}`,
+  die: `<path d="M18 36l32-16 32 16-32 16z" fill="#FF6B81" ${OL}/><path d="M18 36v36l32 16V52z" fill="#EF3E5C" ${OL}/><path d="M82 36v36L50 88V52z" fill="#C92E4A" ${OL}/>
+    <ellipse cx="50" cy="36" rx="5" ry="3" fill="#fff"/><ellipse cx="27" cy="50" rx="3.4" ry="4.4" fill="#fff"/><ellipse cx="41" cy="72" rx="3.4" ry="4.4" fill="#fff"/>
+    <ellipse cx="73" cy="50" rx="3.4" ry="4.4" fill="#fff"/><ellipse cx="66" cy="62" rx="3.4" ry="4.4" fill="#fff"/><ellipse cx="59" cy="74" rx="3.4" ry="4.4" fill="#fff"/>`,
+};
+const svg100 = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+// A pointing hand that shows her what to do: its fingertip is at (52, 96).
+const HAND_PARTS = `<rect x="15" y="4" width="18" height="52" rx="9"/><rect x="13" y="38" width="50" height="48" rx="16"/>
+  <rect x="31" y="34" width="12" height="24" rx="6"/><rect x="41" y="37" width="12" height="21" rx="6"/><rect x="51" y="42" width="11" height="18" rx="5.5"/>
+  <ellipse cx="14" cy="64" rx="9" ry="14" transform="rotate(-25 14 64)"/>`;
+const HAND = `<svg viewBox="0 0 76 100" aria-hidden="true"><g transform="rotate(180 38 50)">
+  <g fill="#2A3350" stroke="#2A3350" stroke-width="6" stroke-linejoin="round">${HAND_PARTS}</g><g fill="#FFE0C4">${HAND_PARTS}</g>
+  <path d="M42 44v9M52 47v8M20 14q0-5 4-6" fill="none" stroke="#2A3350" stroke-width="2" stroke-linecap="round"/>
+  <path d="M20 14q0-5 4-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <rect x="17" y="82" width="42" height="16" rx="5" fill="#4BA6E6" stroke="#2A3350" stroke-width="3"/></g></svg>`;
+const SPEAKER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path class="w1" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="w2" d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
+
+/* ---------- looks ---------- */
+const PAINTS = ['#EF3E5C', '#FF8A33', '#F2B705', '#57C15A', '#4BA6E6', '#8E5CE6', '#F06BA8'];
+const TILE_ART = `<svg viewBox="0 0 120 120" aria-hidden="true">
+  <g transform="rotate(8 82 40)"><rect x="56" y="10" width="54" height="56" rx="10" fill="#fff" ${INKLINE}/>
+    <svg x="60" y="14" width="46" height="48" viewBox="0 0 100 100">${ART.key}</svg></g>
+  <path d="M30 28q-12 10 0 20M20 20q-20 18 0 36" fill="none" stroke="#4BA6E6" stroke-width="5" stroke-linecap="round"/>
+  <svg x="14" y="44" width="76" height="76" viewBox="0 0 100 100">${ART.drum}</svg>
+  <path d="M100 76l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FFC83D" ${INKLINE}/>
+</svg>`;
+function levelIcon(n) {
+  let out;
+  if (n === 4) out = `<svg x="13" y="0" width="38" height="40" viewBox="0 0 100 100">${ART.drum}</svg>`;
+  else if (n === 5) {
+    out = `<path d="M30 4c-9 0-15 6-15 14 0 5 3 8 5 10s3 7 8 8 8-3 8-7c0-3 3-5 5-8 1-2 2-4 2-6 0-6-5-11-13-11z" fill="#FFC9A8" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M24 17c0-4 3-6 6-6s6 2 6 6c0 3-3 4-4 6" fill="none" stroke="#2A3350" stroke-width="2" stroke-linecap="round"/>
+      <path d="M46 12q4 6 0 12M51 7q8 11 0 22" fill="none" stroke="#4BA6E6" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M12 12q-4 6 0 12M7 7q-8 11 0 22" fill="none" stroke="#4BA6E6" stroke-width="2.6" stroke-linecap="round"/>`;
+  } else {
+    const letters = 'abc';
+    out = [0, 1, 2].map((i) => `<rect x="${2 + i * 20}" y="10" width="18" height="20" rx="5" fill="#FFD447" stroke="#2A3350" stroke-width="1.6"/>` +
+      `<text x="${11 + i * 20}" y="25.5" text-anchor="middle" font-family="Grandstander, 'Chalkboard SE', sans-serif" font-weight="800" font-size="15" fill="#1E2944">${letters[i]}</text>`).join('');
+  }
+  return `<svg viewBox="0 0 62 40" aria-hidden="true">${out}</svg>`;
+}
+
+const CSS = `
+#game-first-sound .size { padding: 6px 8px; }
+#game-first-sound .size span { display: none; }
+#game-first-sound .tools .size svg { width: 46px; height: 30px; }
+#game-first-sound .fs-el { position: absolute; left: 0; top: 0; }
+#game-first-sound .fs-dots { display: flex; justify-content: center; gap: 10px; width: 100%; top: 8px; pointer-events: none; }
+#game-first-sound .fs-dots i { width: 18px; height: 18px; border-radius: 50%; background: var(--track); box-shadow: inset 0 0 0 2px var(--edge); transition: background .3s ease, transform .3s ease; }
+#game-first-sound .fs-dots i.on { background: var(--c); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15); transform: scale(1.15); }
+#game-first-sound .fs-dots i.now { box-shadow: 0 0 0 3px var(--ink); }
+#game-first-sound .fs-card { appearance: none; border: 0; padding: 0; cursor: pointer; border-radius: 26px; background: var(--paper); box-shadow: var(--shadow);
+  touch-action: manipulation; transition: scale .12s ease, opacity .3s ease, box-shadow .2s ease; }
+#game-first-sound .fs-card:active:not(.out) { scale: .95; }
+#game-first-sound .fs-pic { position: absolute; inset: 9%; display: grid; place-items: center; pointer-events: none; }
+#game-first-sound .fs-pic svg { width: 100%; height: 100%; display: block; }
+#game-first-sound .fs-mini { cursor: default; pointer-events: none; }
+#game-first-sound .fs-card.lit { box-shadow: 0 0 0 6px var(--sun), var(--shadow); }
+#game-first-sound .fs-card.right { box-shadow: 0 0 0 6px #57C15A, var(--shadow); }
+#game-first-sound .fs-card.out { opacity: .4; cursor: default; }
+#game-first-sound .fs-say { position: absolute; right: -10px; top: -10px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sun); color: #1E2944; box-shadow: 0 0 0 3px var(--paper), var(--shadow); pointer-events: none; }
+#game-first-sound .fs-say svg { width: 30px; height: 30px; }
+#game-first-sound .fs-say.off { background: var(--track); color: var(--ink-soft); }
+#game-first-sound .fs-say.talk .w1, #game-first-sound .fs-say.talk .w2 { animation: fs-wave .8s ease-in-out infinite alternate; }
+#game-first-sound .fs-say.talk .w2 { animation-delay: .2s; }
+@keyframes fs-wave { from { opacity: .2; } }
+#game-first-sound .fs-word { position: absolute; left: -20px; right: -20px; top: calc(100% + 6px); text-align: center; pointer-events: none;
+  font: 800 26px/1.1 var(--font-display); color: var(--ink); opacity: 0; transition: opacity .3s ease; }
+#game-first-sound .fs-word.on { opacity: 1; }
+#game-first-sound .fs-word b { color: #EF3E5C; }
+#game-first-sound .fs-drum { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+#game-first-sound .fs-drum svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 8px 10px rgba(30, 41, 68, .25)); }
+#game-first-sound .fs-beats { display: flex; justify-content: center; align-items: flex-start; gap: 14px; pointer-events: none; }
+#game-first-sound .fs-beat { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--c, #EF3E5C);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .15), 0 0 0 3px #2A3350; }
+#game-first-sound .fs-beat.ghost { background: transparent; box-shadow: none; border: 3px dashed var(--ink-soft); }
+#game-first-sound .fs-beat b { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); font: 800 20px/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+#game-first-sound .fs-check { width: 60px; height: 60px; border-radius: 50%; }
+#game-first-sound .fs-check svg { width: 30px; height: 30px; }
+#game-first-sound .fs-slot { border-radius: 18px; border: 3px dashed var(--ink-soft); background: color-mix(in srgb, var(--paper) 55%, transparent);
+  display: grid; place-items: center; font: 800 40px/1 var(--font-display); color: rgba(30, 41, 68, .22); pointer-events: none; }
+#game-first-sound .fs-tile { display: grid; place-items: center; border-radius: 18px; background: #FFD447; color: #1E2944; cursor: grab; touch-action: none;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .12), 0 0 0 3px #2A3350, var(--shadow); font: 800 40px/1 var(--font-display); transition: left .25s ease, top .25s ease; }
+#game-first-sound .fs-tile.held { z-index: 10; transition: none; scale: 1.1; }
+#game-first-sound .fs-tile.in { background: #8FE08A; cursor: default; }
+#game-first-sound .fs-hand { width: 76px; height: 100px; pointer-events: none; opacity: 0; z-index: 12; transition: opacity .2s ease; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
+#game-first-sound .fs-hand.on { opacity: 1; }
+#game-first-sound .fs-sound { position: absolute; left: 0; top: 0; z-index: 20; display: grid; place-items: center; align-content: center; gap: 16px; text-align: center; }
+#game-first-sound .fs-sound-on { appearance: none; border: 0; cursor: pointer; width: var(--d, 150px); height: var(--d, 150px); border-radius: 50%; background: var(--sun); color: #1E2944;
+  display: grid; place-items: center; box-shadow: 0 0 0 6px var(--paper), var(--shadow); touch-action: manipulation; animation: fs-pulse 1.6s ease-in-out infinite; }
+#game-first-sound .fs-sound-on svg { width: 58%; height: 58%; }
+#game-first-sound .fs-sound-on .w1, #game-first-sound .fs-sound-on .w2 { animation: fs-wave .7s ease-in-out infinite alternate; }
+#game-first-sound .fs-sound-on .w2 { animation-delay: .25s; }
+@keyframes fs-pulse { 50% { transform: scale(1.06); } }
+#game-first-sound .fs-sound p { margin: 0; max-width: 30ch; color: var(--ink-soft); font-weight: 700; }
+`;
+
+/* ---------- sounds ---------- */
+const SOUNDS_FS = {
+  // the drum: a soft low thump, with a little note that climbs beat by beat
+  drum: (m, t0, i) => {
+    blip(m, t0, { f: 190, to: 70, vol: 0.4, dur: 0.22, rise: 0.002, echo: 0.15 });
+    hiss(m, t0, { filter: 'lowpass', f: 1400, to: 300, vol: 0.1, dur: 0.08, rise: 0.001 });
+    mallet(m, t0 + 0.01, penta(2 + (i % 7)), 0.07, 0.3);
+  },
+  // the cards lighting up one by one as the voice reads them
+  card: (m, t0, i) => bubble(m, t0, penta(4 + i * 2), 0.07),
+};
+
+/* ---------- the game ---------- */
+const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const KINDS = { 4: ['syl', 'rhyme', 'syl', 'rhyme', 'syl', 'rhyme'], 5: ['first', 'first', 'first', 'first', 'first', 'first'], 6: ['spell', 'spell', 'spell', 'spell', 'spell'] };
+const T = {
+  level: { en: 'Level', pt: 'Nível' },
+  levels: { 4: { en: 'Drum and rhymes', pt: 'Tambor e rimas' }, 5: { en: 'First sounds', pt: 'Primeiros sons' }, 6: { en: 'Spelling', pt: 'Escrever palavras' } },
+  syl: { en: 'Clap it on the drum: {w}!', pt: 'Bate as sílabas no tambor: {w}!' },
+  yourTurn: { en: 'Your turn!', pt: 'Agora tu!' },
+  rhyme: { en: 'What rhymes with {w}?', pt: 'O que rima com {w}?' },
+  first: { en: 'Which one starts like {w}?', pt: 'Qual começa como {w}?' },
+  spell: { en: 'Spell {w}!', pt: 'Escreve {w}!' },
+  pair: { en: '{a}, {b}!', pt: '{a}, {b}!' },
+  done: { en: 'You found every sound!', pt: 'Encontraste todos os sons!' },
+  doneSay: { en: 'Great listening!', pt: 'Que bem que ouviste!' },
+  soundAsk: { en: 'Turn the sound on to hear the words.', pt: 'Liga o som para ouvires as palavras.' },
+  noVoice: { en: 'This device has no voice to read the words, but the pictures still play.', pt: 'Este aparelho não tem voz para ler as palavras, mas as imagens continuam a jogar.' },
+  soundOn: { en: 'Turn the sound on', pt: 'Ligar o som' },
+  silent: { en: 'Play without sound', pt: 'Jogar sem som' },
+  hear: { en: 'Hear it again', pt: 'Ouvir outra vez' },
+  check: { en: 'That many', pt: 'Já está' },
+  drum: { en: 'Drum', pt: 'Tambor' },
+};
+const voiceOn = () => settings.sound && canSpeak;
+
+addGame({
+  id: 'first-sound',
+  name: { en: 'Sound Hunt', pt: 'Caça aos Sons' },
+  tile: { color: '#E6E9FF', art: TILE_ART },
+  css: CSS,
+  sounds: SOUNDS_FS,
+  build(el) {
+    F = { el, level: savedLevel(), round: null, Q: null, timers: new Set(), seq: 0, live: false, drag: null, sylShown: false, silentOk: false };
+    const st = el.stage;
+    st.innerHTML = `<div class="fs-el fs-dots"></div>
+      <button class="fs-el fs-card fs-target" type="button"><span class="fs-pic"></span><span class="fs-say">${SPEAKER}</span><span class="fs-word"></span></button>
+      <div class="fs-opts"></div>
+      <button class="fs-el fs-drum" type="button">${svg100(ART.drum)}</button>
+      <div class="fs-el fs-beats"></div>
+      <button class="fs-el btn primary fs-check" type="button">${ICON.check}</button>
+      <div class="fs-spell"></div>
+      <div class="fs-parade"></div>
+      <span class="fs-el fs-hand">${HAND}</span>
+      <div class="fs-sound" hidden></div>`;
+    const q = (s) => st.querySelector(s);
+    Object.assign(F, { dots: q('.fs-dots'), target: q('.fs-target'), opts: q('.fs-opts'), drum: q('.fs-drum'), beats: q('.fs-beats'), check: q('.fs-check'),
+      spell: q('.fs-spell'), hand: q('.fs-hand'), sound: q('.fs-sound'), parade: q('.fs-parade') });
+    el.tools.innerHTML = '<div class="sizes fs-sizes" role="radiogroup"></div>';
+    F.sizes = el.tools.querySelector('.fs-sizes');
+    const words = () => {
+      F.sizes.setAttribute('aria-label', tr(T.level));
+      F.drum.setAttribute('aria-label', tr(T.drum));
+      F.check.setAttribute('aria-label', tr(T.check));
+      F.target.setAttribute('aria-label', tr(T.hear));
+      renderLevels();
+      if (!F.sound.hidden) renderSoundAsk();
+    };
+    words();
+    onLang(words);
+    F.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => { if (F && F.round && F.round.done) newRound(); } }]);
+    F.target.addEventListener('click', () => {
+      if (!F.Q) return;
+      if (!voiceOn()) { showSoundAsk(true); return; }
+      stopReading();
+      sayWord(F.Q.w.w);
+      bounce(F.target);
+      armHint();
+    });
+    F.opts.addEventListener('click', (e) => { const c = e.target.closest('.fs-card'); if (c) choose(+c.dataset.i); });
+    F.drum.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); beat(); });
+    F.drum.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); beat(); } });
+    F.check.addEventListener('click', () => checkBeats());
+    // letter tiles: dragged onto their places, or tapped to go to the next empty one
+    st.addEventListener('pointerdown', tileDown);
+    st.addEventListener('pointermove', tileMove);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => st.addEventListener(t, tileUp));
+    // the bar's sound switch: turned on, the voice can start
+    el.bar.querySelector('.sound').addEventListener('click', () => setTimeout(() => {
+      if (!F || !F.live) return;
+      renderSay();
+      if (voiceOn() && !F.sound.hidden) { hideSoundAsk(); startQuestion(); }
+    }, 0));
+  },
+  show() {
+    F.live = true;
+    renderLevels();
+    if (!F.round || F.round.lang !== lang || F.round.level !== F.level) { const saved = savedRound(); if (saved) resumeRound(saved); else newRound(); return; }
+    if (!F.round.done && !F.Q) { openQuestion(); return; }
+    layout();
+    if (F.round.done) return;
+    if (!voiceOn() && !F.silentOk) { showSoundAsk(); return; }
+    startQuestion();
+  },
+  hide() {
+    F.live = false;
+    stopAll();
+    F.sound.hidden = true;
+    // a question just answered moves on, so coming back finds the next one
+    if (F.Q && F.Q.solved && F.round && !F.round.done) nextQuestion(true);
+  },
+  layout() { layout(); },
+});
+
+function savedLevel() { const v = store.get('level', 4); return [4, 5, 6].includes(v) ? v : 4; }
+function renderLevels() {
+  if (!F) return;
+  renderSizes(F.sizes, LEVELS, F.level, (x) => levelIcon(x.n), (x) => tr(T.levels[x.n]), (n) => {
+    F.level = n;
+    store.set('level', n);
+    renderLevels();
+    newRound();
+  });
+}
+function later(f, ms) {
+  const id = setTimeout(() => { if (F) F.timers.delete(id); f(); }, ms);
+  F.timers.add(id);
+  return id;
+}
+function stopAll() {
+  if (!F) return;
+  F.seq++;
+  F.timers.forEach(clearTimeout);
+  F.timers.clear();
+  dropTile(false);
+  F.hand.classList.remove('on');
+  F.hand.getAnimations().forEach((a) => a.cancel());
+  F.target.querySelector('.fs-say').classList.remove('talk');
+  F.opts.querySelectorAll('.lit').forEach((c) => c.classList.remove('lit'));
+  hush();
+  F.el.stage.getAnimations({ subtree: true }).forEach((a) => { if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel(); });
+  // a demonstration cut short: its beats go, and the drum is hers again
+  if (F.demoing) { F.demoing = false; if (F.Q && F.Q.kind === 'syl' && !F.Q.solved) { F.Q.ghost = F.Q.ghost || 0; clearBeats(); } }
+}
+
+/* ---------- speaking: whole words only, and never waiting forever on the voice ---------- */
+function talk(words, then) {
+  const seq = F.seq, text = tr(words);
+  let over = false;
+  const fin = () => { if (over) return; over = true; F.target.querySelector('.fs-say').classList.remove('talk'); if (then && F && F.live && F.seq === seq) then(); };
+  if (voiceOn()) F.target.querySelector('.fs-say').classList.add('talk');
+  later(fin, voiceOn() ? 1200 + text.length * 90 : 0);
+  say(words, { then: fin });
+}
+const sayWord = (w, then) => talk(w, then);
+function stopReading() {
+  F.seq++;
+  F.opts.querySelectorAll('.lit').forEach((c) => c.classList.remove('lit'));
+  hush();
+}
+function renderSay() { F.target.querySelector('.fs-say').classList.toggle('off', !voiceOn()); }
+function showSoundAsk(fromTap) {
+  stopReading();
+  renderSoundAsk();
+  F.sound.hidden = false;
+  F.soundFromTap = !!fromTap;
+  layout();
+}
+function hideSoundAsk() {
+  if (F.sound.hidden) return;
+  F.sound.hidden = true;
+  layout();
+}
+function renderSoundAsk() {
+  const can = canSpeak;
+  F.sound.innerHTML = (can ? `<button class="fs-sound-on" type="button" aria-label="${tr(T.soundOn)}">${SPEAKER}</button>` : '') +
+    `<p>${tr(can ? T.soundAsk : T.noVoice)}</p><button class="btn fs-silent" type="button"><span>${tr(T.silent)}</span>${ICON.arrow}</button>`;
+  const on = F.sound.querySelector('.fs-sound-on');
+  if (on) on.onclick = () => {
+    if (!settings.sound) F.el.bar.querySelector('.sound').click();   // the app's own switch, so everything agrees
+    hideSoundAsk();
+    renderSay();
+    startQuestion();
+  };
+  F.sound.querySelector('.fs-silent').onclick = () => {
+    F.silentOk = true;
+    hideSoundAsk();
+    if (!F.soundFromTap) startQuestion(); else armHint();
+  };
+}
+
+/* ---------- a round: a few questions, each a dot at the top ---------- */
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function makeQuestion(kind, used) {
+  const all = words(), free = all.filter((e) => !used.has(e.w));
+  if (kind === 'syl') {
+    const counts = [...new Set(free.map((e) => e.syl.length))];
+    const want = used.lastCount && counts.length > 1 ? counts.filter((c) => c !== used.lastCount) : counts;
+    const c = pick(want);
+    used.lastCount = c;
+    const w = pick(free.filter((e) => e.syl.length === c));
+    return { kind, w };
+  }
+  if (kind === 'spell') return { kind, w: pick(free.filter((e) => e.spell)) };
+  // rhymes and first sounds: a word, another that matches it, and two that don't
+  const key = kind === 'rhyme' ? 'rh' : 'fs';
+  const groups = {};
+  all.forEach((e) => { if (e[key]) (groups[e[key]] ||= []).push(e); });
+  const ok = Object.values(groups).filter((g) => g.length >= 2 && g.some((e) => !used.has(e.w)));
+  const g = pick(ok), w = pick(g.filter((e) => !used.has(e.w)) .length ? g.filter((e) => !used.has(e.w)) : g), a = pick(g.filter((e) => e !== w));
+  const clash = (e) => (kind === 'rhyme' ? e.rh === w.rh : !e.fs || e.fs[0] === w.fs[0] || e.fs === w.fs);
+  const others = shuffle(all.filter((e) => e !== w && e !== a && !clash(e) && e.pic !== w.pic && e.pic !== a.pic));
+  const opts = [a];
+  for (const e of others) { if (opts.length === 3) break; if (!opts.some((o) => o.pic === e.pic || (kind === 'first' ? o.fs[0] === e.fs[0] : o.rh === e.rh))) opts.push(e); }
+  return { kind, w, a, opts: shuffle(opts) };
+}
+function newRound() {
+  stopAll();
+  const used = new Set(), qs = KINDS[F.level].map((k) => { const q = makeQuestion(k, used); used.add(q.w.w); if (q.a) used.add(q.a.w); return q; });
+  F.round = { level: F.level, lang, qs, i: 0, done: false };
+  saveRound();
+  F.done.hide();
+  buildDots();
+  openQuestion();
+}
+function saveRound() {
+  const R = F.round;
+  store.set('round', { level: R.level, lang: R.lang, i: R.i, qs: R.qs.map((q) => ({ k: q.kind, w: q.w.w, a: q.a ? q.a.w : null, o: q.opts ? q.opts.map((o) => o.w) : null })) });
+}
+// The round she was in, saved; anything that doesn't fit is thrown away.
+function savedRound() {
+  const v = store.get('round', null);
+  try {
+    if (!v || typeof v !== 'object' || v.level !== F.level || v.lang !== lang || !Array.isArray(v.qs) || v.qs.length !== KINDS[F.level].length) return null;
+    if (!Number.isInteger(v.i) || v.i < 0 || v.i >= v.qs.length) return null;
+    const qs = v.qs.map((q, k) => {
+      if (!q || q.k !== KINDS[F.level][k]) throw new Error('kind');
+      const w = find(q.w);
+      if (!w) throw new Error('word');
+      if (q.k === 'syl' || q.k === 'spell') return { kind: q.k, w };
+      const a = find(q.a), opts = Array.isArray(q.o) ? q.o.map(find) : [];
+      if (!a || opts.length !== 3 || opts.some((o) => !o) || !opts.includes(a)) throw new Error('options');
+      return { kind: q.k, w, a, opts };
+    });
+    return { level: F.level, lang, qs, i: v.i, done: false };
+  } catch (e) { return null; }
+}
+function resumeRound(R) {
+  stopAll();
+  F.round = R;
+  F.done.hide();
+  buildDots();
+  openQuestion();
+}
+function buildDots() {
+  const R = F.round;
+  F.dots.innerHTML = R.qs.map((_, k) => `<i style="--c:${PAINTS[k % PAINTS.length]}"></i>`).join('');
+  markDots();
+}
+function markDots() {
+  const R = F.round;
+  [...F.dots.children].forEach((d, k) => { d.classList.toggle('on', k < R.i || R.done); d.classList.toggle('now', k === R.i && !R.done); });
+}
+
+/* ---------- one question ---------- */
+function openQuestion() {
+  const R = F.round, q = R.qs[R.i];
+  F.Q = { ...q, solved: false, tries: 0, beats: 0, ghost: 0, misses: 0 };
+  const Q = F.Q;
+  F.hintMs = 12000;
+  // the cards
+  F.opts.textContent = '';
+  F.parade.textContent = '';
+  if (Q.opts) Q.opts.forEach((e, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fs-el fs-card';
+    b.dataset.i = i;
+    b.dataset.w = e.w;
+    b.setAttribute('aria-label', e.w);
+    b.innerHTML = '<span class="fs-pic"></span><span class="fs-word"></span>';
+    F.opts.append(b);
+  });
+  // what the question is, for the tests (they play it as she would)
+  Object.assign(F.target.dataset, { w: Q.w.w, kind: Q.kind, a: Q.a ? Q.a.w : '', n: Q.w.syl.length });
+  F.target.querySelector('.fs-word').classList.remove('on');
+  F.target.classList.remove('right');
+  F.beats.textContent = '';
+  F.check.hidden = true;
+  F.drum.hidden = F.beats.hidden = Q.kind !== 'syl';
+  F.spell.textContent = '';
+  if (Q.kind === 'spell') buildSpell(Q);
+  renderSay();
+  layout();
+  markDots();
+  if (!F.live) return;
+  if (!voiceOn() && !F.silentOk) { showSoundAsk(); return; }
+  startQuestion();
+}
+// The voice says what to do (and, for rhymes and first sounds, reads the cards out), with a demonstration the first time.
+function startQuestion() {
+  const Q = F.Q;
+  if (!Q || Q.solved || !F.live) return;
+  stopReading();
+  armHint();
+  if (Q.kind === 'syl') {
+    talk({ en: T.syl.en.replace('{w}', Q.w.w), pt: T.syl.pt.replace('{w}', Q.w.w) }, () => {
+      if (!F.sylShown) { F.sylShown = true; demoBeats(Q, Q.w.syl.length, () => { clearBeats(); talk(T.yourTurn); }); }
+    });
+    return;
+  }
+  if (Q.kind === 'spell') { talk({ en: T.spell.en.replace('{w}', Q.w.w), pt: T.spell.pt.replace('{w}', Q.w.w) }); return; }
+  readOut(Q);
+}
+function readOut(Q) {
+  const cards = [...F.opts.children], seq = F.seq;
+  const prompt = Q.kind === 'rhyme' ? T.rhyme : T.first;
+  const step = (k) => {
+    if (F.Q !== Q || F.seq !== seq || Q.solved) return;
+    cards.forEach((c) => c.classList.remove('lit'));
+    if (k >= cards.length) return;
+    if (cards[k].classList.contains('out')) { step(k + 1); return; }
+    cards[k].classList.add('lit');
+    sfx.card(k);
+    // with a voice, each card's word; without one, the cards still light up in turn: these are the choices
+    if (voiceOn()) talk(cards[k].dataset.w, () => later(() => step(k + 1), 250));
+    else later(() => step(k + 1), 650);
+  };
+  talk({ en: prompt.en.replace('{w}', Q.w.w), pt: prompt.pt.replace('{w}', Q.w.w) }, () => later(() => step(0), 300));
+}
+
+/* ---------- rhymes and first sounds: pick a card ---------- */
+function choose(i) {
+  const Q = F.Q;
+  if (!Q || !Q.opts || Q.solved || !F.live) return;
+  const card = F.opts.children[i], e = Q.opts[i];
+  if (!card || card.classList.contains('out')) return;
+  stopReading();
+  armHint();
+  if (e === Q.a) { solved(card); return; }
+  // not that one: a soft oops, and she hears its word, so she can tell it doesn't match
+  sfx.oops();
+  Q.misses++;
+  card.classList.add('out');
+  if (!REDUCED) card.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(0)' }], { duration: 400 });
+  sayWord(e.w);
+  const left = [...F.opts.children].filter((c) => !c.classList.contains('out'));
+  if (left.length === 1) later(() => wiggle(left[0]), 1200);
+}
+function solved(card) {
+  const Q = F.Q;
+  Q.solved = true;
+  clearTimeout(F.hint);
+  if (card) {
+    card.classList.add('right');
+    bounce(card);
+    sparkle(...mid(card), SPARKS, 8, card.offsetWidth * 0.6);
+    showWord(card.querySelector('.fs-word'), Q.a.w, Q);
+    F.opts.querySelectorAll('.fs-card').forEach((c) => { if (c !== card) c.classList.add('out'); });
+  }
+  F.target.classList.add('right');
+  bounce(F.target);
+  sparkle(...mid(F.target), SPARKS, card ? 6 : 10, F.target.offsetWidth * 0.6);
+  if (Q.kind !== 'syl') showWord(F.target.querySelector('.fs-word'), Q.w.w, Q);
+  sfx.match();
+  const words = Q.a ? { en: `${Q.w.w}, ${Q.a.w}!`, pt: `${Q.w.w}, ${Q.a.w}!` } : Q.w.w;
+  let moved = false;
+  const go = () => { if (!moved && F.Q === Q) { moved = true; nextQuestion(); } };
+  later(() => talk(words, () => later(go, 1000)), 350);
+  later(go, 5200);   // whatever the voice does
+}
+// The word under its picture, for grown-ups and early readers: the part that rhymes, or that starts it, in red.
+function showWord(el, w, Q) {
+  let html = w;
+  if (Q.kind === 'rhyme' && Q.a) {
+    const other = w === Q.w.w ? Q.a.w : Q.w.w;
+    let n = 0;
+    while (n < w.length && n < other.length && w[w.length - 1 - n] === other[other.length - 1 - n]) n++;
+    if (n) html = `${w.slice(0, w.length - n)}<b>${w.slice(w.length - n)}</b>`;
+  } else if (Q.kind === 'first') {
+    const other = w === Q.w.w ? Q.a.w : Q.w.w;
+    let n = 0;
+    while (n < w.length && n < other.length && w[n] === other[n] && n < Q.w.fs.length) n++;
+    n = Math.max(1, n);
+    html = `<b>${w.slice(0, n)}</b>${w.slice(n)}`;
+  }
+  el.innerHTML = html;
+  el.classList.add('on');
+}
+function nextQuestion(quiet) {
+  const R = F.round;
+  if (!R || R.done) return;
+  R.i++;
+  if (R.i >= R.qs.length) { roundDone(quiet); return; }
+  saveRound();
+  if (quiet) { F.Q = null; return; }
+  sfx.whoosh();
+  openQuestion();
+}
+function roundDone(quiet) {
+  const R = F.round;
+  R.done = true;
+  R.i = R.qs.length;
+  store.set('round', null);
+  F.Q = null;
+  markDots();
+  F.done.show(T.done, !quiet);
+  // every picture of the round, all together, popping up one by one
+  F.parade.textContent = '';
+  R.qs.forEach((q, k) => {
+    const c = document.createElement('div');
+    c.className = 'fs-el fs-card fs-mini';
+    c.innerHTML = '<span class="fs-pic"></span>';
+    c.dataset.k = k;
+    F.parade.append(c);
+  });
+  layout();
+  if (quiet) return;
+  if (!REDUCED) [...F.parade.children].forEach((c, k) => c.animate([{ transform: 'scale(0) rotate(-20deg)' }, { transform: 'scale(1.12) rotate(4deg)', offset: 0.7 }, { transform: 'none' }],
+    { duration: 500, delay: 150 + k * 140, easing: 'ease-out', fill: 'backwards' }));
+  sfx.fanfare();
+  confetti(PAINTS);
+  later(() => talk(T.doneSay), 400);
+}
+
+/* ---------- the drum: one tap for each beat of the word ---------- */
+function beat() {
+  const Q = F.Q;
+  if (!Q || Q.kind !== 'syl' || Q.solved || !F.live || F.demoing) return;
+  stopReading();
+  armHint();
+  if (Q.beats >= 6) return;
+  Q.beats++;
+  sfx.drum(Q.beats);
+  hitDrum();
+  addBeat(Q.beats);
+  bounce(F.target, 1.05);
+  F.check.hidden = false;
+  layoutBeats();
+  clearTimeout(Q.wait);
+  Q.wait = later(() => checkBeats(), 1800);
+}
+function hitDrum() {
+  if (REDUCED) return;
+  F.drum.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06, .92)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
+}
+function addBeat(n) {
+  const Q = F.Q, ghosts = [...F.beats.querySelectorAll('.fs-beat.ghost')];
+  if (ghosts.length) { const g = ghosts[0]; g.classList.remove('ghost'); g.style.setProperty('--c', PAINTS[(n - 1) % PAINTS.length]); if (!REDUCED) g.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1)' }], { duration: 200 }); return; }
+  const d = document.createElement('i');
+  d.className = 'fs-beat';
+  d.style.setProperty('--c', PAINTS[(n - 1) % PAINTS.length]);
+  F.beats.append(d);
+  if (!REDUCED) d.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+  void Q;
+}
+function clearBeats() {
+  const Q = F.Q;
+  if (!Q) return;
+  Q.beats = 0;
+  F.beats.textContent = '';
+  for (let k = 0; k < Q.ghost; k++) { const d = document.createElement('i'); d.className = 'fs-beat ghost'; F.beats.append(d); }
+  F.check.hidden = true;
+  layoutBeats();
+}
+function checkBeats() {
+  const Q = F.Q;
+  if (!Q || Q.kind !== 'syl' || Q.solved || !Q.beats || F.demoing) return;
+  clearTimeout(Q.wait);
+  const n = Q.w.syl.length;
+  if (Q.beats === n) {
+    // each beat gets its part of the word under it
+    [...F.beats.children].forEach((d, k) => { d.classList.remove('ghost'); d.innerHTML = `<b>${Q.w.syl[k]}</b>`; });
+    F.check.hidden = true;
+    solved(null);
+    return;
+  }
+  // not quite: the drum shows how many, and leaves that many empty places to fill
+  Q.tries++;
+  sfx.oops();
+  if (!REDUCED) F.beats.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 350 });
+  F.check.hidden = true;
+  F.demoing = true;
+  later(() => {
+    if (F.Q !== Q) return;
+    Q.ghost = n;
+    Q.beats = 0;
+    F.beats.textContent = '';
+    demoBeats(Q, n, () => { Q.beats = 0; clearBeats(); talk(T.yourTurn); });
+  }, 600);
+}
+// The hand plays the drum, one tap a beat, as the word is said.
+function demoBeats(Q, n, then) {
+  if (F.Q !== Q) { F.demoing = false; return; }
+  F.demoing = true;
+  const r = F.drumRect || { x: 0, y: 0, w: 200, h: 200 }, x = r.x + r.w * 0.5 - 52, down = r.y + r.h * 0.44 - 94, up = down - 50;
+  const at = (y) => ({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` });
+  F.hand.style.transform = at(up).transform;
+  F.hand.classList.add('on');
+  F.beats.textContent = '';
+  for (let k = 0; k < n; k++) { const d = document.createElement('i'); d.className = 'fs-beat ghost'; F.beats.append(d); }
+  layoutBeats();
+  sayWord(Q.w.w);
+  for (let k = 0; k < n; k++) {
+    later(() => {
+      if (F.Q !== Q) return;
+      if (!REDUCED) F.hand.animate([at(up), { ...at(down), offset: 0.5 }, at(up)], { duration: 380, easing: 'ease-in-out' });
+      later(() => { if (F.Q !== Q) return; sfx.drum(k + 1); hitDrum(); addBeat(k + 1); bounce(F.target, 1.05); }, 190);
+    }, 600 + k * 520);
+  }
+  later(() => {
+    F.hand.classList.remove('on');
+    F.demoing = false;
+    if (F.Q === Q && then) then();
+  }, 600 + n * 520 + 700);
+}
+
+/* ---------- spelling: letter tiles onto their places ---------- */
+function buildSpell(Q) {
+  const letters = [...Q.w.w], pool = 'abcdefghilmnoprstuv'.split('').filter((c) => !letters.includes(c));
+  const extra = shuffle(pool).slice(0, 2);
+  Q.slots = letters.map((ch) => { const el = document.createElement('div'); el.className = 'fs-el fs-slot'; F.spell.append(el); return { ch, el, tile: null }; });
+  Q.tiles = shuffle([...letters, ...extra]).map((ch) => {
+    const el = document.createElement('div');
+    el.className = 'fs-el fs-tile';
+    el.textContent = ch;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', ch);
+    F.spell.append(el);
+    return { ch, el, slot: -1, x: 0, y: 0 };
+  });
+}
+const stagePt = (e) => { const b = F.el.stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+function tileDown(e) {
+  const Q = F && F.Q;
+  if (!Q || Q.kind !== 'spell' || Q.solved || !F.live || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (F.drag && e.isPrimary) dropTile(false);   // the first finger of a new touch: the last one's lift got lost
+  if (F.drag) return;
+  const el = e.target.closest('.fs-tile'), t = el && Q.tiles.find((x) => x.el === el);
+  if (!t || t.slot >= 0) return;
+  e.preventDefault();
+  try { F.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* dragging works without it */ }
+  const p = stagePt(e);
+  F.drag = { t, id: e.pointerId, x0: p.x, y0: p.y, dx: t.x - p.x, dy: t.y - p.y, moved: false };
+  el.classList.add('held');
+  sfx.lift();
+  armHint();
+}
+function tileMove(e) {
+  const d = F && F.drag;
+  if (!d || d.id !== e.pointerId) return;
+  const p = stagePt(e);
+  if (Math.hypot(p.x - d.x0, p.y - d.y0) > 10) d.moved = true;
+  d.t.el.style.left = `${p.x + d.dx}px`;
+  d.t.el.style.top = `${p.y + d.dy}px`;
+}
+function tileUp(e) {
+  const d = F && F.drag;
+  if (!d || d.id !== e.pointerId) return;
+  dropTile(e.type === 'pointerup', stagePt(e));
+}
+// Let go of the tile being moved: onto a place if it was dropped near one (or tapped), else back home.
+function dropTile(real, p) {
+  const d = F && F.drag;
+  if (!d) return;
+  F.drag = null;
+  const Q = F.Q, t = d.t;
+  t.el.classList.remove('held');
+  if (!real || !Q || Q.kind !== 'spell') { placeTiles(true); return; }
+  let s;
+  if (!d.moved) s = Q.slots.findIndex((x) => !x.tile);   // a tap: the next empty place
+  else {
+    const cx = p.x + d.dx + F.tz / 2, cy = p.y + d.dy + F.tz / 2;
+    let bd = F.sz * 1.1;
+    s = -1;
+    Q.slots.forEach((x, k) => { if (x.tile) return; const dd = Math.hypot(cx - (x.x + F.tz / 2), cy - (x.y + F.tz / 2)); if (dd < bd) { bd = dd; s = k; } });
+  }
+  if (s < 0) { sfx.drop(); placeTiles(true); return; }
+  if (Q.slots[s].ch !== t.ch) {
+    sfx.oops();
+    placeTiles(true);
+    if (!REDUCED) t.el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0)' }], { duration: 420 });
+    Q.misses++;
+    if (Q.misses % 3 === 0) sayWord(Q.w.w);
+    return;
+  }
+  t.slot = s;
+  Q.slots[s].tile = t;
+  Q.slots[s].el.textContent = '';
+  t.el.classList.add('in');
+  placeTiles(true);
+  const n = Q.slots.filter((x) => x.tile).length;
+  sfx.snap(n);
+  later(() => { if (F.Q === Q) { bounce(t.el, 1.12); sparkle(...mid(t.el), SPARKS, 5, F.tz * 0.6); } }, 260);
+  if (n === Q.slots.length) {
+    Q.tiles.forEach((x) => { if (x.slot < 0) x.el.style.opacity = '.3'; });
+    later(() => { if (F.Q === Q) solved(null); }, 450);
+  }
+}
+// Tiles glide when they're let go of or go into a place; laid out again (new, or the iPad turned), they jump.
+function placeTiles(glide) {
+  const Q = F.Q;
+  if (!Q || !Q.tiles) return;
+  Q.tiles.forEach((t) => {
+    if (F.drag && F.drag.t === t) return;
+    const at = t.slot >= 0 ? Q.slots[t.slot] : t;
+    if (!glide) t.el.style.transition = 'none';
+    t.el.style.left = `${at.x}px`;
+    t.el.style.top = `${at.y}px`;
+    if (!glide) { void t.el.offsetWidth; t.el.style.transition = ''; }
+  });
+}
+
+/* ---------- layout ---------- */
+function place(el, x, y, w, h) {
+  el.style.left = `${Math.round(x)}px`;
+  el.style.top = `${Math.round(y)}px`;
+  if (w !== undefined) { el.style.width = `${Math.round(w)}px`; el.style.height = `${Math.round(h)}px`; }
+}
+// A picture into a card's picture spot, drawn again only when its size changes.
+function drawPic(card, e, size) {
+  const spot = card.querySelector('.fs-pic'), key = `${e.pic}:${Math.round(size)}`;
+  if (spot.dataset.key === key) return;
+  spot.dataset.key = key;
+  const a = STICKS.get(e.pic);
+  if (!a) { spot.innerHTML = svg100(ART[e.pic] || ''); return; }
+  let cv = spot.querySelector('canvas');
+  if (!cv) { spot.textContent = ''; cv = document.createElement('canvas'); spot.append(cv); }
+  const d = stickerDims(a), S = size * 0.82, w = d.w >= d.h ? S : (S * d.w) / d.h, h = d.h >= d.w ? S : (S * d.h) / d.w;
+  paintSticker(cv, a, Math.round(w), Math.round(h), false);
+}
+function layout() {
+  if (!F || !F.round || F.el.screen.hidden) return;
+  const st = F.el.stage, W = st.clientWidth, H = st.clientHeight;
+  if (W < 80 || H < 80) return;
+  // turned, or a new size: a tile being dragged goes home. Laid out at the same size, she keeps dragging it.
+  const was = F.size;
+  F.size = `${W}x${H}`;
+  if (F.drag && was !== F.size) dropTile(false);
+  const Q = F.Q, pad = W < 520 ? 8 : 16, gap = W < 520 ? 12 : 20, top = 40, h = H - top - pad, tall = H > W * 0.95;
+  const ask = !F.sound.hidden;
+  F.target.hidden = !Q;
+  F.opts.hidden = !Q || ask;
+  F.spell.hidden = ask;
+  F.drum.hidden = F.beats.hidden = !Q || Q.kind !== 'syl' || ask;
+  if (ask) F.check.hidden = true;
+  if (!Q) {
+    F.check.hidden = true;
+    F.spell.textContent = '';
+    // the round's pictures, in one row or two
+    const cards = [...F.parade.children], n = cards.length;
+    if (n) {
+      const per = n > 3 && W < H * 1.2 ? Math.ceil(n / 2) : n, rows = Math.ceil(n / per);
+      const S = Math.min(200, (W - 2 * pad - (per - 1) * gap) / per, (h - (rows - 1) * gap) / rows);
+      cards.forEach((c, k) => {
+        const r = Math.floor(k / per), i = k % per, inRow = Math.min(per, n - r * per), q2 = F.round.qs[+c.dataset.k];
+        place(c, (W - inRow * S - (inRow - 1) * gap) / 2 + i * (S + gap), top + (h - rows * S - (rows - 1) * gap) / 2 + r * (S + gap), S, S);
+        drawPic(c, q2.w, S);
+      });
+    }
+    return;
+  }
+  const n = Q.kind === 'spell' ? Q.slots.length : 0;
+  let T, tx, ty, area;   // the target card, and the space left for the rest
+  const label = 40;      // room for the word under a card
+  if (tall) {
+    T = Math.min(W * 0.52, h * (Q.kind === 'spell' ? 0.36 : 0.4), 380);
+    tx = (W - T) / 2;
+    ty = top + 8;
+    area = { x: pad, y: ty + T + label, w: W - 2 * pad, h: H - pad - (ty + T + label) };
+  } else {
+    T = Math.min(h - label - 16, W * 0.36, 400);
+    const lw = Math.max(T + 2 * gap, W * 0.4);
+    tx = (lw - T) / 2 + pad / 2;
+    ty = top + (h - T - label) / 2;
+    area = { x: lw, y: top, w: W - lw - pad, h };
+  }
+  place(F.target, tx, ty, T, T);
+  drawPic(F.target, Q.w, T);
+  if (ask) {
+    place(F.sound, area.x, area.y, area.w, area.h);
+    F.sound.style.setProperty('--d', `${Math.round(Math.max(96, Math.min(160, area.h * 0.45, area.w * 0.4)))}px`);
+    return;
+  }
+  if (Q.opts) {
+    const O = Math.min((area.w - 2 * gap) / 3, area.h - label - 10, 250), y = area.y + (area.h - O - label) / 2;
+    [...F.opts.children].forEach((c, i) => { place(c, area.x + (area.w - 3 * O - 2 * gap) / 2 + i * (O + gap), y, O, O); drawPic(c, Q.opts[i], O); });
+  }
+  if (Q.kind === 'syl') {
+    const D = Math.min(area.w * 0.7, area.h - 100, 320), dx = area.x + (area.w - D) / 2, dy = area.y + 70 + (area.h - 70 - D) / 2;
+    place(F.drum, dx, dy, D, D);
+    F.drumRect = { x: dx, y: dy, w: D, h: D };
+    F.beatsBox = { x: area.x, y: area.y + 6, w: area.w };
+    layoutBeats();
+  }
+  if (Q.kind === 'spell') {
+    const k = Q.tiles.length;
+    const sz = Math.min(110, (area.w - (n - 1) * 10) / n, area.h * 0.36), tz = Math.min(96, (area.w - (k - 1) * 10) / k, area.h * 0.3);
+    F.sz = sz;
+    F.tz = tz;
+    const sy = area.y + area.h * 0.12, ty2 = area.y + area.h * 0.62;
+    Q.slots.forEach((s, i) => {
+      s.x = area.x + (area.w - n * sz - (n - 1) * 10) / 2 + i * (sz + 10) + (sz - tz) / 2;
+      s.y = sy + (sz - tz) / 2;
+      place(s.el, area.x + (area.w - n * sz - (n - 1) * 10) / 2 + i * (sz + 10), sy, sz, sz);
+      s.el.style.fontSize = `${Math.round(sz * 0.5)}px`;
+    });
+    // a slot keeps tile-sized coordinates (x, y) for the tile that goes in it
+    Q.tiles.forEach((t, i) => {
+      t.x = area.x + (area.w - k * tz - (k - 1) * 10) / 2 + i * (tz + 10);
+      t.y = ty2;
+      t.el.style.width = t.el.style.height = `${Math.round(tz)}px`;
+      t.el.style.fontSize = `${Math.round(tz * 0.52)}px`;
+    });
+    placeTiles(false);
+  }
+}
+function layoutBeats() {
+  const b = F.beatsBox;
+  if (!b) return;
+  place(F.beats, b.x, b.y, b.w, 44);
+  const n = F.beats.children.length, w = n * 40 + Math.max(0, n - 1) * 14;
+  place(F.check, b.x + b.w / 2 + Math.max(w, 40) / 2 + 22, b.y - 8);
+  F.check.style.width = F.check.style.height = '';
+}
+
+/* ---------- little motions ---------- */
+function bounce(el, by = 1.08) {
+  if (REDUCED) return;
+  el.animate([{ transform: 'scale(1)' }, { transform: `scale(${by})`, offset: 0.4 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+}
+function wiggle(el) {
+  if (REDUCED || !el) return;
+  el.animate([0, -8, 7, -5, 3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 800, easing: 'ease-in-out' });
+}
+// Nothing for a while: say it again and show the way, less often each time (never nagging).
+function armHint() {
+  if (!F) return;
+  clearTimeout(F.hint);
+  F.timers.delete(F.hint);
+  const Q = F.Q;
+  if (!Q || Q.solved) return;
+  F.hint = later(() => {
+    if (F.Q !== Q || Q.solved || !F.live || F.drag || F.demoing || !F.sound.hidden) { armHint(); return; }
+    Q.hints = (Q.hints || 0) + 1;
+    if (Q.kind === 'syl') { wiggle(F.drum); sayWord(Q.w.w); if (Q.hints > 1) demoBeats(Q, Q.w.syl.length, () => { Q.ghost = Q.w.syl.length; clearBeats(); }); }
+    else if (Q.kind === 'spell') {
+      const s = Q.slots.find((x) => !x.tile), t = s && Q.tiles.find((x) => x.slot < 0 && x.ch === s.ch);
+      if (s && t) { wiggle(t.el); s.el.textContent = s.ch; later(() => { if (!s.tile) s.el.textContent = ''; }, 3000); }
+      sayWord(Q.w.w);
+    } else if (Q.hints > 1) { wiggle([...F.opts.children][Q.opts.indexOf(Q.a)]); sayWord(Q.w.w); }
+    else readOut(Q);
+    F.hintMs = Math.min(30000, F.hintMs + 8000);
+    armHint();
+  }, F.hintMs || 12000);
+}
+})();
+/* games/paint-my-name.js */
+(() => {
+// games/paint-my-name.js: Paint My Name. She paints big letters with a brush, from a green start dot along an arrow,
+// stroke by stroke: the first letter of her name (4), her whole name (5), then names in small letters and little
+// words with a picture (6+). A grown-up types the names behind a gate; until then she paints the alphabet and family
+// words. Each finished letter flies up onto a banner of flags.
+const store = gameStore('paint-my-name');
+let G = null;   // this game's state while it is open
+
+/* ---------- the letters: simple school print, as strokes in the order they're written ----------
+   Units: a capital is 100 tall, from y 0 down to the baseline at y 100. Small letters are 50 tall (y 50 to 100), their
+   tall strokes reach y 0 and their tails y 150. A stroke is a list of moves: M(x, y) starts it, L(x, y) is a line,
+   A(cx, cy, rx, ry, from, to) an arc between two angles (degrees: 0 points right, 90 down, so growing angles turn
+   clockwise), P(points) a wiggle through points, and D(x, y) a dot, made with a tap. */
+const M = (x, y) => ['M', x, y], L = (x, y) => ['L', x, y], D = (x, y) => ['D', x, y], P = (pts) => ['P', pts];
+const A = (cx, cy, rx, ry, a0, a1) => ['A', cx, cy, rx, ry, a0, a1];
+const RAD = Math.PI / 180, STEP = 2;
+const RING_A = [A(31, 75, 24, 25, -20, -380)];   // the round part of a, d, g and q
+const BOWL_B = [A(34, 75, 24, 25, 180, 540)];    // the round part of b and p, from the stem, over the top
+const SHAPES = {
+  A: [[M(45, 0), L(5, 100)], [M(45, 0), L(85, 100)], [M(19, 66), L(71, 66)]],
+  B: [[M(10, 0), L(10, 100)], [M(10, 0), L(40, 0), A(40, 24, 24, 24, -90, 90), L(10, 48)], [M(10, 48), L(44, 48), A(44, 74, 26, 26, -90, 90), L(10, 100)]],
+  C: [[A(46, 50, 42, 50, -40, -320)]],
+  D: [[M(10, 0), L(10, 100)], [M(10, 0), L(34, 0), A(34, 50, 46, 50, -90, 90), L(10, 100)]],
+  E: [[M(12, 0), L(12, 100)], [M(12, 0), L(70, 0)], [M(12, 50), L(60, 50)], [M(12, 100), L(70, 100)]],
+  F: [[M(12, 0), L(12, 100)], [M(12, 0), L(70, 0)], [M(12, 50), L(60, 50)]],
+  G: [[A(46, 50, 42, 50, -40, -340), L(86, 56), L(58, 56)]],
+  H: [[M(10, 0), L(10, 100)], [M(74, 0), L(74, 100)], [M(10, 50), L(74, 50)]],
+  I: [[M(40, 0), L(40, 100)], [M(14, 0), L(66, 0)], [M(14, 100), L(66, 100)]],
+  J: [[M(62, 0), L(62, 70), A(37, 70, 25, 30, 0, 160)]],
+  K: [[M(10, 0), L(10, 100)], [M(70, 0), L(12, 54), L(74, 100)]],
+  L: [[M(12, 0), L(12, 100), L(68, 100)]],
+  M: [[M(10, 0), L(10, 100)], [M(10, 0), L(48, 76), L(86, 0), L(86, 100)]],
+  N: [[M(10, 0), L(10, 100)], [M(10, 0), L(74, 100), L(74, 0)]],
+  O: [[A(48, 50, 44, 50, -90, -448)]],
+  P: [[M(10, 0), L(10, 100)], [M(10, 0), L(40, 0), A(40, 26, 26, 26, -90, 90), L(10, 52)]],
+  Q: [[A(48, 50, 44, 50, -90, -448)], [M(56, 68), L(90, 104)]],
+  R: [[M(10, 0), L(10, 100)], [M(10, 0), L(40, 0), A(40, 26, 26, 26, -90, 90), L(10, 52)], [M(36, 52), L(76, 100)]],
+  S: [[A(44, 25, 32, 25, -30, -270), A(44, 75, 34, 25, -90, 150)]],
+  T: [[M(8, 0), L(80, 0)], [M(44, 0), L(44, 100)]],
+  U: [[M(10, 0), L(10, 64), A(44, 64, 34, 36, 180, 0), L(78, 0)]],
+  V: [[M(6, 0), L(44, 100), L(82, 0)]],
+  W: [[M(4, 0), L(26, 100), L(50, 30), L(74, 100), L(96, 0)]],
+  X: [[M(8, 0), L(76, 100)], [M(76, 0), L(8, 100)]],
+  Y: [[M(6, 0), L(42, 50)], [M(78, 0), L(42, 50), L(42, 100)]],
+  Z: [[M(8, 0), L(76, 0), L(8, 100), L(78, 100)]],
+  a: [RING_A, [M(55, 50), L(55, 100)]],
+  b: [[M(10, 0), L(10, 100)], BOWL_B],
+  c: [[A(32, 75, 25, 25, -40, -320)]],
+  d: [RING_A, [M(55, 0), L(55, 100)]],
+  e: [[M(8, 75), L(58, 75), A(33, 75, 25, 25, 0, -320)]],
+  f: [[A(38, 22, 16, 20, -30, -180), L(22, 100)], [M(6, 50), L(46, 50)]],
+  g: [RING_A, [M(55, 50), L(55, 130), A(33, 130, 22, 20, 0, 160)]],
+  h: [[M(10, 0), L(10, 100)], [M(10, 72), A(32, 72, 22, 22, 180, 360), L(54, 100)]],
+  i: [[M(14, 50), L(14, 100)], [D(14, 28)]],
+  ı: [[M(14, 50), L(14, 100)]],
+  j: [[M(36, 50), L(36, 132), A(20, 132, 16, 18, 0, 160)], [D(36, 28)]],
+  k: [[M(10, 0), L(10, 100)], [M(50, 50), L(12, 78), L(54, 100)]],
+  l: [[M(14, 0), L(14, 100)]],
+  m: [[M(10, 50), L(10, 100)], [M(10, 68), A(26, 68, 16, 18, 180, 360), L(42, 100)], [M(42, 68), A(58, 68, 16, 18, 180, 360), L(74, 100)]],
+  n: [[M(10, 50), L(10, 100)], [M(10, 70), A(31, 70, 21, 20, 180, 360), L(52, 100)]],
+  o: [[A(30, 75, 25, 25, -90, -448)]],
+  p: [[M(10, 50), L(10, 150)], BOWL_B],
+  q: [RING_A, [M(55, 50), L(55, 150)]],
+  r: [[M(10, 50), L(10, 100)], [M(10, 72), A(31, 72, 21, 21, 180, 310)]],
+  s: [[A(30, 62, 21, 12, -30, -270), A(30, 87, 23, 13, -90, 150)]],
+  t: [[M(22, 20), L(22, 88), A(34, 88, 12, 12, 180, 20)], [M(6, 50), L(44, 50)]],
+  u: [[M(10, 50), L(10, 80), A(30, 80, 20, 20, 180, 0), L(50, 50)], [M(50, 50), L(50, 100)]],
+  v: [[M(6, 50), L(30, 100), L(54, 50)]],
+  w: [[M(4, 50), L(20, 100), L(38, 64), L(56, 100), L(72, 50)]],
+  x: [[M(8, 50), L(54, 100)], [M(54, 50), L(8, 100)]],
+  y: [[M(8, 50), L(35, 99)], [M(58, 50), L(14, 150)]],
+  z: [[M(8, 50), L(52, 50), L(8, 100), L(54, 100)]],
+};
+// Accents, written after their letter, over it at x (or, the cedilla, under it).
+const wave = (x, y, w, h) => P(Array.from({ length: 13 }, (_, i) => [x - w / 2 + (w * i) / 12, y - h * Math.sin((2 * Math.PI * i) / 12)]));
+const MARKS = {
+  up: {
+    '´': (x) => [M(x + 9, -32), L(x - 7, -10)],
+    '`': (x) => [M(x - 9, -32), L(x + 7, -10)],
+    '^': (x) => [M(x - 17, -8), L(x, -30), L(x + 17, -8)],
+    '~': (x) => [wave(x, -19, 38, 6)],
+    '¸': (x) => [M(x + 1, 101), L(x, 111), A(x, 118, 9, 7, -90, 150)],
+  },
+  low: {
+    '´': (x) => [M(x + 8, 22), L(x - 6, 40)],
+    '`': (x) => [M(x - 8, 22), L(x + 6, 40)],
+    '^': (x) => [M(x - 13, 40), L(x, 23), L(x + 13, 40)],
+    '~': (x) => [wave(x, 32, 30, 5)],
+    '¸': (x) => [M(x + 1, 101), L(x, 108), A(x, 114, 7, 6, -90, 150)],
+  },
+};
+const ACCENTED = {
+  Á: ['A', '´', 45], À: ['A', '`', 45], Â: ['A', '^', 45], Ã: ['A', '~', 45], Ç: ['C', '¸', 46], É: ['E', '´', 41], Ê: ['E', '^', 41],
+  Í: ['I', '´', 40], Ó: ['O', '´', 48], Ô: ['O', '^', 48], Õ: ['O', '~', 48], Ú: ['U', '´', 44],
+  á: ['a', '´', 31], à: ['a', '`', 31], â: ['a', '^', 31], ã: ['a', '~', 31], ç: ['c', '¸', 32], é: ['e', '´', 33], ê: ['e', '^', 33],
+  í: ['ı', '´', 14], ó: ['o', '´', 30], ô: ['o', '^', 30], õ: ['o', '~', 30], ú: ['u', '´', 30],
+};
+const CAN = new Set([...Object.keys(SHAPES).filter((k) => k !== 'ı'), ...Object.keys(ACCENTED)]);
+const isUpper = (ch) => ch !== ch.toLowerCase();
+
+// A stroke cut into points STEP apart, with the distance along it to each.
+function cut(moves) {
+  const pts = [];
+  let cur = null;
+  const add = (x, y) => { pts.push([x, y]); cur = [x, y]; };
+  const to = (x, y) => {
+    if (!cur) { add(x, y); return; }
+    const [x0, y0] = cur, d = Math.hypot(x - x0, y - y0);
+    if (d < 0.01) return;
+    const n = Math.max(1, Math.ceil(d / STEP));
+    for (let i = 1; i <= n; i++) add(x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n);
+  };
+  let dot = false;
+  for (const m of moves) {
+    if (m[0] === 'M' || m[0] === 'L') to(m[1], m[2]);
+    else if (m[0] === 'D') { to(m[1], m[2]); dot = true; }
+    else if (m[0] === 'P') m[1].forEach(([x, y]) => to(x, y));
+    else {
+      const [, cx, cy, rx, ry, a0, a1] = m, at = (a) => [cx + rx * Math.cos(a * RAD), cy + ry * Math.sin(a * RAD)];
+      to(...at(a0));
+      const n = Math.max(2, Math.ceil((Math.abs(a1 - a0) * RAD * Math.max(rx, ry)) / STEP));
+      for (let i = 1; i <= n; i++) add(...at(a0 + ((a1 - a0) * i) / n));
+    }
+  }
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, len, total: len[len.length - 1], dot };
+}
+const glyphs = new Map();
+function glyph(ch) {
+  if (!glyphs.has(ch)) {
+    let moves = SHAPES[ch];
+    const acc = ACCENTED[ch];
+    if (acc) moves = [...SHAPES[acc[0]], MARKS[isUpper(ch) ? 'up' : 'low'][acc[1]](acc[2])];
+    const strokes = moves.map(cut), all = strokes.flatMap((s) => s.pts);
+    const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+    glyphs.set(ch, { ch, strokes, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+  }
+  return glyphs.get(ch);
+}
+
+/* ---------- words ---------- */
+// What she paints with no names typed in: the alphabet (4), family words (5), and little words with a picture (6+).
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const FAMILY = { en: ['MUM', 'DAD', 'BABY', 'LOVE'], pt: ['MÃE', 'PAI', 'BEBÉ', 'AVÓ', 'AVÔ'] };
+const PICTURE_WORDS = {
+  en: [['cat', 'kitten'], ['sun', 'sun'], ['dog', 'puppy'], ['bee', 'bee'], ['car', 'car'], ['fish', 'fish'], ['star', 'star'], ['frog', 'frog'],
+    ['duck', 'duckling'], ['tree', 'tree'], ['ball', 'ball'], ['kite', 'kite'], ['bird', 'bird']],
+  pt: [['gato', 'kitten'], ['sol', 'sun'], ['pato', 'duckling'], ['bola', 'ball'], ['cão', 'puppy'], ['sapo', 'frog'], ['flor', 'flower'],
+    ['casa', 'house'], ['urso', 'teddy'], ['peixe', 'fish'], ['carro', 'car'], ['coroa', 'crown']],
+};
+// Letter names, for the voice: a lone letter is often said as a word.
+const NAMES = {
+  en: { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'ef', G: 'jee', H: 'aitch', I: 'eye', J: 'jay', K: 'kay', L: 'el', M: 'em', N: 'en', O: 'oh', P: 'pee',
+    Q: 'cue', R: 'ar', S: 'ess', T: 'tee', U: 'you', V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zed' },
+  pt: { A: 'á', B: 'bê', C: 'cê', D: 'dê', E: 'é', F: 'efe', G: 'guê', H: 'agá', I: 'i', J: 'jota', K: 'capa', L: 'ele', M: 'eme', N: 'ene', O: 'ó', P: 'pê',
+    Q: 'quê', R: 'erre', S: 'esse', T: 'tê', U: 'u', V: 'vê', W: 'dâblio', X: 'xis', Y: 'ípsilon', Z: 'zê' },
+};
+const MARK_NAMES = {
+  en: { '´': 'with an accent', '`': 'with an accent', '^': 'with a hat', '~': 'with a wave', '¸': 'with a tail' },
+  pt: { '´': 'com acento', '`': 'com acento grave', '^': 'com chapéu', '~': 'com til', '¸': 'cedilhado' },
+};
+function letterName(ch) {
+  const up = ch.toUpperCase(), acc = ACCENTED[up], l = lang === 'pt' ? 'pt' : 'en';
+  if (!acc) return NAMES[l][up] || up;
+  return `${NAMES[l][acc[0]]} ${MARK_NAMES[l][acc[1]]}`;
+}
+// A typed name, kept to the letters there are shapes for: other accents drop off ("Zoë" is "Zoe"), anything else goes.
+function cleanName(s) {
+  if (typeof s !== 'string') return '';
+  let out = '';
+  for (const ch of s.normalize('NFC')) {
+    if (CAN.has(ch)) out += ch;
+    else if (/\s|-/.test(ch)) { if (out && !out.endsWith(' ')) out += ' '; }
+    else { const base = ch.normalize('NFD')[0]; if (CAN.has(base)) out += base; }
+  }
+  out = out.trim();
+  // at most 12 letters
+  let n = 0, cut12 = '';
+  for (const ch of out) { if (ch !== ' ') n++; if (n > 12) break; cut12 += ch; }
+  return cut12.trim();
+}
+const proper = (s) => s.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+function savedNames() {
+  const v = store.get('names', []);
+  return (Array.isArray(v) ? v : []).map(cleanName).filter(Boolean).slice(0, 6);
+}
+const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+function savedLevel() { const v = store.get('level', 4); return [4, 5, 6].includes(v) ? v : 4; }
+function savedAt() {
+  const v = store.get('at', {}), out = {};
+  [4, 5, 6].forEach((k) => { const x = v && typeof v === 'object' ? v[k] : 0; out[k] = Number.isInteger(x) && x >= 0 ? x : 0; });
+  return out;
+}
+
+// The words of a level, in order: each is { text (shown and painted), say (for the voice), paint (which letters she
+// paints; the others are printed for her), pic (a sticker), abc (the alphabet's own banner) }.
+function queue(level) {
+  const names = G.names, l = lang === 'pt' ? 'pt' : 'en';
+  if (level === 4) {
+    if (names.length) return names.map((nm) => ({ text: nm.toUpperCase(), say: proper(nm), paint: [0] }));
+    return [...ABC].map((ch) => ({ text: ch, say: ch, paint: [0], abc: true }));
+  }
+  if (level === 5) {
+    const list = names.length ? names : FAMILY[l];
+    return list.map((nm) => { const t = nm.toUpperCase(); return { text: t, say: proper(nm), paint: letterSpots(t) }; });
+  }
+  const out = [];
+  PICTURE_WORDS[l].forEach(([w, pic], i) => {
+    if (names.length && i % 2 === 0) { const nm = proper(names[(i / 2) % names.length]); out.push({ text: nm, say: nm, paint: letterSpots(nm) }); }
+    out.push({ text: w, say: w, pic, paint: letterSpots(w) });
+  });
+  return out;
+}
+const letterSpots = (t) => [...t].map((ch, i) => (ch === ' ' ? -1 : i)).filter((i) => i >= 0);
+
+/* ---------- looks ---------- */
+const PAINTS = ['#EF3E5C', '#FF8A33', '#F2B705', '#57C15A', '#2FB8A8', '#4BA6E6', '#8E5CE6', '#F06BA8'];
+const OUTLINE = '#2A3350';
+const ROAD = '#F3F5FA';
+const LINES = '#BFD8F2';
+const GO = '#57C15A';
+const ROAD_W = { 4: 26, 5: 20, 6: 16 };     // the letter's width, in letter units
+const NEAR = { 4: 24, 5: 19, 6: 16 };       // how far from the line a finger still paints, in letter units
+const AHEAD = 30;                           // how far along a stroke one move may jump, in letter units
+const BRUSH = `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(40 6 58)" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round">
+  <rect x="0.5" y="-6" width="11" height="34" rx="5.5" fill="#FFD447"/><rect x="-0.5" y="26" width="13" height="10" fill="#C3CAD6"/>
+  <path class="tip" d="M-0.5 36h13c1 9-2 16-6.5 22c-4.5-6-7.5-13-6.5-22z" fill="#EF3E5C"/></g></svg>`;
+const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const GATE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5 1.6 0 3 .5 4.1 1.3"/><path d="m14 21 1-3.6 5-5a1.8 1.8 0 0 1 2.6 2.6l-5 5z"/></svg>`;
+function levelIcon(n) {
+  const first = ((G && G.names[0] ? G.names[0].toUpperCase().replace(/ /g, '') : '') + 'ABC').slice(0, 3);
+  const tile = (x, y, sz, ch, c) => `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" rx="${sz * 0.28}" fill="${c}" stroke="${OUTLINE}" stroke-width="1.6"/>` +
+    `<text x="${x + sz / 2}" y="${y + sz * 0.76}" text-anchor="middle" font-family="Grandstander, 'Chalkboard SE', sans-serif" font-weight="800" font-size="${sz * 0.72}" fill="#fff">${ch}</text>`;
+  let out;
+  if (n === 4) out = tile(15, 3, 34, first[0], PAINTS[0]);
+  else out = [0, 1, 2].map((i) => tile(1 + i * 20, 11, 18, n === 5 ? first[i] : first[i].toLowerCase(), PAINTS[(n === 5 ? 1 : 4) + i])).join('');
+  return `<svg viewBox="0 0 62 40" aria-hidden="true">${out}</svg>`;
+}
+const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
+  <rect x="10" y="14" width="88" height="96" rx="10" fill="#fff" ${INKLINE}/>
+  <path d="M20 40h68M20 92h68" stroke="#BFD8F2" stroke-width="2.5"/><path d="M20 66h68" stroke="#BFD8F2" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 38L32 92M54 38L76 92M41 72h26" stroke="#2A3350" stroke-width="17"/>
+    <path d="M54 38L32 92M54 38L76 92M41 72h26" stroke="#F3F5FA" stroke-width="11"/>
+    <path d="M54 38L32 92M54 38L68 72" stroke="#EF3E5C" stroke-width="9"/>
+  </g>
+  <circle cx="41" cy="72" r="6" fill="#57C15A" stroke="#2A3350" stroke-width="2.5"/>
+  <g transform="translate(70 70) rotate(40)" stroke="#2A3350" stroke-width="3" stroke-linejoin="round">
+    <path d="M-7 0h14c1 10-2 17-7 24c-5-7-8-14-7-24z" fill="#EF3E5C" transform="translate(0 0)"/>
+    <rect x="-8" y="-11" width="16" height="11" fill="#C3CAD6"/><rect x="-6" y="-46" width="12" height="35" rx="6" fill="#FFD447"/>
+  </g>
+  <path d="M100 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FFC83D" ${INKLINE}/>
+</svg>`;
+
+const CSS = `
+#game-paint-my-name .pmn-paper { position: absolute; left: 0; top: 0; border-radius: 22px; background: var(--paper); box-shadow: var(--shadow); }
+#game-paint-my-name .pmn-cv { position: absolute; left: 0; top: 0; }
+#game-paint-my-name .pmn-start { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; background: ${GO};
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px ${OUTLINE}; transition: left .25s ease, top .25s ease; }
+#game-paint-my-name .pmn-start::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 5px solid ${GO}; animation: pmn-ping 1.3s ease-out infinite; }
+#game-paint-my-name .pmn-start.nudge { animation: pmn-nudge .6s ease; }
+#game-paint-my-name .pmn-start.dragging { transition: none; opacity: 0; }
+@keyframes pmn-ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes pmn-nudge { 25% { transform: scale(1.45); } 50% { transform: scale(.9); } 75% { transform: scale(1.2); } }
+#game-paint-my-name .pmn-brush { position: absolute; left: 0; top: 0; width: 76px; height: 76px; pointer-events: none; opacity: 0; z-index: 5; transition: opacity .2s ease;
+  filter: drop-shadow(0 3px 3px rgba(30, 41, 68, .3)); }
+#game-paint-my-name .pmn-brush.on { opacity: 1; }
+#game-paint-my-name .pmn-banner { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+#game-paint-my-name .pmn-banner > svg { position: absolute; left: 0; top: 0; overflow: visible; }
+#game-paint-my-name .pmn-flag { position: absolute; left: 0; top: 0; transform-origin: 50% 0; }
+#game-paint-my-name .pmn-flag svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#game-paint-my-name .pmn-flag.now svg { animation: pmn-sway 1.8s ease-in-out infinite; transform-origin: 50% 0; filter: drop-shadow(0 0 5px #FFC83D); }
+#game-paint-my-name .pmn-flag.wave svg { animation: pmn-wave .9s ease-in-out 2; transform-origin: 50% 0; }
+@keyframes pmn-sway { 50% { transform: rotate(5deg) translateY(3px); } }
+@keyframes pmn-wave { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+#game-paint-my-name .pmn-pic { position: absolute; left: 0; top: 0; border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); pointer-events: none; }
+#game-paint-my-name .pmn-pic canvas { display: block; }
+#game-paint-my-name .pmn-fly { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 6; transform-origin: 0 0; }
+#game-paint-my-name .size { padding: 6px 8px; }
+#game-paint-my-name .tools .size svg { width: 46px; height: 30px; }
+#game-paint-my-name .size span { display: none; }
+#game-paint-my-name .pmn-gate-btn { flex: none; }
+#game-paint-my-name .pmn-gate { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px;
+  background: color-mix(in srgb, var(--mat) 82%, transparent); overflow-y: auto; touch-action: pan-y; }
+#game-paint-my-name .pmn-card { position: relative; width: min(440px, 100%); padding: 22px 20px 20px; border-radius: 22px; background: var(--card); color: var(--ink);
+  box-shadow: var(--shadow); text-align: center; -webkit-user-select: text; user-select: text; }
+#game-paint-my-name .pmn-card h3 { margin: 0 44px 6px; font: 800 24px/1.15 var(--font-display); }
+#game-paint-my-name .pmn-card p { margin: 0 0 12px; color: var(--ink-soft); font-size: 15px; }
+#game-paint-my-name .pmn-close { position: absolute; right: 10px; top: 10px; }
+#game-paint-my-name .pmn-q { font: 800 30px/1.2 var(--font-display); color: var(--ink); margin: 6px 0; }
+#game-paint-my-name .pmn-typed { min-height: 46px; margin: 4px auto 12px; width: 120px; border-radius: 12px; background: var(--paper); color: #1E2944;
+  font: 800 30px/46px var(--font-display); box-shadow: inset 0 0 0 2px var(--edge); }
+#game-paint-my-name .pmn-typed.no { animation: pmn-shake .4s ease; }
+@keyframes pmn-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+#game-paint-my-name .pmn-keys { display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; justify-content: center; }
+#game-paint-my-name .pmn-keys .btn { height: 56px; font: 800 24px/1 var(--font-display); }
+#game-paint-my-name .pmn-row { display: flex; gap: 8px; margin-bottom: 10px; }
+#game-paint-my-name .pmn-row input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--paper); color: #1E2944;
+  font: 700 20px/1 var(--font-body); box-shadow: inset 0 0 0 2px var(--edge); -webkit-user-select: text; user-select: text; }
+#game-paint-my-name .pmn-row input:focus { outline: 3px solid var(--accent); outline-offset: 1px; }
+#game-paint-my-name .pmn-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+`;
+
+/* ---------- sounds ---------- */
+const SOUNDS_PMN = {
+  // the brush moving along: a soft bubble that climbs as the stroke goes
+  brush: (m, t0, k) => bubble(m, t0, penta(3 + (k % 8)), 0.05),
+  // one stroke finished
+  stroke: (m, t0, n) => { mallet(m, t0, penta(4 + (n % 6)), 0.16, 0.5); bell(m, t0 + 0.06, penta(9 + (n % 6)), 0.035, 0.6); },
+  // a letter lands on its flag
+  flag: (m, t0, i) => { bubble(m, t0, penta(5 + (i % 6)), 0.08); mallet(m, t0 + 0.03, penta(7 + (i % 6)), 0.14, 0.4); },
+};
+
+/* ---------- the game ---------- */
+addGame({
+  id: 'paint-my-name',
+  name: { en: 'Paint My Name', pt: 'Pinta o Nome' },
+  tile: { color: '#D8F3EE', art: TILE },
+  css: CSS,
+  sounds: SOUNDS_PMN,
+  build(el) {
+    G = { el, names: savedNames(), level: savedLevel(), at: savedAt(), abc: savedAbc(), round: null, drag: null, raf: 0, timers: new Set(), anims: [] };
+    const st = el.stage;
+    st.innerHTML = `<div class="pmn-banner"></div><div class="pmn-paper"></div><canvas class="pmn-cv"></canvas><div class="pmn-pic" hidden></div>
+      <span class="pmn-start" hidden></span><span class="pmn-brush">${BRUSH}</span><div class="pmn-gate" hidden></div>`;
+    G.banner = st.querySelector('.pmn-banner');
+    G.paper = st.querySelector('.pmn-paper');
+    G.cv = st.querySelector('.pmn-cv');
+    G.pic = st.querySelector('.pmn-pic');
+    G.start = st.querySelector('.pmn-start');
+    G.brush = st.querySelector('.pmn-brush');
+    G.gate = st.querySelector('.pmn-gate');
+    // the level buttons and the grown-ups' button
+    el.tools.innerHTML = `<div class="sizes pmn-sizes" role="radiogroup"></div><button class="btn has-lbl pmn-gate-btn" type="button">${GATE_ICON}<span class="lbl"></span></button>`;
+    G.sizes = el.tools.querySelector('.pmn-sizes');
+    G.gateBtn = el.tools.querySelector('.pmn-gate-btn');
+    G.gateBtn.addEventListener('click', () => openGate());
+    const words = () => {
+      G.gateBtn.querySelector('.lbl').textContent = tr(T.grownups);
+      G.gateBtn.setAttribute('aria-label', tr(T.grownupsLong));
+      G.sizes.setAttribute('aria-label', tr(T.level));
+      renderLevels();
+      if (G.gateOpen) renderGate();
+    };
+    words();
+    onLang(words);
+    G.done = donePanel(el.tray, [
+      { label: { en: 'Next', pt: 'Seguinte' }, icon: 'arrow', primary: true, onClick: () => { if (G && G.round && G.round.done) nextWord(1); } },
+      { label: { en: 'Again', pt: 'Outra vez' }, icon: 'reset', onClick: () => { if (G && G.round && G.round.done) nextWord(0); } },
+    ]);
+    st.addEventListener('pointerdown', down);
+    st.addEventListener('pointermove', move);
+    // a finger lifted: where it lifted counts too (a busy iPad can fold the last moves into the lift)
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => st.addEventListener(t, (e) => {
+      if (!G || !G.drag || G.drag.id !== e.pointerId) return;
+      if (t === 'pointerup') move(e);
+      if (G.drag) endDrag();
+    }));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G && G.gateOpen && curGame && curGame.id === 'paint-my-name') closeGate(); });
+  },
+  show() {
+    G.names = savedNames();
+    renderLevels();
+    if (!G.round || G.round.lang !== lang || G.round.level !== G.level) newRound(true);
+    else { layout(); armHint(); }
+  },
+  hide() {
+    closeGate();
+    stopAll();
+  },
+  layout() { layout(); },
+});
+
+const T = {
+  grownups: { en: 'Grown-ups', pt: 'Adultos' },
+  grownupsLong: { en: 'For grown-ups: type names', pt: 'Para adultos: escrever nomes' },
+  level: { en: 'Level', pt: 'Nível' },
+  age: { en: 'Age {n}', pt: '{n} anos' },
+  paintLetter: { en: 'Paint the letter {l}!', pt: 'Pinta a letra {l}!' },
+  startsWith: { en: '{w} starts with {l}. Paint it!', pt: '{w} começa com a letra {l}. Pinta-a!' },
+  paintWord: { en: "Let's paint {w}!", pt: 'Vamos pintar {w}!' },
+  hint: { en: 'Start at the green dot, and follow the arrow.', pt: 'Começa no ponto verde e segue a seta.' },
+  hintDot: { en: 'Start at the green dot.', pt: 'Começa no ponto verde.' },
+  wellDone: { en: '{w}! Well done!', pt: '{w}! Muito bem!' },
+  painted: { en: 'You painted {w}!', pt: 'Pintaste {w}!' },
+  forGrownups: { en: 'For grown-ups', pt: 'Para adultos' },
+  sum: { en: 'What is {a} + {b}?', pt: 'Quanto é {a} + {b}?' },
+  sumNote: { en: 'Answer to type the names to paint.', pt: 'Responde para escreveres os nomes a pintar.' },
+  namesTitle: { en: 'Names to paint', pt: 'Nomes para pintar' },
+  namesNote: { en: "The child's own name first, then the family's. Letters only. Kept on this device, and nowhere else.",
+    pt: 'Primeiro o nome da criança, depois os da família. Só letras. Ficam guardados neste aparelho e em mais nenhum sítio.' },
+  childName: { en: "Child's name", pt: 'Nome da criança' },
+  familyName: { en: 'Mum, Dad, Grandma…', pt: 'Mãe, Pai, Avó…' },
+  addName: { en: 'Add a name', pt: 'Juntar um nome' },
+  save: { en: 'Done', pt: 'Feito' },
+  close: { en: 'Close', pt: 'Fechar' },
+  remove: { en: 'Remove this name', pt: 'Tirar este nome' },
+};
+
+function savedAbc() { const v = store.get('abc', ''); return new Set(typeof v === 'string' ? [...v].filter((c) => ABC.includes(c)) : []); }
+function renderLevels() {
+  if (!G) return;
+  renderSizes(G.sizes, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T.age, { n: x.n === 6 ? '6+' : x.n }), (n) => {
+    G.level = n;
+    store.set('level', n);
+    renderLevels();
+    newRound(true);
+  });
+}
+function later(f, ms) {
+  const id = setTimeout(() => { G && G.timers.delete(id); f(); }, ms);
+  G.timers.add(id);
+  return id;
+}
+function stopAll() {
+  if (!G) return;
+  G.timers.forEach(clearTimeout);
+  G.timers.clear();
+  cancelAnimationFrame(G.raf);
+  G.raf = 0;
+  if (G.drag) endDrag();
+  stopDemo();
+  landFly(true);
+  hush();
+  // any little motion still going (a flag's bounce): stopped, so nothing runs on once she's gone
+  G.el.stage.getAnimations({ subtree: true }).forEach((a) => { if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel(); });
+  // a letter between its last stroke and its flag: it's done
+  const R = G.round;
+  if (R && R.hold) { R.hold = null; if (R.step >= R.paint.length && !R.done) wordDone(true); }
+}
+
+/* ---------- a round: one word (or one letter) ---------- */
+function newRound(fresh) {
+  stopAll();
+  const level = G.level, list = queue(level), i = G.at[level] % list.length, item = list[i];
+  const letters = [...item.text].map((ch, k) => ({ ch, k, g: ch === ' ' ? null : glyph(ch), si: 0, prog: 0, alpha: 1 }));
+  const paint = item.paint.slice();
+  const R = { level, lang, item, index: i, letters, paint, step: 0, done: false, color: (k) => PAINTS[(item.abc ? ABC.indexOf(item.text) : k) % PAINTS.length], hintN: 0 };
+  // a word left half painted (this visit, or saved): carry on from the letter she was on
+  const cur = store.get('cur', null);
+  if (cur && typeof cur === 'object' && cur.level === level && cur.text === item.text && Number.isInteger(cur.step) && cur.step > 0 && cur.step < paint.length) {
+    R.step = cur.step;
+    for (let s = 0; s < R.step; s++) { const L0 = letters[paint[s]]; L0.si = L0.g.strokes.length; }
+  }
+  // level 6+: the guide fades from letter to letter
+  if (level === 6) paint.forEach((k, s) => { letters[k].alpha = Math.max(0.22, 1 - s * 0.32); });
+  G.round = R;
+  G.done.hide();
+  G.hintMs = 12000;
+  buildBanner();
+  layout();
+  if (fresh) {
+    later(() => intro(), 350);
+  }
+  armHint();
+}
+function intro() {
+  const R = G.round;
+  if (!R || R.done) return;
+  const L0 = R.letters[R.paint[R.step]];
+  let words;
+  if (R.item.abc) words = tr(T.paintLetter, { l: letterName(L0.ch) });
+  else if (R.level === 4) words = tr(T.startsWith, { w: R.item.say, l: letterName(L0.ch) });
+  else words = tr(T.paintWord, { w: R.item.say });
+  say(words);
+  // the first letter of a round: the brush shows the first stroke
+  if (R.level < 6 || R.step === 0) later(() => demo(), 700);
+}
+function nextWord(by) {
+  if (by) G.at[G.level] = (G.at[G.level] || 0) + by;
+  store.set('at', G.at);
+  newRound(true);
+}
+const curLetter = () => { const R = G.round; return R && !R.done ? R.letters[R.paint[R.step]] : null; };
+const curStroke = () => { const Lt = curLetter(); return Lt ? Lt.g.strokes[Lt.si] : null; };
+
+/* ---------- layout ---------- */
+function layout() {
+  if (!G || !G.round || G.el.screen.hidden) return;
+  const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
+  if (W < 80 || H < 80) return;
+  landFly();
+  const R = G.round, pad = W < 500 ? 8 : 14, was = [G.s, G.px, G.py, G.gy, G.pw].join();
+  // the banner: one flag per letter along a drooping string, in two rows if they don't fit in one
+  const n = R.flags.length, picW = R.item.pic ? Math.round(Math.min(110, Math.max(64, H * 0.13))) : 0;
+  const left = pad + (picW ? picW + 12 : 0), bw = W - pad - left, rows = n * 40 > bw ? 2 : 1, per = Math.ceil(n / rows);
+  const fw = Math.min(86, (bw / per) * 0.86, (H * 0.2) / rows / 1.25), fh = fw * 1.22, slot = Math.min(bw / per, fw * 1.32);
+  const rowH = fh + 26;
+  const bh = Math.max(picW ? picW + 10 : 0, rows * rowH + 6);
+  Object.assign(G, { W, H, pad, fw, fh });
+  let svg = '';
+  R.flags.forEach((f, i) => {
+    const r = Math.floor(i / per), k = i - r * per, inRow = Math.min(per, n - r * per);
+    // the string runs a little past the first and last flags, and droops in the middle
+    const span = inRow * slot + slot * 0.8, xs = left + (bw - span) / 2, sag = Math.min(18, span * 0.04), y0 = 8 + r * rowH;
+    const x = xs + slot * (k + 0.9), t = (x - xs) / span, y = y0 + sag * 4 * t * (1 - t), slope = (sag * 4 * (1 - 2 * t)) / span;
+    f.x = x;
+    f.y = y;
+    f.el.style.width = `${fw}px`;
+    f.el.style.height = `${fh}px`;
+    f.el.style.transform = `translate(${(x - fw / 2).toFixed(1)}px, ${(y - 3).toFixed(1)}px) rotate(${(Math.atan(slope) / RAD).toFixed(1)}deg)`;
+    if (k === 0) svg += `<path d="M${xs.toFixed(1)} ${y0}Q${(xs + span / 2).toFixed(1)} ${y0 + 2 * sag} ${(xs + span).toFixed(1)} ${y0}" fill="none" stroke="${OUTLINE}" stroke-width="2.5" stroke-linecap="round"/>` +
+      `<circle cx="${xs.toFixed(1)}" cy="${y0}" r="4" fill="${OUTLINE}"/><circle cx="${(xs + span).toFixed(1)}" cy="${y0}" r="4" fill="${OUTLINE}"/>`;
+  });
+  G.banner.querySelector('svg').innerHTML = svg;
+  G.banner.querySelector('svg').setAttribute('width', W);
+  G.banner.querySelector('svg').setAttribute('height', bh);
+  G.banner.style.height = `${bh}px`;
+  G.pic.hidden = !picW;
+  if (picW) {
+    G.pic.style.transform = `translate(${pad}px, 6px)`;
+    G.pic.style.width = G.pic.style.height = `${picW}px`;
+    const cv = G.pic.querySelector('canvas') || G.pic.appendChild(document.createElement('canvas')), a = STICKS.get(R.item.pic);
+    if (a && G.picDrawn !== `${R.item.pic}:${picW}`) { paintSticker(cv, a, picW - 12, picW - 12, false); cv.style.margin = '6px'; G.picDrawn = `${R.item.pic}:${picW}`; }
+  }
+  // the paper: everything under the banner
+  const top = bh + 8, ph = H - top - pad;
+  // the scale: the same for every letter of the word, so they match
+  const gl = R.letters.filter((l) => l.g), road = ROAD_W[R.level];
+  const y0 = Math.min(0, ...gl.map((l) => l.g.y0)) - road / 2 - 6, y1 = Math.max(100, ...gl.map((l) => l.g.y1)) + road / 2 + 6;
+  const wide = Math.max(...gl.map((l) => l.g.x1 - l.g.x0)) + road + 16;
+  let s;
+  if (R.done) {
+    // the whole word, side by side
+    const total = gl.reduce((a, l) => a + (l.g.x1 - l.g.x0) + road * 1.45 + 8, 0) + (R.letters.length - gl.length) * 30;
+    s = Math.min((ph - 16) / (y1 - y0), (W - 2 * pad - 24) / total);
+    R.wordW = total;
+  } else s = Math.min((ph - 16) / (y1 - y0), (W - 2 * pad - 24) / wide);
+  s = Math.max(0.5, s);
+  const pw = R.done ? Math.min(W - 2 * pad, R.wordW * s + 40) : Math.min(W - 2 * pad, Math.max(wide * s + 40, Math.min(ph * 1.15, W - 2 * pad)));
+  const px = Math.round((W - pw) / 2), py = top;
+  Object.assign(G, { s, px, py, pw, ph, y0, y1, road });
+  G.paper.style.transform = `translate(${px}px, ${py}px)`;
+  G.paper.style.width = `${pw}px`;
+  G.paper.style.height = `${ph}px`;
+  G.cv.style.transform = `translate(${px}px, ${py}px)`;
+  fitCanvas(G.cv, pw, ph);
+  // where letter units start on the paper: centred up and down
+  G.gy = (ph - (y1 - y0) * s) / 2 - y0 * s;
+  // the letter moved or changed size (the iPad turned): a finger on it lets go. Laid out the same, it paints on.
+  if (G.drag && was !== [G.s, G.px, G.py, G.gy, G.pw].join()) endDrag();
+  drawFlags();
+  draw();
+}
+// Letter units to stage px, for the letter Lt (centred on the paper).
+function gx(Lt) { return G.px + G.pw / 2 - ((Lt.g.x0 + Lt.g.x1) / 2) * G.s; }
+const toStage = (Lt, p) => [gx(Lt) + p[0] * G.s, G.py + G.gy + p[1] * G.s];
+
+/* ---------- drawing ---------- */
+function requestDraw() { if (G && !G.raf) G.raf = requestAnimationFrame(() => { G.raf = 0; draw(); }); }
+function strokePath(c, st, upto, ox, oy, s) {
+  const pts = st.pts, last = Math.min(pts.length - 1, Math.floor(upto));
+  c.beginPath();
+  c.moveTo(ox + pts[0][0] * s, oy + pts[0][1] * s);
+  for (let i = 1; i <= last; i++) c.lineTo(ox + pts[i][0] * s, oy + pts[i][1] * s);
+  const f = upto - last;
+  if (f > 0 && last + 1 < pts.length) c.lineTo(ox + (pts[last][0] + (pts[last + 1][0] - pts[last][0]) * f) * s, oy + (pts[last][1] + (pts[last + 1][1] - pts[last][1]) * f) * s);
+  if (last === 0 && f <= 0) c.lineTo(ox + pts[0][0] * s + 0.01, oy + pts[0][1] * s);
+}
+// The letter's road: an outline with a pale inside, like a bubble letter waiting for paint.
+function drawRoad(c, g, ox, oy, s, road, alpha) {
+  const rw = road * s, ink = Math.max(2.5, Math.min(5, s * 1.3));
+  // a fading guide: its outline paler, so the outline never shows through the inside
+  const line = `rgb(${[42, 51, 80].map((v) => Math.round(255 + (v - 255) * alpha)).join()})`;
+  c.save();
+  c.lineCap = c.lineJoin = 'round';
+  [[line, rw + 2 * ink], [ROAD, rw]].forEach(([col, w]) => {
+    c.strokeStyle = c.fillStyle = col;
+    c.lineWidth = w;
+    g.strokes.forEach((st) => {
+      if (st.dot) { c.beginPath(); c.arc(ox + st.pts[0][0] * s, oy + st.pts[0][1] * s, w / 2, 0, Math.PI * 2); c.fill(); return; }
+      strokePath(c, st, st.pts.length - 1, ox, oy, s);
+      c.stroke();
+    });
+  });
+  c.restore();
+}
+function drawPaint(c, Lt, color, ox, oy, s, road) {
+  const g = Lt.g, w = road * s * 0.8;
+  c.save();
+  c.lineCap = c.lineJoin = 'round';
+  g.strokes.forEach((st, i) => {
+    const upto = i < Lt.si ? st.pts.length - 1 : i === Lt.si ? Lt.prog : -1;
+    if (upto < 0 || (i === Lt.si && upto <= 0 && !st.dot)) return;
+    if (st.dot) {
+      if (i >= Lt.si) return;
+      c.fillStyle = color;
+      c.beginPath(); c.arc(ox + st.pts[0][0] * s, oy + st.pts[0][1] * s, w / 2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.4)';
+      c.beginPath(); c.arc(ox + st.pts[0][0] * s - w * 0.14, oy + st.pts[0][1] * s - w * 0.14, w * 0.16, 0, Math.PI * 2); c.fill();
+      return;
+    }
+    c.strokeStyle = color;
+    c.lineWidth = w;
+    strokePath(c, st, upto, ox, oy, s);
+    c.stroke();
+    // a glossy streak along the paint
+    c.strokeStyle = 'rgba(255,255,255,.38)';
+    c.lineWidth = w * 0.22;
+    strokePath(c, st, upto, ox - w * 0.17, oy - w * 0.17, s);
+    c.stroke();
+  });
+  c.restore();
+}
+function drawLines(c) {
+  const s = G.s, oy = G.gy, R = G.round;
+  const tails = R.letters.some((l) => l.g && l.g.y1 > 110);
+  c.save();
+  c.lineWidth = 2;
+  c.strokeStyle = LINES;
+  [0, 100].concat(tails ? [150] : []).forEach((v) => { c.beginPath(); c.moveTo(14, oy + v * s); c.lineTo(G.pw - 14, oy + v * s); c.stroke(); });
+  c.setLineDash([8, 8]);
+  c.beginPath(); c.moveTo(14, oy + 50 * s); c.lineTo(G.pw - 14, oy + 50 * s); c.stroke();
+  c.restore();
+}
+// Little arrows along the part of the stroke still to paint, and each stroke's number by its start.
+function drawArrows(c, Lt, ox, oy, s) {
+  const st = Lt.g.strokes[Lt.si];
+  if (!st || st.dot) return;
+  const gap = 20, sz = Math.max(7, G.road * s * 0.2), from = st.len[Math.floor(Lt.prog)] + gap * 0.9;
+  c.save();
+  c.strokeStyle = '#8E9AB3';
+  c.lineWidth = Math.max(3, sz * 0.42);
+  c.lineCap = c.lineJoin = 'round';
+  for (let d = from; d < st.total - 6; d += gap) {
+    let i = st.len.findIndex((v) => v >= d);
+    if (i < 1) continue;
+    const [x0, y0] = st.pts[Math.max(0, i - 2)], [x1, y1] = st.pts[Math.min(st.pts.length - 1, i + 1)], a = Math.atan2(y1 - y0, x1 - x0);
+    const x = ox + st.pts[i][0] * s, y = oy + st.pts[i][1] * s;
+    c.beginPath();
+    c.moveTo(x - Math.cos(a - 0.7) * sz, y - Math.sin(a - 0.7) * sz);
+    c.lineTo(x, y);
+    c.lineTo(x - Math.cos(a + 0.7) * sz, y - Math.sin(a + 0.7) * sz);
+    c.stroke();
+  }
+  c.restore();
+}
+function drawNumbers(c, Lt, ox, oy, s) {
+  const r = Math.max(12, Math.min(18, G.road * s * 0.22));
+  c.save();
+  c.font = `800 ${Math.round(r * 1.25)}px Grandstander, "Chalkboard SE", sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  Lt.g.strokes.forEach((st, i) => {
+    if (i < Lt.si) return;
+    const [x0, y0] = st.pts[0], [x1, y1] = st.pts[Math.min(3, st.pts.length - 1)];
+    let nx = -(y1 - y0), ny = x1 - x0;
+    const l = Math.hypot(nx, ny) || 1;
+    // beside the start, on the side away from the letter's middle
+    nx /= l; ny /= l;
+    const mx = (Lt.g.x0 + Lt.g.x1) / 2, my = 50;
+    if ((x0 - mx) * nx + (y0 - my) * ny < 0) { nx = -nx; ny = -ny; }
+    const d = G.road * s * 0.5 + r + 8, x = ox + x0 * s + nx * d, y = oy + y0 * s + ny * d;
+    c.fillStyle = i === Lt.si ? GO : '#fff';
+    c.strokeStyle = OUTLINE;
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = i === Lt.si ? '#fff' : OUTLINE;
+    c.fillText(String(i + 1), x, y + 1);
+  });
+  c.restore();
+}
+function draw() {
+  if (!G || !G.round || !G.s) return;
+  const R = G.round, s = G.s, c = G.cv.getContext('2d'), r = Math.min(3, window.devicePixelRatio || 1);
+  c.setTransform(r, 0, 0, r, 0, 0);
+  c.clearRect(0, 0, G.pw, G.ph);
+  drawLines(c);
+  const oy = G.gy;
+  if (R.done) {
+    // the finished word, painted
+    let x = (G.pw - R.wordW * s) / 2;
+    R.letters.forEach((Lt) => {
+      if (!Lt.g) { x += 30 * s; return; }
+      const w = Lt.g.x1 - Lt.g.x0 + G.road * 1.45 + 8, ox = x + (w / 2 - (Lt.g.x0 + Lt.g.x1) / 2) * s;
+      drawRoad(c, Lt.g, ox, oy, s, G.road, 1);
+      if (R.paint.includes(Lt.k)) drawPaint(c, Lt, R.color(Lt.k), ox, oy, s, G.road);
+      else drawPaint(c, { g: Lt.g, si: Lt.g.strokes.length, prog: 0 }, '#C9D0DE', ox, oy, s, G.road);
+      x += w * s;
+    });
+    G.start.hidden = true;
+    return;
+  }
+  if (R.hold) {
+    // a letter just finished: on its way to its flag, or (with less motion) waiting here a moment
+    if (!R.hold.flown) { const H0 = R.hold, ox0 = gx(H0) - G.px; drawRoad(c, H0.g, ox0, oy, s, G.road, H0.alpha); drawPaint(c, H0, R.color(H0.k), ox0, oy, s, G.road); }
+    G.start.hidden = true;
+    return;
+  }
+  const Lt = curLetter(), ox = gx(Lt) - G.px;
+  drawRoad(c, Lt.g, ox, oy, s, G.road, Lt.alpha);
+  if (R.level === 4) { c.save(); c.setLineDash([6, 9]); c.strokeStyle = '#C8CFDC'; c.lineWidth = 2; c.lineCap = 'round';
+    Lt.g.strokes.forEach((st) => { if (!st.dot) { strokePath(c, st, st.pts.length - 1, ox, oy, s); c.stroke(); } }); c.restore(); }
+  drawPaint(c, Lt, R.color(Lt.k), ox, oy, s, G.road);
+  if (R.level === 4) { drawArrows(c, Lt, ox, oy, s); drawNumbers(c, Lt, ox, oy, s); }
+  placeStart();
+}
+function placeStart() {
+  const Lt = curLetter(), st = curStroke();
+  if (!Lt || !st || G.gateOpen || G.round.hold) { G.start.hidden = true; return; }
+  const i = Math.floor(Lt.prog), [x, y] = toStage(Lt, st.pts[Math.min(st.pts.length - 1, i)]), d = Math.max(30, Math.min(54, G.road * G.s * 0.72));
+  // it glides from stroke to stroke, but jumps when everything is laid out again (the iPad turned)
+  const jump = G.start.hidden || G.start.dataset.geo !== `${G.s}:${G.px}:${G.py}`;
+  G.start.dataset.geo = `${G.s}:${G.px}:${G.py}`;
+  if (jump) G.start.style.transition = 'none';
+  G.start.hidden = false;
+  G.start.style.width = G.start.style.height = `${d}px`;
+  G.start.style.margin = `${-d / 2}px 0 0 ${-d / 2}px`;
+  G.start.style.left = `${x.toFixed(1)}px`;
+  G.start.style.top = `${y.toFixed(1)}px`;
+  G.start.dataset.at = `${Math.round(x)},${Math.round(y)}`;   // where it's gliding to, on the stage
+  if (jump) { void G.start.offsetWidth; G.start.style.transition = ''; }
+  G.start.classList.toggle('dragging', !!G.drag);
+  // where the stroke runs, on the stage: for the tests, which trace it as a finger would
+  const key = `${G.round.step}:${Lt.si}:${G.s}:${G.px}:${G.py}`;
+  if (G.start.dataset.key !== key) {
+    G.start.dataset.key = key;
+    G.start.dataset.dot = st.dot ? '1' : '';
+    G.start.dataset.path = JSON.stringify(st.pts.filter((_, k) => k % 4 === 0 || k === st.pts.length - 1).map((q) => toStage(Lt, q).map((v) => Math.round(v))));
+  }
+}
+
+/* ---------- the banner ---------- */
+function buildBanner() {
+  const R = G.round;
+  G.banner.innerHTML = '<svg aria-hidden="true"></svg>';
+  if (R.item.abc) R.flags = [...ABC].map((ch, i) => ({ ch, k: i, abc: true }));
+  else R.flags = R.letters.filter((l) => l.g).map((l) => ({ ch: l.ch, k: l.k }));
+  R.flags.forEach((f) => {
+    f.el = document.createElement('div');
+    f.el.className = 'pmn-flag';
+    G.banner.append(f.el);
+  });
+}
+function flagState(f) {
+  const R = G.round;
+  if (f.abc) return f.ch === R.item.text ? (R.done ? 'painted' : 'now') : G.abc.has(f.ch) ? 'painted' : 'ghost';
+  const s = R.paint.indexOf(f.k);
+  if (s < 0) return 'print';
+  if (R.done || s < R.step) return 'painted';
+  return s === R.step ? 'now' : 'ghost';
+}
+function flagSvg(f, state) {
+  const g = glyph(f.ch), R = G.round, color = f.abc ? PAINTS[f.k % PAINTS.length] : R.color(f.k);
+  const fill = state === 'painted' ? color : '#FFFFFF', line = state === 'ghost' ? 'rgba(42,51,80,.4)' : OUTLINE;
+  // the letter, fitted into the flag
+  const h = Math.max(100, g.y1 - Math.min(0, g.y0)), k = Math.min(56 / h, 58 / (g.x1 - g.x0 + 10)), cx = 50 - ((g.x0 + g.x1) / 2) * k;
+  const cy = 12 + (56 - (g.y1 - Math.min(0, g.y0)) * k) / 2 - Math.min(0, g.y0) * k;
+  const d = g.strokes.map((st) => (st.dot ? `M${(cx + st.pts[0][0] * k).toFixed(1)} ${(cy + st.pts[0][1] * k).toFixed(1)}h0.01` :
+    'M' + st.pts.filter((_, i) => i % 2 === 0 || i === st.pts.length - 1).map((p) => `${(cx + p[0] * k).toFixed(1)} ${(cy + p[1] * k).toFixed(1)}`).join('L'))).join('');
+  const ink = state === 'painted' ? `<path d="${d}" stroke="${OUTLINE}" stroke-width="15"/><path d="${d}" stroke="#fff" stroke-width="9"/>`
+    : `<path d="${d}" stroke="${state === 'print' ? '#6A7489' : state === 'now' ? '#C3CAD6' : '#DCE1EA'}" stroke-width="9"/>`;
+  return `<svg viewBox="0 0 100 122" aria-hidden="true"><path d="M5 4H95V74L50 118L5 74Z" fill="${fill}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/>` +
+    `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${ink}</g></svg>`;
+}
+function drawFlags() {
+  const R = G.round;
+  R.flags.forEach((f) => {
+    const st = flagState(f);
+    if (f.drawn !== st) { f.el.innerHTML = flagSvg(f, st); f.drawn = st; f.el.dataset.state = st; }
+    f.el.classList.toggle('now', st === 'now');
+  });
+}
+function flagOf(Lt) { const R = G.round; return R.flags.find((f) => (R.item.abc ? f.ch === Lt.ch : f.k === Lt.k)); }
+
+/* ---------- tracing ---------- */
+const stagePt = (e) => { const b = G.el.stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+// a stage point in the current letter's units
+function toUnits(Lt, p) { return [(p[0] - gx(Lt)) / G.s, (p[1] - G.py - G.gy) / G.s]; }
+function down(e) {
+  if (!G || !G.round || G.gateOpen || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (e.target.closest('.pmn-gate')) return;
+  if (G.drag && e.isPrimary) endDrag();   // the first finger of a new touch: the last one's lift got lost
+  if (G.drag) return;                      // a second finger: only one brush
+  const Lt = curLetter(), st = curStroke();
+  if (!Lt || !st || G.flying || G.round.hold) return;
+  e.preventDefault();
+  stopDemo();
+  armHint();
+  // she starts where the paint stopped, or back at the stroke's own start (the paint already there stays)
+  const p = stagePt(e), u = toUnits(Lt, p), at = st.pts[Math.min(st.pts.length - 1, Math.floor(Lt.prog))], tol = NEAR[G.round.level] * 1.35 + 28 / G.s;
+  const near = (q) => Math.hypot(u[0] - q[0], u[1] - q[1]) <= tol;
+  if (!near(at) && !near(st.pts[0])) { wrongStart(); return; }
+  if (st.dot) { strokeDone(Lt); return; }
+  try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* tracing works without it */ }
+  G.drag = { id: e.pointerId, last: u, at: near(at) ? Math.floor(Lt.prog) : 0, ticks: Math.floor(st.len[Math.floor(Lt.prog)] / 16) };
+  G.brush.classList.add('on');
+  moveBrush(p);
+  placeStart();
+  follow(Lt, u);
+  requestDraw();
+}
+function move(e) {
+  const d = G && G.drag;
+  if (!d || d.id !== e.pointerId) return;
+  const Lt = curLetter();
+  if (!Lt) return;
+  const p = stagePt(e), u = toUnits(Lt, p), n = Math.max(1, Math.ceil(Math.hypot(u[0] - d.last[0], u[1] - d.last[1]) / 3));
+  // in small steps from where the finger was, so a quick swipe still follows the letter
+  for (let i = 1; i <= n && G.drag && curLetter() === Lt; i++) follow(Lt, [d.last[0] + ((u[0] - d.last[0]) * i) / n, d.last[1] + ((u[1] - d.last[1]) * i) / n]);
+  if (G.drag) G.drag.last = u;
+  moveBrush(p);
+  armHint();
+  requestDraw();
+}
+// The finger at u: the paint runs on to the nearest point of the stroke a little way ahead, if the finger is near it.
+function follow(Lt, u) {
+  const st = Lt.g.strokes[Lt.si];
+  if (!st || st.dot) return;
+  const near = NEAR[G.round.level] + 16 / G.s, from = G.drag ? G.drag.at : Math.floor(Lt.prog), lim = st.len[from] + AHEAD;
+  let best = -1, bd = near;
+  for (let j = from; j < st.pts.length && st.len[j] <= lim; j++) {
+    const dd = Math.hypot(st.pts[j][0] - u[0], st.pts[j][1] - u[1]);
+    if (dd <= bd) { bd = dd; best = j; }
+  }
+  if (best < 0) return;
+  if (G.drag) G.drag.at = best;   // the finger's place along the stroke: it can go over paint already there
+  if (best <= Lt.prog) return;
+  Lt.prog = best;
+  const tick = Math.floor(st.len[best] / 16);
+  if (G.drag && tick > G.drag.ticks) { G.drag.ticks = tick; sfx.brush(tick); }
+  if (st.len[best] >= st.total - Math.max(3, st.total * 0.05)) strokeDone(Lt);
+}
+function strokeDone(Lt) {
+  const st = Lt.g.strokes[Lt.si], [x, y] = toStage(Lt, st.pts[st.pts.length - 1]), b = G.el.stage.getBoundingClientRect();
+  Lt.si++;
+  Lt.prog = 0;
+  if (G.drag) { G.drag.ticks = 0; G.drag.at = 0; }
+  if (Lt.si < Lt.g.strokes.length) {
+    sfx.stroke(Lt.si);
+    sparkle(b.left + x, b.top + y, SPARKS, 4, 26);
+    requestDraw();
+    return;
+  }
+  letterDone(Lt);
+}
+function wrongStart() {
+  sfx.oops();
+  G.start.classList.remove('nudge');
+  void G.start.offsetWidth;
+  G.start.classList.add('nudge');
+  later(() => G.start.classList.remove('nudge'), 700);
+  G.misses = (G.misses || 0) + 1;
+  if (G.misses % 3 === 0) { say(T.hintDot); later(() => demo(), 300); }
+}
+function endDrag() {
+  if (!G || !G.drag) return;
+  const id = G.drag.id;
+  G.drag = null;
+  try { if (G.el.stage.hasPointerCapture(id)) G.el.stage.releasePointerCapture(id); } catch (e) { /* already gone */ }
+  G.brush.classList.remove('on');
+  placeStart();
+  requestDraw();
+}
+function moveBrush(p) { G.brush.style.transform = `translate(${(p[0] - 7).toFixed(1)}px, ${(p[1] - 69).toFixed(1)}px)`; }
+
+/* ---------- a letter done, a word done ---------- */
+function letterDone(Lt) {
+  const R = G.round, b = G.el.stage.getBoundingClientRect();
+  G.misses = 0;
+  endDrag();
+  sfx.chime();
+  // stars all over the letter
+  sparkle(b.left + G.px + G.pw / 2, b.top + G.py + G.gy + 50 * G.s, SPARKS, 12, Math.min(160, 60 * G.s));
+  say(letterName(Lt.ch));
+  if (R.item.abc) { G.abc.add(Lt.ch); store.set('abc', [...G.abc].join('')); }
+  R.step++;
+  R.hold = Lt;
+  const last = R.step >= R.paint.length;
+  store.set('cur', last ? null : { level: R.level, text: R.item.text, step: R.step });
+  flyToFlag(Lt);
+  draw();
+  if (last) { later(() => { R.hold = null; wordDone(); }, REDUCED ? 500 : 1150); return; }
+  // the next letter, once this one is on its way
+  later(() => {
+    if (G.round !== R) return;
+    R.hold = null;
+    draw();
+    drawFlags();
+    armHint();
+    if (R.level === 5 && R.step === 1) later(() => demo(), 500);
+  }, REDUCED ? 500 : 650);
+}
+// The painted letter shrinks and flies up onto its flag.
+function flyToFlag(Lt) {
+  const f = flagOf(Lt);
+  if (!f || REDUCED) { drawFlags(); sfx.flag(Lt.k); return; }
+  const s = G.s, g = Lt.g, pad = G.road, w = (g.x1 - g.x0 + 2 * pad) * s, h = (g.y1 - Math.min(0, g.y0) + 2 * pad) * s;
+  const cv = document.createElement('canvas');
+  cv.className = 'pmn-fly';
+  const c = fitCanvas(cv, w, h), ox = (pad - g.x0) * s, oy = (pad - Math.min(0, g.y0)) * s;
+  drawPaint(c, { g, si: g.strokes.length, prog: 0 }, G.round.color(Lt.k), ox, oy, s, G.road);
+  const x0 = gx(Lt) - ox, y0 = G.py + G.gy - oy;
+  const k = (G.fw * 0.55) / Math.max(w, h * 0.8), x1 = f.x - (w * k) / 2, y1 = f.y + G.fh * 0.42 - (h * k) / 2;
+  G.el.stage.append(cv);
+  const run = cv.animate([
+    { transform: `translate(${x0}px, ${y0}px) scale(1)` },
+    { transform: `translate(${x0 - w * 0.03}px, ${y0 - h * 0.03}px) scale(1.06)`, offset: 0.2 },
+    { transform: `translate(${x0}px, ${y0}px) scale(1)`, offset: 0.3 },
+    { transform: `translate(${x1}px, ${y1}px) scale(${k})`, opacity: 0.9 },
+  ], { duration: 950, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
+  G.flying = { cv, run, Lt };
+  Lt.flown = true;
+  run.onfinish = () => { if (G && G.flying && G.flying.run === run) landFly(); };
+}
+function landFly(quiet) {
+  const F = G && G.flying;
+  if (!F) return;
+  G.flying = null;
+  F.run.cancel();
+  F.cv.width = F.cv.height = 0;
+  F.cv.remove();
+  if (!G.round) return;
+  drawFlags();
+  const f = flagOf(F.Lt);
+  if (f && !quiet && !G.el.screen.hidden) {
+    sfx.flag(F.Lt.k);
+    const b = G.el.stage.getBoundingClientRect();
+    sparkle(b.left + f.x, b.top + f.y + G.fh * 0.4, SPARKS, 5, 30);
+    boing(f.el, f.el.style.transform, 1.15);
+  }
+}
+function wordDone(quiet) {
+  const R = G.round;
+  if (!R || R.done) return;
+  landFly(true);
+  R.done = true;
+  R.hold = null;
+  G.at[R.level] = R.index;   // where she is: Next moves on from here
+  store.set('at', G.at);
+  store.set('cur', null);
+  clearTimeout(G.hint);
+  const w = R.item.abc ? R.item.text : R.item.say;
+  G.done.show({ en: T.painted.en.replace('{w}', w), pt: T.painted.pt.replace('{w}', w) }, !quiet);
+  layout();
+  drawFlags();
+  if (quiet) return;
+  R.flags.forEach((f, i) => { f.el.classList.remove('wave'); later(() => f.el.classList.add('wave'), i * 70); });
+  sfx.fanfare();
+  confetti(PAINTS);
+  say(tr(T.wellDone, { w: R.item.abc ? letterName(R.item.text) : R.item.say }));
+}
+
+/* ---------- showing how: the brush paints the stroke by itself ---------- */
+function demo() {
+  const Lt = curLetter(), st = curStroke();
+  if (!Lt || !st || G.drag || G.gateOpen || G.el.screen.hidden || REDUCED) return;
+  stopDemo();
+  const from = Math.floor(Lt.prog), pts = st.pts.slice(from);
+  const frames = (st.dot ? [st.pts[0], st.pts[0]] : pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1)).map((p) => {
+    const [x, y] = toStage(Lt, p);
+    return { transform: `translate(${(x - 7).toFixed(1)}px, ${(y - 69).toFixed(1)}px)` };
+  });
+  if (frames.length < 2) return;
+  const dur = st.dot ? 700 : Math.max(800, Math.min(2200, (st.total - st.len[from]) * G.s * 2.4));
+  G.brush.classList.add('on');
+  const run = G.brush.animate([{ ...frames[0], offset: 0 }, { ...frames[0], offset: 0.15 }, ...frames.slice(1).map((f, i, a) => ({ ...f, offset: 0.15 + 0.75 * ((i + 1) / a.length) })), { ...frames.at(-1), offset: 1 }],
+    { duration: dur + 500, easing: 'ease-in-out' });
+  G.demoRun = run;
+  run.onfinish = () => { if (G && G.demoRun === run) { G.demoRun = null; if (!G.drag) G.brush.classList.remove('on'); } };
+}
+function stopDemo() {
+  if (!G || !G.demoRun) return;
+  const run = G.demoRun;
+  G.demoRun = null;
+  run.cancel();
+  if (!G.drag) G.brush.classList.remove('on');
+}
+// Nothing for a while: the brush shows the way again, and a faded guide comes back.
+function armHint() {
+  if (!G) return;
+  clearTimeout(G.hint);
+  G.timers.delete(G.hint);
+  if (!G.round || G.round.done) return;
+  G.hint = later(() => {
+    const Lt = curLetter();
+    if (!Lt || G.drag || G.gateOpen || G.el.screen.hidden) { armHint(); return; }
+    Lt.alpha = 1;
+    draw();
+    say(G.round.level === 4 ? T.hint : T.hintDot);
+    demo();
+    G.hintMs = Math.min(30000, G.hintMs + 8000);   // and less often after that: never nag
+    armHint();
+  }, G.hintMs || 12000);
+}
+
+/* ---------- for grown-ups: a sum, then the names ---------- */
+function openGate() {
+  if (!G) return;
+  if (G.drag) endDrag();
+  stopDemo();
+  G.gateOpen = 'ask';
+  G.sum = { a: 11 + Math.floor(Math.random() * 9), b: 4 + Math.floor(Math.random() * 6), typed: '' };
+  renderGate();
+  G.gate.hidden = false;
+  placeStart();
+}
+function closeGate() {
+  if (!G || !G.gateOpen) return;
+  G.gateOpen = null;
+  const f = G.gate.querySelector(':focus');
+  if (f) f.blur();
+  G.gate.hidden = true;
+  G.gate.textContent = '';
+  placeStart();
+  armHint();
+}
+function renderGate() {
+  const g = G.gate;
+  if (G.gateOpen === 'ask') {
+    const S0 = G.sum;
+    g.innerHTML = `<div class="pmn-card" role="dialog" aria-modal="true"><button class="btn icon pmn-close" type="button" aria-label="${tr(T.close)}">${CLOSE}</button>
+      <h3>${tr(T.forGrownups)}</h3><p>${tr(T.sumNote)}</p><div class="pmn-q">${tr(T.sum, { a: S0.a, b: S0.b })}</div><div class="pmn-typed" aria-live="polite">${S0.typed}</div>
+      <div class="pmn-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="btn" type="button" data-k="${d}">${d}</button>`).join('')}
+      <button class="btn" type="button" data-k="del" aria-label="⌫">⌫</button><button class="btn" type="button" data-k="0">0</button>
+      <button class="btn primary" type="button" data-k="ok" aria-label="OK">${ICON.check}</button></div></div>`;
+    g.querySelector('.pmn-close').onclick = closeGate;
+    g.querySelector('.pmn-keys').onclick = (e) => {
+      const b = e.target.closest('button'), S = G.sum;   // the sum shown now: a wrong answer brings a new one
+      if (!b || !S) return;
+      const k = b.dataset.k, typed = g.querySelector('.pmn-typed');
+      if (k === 'del') S.typed = S.typed.slice(0, -1);
+      else if (k === 'ok') {
+        if (+S.typed === S.a + S.b) { G.gateOpen = 'names'; renderGate(); return; }
+        sfx.oops();
+        typed.classList.remove('no');
+        void typed.offsetWidth;
+        typed.classList.add('no');
+        G.sum = { a: 11 + Math.floor(Math.random() * 9), b: 4 + Math.floor(Math.random() * 6), typed: '' };
+        g.querySelector('.pmn-q').textContent = tr(T.sum, { a: G.sum.a, b: G.sum.b });
+        typed.textContent = '';
+        return;
+      } else if (S.typed.length < 3) S.typed += k;
+      typed.textContent = S.typed;
+    };
+    return;
+  }
+  // the names: as typed so far (kept while the gate is open), or as saved
+  if (!G.draft) G.draft = G.names.length ? G.names.map(proper) : [''];
+  const rows = G.draft.map((v, i) => `<div class="pmn-row"><input type="text" maxlength="16" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"
+      enterkeyhint="done" data-i="${i}" aria-label="${tr(i ? T.familyName : T.childName)}" placeholder="${tr(i ? T.familyName : T.childName)}">
+      <button class="btn icon" type="button" data-rm="${i}" aria-label="${tr(T.remove)}">${ICON.trash}</button></div>`).join('');
+  g.innerHTML = `<div class="pmn-card" role="dialog" aria-modal="true"><button class="btn icon pmn-close" type="button" aria-label="${tr(T.close)}">${CLOSE}</button>
+    <h3>${tr(T.namesTitle)}</h3><p>${tr(T.namesNote)}</p><div class="pmn-list">${rows}</div>
+    <div class="pmn-acts">${G.draft.length < 6 ? `<button class="btn pmn-add" type="button">${ICON.plus}<span>${tr(T.addName)}</span></button>` : ''}
+    <button class="btn primary pmn-save" type="button">${ICON.check}<span>${tr(T.save)}</span></button></div></div>`;
+  g.querySelectorAll('input').forEach((inp) => {
+    inp.value = G.draft[+inp.dataset.i] || '';
+    inp.addEventListener('input', () => { G.draft[+inp.dataset.i] = inp.value; });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+  });
+  g.querySelector('.pmn-close').onclick = () => { G.draft = null; closeGate(); };
+  g.querySelector('.pmn-list').onclick = (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    G.draft.splice(+b.dataset.rm, 1);
+    if (!G.draft.length) G.draft.push('');
+    renderGate();
+  };
+  const add = g.querySelector('.pmn-add');
+  if (add) add.onclick = () => { G.draft.push(''); renderGate(); const all = g.querySelectorAll('input'); all[all.length - 1].focus(); };
+  g.querySelector('.pmn-save').onclick = () => {
+    const names = G.draft.map(cleanName).filter(Boolean).map(proper).slice(0, 6);
+    G.draft = null;
+    const changed = names.join('|') !== G.names.join('|');
+    G.names = names;
+    store.set('names', names);
+    closeGate();
+    if (changed) {
+      G.at = { 4: 0, 5: 0, 6: 0 };
+      store.set('at', G.at);
+      store.set('cur', null);
+      renderLevels();
+      newRound(true);
+    }
+  };
+}
+})();
 /*ENDGAMES*/
 
 /* ---------- routing: the games at #, the painting shelf at #paint, #fish paints the fish,
