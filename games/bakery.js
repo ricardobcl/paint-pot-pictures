@@ -1,0 +1,1766 @@
+// games/bakery.js: Paint Pot Bakery. She makes a cake at a counter (a tin shape, layers, icing and toppings dragged
+// on) and bakes it in the oven. In free mode she shows it off and it joins the shelf; with customers, an animal shows
+// the cake it wants in a thought bubble, is delighted when it gets it, and pays coins into a jar. Coins unlock toppings.
+const store = gameStore('bakery');
+let G = null;   // this game's state once built
+
+/* ---------- what cakes are made of ---------- */
+const SHAPES = ['round', 'square', 'heart'];
+const FROSTS = [
+  { id: 'pink', top: '#FF9CC2', side: '#F47AAB', name: { en: 'Pink icing', pt: 'Cobertura cor-de-rosa' } },
+  { id: 'choc', top: '#8E5B3B', side: '#744428', name: { en: 'Chocolate icing', pt: 'Cobertura de chocolate' } },
+  { id: 'white', top: '#FFFFFF', side: '#DCE4F2', name: { en: 'White icing', pt: 'Cobertura branca' } },
+  { id: 'mint', top: '#9BE3C1', side: '#6FCDA2', name: { en: 'Mint icing', pt: 'Cobertura de menta' } },
+  { id: 'blue', top: '#A3CCFF', side: '#78AEF4', name: { en: 'Blueberry icing', pt: 'Cobertura de mirtilo' } },
+  { id: 'lilac', top: '#D2B7F8', side: '#B394EC', name: { en: 'Lavender icing', pt: 'Cobertura de lavanda' } },
+];
+// Toppings; `at` is how many coins in the jar bring it out (0: always there).
+const TOPS = [
+  { id: 'strawberry', at: 0, name: { en: 'Strawberry', pt: 'Morango' } },
+  { id: 'cherry', at: 0, name: { en: 'Cherry', pt: 'Cereja' } },
+  { id: 'candle', at: 0, name: { en: 'Candle', pt: 'Vela' } },
+  { id: 'star', at: 0, name: { en: 'Star', pt: 'Estrela' } },
+  { id: 'sprinkles', at: 0, name: { en: 'Sprinkles', pt: 'Granulado' } },
+  { id: 'heart', at: 8, name: { en: 'Heart', pt: 'Coração' } },
+  { id: 'flower', at: 20, name: { en: 'Flower', pt: 'Flor' } },
+  { id: 'crown', at: 36, name: { en: 'Crown', pt: 'Coroa' } },
+];
+const TOP_IDS = TOPS.map((t) => t.id);
+const ORDER_TOPS = ['strawberry', 'cherry', 'candle', 'star', 'sprinkles'];
+const CUSTOMERS = ['bunny', 'bear', 'cat', 'fox', 'panda'];
+const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];   // about her age: 4, 5, 6 and up
+const ROUND = { 4: 3, 5: 3, 6: 2 };              // customers in a round
+const MAX_TOPS = 30;
+const SPONGE = { top: '#FFF1CC', side: '#FBE0A4' }, BAKED = { top: '#F8C985', side: '#E8A257' };
+const INKC = '#2A3350', CREAM = '#FFFDF6';
+const TIER_W = [1, 0.76, 0.54], TIER_H = 0.19, K = 0.36;   // tier widths and side height, in bottom-tier widths
+const TOP_SIZE = { strawberry: 0.17, cherry: 0.16, candle: 0.17, star: 0.18, sprinkles: 0.2, heart: 0.17, flower: 0.18, crown: 0.19 };
+const NUM = { en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'], pt: ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito'] };
+
+const T = {
+  name: { en: 'Bakery', pt: 'Pastelaria' },
+  free: { en: 'Make my own cake', pt: 'Fazer o meu bolo' },
+  orders: { en: 'Cakes for customers', pt: 'Bolos para clientes' },
+  lv4: { en: 'Easy: one thing to get right', pt: 'Fácil: uma coisa' },
+  lv5: { en: 'Medium: a few things, and counting', pt: 'Médio: várias coisas, e contar' },
+  lv6: { en: 'Harder: two customers to remember, and change', pt: 'Mais difícil: dois clientes para lembrar, e o troco' },
+  reset: { en: 'New cake', pt: 'Bolo novo' },
+  resetArmed: { en: 'Tap again', pt: 'Toca outra vez' },
+  shape: { en: 'Cake tin', pt: 'Forma' },
+  tiers: { en: 'Layers', pt: 'Andares' },
+  frost: { en: 'Icing', pt: 'Cobertura' },
+  tops: { en: 'Toppings', pt: 'Decorações' },
+  round: { en: 'Round', pt: 'Redondo' },
+  square: { en: 'Square', pt: 'Quadrado' },
+  heart: { en: 'Heart', pt: 'Coração' },
+  tier1: { en: 'One layer', pt: 'Um andar' },
+  tier2: { en: 'Two layers', pt: 'Dois andares' },
+  tier3: { en: 'Three layers', pt: 'Três andares' },
+  oven: { en: 'Bake it in the oven', pt: 'Pôr no forno' },
+  customer: { en: 'The customer', pt: 'O cliente' },
+  coin: { en: 'A coin', pt: 'Uma moeda' },
+  freeStart: { en: 'Make a cake, then bake it in the oven!', pt: 'Faz um bolo e depois põe-no no forno!' },
+  hello: { en: 'Hello! Can you make me this cake?', pt: 'Olá! Fazes-me este bolo?' },
+  helloTwo: { en: 'Hello! Remember our two cakes!', pt: 'Olá! Lembra-te dos nossos dois bolos!' },
+  perfect: { en: 'Perfect! Now bake it!', pt: 'Perfeito! Agora põe-no no forno!' },
+  notYet: { en: 'Not yet! Look at my cake.', pt: 'Ainda não! Olha para o meu bolo.' },
+  thanks: { en: 'Yummy! Thank you!', pt: 'Que delícia! Obrigado!' },
+  change: { en: 'Too many coins! Give the extra ones back.', pt: 'Moedas a mais! Devolve as que sobram.' },
+  showOff: { en: 'Ta-da! What a beautiful cake!', pt: 'Tcharan! Que bolo tão bonito!' },
+  newTop: { en: 'A new topping!', pt: 'Uma decoração nova!' },
+  bakeAnother: { en: 'Bake another', pt: 'Fazer outro' },
+  playAgain: { en: 'Play again', pt: 'Jogar outra vez' },
+  done2: { en: 'Two happy customers!', pt: 'Dois clientes felizes!' },
+  done3: { en: 'Three happy customers!', pt: 'Três clientes felizes!' },
+  wow: { en: 'What a cake!', pt: 'Que bolo!' },
+};
+
+const plainCake = () => ({ shape: 'round', tiers: 1, frost: -1, tops: [], baked: false });
+const pick = (a) => a[(Math.random() * a.length) | 0];
+const num = (n) => tr({ en: NUM.en[n] || String(n), pt: NUM.pt[n] || String(n) });
+
+/* ---------- saved things: each read is checked, since storage can hold anything ---------- */
+function goodCake(o) {
+  if (!o || typeof o !== 'object') return null;
+  const c = plainCake();
+  if (SHAPES.includes(o.shape)) c.shape = o.shape;
+  if ([1, 2, 3].includes(o.tiers)) c.tiers = o.tiers;
+  if (Number.isInteger(o.frost) && o.frost >= -1 && o.frost < FROSTS.length) c.frost = o.frost;
+  c.baked = o.baked === true;
+  if (Array.isArray(o.tops)) {
+    c.tops = o.tops.filter((t) => t && TOP_IDS.includes(t.k) && Number.isFinite(t.u) && Number.isFinite(t.v) && Math.abs(t.u) < 1 && t.v > -1.2 && t.v < 0.5)
+      .slice(0, MAX_TOPS).map((t) => ({ k: t.k, u: t.u, v: t.v }));
+  }
+  return c;
+}
+function goodOrder(o) {
+  if (!o || typeof o !== 'object') return null;
+  const c = goodCake({ shape: o.shape, tiers: o.tiers, frost: o.frost });
+  const tops = {};
+  if (o.tops && typeof o.tops === 'object') ORDER_TOPS.forEach((k) => { const n = o.tops[k]; if (Number.isInteger(n) && n > 0 && n <= 6) tops[k] = n; });
+  const need = Array.isArray(o.need) ? o.need.filter((x) => ['shape', 'tiers', 'frost', 'tops'].includes(x)) : [];
+  return { shape: c.shape, tiers: c.tiers, frost: c.frost, tops, need };
+}
+function loadState() {
+  const level = [4, 5, 6].includes(store.get('level')) ? store.get('level') : 4;
+  const mode = store.get('mode') === 'free' ? 'free' : 'orders';
+  const coins = Number.isInteger(store.get('coins')) ? Math.max(0, Math.min(9999, store.get('coins'))) : 0;
+  const past = (Array.isArray(store.get('past')) ? store.get('past') : []).map(goodCake).filter(Boolean).slice(0, 4);
+  const raw = store.get('orders');
+  let queue = [], served = 0;
+  if (raw && typeof raw === 'object' && Array.isArray(raw.queue)) {
+    queue = raw.queue.filter((q) => q && CUSTOMERS.includes(q.who)).map((q) => ({ who: q.who, order: goodOrder(q.order) })).filter((q) => q.order).slice(0, 2);
+    served = Number.isInteger(raw.served) ? Math.max(0, Math.min(5, raw.served)) : 0;
+    if (raw.level !== level) { queue = []; served = 0; }
+  }
+  return {
+    level, mode, coins, past, queue, served,
+    cakes: { free: goodCake(store.get('cake-free')) || plainCake(), orders: goodCake(store.get('cake-orders')) || plainCake() },
+  };
+}
+// What is going on, on the screen element, for tests: data-phase, data-mode, data-level, data-coins, data-served,
+// data-cake (the cake as it is) and data-order (what the customer at the counter wants).
+function mark() {
+  const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
+  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, price: G.phase === 'change' ? G.price : 0 });
+  d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, frost: c.frost, baked: c.baked, tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
+  d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
+  d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
+}
+let saveTimer = 0;
+function save(now) {
+  if (G) mark();
+  clearTimeout(saveTimer);
+  const write = () => {
+    if (!G) return;
+    store.set('level', G.level);
+    store.set('mode', G.mode);
+    store.set('coins', G.coins);
+    store.set('past', G.past);
+    store.set('cake-free', G.cakes.free);
+    store.set('cake-orders', G.cakes.orders);
+    store.set('orders', { level: G.level, served: G.served, queue: G.queue.map((q) => ({ who: q.who, order: q.order })) });
+  };
+  if (now) write(); else saveTimer = setTimeout(write, 250);
+}
+
+/* ---------- orders: what a customer wants, and whether the cake is it ---------- */
+function makeOrder(level, avoid) {
+  const o = { shape: 'round', tiers: 1, frost: -1, tops: {}, need: [] };
+  const colour = () => { let f; do { f = (Math.random() * FROSTS.length) | 0; } while (avoid && f === avoid.frost && Math.random() < 0.8); return f; };
+  if (level === 4) {
+    const what = pick(['shape', 'tiers', 'frost', 'frost', 'tops', 'tops']);
+    o.need = [what];
+    if (what === 'shape') o.shape = pick(['square', 'heart']);
+    else if (what === 'tiers') o.tiers = pick([2, 3]);
+    else if (what === 'frost') o.frost = colour();
+    else o.tops[pick(ORDER_TOPS)] = 1;
+  } else if (level === 5) {
+    o.need = ['frost', 'tops'];
+    o.frost = colour();
+    o.tops[pick(ORDER_TOPS)] = 2 + ((Math.random() * 4) | 0);
+    const more = pick(['', 'shape', 'tiers']);
+    if (more === 'shape') { o.shape = pick(['square', 'heart']); o.need.push('shape'); }
+    if (more === 'tiers') { o.tiers = 2; o.need.push('tiers'); }
+  } else {
+    o.need = ['shape', 'tiers', 'frost', 'tops'];
+    o.shape = pick(SHAPES);
+    o.tiers = pick([1, 2, 2, 3]);
+    o.frost = colour();
+    const kinds = shuffle(ORDER_TOPS.slice()).slice(0, Math.random() < 0.5 ? 1 : 2);
+    let left = 2 + ((Math.random() * 5) | 0);
+    kinds.forEach((k, i) => { const n = i === kinds.length - 1 ? left : Math.max(1, Math.min(left - 1, 1 + ((Math.random() * (left - 1)) | 0))); o.tops[k] = n; left -= n; });
+  }
+  return o;
+}
+const countOf = (cake, k) => cake.tops.filter((t) => t.k === k).length;
+// Which parts of the order the cake gets right. Easy orders only look at what they ask for; the others want the
+// cake to look just like the picture, so a topping nobody asked for counts against it.
+function checkOrder(cake, o, level) {
+  const strict = level > 4, st = { parts: [] };
+  const part = (id, ok) => { st[id] = ok; st.parts.push(ok); };
+  if (strict || o.need.includes('shape')) part('shape', cake.shape === o.shape);
+  if (strict || o.need.includes('tiers')) part('tiers', cake.tiers === o.tiers);
+  if (strict || o.need.includes('frost')) part('frost', cake.frost === o.frost);
+  st.tops = {};
+  ORDER_TOPS.concat(strict ? TOP_IDS.filter((k) => !ORDER_TOPS.includes(k)) : []).forEach((k) => {
+    const want = o.tops[k] || 0, have = countOf(cake, k);
+    if (!want && !strict) return;
+    const ok = strict ? have === want : have >= 1;
+    st.tops[k] = ok;
+    if (want) st.parts.push(ok);
+    else if (!ok) st.parts.push(false);
+  });
+  st.all = st.parts.every(Boolean);
+  return st;
+}
+// The order as a cake, for the bubble: its toppings where a tap would put them.
+function orderCake(o) {
+  const c = { shape: o.shape, tiers: o.tiers, frost: o.frost, tops: [], baked: false };
+  Object.entries(o.tops).forEach(([k, n]) => { for (let i = 0; i < n; i++) { const p = autoSpot(c, k); c.tops.push({ k, u: p[0], v: p[1] }); } });
+  return c;
+}
+const orderParts = (o) => ['shape', 'tiers', 'frost'].filter((p) => o.need.includes(p)).length + Object.keys(o.tops).length;
+
+/* ---------- drawing cakes ---------- */
+// A tier's top, w wide, seen from a little above: points around its middle, the front towards +y.
+function outline(shape, w) {
+  const r = w / 2, pts = [];
+  if (shape === 'heart') {
+    for (let i = 0; i < 56; i++) {
+      const t = (i / 56) * 2 * Math.PI, x = 16 * Math.sin(t) ** 3;
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      pts.push([(x / 16) * r * 1.02, ((y - 2.5) / 16) * r * K * 1.2]);
+    }
+  } else if (shape === 'square') {
+    const c = 0.3 * r;
+    [[r - c, r - c, 0], [c - r, r - c, 90], [c - r, c - r, 180], [r - c, c - r, 270]].forEach(([cx, cy, a0]) => {
+      for (let k = 0; k <= 8; k++) { const a = ((a0 + (90 * k) / 8) * Math.PI) / 180; pts.push([(cx + c * Math.cos(a)) * 0.94, (cy + c * Math.sin(a)) * K]); }
+    });
+  } else for (let i = 0; i < 48; i++) { const a = (i / 48) * 2 * Math.PI; pts.push([r * Math.cos(a), r * K * Math.sin(a)]); }
+  return pts;
+}
+// The front half of an outline, left to right: where the side of the tier hangs down from.
+function frontChain(pts) {
+  const n = pts.length;
+  let L = 0, R = 0;
+  pts.forEach(([x, y], i) => {
+    if (x < pts[L][0] - 1e-6 || (Math.abs(x - pts[L][0]) < 1e-6 && y > pts[L][1])) L = i;
+    if (x > pts[R][0] + 1e-6 || (Math.abs(x - pts[R][0]) < 1e-6 && y > pts[R][1])) R = i;
+  });
+  const walk = (d) => { const out = []; for (let i = L, k = 0; k <= n; i = (i + d + n) % n, k++) { out.push(pts[i]); if (i === R) break; } return out; };
+  const a = walk(1), b = walk(-1), my = (q) => q.reduce((s, p) => s + p[1], 0) / q.length;
+  return my(a) >= my(b) ? a : b;
+}
+// Each tier's top and side, for a cake whose bottom tier is W wide, around (0, 0) on the stand.
+function tiersOf(cake, W) {
+  const out = [], h = W * TIER_H;
+  for (let i = 0; i < cake.tiers; i++) {
+    const w = W * TIER_W[i], top = -(i + 1) * h;
+    const pts = outline(cake.shape, w).map(([x, y]) => [x, y + top]);
+    const front = frontChain(pts);
+    out.push({ w, h, top, pts, front, side: front.concat(front.slice().reverse().map(([x, y]) => [x, y + h])) });
+  }
+  return out;
+}
+const pathOf = (pts, close = true) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); if (close) p.closePath(); return p; };
+function inPoly(q, x, y) {
+  let inside = false;
+  for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+    const [xi, yi] = q[i], [xj, yj] = q[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+// Is (u, v), in bottom-tier widths, on the cake?
+function onCake(cake, u, v) { return tiersOf(cake, 1).some((t) => inPoly(t.pts, u, v) || inPoly(t.side, u, v)); }
+// The nearest spot on the cake to (u, v), a little way in from its edge.
+function snapOn(cake, u, v) {
+  if (onCake(cake, u, v)) return [u, v];
+  let best = null, bd = Infinity;
+  tiersOf(cake, 1).forEach((t) => [t.pts, t.side].forEach((q) => {
+    for (let i = 0; i < q.length; i++) {
+      const [ax, ay] = q[i], [bx, by] = q[(i + 1) % q.length], dx = bx - ax, dy = by - ay;
+      const f = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1)));
+      const x = ax + f * dx, y = ay + f * dy, d = (x - u) ** 2 + (y - v) ** 2;
+      if (d < bd) { bd = d; best = [x, y, t]; }
+    }
+  }));
+  const [x, y, t] = best, cy = t.top + t.h * 0.4;
+  for (let s = 0.04; s < 0.5; s += 0.04) { const nx = x * (1 - s), ny = y + (cy - y) * s; if (onCake(cake, nx, ny)) return [nx, ny]; }
+  return [0, cy];
+}
+// Where a tapped topping goes: in rows, along the front of the top, then behind it, then along the sides of the
+// tiers from the top down (candles only on top), each far enough from the others to count them; then anywhere free.
+function autoSpot(cake, k) {
+  const ts = tiersOf(cake, 1), top = ts[ts.length - 1], candle = k === 'candle', gap = candle ? 0.12 : 0.22, spots = [];
+  const row = (span, y) => {
+    const n = Math.max(1, Math.floor(span / gap) + 1);
+    for (let i = 0; i < n; i++) spots.push([n === 1 ? 0 : -span / 2 + (span * i) / (n - 1), y]);
+  };
+  const ry = (top.w / 2) * K;
+  row(top.w * 0.66, top.top + ry * 0.32);
+  row(top.w * 0.4, top.top - ry * 0.5);
+  if (!candle) {
+    for (let i = ts.length - 1; i >= 0; i--) {
+      const t = ts[i], span = t.w * 0.66, n = Math.max(1, Math.floor(span / gap) + 1);
+      for (let j = 0; j < n; j++) {
+        const x = n === 1 ? 0 : -span / 2 + (span * j) / (n - 1), q = t.front;
+        let y = t.top;
+        for (let m = 0; m + 1 < q.length; m++) if ((q[m][0] - x) * (q[m + 1][0] - x) <= 0) { y = Math.max(q[m][1], q[m + 1][1]); break; }
+        spots.push([x, y + t.h * 0.52]);
+      }
+    }
+  }
+  const free = (p) => cake.tops.every((t) => Math.hypot(t.u - p[0], t.v - p[1]) > gap * 0.8);
+  for (const p of spots) { const q = snapOn(cake, p[0], p[1]); if (free(q)) return q; }
+  for (let tries = 0; tries < 60; tries++) {
+    const t = candle ? top : ts[(Math.random() * ts.length) | 0], p = [(Math.random() - 0.5) * t.w * 0.8, candle ? t.top + (Math.random() - 0.5) * ry : t.top + (Math.random() - 0.3) * t.h];
+    if (onCake(cake, p[0], p[1]) && free(p)) return p;
+  }
+  return snapOn(cake, (Math.random() - 0.5) * top.w * 0.5, top.top);
+}
+
+// The stand under the cake, its plate top at (0, 0).
+function drawStand(c, W, lw) {
+  const rx = W * 0.62, ry = rx * K, th = W * 0.035, footY = W * 0.2;
+  c.lineWidth = lw;
+  c.strokeStyle = INKC;
+  c.fillStyle = '#CFE0F6';
+  c.beginPath();
+  c.moveTo(-W * 0.09, ry * 0.5);
+  c.lineTo(-W * 0.06, footY - W * 0.03);
+  c.lineTo(-W * 0.2, footY);
+  c.ellipse(0, footY, W * 0.2, W * 0.05, 0, Math.PI, 0, true);
+  c.lineTo(W * 0.06, footY - W * 0.03);
+  c.lineTo(W * 0.09, ry * 0.5);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.ellipse(0, th, rx, ry, 0, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#F4F8FF';
+  c.beginPath();
+  c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+}
+// A whole cake on (0, 0), its bottom tier W wide. o: { stand, lit (candles burning), skip (a topping to leave out) }.
+function drawCake(c, cake, W, o = {}) {
+  const lw = Math.max(1.2, W * 0.011);
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  if (o.stand) drawStand(c, W, lw);
+  const f = cake.frost >= 0 ? FROSTS[cake.frost] : null, sp = cake.baked ? BAKED : SPONGE;
+  tiersOf(cake, W).forEach((t, i) => {
+    const side = pathOf(t.side), top = pathOf(t.pts);
+    c.fillStyle = sp.side;
+    c.fill(side);
+    c.save();
+    c.clip(side);
+    if (f) {
+      const drips = t.front.concat(t.front.slice().reverse().map(([x, y]) => [x, y + t.h * (0.3 + 0.34 * Math.max(0, Math.sin((x / t.w) * Math.PI * 6.5 + i * 1.7)) ** 1.5)]));
+      c.fillStyle = f.side;
+      c.fill(pathOf(drips));
+      c.strokeStyle = INKC;
+      c.lineWidth = lw * 0.7;
+      c.stroke(pathOf(drips.slice(t.front.length), false));
+    } else {
+      c.strokeStyle = CREAM;
+      c.lineWidth = t.h * 0.16;
+      c.stroke(pathOf(t.front.map(([x, y]) => [x, y + t.h * 0.52]), false));
+    }
+    c.restore();
+    c.fillStyle = f ? f.top : sp.top;
+    c.fill(top);
+    c.strokeStyle = INKC;
+    c.lineWidth = lw;
+    c.stroke(side);
+    c.stroke(top);
+    if (f) {
+      c.fillStyle = 'rgba(255,255,255,.5)';
+      c.beginPath();
+      c.ellipse(-t.w * 0.2, t.top - t.w * 0.06 * K, t.w * 0.1, t.w * 0.03, -0.15, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  cake.tops.slice().sort((a, b) => a.v - b.v).forEach((t) => { if (t !== o.skip) drawTop(c, t.k, t.u * W, t.v * W, W * TOP_SIZE[t.k] * (o.big || 1), o.lit); });
+  c.restore();
+}
+
+/* ---------- toppings, each drawn round (0, 0) in units of its size ---------- */
+const TOP_ART = {
+  strawberry(c) {
+    const b = new Path2D('M0 .44C-.3 .34-.44 .04-.4-.12-.36-.28-.14-.3 0-.24 .14-.3 .36-.28 .4-.12 .44 .04 .3 .34 0 .44Z');
+    c.fillStyle = '#F2445E'; c.fill(b); c.stroke(b);
+    c.fillStyle = '#FFE48A';
+    [[-.17, -.04], [.15, -.06], [0, .08], [-.12, .2], [.12, .2], [0, -.12]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .028, .045, 0, 0, 7); c.fill(); });
+    const l = new Path2D('M0-.2-.24-.32-.1-.33-.16-.46 0-.36 .16-.46 .1-.33 .24-.32Z');
+    c.fillStyle = '#5DBB46'; c.fill(l); c.stroke(l);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-.2, -.06, .05, .09, .4, 0, 7); c.fill();
+  },
+  cherry(c) {
+    const lw = c.lineWidth;
+    c.lineWidth = lw * 2.2; c.beginPath(); c.moveTo(0, -.12); c.quadraticCurveTo(.02, -.4, .2, -.52); c.stroke();
+    c.strokeStyle = '#6B8E3A'; c.lineWidth = lw * 0.9; c.stroke(); c.strokeStyle = INKC; c.lineWidth = lw;
+    const leaf = new Path2D('M.18-.5C.3-.62 .44-.56 .46-.46 .34-.4 .24-.42 .18-.5Z');
+    c.fillStyle = '#5DBB46'; c.fill(leaf); c.stroke(leaf);
+    c.beginPath(); c.arc(0, .1, .3, 0, 7); c.fillStyle = '#D92B43'; c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-.1, 0, .06, .1, .5, 0, 7); c.fill();
+  },
+  candle(c, lit) {
+    const body = new Path2D(); body.rect(-.11, -.62, .22, .78);
+    c.fillStyle = '#FFFFFF'; c.fill(body);
+    c.save(); c.clip(body); c.strokeStyle = '#FF7FAA'; c.lineWidth = .08;
+    for (let y = -.8; y < .4; y += .2) { c.beginPath(); c.moveTo(-.2, y + .2); c.lineTo(.2, y); c.stroke(); }
+    c.restore();
+    c.strokeStyle = INKC; c.stroke(body);
+    c.beginPath(); c.moveTo(0, -.62); c.lineTo(0, -.72); c.stroke();
+    if (lit) {
+      const g = c.createRadialGradient(0, -.86, .02, 0, -.86, .3); g.addColorStop(0, 'rgba(255,214,80,.55)'); g.addColorStop(1, 'rgba(255,214,80,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, -.86, .3, 0, 7); c.fill();
+      const fl = new Path2D('M0-1.04C.1-.92 .1-.8 0-.74-.1-.8-.1-.92 0-1.04Z');
+      c.fillStyle = '#FFD447'; c.fill(fl); c.lineWidth *= .7; c.stroke(fl);
+      c.fillStyle = '#FF8A33'; c.beginPath(); c.ellipse(0, -.81, .03, .05, 0, 0, 7); c.fill();
+    }
+  },
+  star(c) {
+    const p = new Path2D();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? .19 : .44; p[k ? 'lineTo' : 'moveTo'](d * Math.cos(a), d * Math.sin(a) + .02); }
+    p.closePath();
+    c.fillStyle = '#FFD447'; c.fill(p); c.stroke(p);
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-.08, -.1, .04, .07, .5, 0, 7); c.fill();
+  },
+  sprinkles(c) {
+    const cols = ['#FF6FA0', '#4BA6E6', '#FFD447', '#57C15A', '#B98CFF', '#FF8A33', '#FFFFFF'];
+    [[-.22, -.12, .6], [.05, -.24, -.4], [.24, -.06, 1.2], [-.06, .04, 2], [.18, .2, .3], [-.24, .18, -1], [.02, .3, .9]].forEach(([x, y, a], i) => {
+      c.save(); c.translate(x, y); c.rotate(a);
+      const b = new Path2D(); b.roundRect ? b.roundRect(-.1, -.035, .2, .07, .035) : b.rect(-.1, -.035, .2, .07);
+      c.fillStyle = cols[i]; c.fill(b); c.lineWidth *= .55; c.stroke(b); c.restore();
+    });
+  },
+  heart(c) {
+    const p = new Path2D('M0 .38C-.5 .06-.38-.38 0-.18 .38-.38 .5 .06 0 .38Z');
+    c.fillStyle = '#FF6FA0'; c.fill(p); c.stroke(p);
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-.16, -.12, .05, .08, .6, 0, 7); c.fill();
+  },
+  flower(c) {
+    c.fillStyle = '#FFFFFF';
+    for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5; c.beginPath(); c.arc(Math.cos(a) * .22, Math.sin(a) * .22, .17, 0, 7); c.fill(); c.stroke(); }
+    c.beginPath(); c.arc(0, 0, .15, 0, 7); c.fillStyle = '#FFC83D'; c.fill(); c.stroke();
+  },
+  crown(c) {
+    const p = new Path2D('M-.4 .22-.42-.22-.2 0 0-.34 .2 0 .42-.22 .4 .22Z');
+    c.fillStyle = '#FFC83D'; c.fill(p); c.stroke(p);
+    [[-.2, .1, '#EF3E5C'], [0, .1, '#4BA6E6'], [.2, .1, '#57C15A']].forEach(([x, y, col]) => { c.beginPath(); c.arc(x, y, .055, 0, 7); c.fillStyle = col; c.fill(); });
+    [[-.42, -.24], [0, -.36], [.42, -.24]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .055, 0, 7); c.fillStyle = '#FFF2B3'; c.fill(); c.stroke(); });
+  },
+};
+function drawTop(c, k, x, y, size, lit) {
+  c.save();
+  c.translate(x, y);
+  c.scale(size, size);
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = Math.max(1.1, size * 0.06) / size;
+  TOP_ART[k](c, lit);
+  c.restore();
+}
+
+/* ---------- art from tools/gen/game_bakery.py ---------- */
+const artById = (id) => ((ART_DATA.games && ART_DATA.games.bakery) || []).find((a) => a.id === id);
+function paintArt(cv, id, w, h, cut) {
+  const a = artById(id), c = fitCanvas(cv, w, h);
+  c.clearRect(0, 0, w, h);
+  if (!a) return;
+  const s = w / a.box[0];
+  c.save();
+  c.scale(s, s);
+  if (cut) { c.beginPath(); c.rect(0, 0, a.box[0], cut / s); c.clip(); }
+  drawArt(c, a, a, null, 1.25 / s);
+  c.restore();
+}
+
+/* ---------- layout: two shapes of shop, wide and tall, scaled to fit ---------- */
+const WIDE = {
+  W: 1000, H: 526, counter: 430, depth: 26,
+  cust: { cx: 165, w: 250 }, cust2: { cx: 335, w: 185 }, bubble: { x: 16, y: 2, w: 330, h: 200 },
+  jar: { cx: 362, w: 74, h: 96 }, cake: { cx: 590, W: 300 }, oven: { x: 782, w: 196, y: 0 }, shelf: { x: 28, y: 196, w: 430 },
+  price: { cx: 362, y: 228 },
+};
+const TALL = {
+  W: 640, H: 700, counter: 590, depth: 26,
+  cust: { cx: 144, w: 212 }, cust2: { cx: 44, w: 150 }, bubble: { x: 14, y: 160, w: 304, h: 216 },
+  jar: { cx: 604, w: 62, h: 84 }, cake: { cx: 404, W: 290 }, oven: { x: 452, w: 172, y: 112 }, shelf: { x: 18, y: 262, w: 380 },
+  price: { cx: 520, y: 412 },
+};
+
+/* ---------- sounds of the bakery ---------- */
+const SOUNDS_BK = {
+  bkDing: (m, t0) => { bell(m, t0, 1318.51, 0.12, 1.6); bell(m, t0 + 0.02, 2637.02, 0.03, 0.8); },
+  bkTick: (m, t0, i) => blip(m, t0, { f: i % 2 ? 1700 : 1400, vol: 0.05, dur: 0.03, rise: 0.001 }),
+  bkCoin: (m, t0, i) => { bell(m, t0, penta(8 + (i % 6)), 0.07, 0.5); blip(m, t0, { type: 'triangle', f: 2900, to: 3400, vol: 0.03, dur: 0.06 }); },
+  bkSquish: (m, t0, i) => { bubble(m, t0, penta(i % 8) * 0.75, 0.09); mallet(m, t0 + 0.03, penta(i % 8), 0.12, 0.3); },
+  bkSplat: (m, t0, i) => { hiss(m, t0, { filter: 'lowpass', f: 1100, to: 300, vol: 0.12, dur: 0.2, rise: 0.01 }); mallet(m, t0 + 0.05, penta(3 + (i % 5)), 0.1, 0.35); },
+  bkYum: (m, t0) => [0, 2, 4, 7].forEach((k, i) => mallet(m, t0 + i * 0.08, penta(5 + k), 0.12, 0.35)),
+  bkBell: (m, t0) => { bell(m, t0, 1318.51, 0.08, 0.9); bell(m, t0 + 0.26, 1046.5, 0.08, 1.1); },
+  bkHum: (m, t0) => hiss(m, t0, { filter: 'lowpass', f: 380, to: 620, vol: 0.06, dur: 1.7, rise: 0.4 }),
+  bkNod: (m, t0) => { mallet(m, t0, 783.99, 0.1, 0.25); mallet(m, t0 + 0.1, 1046.5, 0.1, 0.35); },
+};
+
+/* ---------- the hint hand ---------- */
+const HAND = `<svg viewBox="0 0 64 76" aria-hidden="true"><path d="M22 4c3.6 0 6.4 2.8 6.4 6.4V30l2.4-1.2c3.2-1.4 6.8 0 8 3.2l.4 1.2 1.8-.6c3.2-1 6.6.6 7.6 3.8l.4 1.2c3-.6 6 1.2 6.8 4.2 2.2 8 1 16.4-3.6 23L50 74H22L9.6 57c-2.2-3-1.6-7 1.2-9.2 2.8-2.4 7-2 9.4.8l-4.6-2.2V10.4C15.6 6.8 18.4 4 22 4z" fill="#fff" stroke="#2A3350" stroke-width="3.2" stroke-linejoin="round"/><path d="M28.4 30v12M39.6 35v8M49.4 40v6" fill="none" stroke="#2A3350" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+
+/* ---------- the game ---------- */
+addGame({
+  id: 'bakery',
+  name: { en: 'Bakery', pt: 'Pastelaria' },
+  tile: {
+    color: '#FFE3EC',
+    art: `<svg viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M48 104h24l-4-10H52z" fill="#CFE0F6" ${INKLINE}/>
+      <ellipse cx="60" cy="96" rx="47" ry="9" fill="#F4F8FF" ${INKLINE}/>
+      <path d="M20 66v24c0 5 18 8 40 8s40-3 40-8V66z" fill="#F8C985" ${INKLINE}/>
+      <path d="M20 66c0 5 18 9 40 9s40-4 40-9v10c-3 4-6-2-9 3-3 6-6-1-10 4-4 5-7-2-11 3-4 5-7-3-11 2-4 4-7-4-11 0-4 4-6-3-10-1-4 2-6-4-9-1-3 2-6-3-9-2z" fill="#F47AAB" ${INKLINE}/>
+      <ellipse cx="60" cy="66" rx="40" ry="10" fill="#FF9CC2" ${INKLINE}/>
+      <path d="M34 42v18c0 4 12 6 26 6s26-2 26-6V42z" fill="#F8C985" ${INKLINE}/>
+      <path d="M34 42c0 4 12 7 26 7s26-3 26-7v9c-3 4-5-2-8 2-3 5-5-1-8 3-3 4-5-2-8 1-3 3-5-3-8 0-3 3-5-2-8 0-2 2-4-2-6-1z" fill="#F47AAB" ${INKLINE}/>
+      <ellipse cx="60" cy="42" rx="26" ry="7" fill="#FF9CC2" ${INKLINE}/>
+      <rect x="56" y="18" width="8" height="22" rx="2" fill="#fff" ${INKLINE}/>
+      <path d="M56 26l8-4M56 33l8-4" stroke="#FF7FAA" stroke-width="2.4"/>
+      <path d="M60 4c5 5 5 9 0 11-5-2-5-6 0-11z" fill="#FFD447" ${INKLINE}/>
+      <path d="M28 64c-6-3-7-10-3-13 3-2 6 0 7 2 1-2 4-4 7-2 3 3 1 10-5 13z" fill="#F2445E" ${INKLINE}/>
+      <path d="M86 64c-6-3-7-10-3-13 3-2 6 0 7 2 1-2 4-4 7-2 3 3 1 10-5 13z" fill="#F2445E" ${INKLINE}/>
+      <ellipse cx="44" cy="44" rx="5" ry="2" fill="#fff" opacity=".55"/>
+    </svg>`,
+  },
+  css: `
+    #game-bakery .play-stage { border-radius: 18px; }
+    #game-bakery .bk-bg, #game-bakery .bk-layer { position: absolute; left: 0; top: 0; pointer-events: none; }
+    #game-bakery .bk-who { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 50% 100%; }
+    #game-bakery .bk-who canvas { display: block; transform-origin: 50% 100%; animation: bk-breathe 2.8s ease-in-out infinite; }
+    #game-bakery .bk-who.second canvas { animation-delay: -1.3s; }
+    @keyframes bk-breathe { 50% { transform: scale(1.012, 0.985); } }
+    #game-bakery .bk-hit { position: absolute; left: 0; top: 0; appearance: none; border: 0; padding: 0; margin: 0; background: transparent; border-radius: 24px; cursor: pointer; touch-action: manipulation; }
+    #game-bakery .bk-hit:focus-visible { outline: 3px solid var(--accent); }
+    #game-bakery .bk-bubble { position: absolute; left: 0; top: 0; pointer-events: none; background: #fff; border: 3px solid #2A3350; border-radius: 34px;
+      box-shadow: 0 8px 18px -10px rgba(30, 41, 68, .5); transform-origin: 30% 100%; display: grid; place-items: center; }
+    #game-bakery .bk-bubble canvas { display: block; }
+    #game-bakery .bk-bubble i { position: absolute; border-radius: 50%; background: #fff; border: 3px solid #2A3350; }
+    #game-bakery .bk-bubble .bk-think { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12%; }
+    #game-bakery .bk-bubble .bk-think b { width: 14%; aspect-ratio: 1; border-radius: 50%; background: #9AA3B8; animation: bk-think 1.2s ease-in-out infinite; }
+    #game-bakery .bk-bubble .bk-think b:nth-child(2) { animation-delay: .2s; } #game-bakery .bk-bubble .bk-think b:nth-child(3) { animation-delay: .4s; }
+    @keyframes bk-think { 50% { transform: translateY(-25%); background: #6F7A94; } }
+    #game-bakery .bk-hearts { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+    #game-bakery .bk-hearts svg { width: 22px; height: 22px; }
+    #game-bakery .bk-glow { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 14%; opacity: 0;
+      background: radial-gradient(ellipse at 50% 70%, rgba(255, 196, 80, .95), rgba(255, 120, 40, .65) 55%, rgba(255, 90, 30, .2)); mix-blend-mode: screen; }
+    #game-bakery .bk-glow.on { animation: bk-glow 0.9s ease-in-out infinite alternate; }
+    @keyframes bk-glow { from { opacity: .55; } to { opacity: .9; } }
+    #game-bakery .bk-hand { position: absolute; left: 0; top: 0; width: 64px; height: 76px; pointer-events: none; z-index: 30; opacity: 0; filter: drop-shadow(0 4px 4px rgba(30,41,68,.3)); }
+    #game-bakery .bk-coin { position: absolute; left: 0; top: 0; appearance: none; padding: 0; margin: 0; border-radius: 50%; border: 2.5px solid #2A3350;
+      background: radial-gradient(circle at 35% 30%, #FFF3B0 0 18%, #FFD447 19% 58%, #F2B800 59%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); z-index: 12; }
+    #game-bakery button.bk-coin { cursor: pointer; touch-action: none; }
+    #game-bakery .bk-coin::after { content: ""; position: absolute; inset: 26%; border-radius: 50%; border: 2px solid rgba(160, 110, 0, .55); }
+    #game-bakery .bk-price { position: absolute; left: 0; top: 0; display: flex; gap: 4px; padding: 6px 8px; border-radius: 14px; background: #fff;
+      border: 3px solid #2A3350; pointer-events: none; z-index: 11; }
+    #game-bakery .bk-price i { width: 24px; height: 24px; border-radius: 50%; border: 2.5px dashed #8A93AA; }
+    #game-bakery .bk-price i.full { border: 2.5px solid #2A3350; background: radial-gradient(circle at 35% 30%, #FFF3B0 0 18%, #FFD447 19% 58%, #F2B800 59%); }
+    #game-bakery .bk-float { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 70; filter: drop-shadow(0 8px 8px rgba(30,41,68,.35)); }
+    #game-bakery .bk-pulse { animation: bk-pulse 0.9s ease-in-out 3; }
+    @keyframes bk-pulse { 50% { transform: scale(1.14); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
+    #game-bakery .bk-steam { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.85); pointer-events: none; }
+    #game-bakery .bk-spot { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(ellipse at 50% 100%, rgba(255, 248, 200, .75), rgba(255, 248, 200, 0) 70%); }
+    #game-bakery .tray { padding-block: 0 10px; }
+    #game-bakery .bk-kit { display: flex; align-items: center; gap: 14px; padding: 6px 2px 0; }
+    #game-bakery .bk-kit.narrow { flex-direction: column; align-items: stretch; gap: 6px; }
+    #game-bakery .bk-tabs { display: flex; gap: 8px; flex: none; justify-content: center; }
+    #game-bakery .bk-tab { appearance: none; border: 0; cursor: pointer; width: 62px; height: 62px; padding: 4px; border-radius: 18px;
+      background: var(--card); box-shadow: var(--shadow); touch-action: manipulation; transition: scale .12s ease; }
+    #game-bakery .bk-tab[aria-selected="true"] { background: var(--sun); box-shadow: 0 0 0 3px var(--ink), var(--shadow); }
+    #game-bakery .bk-opts { display: flex; gap: 10px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 7px 6px 9px; scrollbar-width: thin; touch-action: pan-x; }
+    #game-bakery .bk-kit.narrow .bk-opts { justify-content: safe center; }
+    #game-bakery .bk-opt { appearance: none; border: 0; cursor: pointer; flex: none; width: 76px; height: 76px; padding: 4px; border-radius: 18px;
+      background: var(--paper); box-shadow: var(--shadow); touch-action: manipulation; transition: scale .12s ease; }
+    #game-bakery .bk-opt.top { touch-action: pan-x; }
+    #game-bakery .bk-opt[aria-checked="true"] { box-shadow: 0 0 0 3px var(--sun), 0 0 0 6px var(--ink), var(--shadow); }
+    #game-bakery .bk-tab canvas, #game-bakery .bk-opt canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+    #game-bakery .bk-tab:active, #game-bakery .bk-opt:active { scale: .9; }
+    #game-bakery .bk-opt.new { animation: bk-new 0.7s ease-in-out 4; }
+    @keyframes bk-new { 50% { transform: translateY(-8px) rotate(-6deg); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
+    #game-bakery .game-tools .sizes { flex-wrap: nowrap; gap: 6px; }
+    #game-bakery .game-tools .size { padding: 6px 7px; min-width: 46px; justify-content: center; }
+    #game-bakery .game-tools .size span { display: none; }
+    #game-bakery .bk-gap { width: 6px; flex: none; }
+    #game-bakery .bk-reset.armed { background: var(--warn); color: var(--on-warn); }
+    @media (max-width: 600px) { #game-bakery .bk-tab { width: 54px; height: 54px; } #game-bakery .bk-opt { width: 66px; height: 66px; } }
+  `,
+  sounds: SOUNDS_BK,
+  build(el) { build(el); },
+  show() { show(); },
+  hide() { hide(); },
+  layout() { layout(); },
+});
+
+function build(el) {
+  const s = loadState();
+  G = {
+    el, ...s, open: false, phase: 'build', tab: 'shape', timers: new Set(), anims: [], drag: null, press: null,
+    P: null, armed: 0, spoke: false, peek: -1, paid: 0, back: 0, price: 0, given: 0, owed: 0,
+  };
+  const st = el.stage;
+  const mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
+  G.bg = mk('canvas', 'bk-bg');
+  G.whoEl = [0, 1].map((i) => { const w = mk('div', 'bk-who' + (i ? ' second' : '')); w.append(document.createElement('canvas')); w.hidden = true; return w; });
+  // the second customer stands behind the first: put it before
+  st.insertBefore(G.whoEl[1], G.whoEl[0]);
+  G.jar = mk('canvas', 'bk-layer');
+  G.spot = mk('div', 'bk-spot');
+  G.cakeCv = mk('canvas', 'bk-layer');
+  G.glow = mk('div', 'bk-glow');
+  G.bubble = mk('div', 'bk-bubble');
+  G.bubble.innerHTML = '<canvas></canvas><div class="bk-hearts"></div><div class="bk-think"><b></b><b></b><b></b></div><i></i><i></i>';
+  G.bubble.hidden = true;
+  G.tag = mk('div', 'bk-price');
+  G.tag.hidden = true;
+  G.ovenBtn = mk('button', 'bk-hit bk-oven');
+  G.ovenBtn.type = 'button';
+  G.ovenBtn.addEventListener('click', () => bake());
+  G.whoBtn = [0, 1].map((i) => {
+    const b = mk('button', 'bk-hit bk-cust');
+    b.type = 'button';
+    b.hidden = true;
+    b.addEventListener('click', () => tapCustomer(i));
+    return b;
+  });
+  G.hand = mk('div', 'bk-hand');
+  G.hand.innerHTML = HAND;
+  // the bar: free or customers, and how hard the orders are
+  G.modeEl = document.createElement('div');
+  G.modeEl.className = 'sizes';
+  G.modeEl.setAttribute('role', 'radiogroup');
+  G.levelEl = document.createElement('div');
+  G.levelEl.className = 'sizes';
+  G.levelEl.setAttribute('role', 'radiogroup');
+  const gap = document.createElement('span');
+  gap.className = 'bk-gap';
+  G.resetBtn = document.createElement('button');
+  G.resetBtn.type = 'button';
+  G.resetBtn.className = 'btn icon bk-reset';
+  G.resetBtn.innerHTML = ICON.reset;
+  G.resetBtn.addEventListener('click', tapReset);
+  el.tools.append(G.modeEl, gap, G.levelEl, G.resetBtn);
+  // the tray: four picture tabs, and the choices for the one that is open
+  G.kit = document.createElement('div');
+  G.kit.className = 'bk-kit';
+  G.kit.innerHTML = '<div class="bk-tabs" role="tablist"></div><div class="bk-opts" role="radiogroup"></div>';
+  el.tray.append(G.kit);
+  G.tabsEl = G.kit.querySelector('.bk-tabs');
+  G.optsEl = G.kit.querySelector('.bk-opts');
+  ['shape', 'tiers', 'frost', 'tops'].forEach((id) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bk-tab';
+    b.dataset.tab = id;
+    b.setAttribute('role', 'tab');
+    b.append(document.createElement('canvas'));
+    b.addEventListener('click', () => { if (G.tab !== id) { G.tab = id; sfx.pick(['shape', 'tiers', 'frost', 'tops'].indexOf(id) + 2); renderKit(); armHint(); } });
+    G.tabsEl.append(b);
+  });
+  G.doneFree = donePanel(el.tray, [{ label: T.bakeAnother, icon: 'reset', primary: true, onClick: newFreeCake }]);
+  G.doneOrders = donePanel(el.tray, [{ label: T.playAgain, icon: 'reset', primary: true, onClick: () => newRound(true) }]);
+  // pointers: on the stage, toppings on the cake and coins; from the tray, toppings pulled up
+  st.addEventListener('pointerdown', stageDown);
+  G.optsEl.addEventListener('pointerdown', trayDown);
+  document.addEventListener('pointermove', moveAny);
+  ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, upAny));
+  // the iPad may close the page at any moment: what's waiting to be saved is saved now
+  addEventListener('pagehide', () => { if (G.open) save(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.open) save(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.open) dropAll(); });
+  addEventListener('blur', () => { if (G.open) dropAll(); });
+  onLang(() => { if (G.built) { renderBar(); renderKit(); labelHits(); } });
+  G.built = true;
+}
+
+/* ---------- timers that hide() can stop ---------- */
+function later(ms, f) {
+  const id = setTimeout(() => { G.timers.delete(id); if (G.open) f(); }, ms);
+  G.timers.add(id);
+  return id;
+}
+function stopTimers() { G.timers.forEach(clearTimeout); G.timers.clear(); }
+function anim(elm, frames, opts) {
+  if (REDUCED || !elm) return null;
+  const a = elm.animate(frames, opts);
+  G.anims.push(a);
+  a.addEventListener('finish', () => { G.anims = G.anims.filter((x) => x !== a); });
+  return a;
+}
+
+function show() {
+  G.open = true;
+  renderBar();
+  renderKit();
+  labelHits();
+  layout();
+  if (G.mode === 'orders') {
+    if (G.phase === 'roundDone') hideCustomers();
+    else if (!G.queue.length) newRound(false);
+    else { G.phase = 'build'; hideCustomers(); showCustomers('still'); }
+  } else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; hideCustomers(); }
+  syncDone();
+  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(T.freeStart); else greet(); }); }
+  armHint();
+}
+function hide() {
+  if (!G) return;
+  dropAll();
+  // whatever was under way finishes now, so nothing is lost and nothing keeps running
+  if (G.phase === 'baking') { G.phase = 'build'; cake().baked = false; }
+  if (['serving', 'change'].includes(G.phase)) finishCustomer(true);
+  if (G.phase === 'showoff') G.phase = 'shown';
+  stopTimers();
+  // every animation the game started (not the CSS ones that just breathe and pulse)
+  document.getAnimations().forEach((a) => {
+    const t = a.effect && a.effect.target;
+    if (t && G.el.screen.contains(t) && !(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)) a.cancel();
+  });
+  G.anims = [];
+  G.cakeCv.style.opacity = '';
+  G.el.stage.querySelectorAll('.bk-coin, .bk-steam').forEach((e) => e.remove());
+  G.tag.hidden = true;
+  G.glow.classList.remove('on');
+  G.hand.style.opacity = 0;
+  disarm();
+  clearPulses();
+  G.open = false;
+  save(true);
+}
+
+/* ---------- the bar ---------- */
+const modeIcon = (n) => n ? `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="23" r="12" fill="#FBF8F6" stroke="#2A3350" stroke-width="2.2"/><ellipse cx="11" cy="9" rx="3.4" ry="8" fill="#FBF8F6" stroke="#2A3350" stroke-width="2.2"/><ellipse cx="21" cy="8" rx="3.4" ry="8" fill="#FBF8F6" stroke="#2A3350" stroke-width="2.2" transform="rotate(12 21 8)"/><circle cx="13" cy="22" r="1.8" fill="#2A3350"/><circle cx="21" cy="22" r="1.8" fill="#2A3350"/><path d="M15 27q2 2 4 0" fill="none" stroke="#2A3350" stroke-width="1.8" stroke-linecap="round"/><circle cx="33" cy="9" r="5.5" fill="#fff" stroke="#2A3350" stroke-width="2"/><circle cx="29" cy="17" r="2.2" fill="#fff" stroke="#2A3350" stroke-width="1.6"/></svg>`
+  : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 22v8c0 3 5 5 12 5s12-2 12-5v-8z" fill="#F8C985" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="20" cy="22" rx="12" ry="4" fill="#FF9CC2" stroke="#2A3350" stroke-width="2.2"/><path d="M20 18c-6-4-6-9-3-10 1.4-.4 2.4.4 3 1.4.6-1 1.6-1.8 3-1.4 3 1 3 6-3 10z" fill="#EF3E5C" stroke="#2A3350" stroke-width="2" stroke-linejoin="round"/><path d="M34 6l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z" fill="#FFD447"/></svg>`;
+function levelIcon(n) {
+  const cakeAt = (x, y, s, berries) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-10 0v7c0 2.4 4.5 4 10 4s10-1.6 10-4V0z" fill="#F8C985" stroke="#2A3350" stroke-width="2.2"/><ellipse cx="0" cy="0" rx="10" ry="3.4" fill="#FF9CC2" stroke="#2A3350" stroke-width="2.2"/>${berries.map((bx) => `<circle cx="${bx}" cy="-2.5" r="2.8" fill="#F2445E" stroke="#2A3350" stroke-width="1.6"/>`).join('')}</g>`;
+  if (n === 4) return `<svg viewBox="0 0 40 40" aria-hidden="true">${cakeAt(20, 22, 1.45, [0])}</svg>`;
+  if (n === 5) return `<svg viewBox="0 0 40 40" aria-hidden="true">${cakeAt(20, 22, 1.45, [-5.5, 0, 5.5])}</svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">${cakeAt(11, 25, 0.95, [-3, 3])}${cakeAt(29, 25, 0.95, [0])}<circle cx="20" cy="8" r="5" fill="#FFD447" stroke="#2A3350" stroke-width="2"/></svg>`;
+}
+function renderBar() {
+  renderSizes(G.modeEl, [{ n: 0 }, { n: 1 }], G.mode === 'orders' ? 1 : 0, (x) => modeIcon(x.n), (x) => tr(x.n ? T.orders : T.free), (n) => setMode(n ? 'orders' : 'free'));
+  renderSizes(G.levelEl, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T['lv' + x.n]), setLevel);
+  G.levelEl.hidden = G.mode !== 'orders';
+  G.resetBtn.setAttribute('aria-label', tr(G.armed ? T.resetArmed : T.reset));
+  G.resetBtn.title = tr(T.reset);
+}
+function labelHits() {
+  G.ovenBtn.setAttribute('aria-label', tr(T.oven));
+  G.whoBtn.forEach((b) => b.setAttribute('aria-label', tr(T.customer)));
+}
+function setMode(m) {
+  if (G.mode === m) return;
+  dropAll();
+  if (['serving', 'change'].includes(G.phase)) finishCustomer(true);
+  stopTimers();
+  G.mode = m;
+  sfx.whoosh();
+  hideCustomers();
+  G.tab = 'shape';
+  if (m === 'orders') { G.phase = 'build'; if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
+  else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
+  renderBar();
+  renderKit();
+  layout();
+  syncDone();
+  armHint();
+  save(true);
+}
+function setLevel(n) {
+  if (G.level === n) return;
+  G.level = n;
+  renderBar();
+  newRound(true);
+  save(true);
+}
+function disarm() {
+  clearTimeout(G.armed);
+  G.armed = 0;
+  G.resetBtn.classList.remove('armed');
+  G.resetBtn.setAttribute('aria-label', tr(T.reset));
+}
+function tapReset() {
+  if (!['build', 'shown'].includes(G.phase)) return;
+  if (!G.armed) {
+    G.armed = setTimeout(disarm, 3000);
+    G.resetBtn.classList.add('armed');
+    G.resetBtn.setAttribute('aria-label', tr(T.resetArmed));
+    return;
+  }
+  disarm();
+  if (G.mode === 'free') newFreeCake();
+  else { G.cakes.orders = plainCake(); G.phase = 'build'; sfx.clear(); renderCake(); renderKit(); reactAll(); save(); }
+}
+
+/* ---------- the tray ---------- */
+const cake = () => G.cakes[G.mode];
+function iconCake(cv, w, h, c, W, y) {
+  const x = fitCanvas(cv, w, h);
+  x.clearRect(0, 0, w, h);
+  x.translate(w / 2, y);
+  drawCake(x, c, W, {});
+}
+function renderKit() {
+  G.kit.hidden = ['shown', 'roundDone'].includes(G.phase);
+  G.kit.style.visibility = G.phase === 'build' ? '' : 'hidden';
+  const ck = cake();
+  G.tabsEl.querySelectorAll('.bk-tab').forEach((b) => {
+    const id = b.dataset.tab, cv = b.firstChild;
+    b.setAttribute('aria-selected', String(id === G.tab));
+    b.setAttribute('aria-label', tr(T[id]));
+    if (b.dataset.drawn) return;
+    b.dataset.drawn = '1';
+    if (id === 'shape') iconCake(cv, 54, 54, { ...plainCake(), shape: 'heart' }, 40, 34);
+    else if (id === 'tiers') iconCake(cv, 54, 54, { ...plainCake(), tiers: 3 }, 40, 44);
+    else if (id === 'frost') iconCake(cv, 54, 54, { ...plainCake(), frost: 0 }, 40, 36);
+    else { const c = fitCanvas(cv, 54, 54); c.clearRect(0, 0, 54, 54); drawTop(c, 'strawberry', 27, 29, 40); }
+  });
+  const opts = G.optsEl;
+  opts.querySelectorAll('canvas').forEach((cv) => { cv.width = cv.height = 0; });
+  opts.textContent = '';
+  const add = (label, checked, draw, onClick, extra) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bk-opt' + (extra ? ' ' + extra : '');
+    b.setAttribute('aria-label', tr(label));
+    if (checked !== null) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(checked)); }
+    const cv = document.createElement('canvas');
+    b.append(cv);
+    draw(cv);
+    if (onClick) b.addEventListener('click', onClick);
+    opts.append(b);
+    return b;
+  };
+  if (G.tab === 'shape') SHAPES.forEach((s) => { const b = add(T[s], ck.shape === s, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: s }, 54, 44), () => setShape(s)); b.dataset.opt = s; });
+  else if (G.tab === 'tiers') [1, 2, 3].forEach((n) => { const b = add(T['tier' + n], ck.tiers === n, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: n }, 50, 56), () => setTiers(n)); b.dataset.opt = n; });
+  else if (G.tab === 'frost') FROSTS.forEach((f, i) => { const b = add(f.name, ck.frost === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, frost: i }, 54, 44), () => setFrost(i)); b.dataset.opt = i; });
+  else TOPS.filter((t) => G.coins >= t.at).forEach((t) => {
+    const b = add(t.name, null, (cv) => { const c = fitCanvas(cv, 68, 68); c.clearRect(0, 0, 68, 68); drawTop(c, t.id, 34, t.id === 'candle' ? 42 : 36, 52, false); }, null, 'top' + (G.fresh === t.id ? ' new' : ''));
+    b.dataset.top = t.id;
+  });
+  if (G.tab === 'tops') G.fresh = null;
+  layoutKit();
+  mark();
+}
+function layoutKit() {
+  G.kit.classList.toggle('narrow', G.el.tray.clientWidth < 4 * 70 + 6 * 86 + 40);
+}
+
+/* ---------- changing the cake ---------- */
+function changed(what, extra) {
+  renderCake();
+  renderKit();
+  save();
+  if (G.mode === 'orders') react(what, extra);
+  armHint();
+}
+function setShape(s) {
+  const c = cake();
+  if (c.shape === s || G.phase !== 'build') return;
+  c.shape = s;
+  c.tops.forEach((t) => { [t.u, t.v] = snapOn(c, t.u, t.v); });
+  sfx.pick(SHAPES.indexOf(s) + 3);
+  boingCake();
+  changed('shape');
+}
+function setTiers(n) {
+  const c = cake();
+  if (c.tiers === n || G.phase !== 'build') return;
+  const up = n > c.tiers;
+  c.tiers = n;
+  c.tops.forEach((t) => { [t.u, t.v] = snapOn(c, t.u, t.v); });
+  sfx.grow(up);
+  boingCake();
+  changed('tiers');
+}
+function setFrost(i) {
+  const c = cake();
+  if (c.frost === i || G.phase !== 'build') return;
+  c.frost = i;
+  sfx.bkSplat(i);
+  boingCake();
+  const r = G.cakeCv.getBoundingClientRect();
+  sparkle(r.left + r.width / 2, r.top + r.height * 0.45, [FROSTS[i].top, '#FFFFFF', FROSTS[i].side], 7, r.width * 0.35);
+  changed('frost');
+}
+function addTop(k, u, v, how) {
+  const c = cake();
+  if (G.phase !== 'build') return false;
+  if (c.tops.length >= MAX_TOPS) { sfx.oops(); return false; }
+  const t = { k, u, v };
+  c.tops.push(t);
+  sfx.bkSquish(c.tops.length);
+  renderCake();
+  const P = G.P, r = G.el.stage.getBoundingClientRect();
+  sparkle(r.left + P.cake.cx + u * P.cake.W, r.top + P.cake.y + v * P.cake.W, SPARKS, how === 'tap' ? 5 : 4, P.cake.W * 0.12);
+  changed('tops', k);
+  return true;
+}
+function boingCake() { anim(G.cakeCv, [{ transform: 'scale(1.06, .94)' }, { transform: 'scale(.98, 1.03)', offset: 0.5 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); }
+
+/* ---------- customers ---------- */
+const roundSize = () => ROUND[G.level];
+function newRound(fresh) {
+  dropAll();
+  stopTimers();
+  G.mode = 'orders';
+  G.served = 0;
+  G.owed = 0;
+  const first = shuffle(CUSTOMERS.slice());
+  G.queue = [{ who: first[0], order: makeOrder(G.level) }];
+  if (G.level === 6) G.queue.push({ who: first[1], order: makeOrder(G.level, G.queue[0].order) });
+  G.cakes.orders = plainCake();
+  G.phase = 'build';
+  G.tab = 'shape';
+  renderBar();
+  renderKit();
+  syncDone();
+  hideCustomers();
+  layout();
+  showCustomers('walk');
+  if (fresh) later(800, greet);
+  save();
+  armHint();
+}
+function greet() {
+  if (G.mode !== 'orders' || !G.queue.length || G.phase !== 'build') return;
+  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : T.hello);
+}
+function hideCustomers() {
+  G.whoEl.forEach((w) => { w.hidden = true; });
+  G.whoBtn.forEach((b) => { b.hidden = true; });
+  G.bubble.hidden = true;
+}
+// The customers come to the counter: 'walk' in from the side, 'step' up from second in the queue, or are 'still'
+// there (coming back to the game). The one at the counter shows its order; at level 6 both do, one after the other,
+// and then the bubbles close, to be remembered (a tap on a customer peeks again).
+function showCustomers(how) {
+  if (G.mode !== 'orders') return;
+  G.queue.forEach((q, i) => {
+    const w = G.whoEl[i];
+    w.hidden = false;
+    G.whoBtn[i].hidden = false;
+    q.happy = false;
+    q.all = checkOrder(cake(), q.order, G.level).all;
+    paintCustomer(i);
+    if (how === 'walk') anim(w, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(5%) translateY(-5%)', offset: 0.7 }, { transform: 'none' }], { duration: 700 + i * 300, easing: 'ease-out' });
+    if (how === 'step' && i === 0) {
+      const P = G.P, dx = P.cust2.cx - P.cust.cx;
+      anim(w, [{ transform: `translateX(${dx}px) scale(${P.cust2.w / P.cust.w})` }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
+    }
+  });
+  if (how === 'walk') sfx.bkBell();
+  const wait = how === 'walk' ? 900 : how === 'step' ? 600 : 0;
+  if (G.level === 6) {
+    if (how === 'walk' && G.queue.length > 1) {
+      showBubble(0, wait);
+      later(wait + 3800, () => showBubble(1, 0));
+      later(wait + 7600, () => closeBubble());
+    } else if (how === 'step') later(wait, () => { closeBubble(); G.bubble.hidden = false; anim(G.bubble, [{ transform: 'scale(.3)' }, { transform: 'none' }], { duration: 300 }); });
+    else { showBubble(0, wait); later(wait + 4200, () => closeBubble()); }
+  } else showBubble(0, wait);
+}
+function paintCustomer(i) {
+  const q = G.queue[i], w = G.whoEl[i], P = G.P;
+  if (!q || !P) return;
+  const box = i ? P.cust2 : P.cust;
+  paintArt(w.firstChild, q.who + (q.happy ? '-happy' : ''), box.w, box.cut, box.cut);
+}
+function showBubble(i, delay) {
+  if (!G.queue[i]) return;
+  const go = () => {
+    if (!G.queue[i] || G.mode !== 'orders') return;
+    G.peek = i;
+    G.bubble.dataset.who = i;
+    G.bubble.classList.remove('closed');
+    placeBubble();
+    drawBubble();
+    G.bubble.hidden = false;
+    anim(G.bubble, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    sfx.pop(3 + i);
+  };
+  if (delay) { G.bubble.hidden = true; later(delay, go); } else go();
+}
+// Level 6: the bubble shrinks to thinking dots over the customer at the counter.
+function closeBubble() {
+  if (G.level !== 6 || G.phase !== 'build' || !G.queue.length) return;
+  G.peek = 0;
+  G.bubble.dataset.who = 0;
+  G.bubble.classList.add('closed');
+  placeBubble();
+  drawBubble();
+}
+function tapCustomer(i) {
+  if (G.mode !== 'orders' || !G.queue[i]) return;
+  hop(i, 0.7);
+  sfx.hello(i * 3 + 1);
+  if (G.phase !== 'build') return;
+  if (G.level === 6) {
+    showBubble(i, 0);
+    clearTimeout(G.peekTimer);
+    G.timers.delete(G.peekTimer);
+    G.peekTimer = later(3500, () => closeBubble());
+  } else if (G.bubble.hidden) showBubble(0, 0);
+  armHint();
+}
+function drawBubble() {
+  const q = G.queue[+G.bubble.dataset.who || 0], P = G.P;
+  if (!q || !P) return;
+  const closed = G.bubble.classList.contains('closed'), b = P.bubbleBox;
+  const cv = G.bubble.querySelector('canvas');
+  cv.hidden = closed;
+  G.bubble.querySelector('.bk-think').hidden = !closed;
+  G.bubble.querySelector('.bk-hearts').hidden = closed;
+  if (closed) return;
+  const w = b.w - 20, h = b.h - 30 - 24 * P.s, oc = orderCake(q.order);
+  const up = oc.tiers * TIER_H + TIER_W[oc.tiers - 1] * K * 0.5 + (q.order.tops.candle ? 0.2 : 0.1), down = 0.25;
+  const c = fitCanvas(cv, w, h), W = Math.min(w * 0.74, h / (up + down));
+  c.clearRect(0, 0, w, h);
+  c.translate(w / 2, h / 2 + ((up - down) * W) / 2);
+  drawCake(c, oc, W, { stand: true, big: 1.4 });
+  cv.style.marginBottom = 22 * P.s + 'px';
+  renderHearts();
+}
+// A row of hearts under the bubble's picture, one for each thing the customer asked for, filled when the cake gets it.
+function renderHearts() {
+  const who = +G.bubble.dataset.who || 0, q = G.queue[who], el = G.bubble.querySelector('.bk-hearts');
+  if (!q) return;
+  const parts = G.level === 4 ? 1 : orderParts(q.order);
+  const ok = who === 0 ? countOk(checkOrder(cake(), q.order, G.level), q.order) : 0;
+  el.innerHTML = Array.from({ length: parts }, (_, i) => `<svg viewBox="0 0 24 24"><path d="M12 21C3 15 1 9 5 5.5c2.6-2.2 5.6-1.2 7 1 1.4-2.2 4.4-3.2 7-1C23 9 21 15 12 21z" fill="${i < ok ? '#FF6FA0' : '#fff'}" stroke="#2A3350" stroke-width="2"/></svg>`).join('');
+}
+function countOk(st, o) {
+  if (G.level === 4) return st.all ? 1 : 0;
+  let n = 0;
+  ['shape', 'tiers', 'frost'].forEach((p) => { if (o.need.includes(p) && st[p]) n++; });
+  Object.keys(o.tops).forEach((k) => { if (st.tops[k]) n++; });
+  return st.all ? orderParts(o) : Math.min(n, orderParts(o) - 1);
+}
+
+// How the customer at the counter takes a change to the cake: a nod when it's what they wanted, a gentle shake when
+// it isn't, and delight when it's all just right. what: 'shape', 'tiers', 'frost', 'tops' (k added) or 'off' (k taken off).
+function react(what, k) {
+  const q = G.queue[0];
+  if (!q || G.phase !== 'build') return;
+  const st = checkOrder(cake(), q.order, G.level), was = q.all;
+  q.all = st.all;
+  if (+G.bubble.dataset.who === 0) renderHearts();
+  if (st.all) {
+    if (!was) {
+      q.happy = true;
+      paintCustomer(0);
+      hop(0);
+      sfx.bkYum();
+      say(T.perfect);
+      later(600, () => { if (G.phase === 'build') pulse(G.ovenBtn, true); });
+    }
+    return;
+  }
+  if (q.happy) { q.happy = false; paintCustomer(0); clearPulses(); }
+  const want = q.order.tops[k] || 0, have = k ? countOf(cake(), k) : 0;
+  let good;
+  if (what === 'tops') {
+    if (G.level === 4) { if (want) { sfx.bkNod(); hop(0, 0.5); } return; }   // easy orders don't mind extras
+    good = want > 0 && have <= want;
+    if (good) say(num(have));
+  } else if (what === 'off') {
+    if (G.level === 4 || have < want) return;
+    good = true;
+  } else {
+    if (G.level === 4 && !q.order.need.includes(what)) return;
+    good = st[what];
+  }
+  if (good) { sfx.bkNod(); hop(0, 0.5); } else shake(0);
+}
+function reactAll() { const q = G.queue[0]; if (q) { q.all = checkOrder(cake(), q.order, G.level).all; q.happy = false; paintCustomer(0); renderHearts(); } }
+function hop(i, k = 1) { anim(G.whoEl[i], [{ transform: 'none' }, { transform: `translateY(${-9 * k}%) scale(${1 + 0.03 * k}, ${1 - 0.03 * k})`, offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
+function shake(i) {
+  sfx.oops();
+  anim(G.whoEl[i], [0, -5, 5, -4, 3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 520, easing: 'ease-in-out' });
+  if (!G.bubble.hidden && +G.bubble.dataset.who === i) anim(G.bubble, [{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 400 });
+}
+
+/* ---------- baking ---------- */
+const stopCakeAnims = () => G.cakeCv.getAnimations().forEach((a) => a.cancel());
+function bake() {
+  if (!G.open || G.phase !== 'build' || G.drag) return;
+  const c = cake();
+  if (G.mode === 'orders') {
+    const q = G.queue[0];
+    if (!q || !checkOrder(c, q.order, G.level).all) {
+      // the oven waits for the cake the customer wants
+      shake(0);
+      anim(G.ovenBtn, [0, -3, 3, -2, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 400 });
+      say(T.notYet);
+      if (G.level === 6) tapCustomer(0);
+      armHint();
+      return;
+    }
+  }
+  clearPulses();
+  disarm();
+  G.phase = 'baking';
+  renderKit();
+  G.hand.getAnimations().forEach((a) => a.cancel());
+  const P = G.P, o = P.ovenWin, b = P.cakeBox;
+  const dx = o.x + o.w / 2 - (b.x + b.w / 2), dy = o.y + o.h * 0.55 - (b.y + b.h * 0.62), sc = Math.min(o.w / b.w, o.h / (b.h * 0.8)) * 0.95;
+  const into = `translate(${dx}px, ${dy}px) scale(${sc})`, half = `translate(${dx * 0.5}px, ${dy * 0.5 - 60 * P.s}px) scale(${(1 + sc) / 2})`;
+  sfx.whoosh();
+  stopCakeAnims();
+  anim(G.cakeCv, [{ transform: 'none' }, { transform: half, offset: 0.5 }, { transform: into }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+  later(650, () => {
+    G.glow.classList.add('on');
+    sfx.bkHum();
+    for (let i = 0; i < 6; i++) later(i * 280, () => sfx.bkTick(i));
+  });
+  later(2500, () => {
+    G.glow.classList.remove('on');
+    sfx.bkDing();
+    c.baked = true;
+    renderCake();
+    stopCakeAnims();
+    anim(G.cakeCv, [{ transform: into }, { transform: half, offset: 0.5 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
+    later(650, () => {
+      steam();
+      const r = G.cakeCv.getBoundingClientRect();
+      sparkle(r.left + r.width / 2, r.top + r.height * 0.4, ['#FFD447', '#FFFFFF', '#FF9CC2'], 10, r.width * 0.45);
+      save();
+      if (G.mode === 'free') showOff(); else serve();
+    });
+  });
+}
+function steam() {
+  if (REDUCED) return;
+  const P = G.P;
+  for (let i = 0; i < 4; i++) {
+    const s = document.createElement('i');
+    s.className = 'bk-steam';
+    const x = P.cake.cx + (i - 1.5) * P.cake.W * 0.18, y = P.cake.y - P.cake.W * (0.25 + 0.19 * cake().tiers);
+    s.style.transform = `translate(${x}px, ${y}px) scale(0)`;
+    G.el.stage.append(s);
+    const a = anim(s, [{ transform: `translate(${x}px, ${y}px) scale(.4)`, opacity: 0.9 }, { transform: `translate(${x + (i % 2 ? 12 : -12)}px, ${y - 70 * P.s}px) scale(1.6)`, opacity: 0 }], { duration: 1100 + i * 120, delay: i * 140, easing: 'ease-out', fill: 'backwards' });
+    if (a) a.onfinish = a.oncancel = () => s.remove(); else s.remove();
+  }
+}
+
+/* ---------- free mode: show it off, and it goes on the shelf ---------- */
+function showOff() {
+  G.phase = 'showoff';
+  const c = cake();
+  G.past = [JSON.parse(JSON.stringify(c)), ...G.past].slice(0, 4);
+  save();
+  anim(G.spot, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2600 });
+  anim(G.cakeCv, [{ transform: 'none' }, { transform: 'translateY(-5%) rotate(-3deg) scale(1.05)', offset: 0.3 }, { transform: 'translateY(-5%) rotate(3deg) scale(1.05)', offset: 0.6 }, { transform: 'none' }], { duration: 1400, easing: 'ease-in-out' });
+  sfx.fanfare();
+  confetti(['#FF9CC2', '#FFD447', '#9BE3C1', '#A3CCFF', '#D2B7F8', c.frost >= 0 ? FROSTS[c.frost].top : '#F8C985']);
+  later(400, () => say(T.showOff));
+  later(1500, () => {
+    G.phase = 'shown';
+    drawBg();
+    syncDone(true);
+  });
+}
+function newFreeCake() {
+  if (G.mode !== 'free') return;
+  G.cakes.free = plainCake();
+  G.phase = 'build';
+  G.tab = 'shape';
+  sfx.whoosh();
+  stopCakeAnims();
+  renderCake();
+  renderKit();
+  syncDone();
+  anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
+  save();
+  armHint();
+}
+function syncDone(fresh) {
+  const free = G.mode === 'free' && G.phase === 'shown', round = G.mode === 'orders' && G.phase === 'roundDone';
+  if (free) G.doneFree.show(T.wow, !!fresh); else G.doneFree.hide();
+  if (round) G.doneOrders.show(roundSize() === 2 ? T.done2 : T.done3, !!fresh); else G.doneOrders.hide();
+  renderKit();
+}
+
+/* ---------- orders: serving, paying, change ---------- */
+function serve() {
+  G.phase = 'serving';
+  renderKit();
+  G.bubble.hidden = true;
+  const q = G.queue[0], P = G.P;
+  q.happy = true;
+  paintCustomer(0);
+  const dx = P.cust.cx - P.cake.cx;
+  stopCakeAnims();
+  anim(G.cakeCv, [{ transform: 'none' }, { transform: `translate(${dx * 0.6}px, ${-30 * P.s}px) scale(.8)`, offset: 0.6 }, { transform: `translate(${dx}px, ${-10 * P.s}px) scale(.55)`, opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' });
+  later(700, () => {
+    G.cakeCv.style.opacity = 0;
+    stopCakeAnims();
+    hop(0);
+    sfx.bkYum();
+    say(T.thanks);
+    const r = G.whoEl[0].getBoundingClientRect();
+    sparkle(r.left + r.width / 2, r.top + r.height * 0.35, ['#FF6FA0', '#FFD447', '#FF9CC2'], 10, r.width * 0.5);
+  });
+  if (G.level === 6) later(1400, startChange);
+  else {
+    const n = G.level === 4 ? 2 : 3;
+    G.owed = n;
+    for (let i = 0; i < n; i++) later(1300 + i * 330, () => flyCoin(G.P.cust.cx + (i - 1) * G.P.coin * 0.6, G.P.counterY - G.P.cust.w * 0.1, 'jar', i));
+    later(1300 + n * 330 + 600, () => finishCustomer(false));
+  }
+}
+// A coin flies from (x, y) on the stage to the jar (counted in when it lands) or back to the customer.
+function flyCoin(x, y, to, i) {
+  const P = G.P, s = P.coin, e = document.createElement('i');
+  e.className = 'bk-coin';
+  e.style.width = e.style.height = s + 'px';
+  e.style.pointerEvents = 'none';
+  G.el.stage.append(e);
+  const tx = to === 'jar' ? P.jarBox.x + P.jarBox.w / 2 : P.cust.cx, ty = to === 'jar' ? P.jarBox.y + P.jarBox.h * 0.3 : P.counterY - P.cust.w * 0.25;
+  const at = (px, py, sc = 1) => `translate(${px - s / 2}px, ${py - s / 2}px) scale(${sc})`;
+  e.style.transform = at(tx, ty, 0.6);
+  const land = () => {
+    e.remove();
+    if (!G.open) return;
+    if (to === 'jar') { G.owed = Math.max(0, G.owed - 1); G.coins++; drawJar(); sfx.bkCoin(i); unlockCheck(); save(); }
+    else sfx.bkCoin(i + 3);
+  };
+  const a = anim(e, [{ transform: at(x, y) }, { transform: at((x + tx) / 2, Math.min(y, ty) - 80 * P.s, 1.15), offset: 0.5 }, { transform: at(tx, ty, 0.6) }], { duration: 520, easing: 'ease-in-out' });
+  if (a) { a.onfinish = land; a.oncancel = () => e.remove(); } else land();
+}
+// Level 6: the customer pays with more coins than the cake costs. The price tag shows how many go in the jar; the
+// rest go back to the customer.
+function startChange() {
+  G.phase = 'change';
+  G.price = 3 + ((Math.random() * 3) | 0);
+  G.back = 1 + ((Math.random() * 2) | 0);
+  G.paid = 0;
+  G.given = 0;
+  G.tag.innerHTML = '<i></i>'.repeat(G.price);
+  G.tag.hidden = false;
+  placePrice();
+  anim(G.tag, [{ transform: G.tag.style.transform + ' scale(.3)', opacity: 0 }, { transform: G.tag.style.transform, opacity: 1 }], { duration: 350, easing: 'ease-out' });
+  const P = G.P;
+  for (let i = 0; i < G.price + G.back; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bk-coin';
+    b.setAttribute('aria-label', tr(T.coin));
+    b.style.width = b.style.height = P.coin + 'px';
+    b.dataset.i = i;
+    G.el.stage.append(b);
+    placeCoin(b, i);
+    anim(b, [{ transform: `translate(${P.cust.cx}px, ${P.counterY - 80 * P.s}px) scale(.5)`, opacity: 0 }, { transform: b.style.transform, opacity: 1 }], { duration: 320, delay: i * 110, easing: 'ease-out', fill: 'backwards' });
+    later(i * 110, () => sfx.bkCoin(i));
+  }
+  later(700, () => say(T.change));
+  mark();
+  armHint();
+}
+function looseCoins() { return [...G.el.stage.querySelectorAll('button.bk-coin')]; }
+function placeCoin(b, i) {
+  const P = G.P, s = P.coin;
+  const x = P.coinRow.x + i * s * 1.08, y = P.coinRow.y;
+  b.dataset.x = x + s / 2;
+  b.dataset.y = y + s / 2;
+  b.style.transform = `translate(${x}px, ${y}px)`;
+}
+function placePrice() {
+  const P = G.P;
+  if (!P || G.tag.hidden) return;
+  const w = G.tag.offsetWidth, x = Math.max(8, Math.min(P.W - w - 8, P.jarBox.x + P.jarBox.w / 2 - w / 2));
+  G.tag.style.transform = `translate(${x}px, ${P.jarBox.y - G.tag.offsetHeight - 10 * P.s}px)`;
+}
+// A coin goes where it's dropped (or, tapped, where it should go): into the jar until the cake is paid for, then back
+// to the customer as change.
+function coinTo(b, where) {
+  if (G.phase !== 'change') return;
+  const want = G.paid < G.price ? 'jar' : 'back';
+  if (where && where !== want) {
+    sfx.oops();
+    if (want === 'jar') pulse(G.tag); else hop(0, 0.6);
+    anim(b, [{ transform: b.style.transform + ' scale(1.2)' }, { transform: b.style.transform }], { duration: 300 });
+    armHint();
+    return;
+  }
+  const x = +b.dataset.x, y = +b.dataset.y;
+  b.remove();
+  if (want === 'jar') {
+    G.tag.children[G.paid].classList.add('full');
+    G.paid++;
+    G.owed++;
+    say(num(G.paid));
+    flyCoin(x, y, 'jar', G.paid);
+    if (G.paid === G.price) later(450, () => { sfx.bkNod(); hop(0, 0.6); looseCoins().forEach((c) => pulse(c)); });
+  } else {
+    G.given++;
+    flyCoin(x, y, 'customer', G.given);
+    later(500, () => hop(0, 0.4));
+  }
+  if (!looseCoins().length) later(800, () => finishCustomer(false));
+  armHint();
+}
+// The customer at the counter has been served: they wave, go, and the next one comes up. quick: leaving the game
+// half way, so everything settles at once, silently.
+function finishCustomer(quick) {
+  if (!['serving', 'change'].includes(G.phase)) return;
+  if (G.phase === 'change') { G.owed += Math.max(0, G.price - G.paid); looseCoins().forEach((b) => b.remove()); }
+  else if (G.level === 6 && quick) G.owed += 3;
+  if (quick) { G.coins += G.owed; G.owed = 0; }
+  G.tag.hidden = true;
+  G.served++;
+  G.queue.shift();
+  G.cakes.orders = plainCake();
+  stopCakeAnims();
+  let fresh = false;
+  if (G.served + G.queue.length < roundSize()) {
+    const used = new Set(G.queue.map((q) => q.who));
+    G.queue.push({ who: pick(CUSTOMERS.filter((w) => !used.has(w) && w !== G.lastWho)), order: makeOrder(G.level) });
+    fresh = G.queue.length === 1;
+  }
+  G.lastWho = null;
+  G.phase = G.queue.length ? 'build' : 'roundDone';
+  G.tab = 'shape';
+  const settle = () => {
+    G.whoEl[0].getAnimations().forEach((a) => a.cancel());
+    hideCustomers();
+    renderCake();
+    G.cakeCv.style.opacity = '';
+    syncDone(false);
+    drawJar();
+    if (G.queue.length) {
+      layout();
+      if (quick) { G.queue.forEach((q, i) => { G.whoEl[i].hidden = G.whoBtn[i].hidden = false; paintCustomer(i); }); }
+      else {
+        showCustomers(fresh ? 'walk' : 'step');
+        if (fresh) later(900, greet);
+        anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
+      }
+    } else if (!quick) roundDone();
+    save();
+    if (!quick) armHint();
+  };
+  if (quick) { settle(); return; }
+  G.lastWho = null;
+  anim(G.whoEl[0], [{ transform: 'none' }, { transform: 'translateX(-130%)' }], { duration: 600, easing: 'ease-in', fill: 'forwards' });
+  later(620, settle);
+}
+function roundDone() {
+  G.phase = 'roundDone';
+  sfx.fanfare();
+  confetti(['#FFD447', '#FF9CC2', '#9BE3C1', '#A3CCFF', '#F8C985']);
+  later(300, () => say(roundSize() === 2 ? T.done2 : T.done3));
+  syncDone(true);
+  const r = G.jar.getBoundingClientRect();
+  sparkle(r.left + r.width / 2, r.top + r.height / 2, SPARKS, 10, 70);
+  save();
+}
+function unlockCheck() {
+  const t = TOPS.find((x) => x.at > 0 && G.coins === x.at);
+  if (!t) return;
+  G.fresh = t.id;
+  sfx.magic();
+  const r = G.jar.getBoundingClientRect();
+  sparkle(r.left + r.width / 2, r.top + r.height / 3, ['#FFD447', '#FF6FA0', '#7FD1FF'], 12, 80);
+  later(300, () => say(T.newTop));
+  if (G.tab === 'tops') renderKit();
+}
+
+/* ---------- drawing the shop ---------- */
+function layout() {
+  if (!G || !G.open) return;
+  const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
+  layoutKit();
+  if (W < 60 || H < 60) return;
+  const sw = Math.min(W / WIDE.W, H / WIDE.H), sh = Math.min(W / TALL.W, H / TALL.H), D = sw >= sh ? WIDE : TALL, s = Math.max(sw, sh);
+  const ox = (W - D.W * s) / 2, oy = H - D.H * s;
+  const X = (x) => ox + x * s, Y = (y) => oy + y * s;
+  const counterY = Y(D.counter), front = Y(D.counter + D.depth);
+  const P = G.P = { W, H, s, D, wide: D === WIDE, counterY, front, ox, oy };
+  P.cust = { cx: X(D.cust.cx), w: D.cust.w * s };
+  P.cust2 = { cx: X(D.cust2.cx), w: D.cust2.w * s };
+  [P.cust, P.cust2].forEach((c) => { c.top = front - c.w * 0.985; c.cut = front - c.top; c.x = c.cx - c.w / 2; });
+  P.cake = { cx: X(D.cake.cx), W: D.cake.W * s };
+  P.cake.y = (counterY + front) / 2 - P.cake.W * 0.2;
+  const cw = P.cake.W * 1.32, ch = P.cake.W * 1.25;
+  P.cakeBox = { x: P.cake.cx - cw / 2, y: P.cake.y - P.cake.W * 0.98, w: cw, h: ch };
+  const ow = D.oven.w * s, oh = ow * 1.1;
+  P.oven = { x: X(D.oven.x), y: D.oven.y ? Y(D.oven.y) : front - oh - D.depth * 0.2 * s, w: ow, h: oh };
+  P.ovenWin = { x: P.oven.x + ow * 0.18, y: P.oven.y + oh * (44 / 110), w: ow * 0.64, h: oh * (44 / 110) };
+  P.jarBox = { x: X(D.jar.cx) - (D.jar.w * s) / 2, y: front - D.jar.h * s - 4 * s, w: D.jar.w * s, h: D.jar.h * s };
+  P.bubbleBox = { x: X(D.bubble.x), y: Y(D.bubble.y), w: D.bubble.w * s, h: D.bubble.h * s };
+  P.shelf = { x: X(D.shelf.x), y: Y(D.shelf.y), w: D.shelf.w * s };
+  P.coin = Math.max(30, Math.round(34 * s));
+  P.coinRow = { x: Math.max(8, P.cust.cx - P.cust.w * 0.42), y: front - P.coin * 0.95 };
+  P.priceAt = { x: X(D.price.cx), y: Y(D.price.y) };
+  drawBg();
+  const place = (e, x, y, w, h) => { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w + 'px'; e.style.height = h + 'px'; };
+  [P.cust, P.cust2].forEach((c, i) => { place(G.whoEl[i], c.x, c.top, c.w, c.cut); place(G.whoBtn[i], c.x + c.w * 0.1, c.top, c.w * 0.8, c.cut); paintCustomer(i); });
+  place(G.ovenBtn, P.oven.x, P.oven.y, P.oven.w, P.oven.h);
+  place(G.glow, P.ovenWin.x, P.ovenWin.y, P.ovenWin.w, P.ovenWin.h);
+  place(G.spot, P.cake.cx - P.cake.W, 0, P.cake.W * 2, P.cake.y + P.cake.W * 0.2);
+  G.jar.style.transform = `translate(${P.jarBox.x}px, ${P.jarBox.y}px)`;
+  drawJar();
+  G.cakeCv.style.transform = '';
+  G.cakeCv.style.left = P.cakeBox.x + 'px';
+  G.cakeCv.style.top = P.cakeBox.y + 'px';
+  renderCake();
+  placeBubble();
+  drawBubble();
+  placePrice();
+  looseCoins().forEach((b) => placeCoin(b, +b.dataset.i));
+  const hs = Math.max(48, 64 * s);
+  G.hand.style.width = hs + 'px';
+  G.hand.style.height = hs * 1.19 + 'px';
+}
+function placeBubble() {
+  const P = G.P;
+  if (!P) return;
+  const i = +G.bubble.dataset.who || 0, c = i ? P.cust2 : P.cust, b = P.bubbleBox, e = G.bubble;
+  const closed = e.classList.contains('closed');
+  const w = closed ? Math.min(b.w, 170 * P.s) : b.w, h = closed ? Math.min(b.h, 110 * P.s) : b.h;
+  const x = closed ? c.cx - w / 2 + c.w * 0.1 : b.x, y = closed ? Math.max(4, c.top - h - 18 * P.s) : b.y;
+  e.style.left = x + 'px';
+  e.style.top = y + 'px';
+  e.style.width = w + 'px';
+  e.style.height = h + 'px';
+  // the little thought circles, from the bubble down towards the customer's head
+  const [a, d] = e.querySelectorAll('i'), r1 = 16 * P.s, r2 = 10 * P.s;
+  const hx = c.cx + c.w * 0.1 - x, hy = c.top + c.w * 0.08 - y;
+  const bx = Math.max(30, Math.min(w - 30, hx + 18 * P.s)), by = h - 6;
+  [[a, r1, bx + (hx - bx) * 0.35, by + (hy - by) * 0.35], [d, r2, bx + (hx - bx) * 0.75, by + (hy - by) * 0.75]].forEach(([el, r, px, py]) => {
+    el.style.width = el.style.height = r * 2 + 'px';
+    el.style.left = px - r + 'px';
+    el.style.top = py - r + 'px';
+  });
+  e.style.transformOrigin = `${bx}px ${h}px`;
+}
+function drawBg() {
+  const P = G.P;
+  if (!P) return;
+  const { W, H, s, D } = P, c = fitCanvas(G.bg, W, H);
+  // wallpaper: soft stripes
+  c.fillStyle = '#FFF4E8';
+  c.fillRect(0, 0, W, H);
+  const sw = 36 * s;
+  c.fillStyle = '#FFE7EF';
+  for (let x = P.ox % (sw * 2) - sw * 2; x < W; x += sw * 2) c.fillRect(x, 0, sw, P.counterY);
+  // bunting along the top
+  const flags = ['#EF3E5C', '#FFD447', '#4BA6E6', '#57C15A', '#B98CFF', '#FF8A33'], fw = 46 * s;
+  c.strokeStyle = INKC;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(0, 10 * s);
+  for (let x = 0; x <= W; x += 8) c.lineTo(x, 10 * s + Math.sin((x / W) * Math.PI * 3) * 6 * s + 6 * s);
+  c.stroke();
+  for (let i = 0, x = fw * 0.3; x < W; x += fw * 1.15, i++) {
+    const y = 10 * s + Math.sin((x / W) * Math.PI * 3) * 6 * s + 6 * s;
+    c.beginPath();
+    c.moveTo(x - fw / 2, y);
+    c.lineTo(x + fw / 2, y);
+    c.lineTo(x, y + fw * 0.8);
+    c.closePath();
+    c.fillStyle = flags[i % flags.length];
+    c.fill();
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  // free mode: a shelf of the cakes she baked before
+  if (G.mode === 'free') {
+    const sh = P.shelf, cw = Math.min(sh.w / 4.4, 96 * s);
+    c.fillStyle = '#D99A5E';
+    c.fillRect(sh.x, sh.y, sh.w, 12 * s);
+    c.lineWidth = 2.5;
+    c.strokeRect(sh.x, sh.y, sh.w, 12 * s);
+    [0.15, 0.85].forEach((f) => { c.beginPath(); c.moveTo(sh.x + sh.w * f, sh.y + 12 * s); c.lineTo(sh.x + sh.w * f, sh.y + 30 * s); c.lineTo(sh.x + sh.w * f + 18 * s, sh.y + 12 * s); c.stroke(); });
+    G.past.forEach((pc, i) => {
+      c.save();
+      c.translate(sh.x + sh.w * ((i + 0.5) / 4), sh.y - cw * 0.04);
+      drawCake(c, pc, cw * 0.8, { lit: true });
+      c.restore();
+    });
+  }
+  // the oven, on the counter or on a wall shelf
+  if (!P.wide) {
+    c.fillStyle = '#D99A5E';
+    c.fillRect(P.oven.x - 10 * s, P.oven.y + P.oven.h - 6 * s, P.oven.w + 20 * s, 12 * s);
+    c.lineWidth = 2.5;
+    c.strokeRect(P.oven.x - 10 * s, P.oven.y + P.oven.h - 6 * s, P.oven.w + 20 * s, 12 * s);
+  }
+  const ov = artById('oven');
+  if (ov) {
+    c.save();
+    c.translate(P.oven.x, P.oven.y);
+    c.scale(P.oven.w / 100, P.oven.w / 100);
+    drawArt(c, ov, ov, null, 1.25 / (P.oven.w / 100));
+    c.restore();
+  }
+  // the counter: its top, then its front with panels and a scalloped edge
+  c.fillStyle = '#FFE0C2';
+  c.fillRect(0, P.counterY, W, P.front - P.counterY);
+  c.fillStyle = '#F7A8BE';
+  c.fillRect(0, P.front, W, H - P.front);
+  c.strokeStyle = INKC;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(0, P.counterY);
+  c.lineTo(W, P.counterY);
+  c.stroke();
+  const pw = 150 * s;
+  c.strokeStyle = 'rgba(42,51,80,.18)';
+  c.lineWidth = 3;
+  for (let x = P.ox % pw; x < W; x += pw) c.strokeRect(x + 12 * s, P.front + 26 * s, pw - 24 * s, H - P.front - 34 * s);
+  c.fillStyle = '#FFFFFF';
+  c.strokeStyle = INKC;
+  c.lineWidth = 2.5;
+  const r = 13 * s;
+  c.beginPath();
+  c.moveTo(0, P.front);
+  for (let x = 0; x < W + 2 * r; x += 2 * r) c.arc(x + r, P.front, r, Math.PI, 0, true);
+  c.lineTo(W, P.front);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.moveTo(0, P.front);
+  c.lineTo(W, P.front);
+  c.stroke();
+}
+function renderCake() {
+  const P = G.P;
+  if (!P) return;
+  const b = P.cakeBox, c = fitCanvas(G.cakeCv, b.w, b.h);
+  c.clearRect(0, 0, b.w, b.h);
+  c.translate(P.cake.cx - b.x, P.cake.y - b.y);
+  drawCake(c, cake(), P.cake.W, { stand: true, lit: cake().baked, skip: G.drag && G.drag.from });
+}
+function drawJar() {
+  const P = G.P;
+  if (!P) return;
+  const b = P.jarBox, w = b.w, h = b.h, c = fitCanvas(G.jar, w, h);
+  G.jar.hidden = G.mode !== 'orders';
+  c.clearRect(0, 0, w, h);
+  c.lineJoin = 'round';
+  const body = new Path2D();
+  body.roundRect ? body.roundRect(w * 0.08, h * 0.2, w * 0.84, h * 0.78, w * 0.2) : body.rect(w * 0.08, h * 0.2, w * 0.84, h * 0.78);
+  c.fillStyle = 'rgba(214, 236, 255, .75)';
+  c.fill(body);
+  c.save();
+  c.clip(body);
+  const n = Math.min(G.coins, 30), cr = w * 0.17;
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 3), col = i % 3, x = w * 0.27 + col * w * 0.23 + (row % 2) * w * 0.06, y = h * 0.93 - row * cr * 0.55;
+    c.beginPath();
+    c.ellipse(x, y, cr, cr * 0.5, 0, 0, 7);
+    c.fillStyle = '#FFD447';
+    c.fill();
+    c.strokeStyle = '#B98400';
+    c.lineWidth = 1.2;
+    c.stroke();
+  }
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,.6)';
+  c.fillRect(w * 0.18, h * 0.3, w * 0.08, h * 0.5);
+  c.strokeStyle = INKC;
+  c.lineWidth = 2.5;
+  c.stroke(body);
+  c.fillStyle = '#FF8FB1';
+  c.beginPath();
+  c.roundRect ? c.roundRect(w * 0.02, h * 0.06, w * 0.96, h * 0.16, h * 0.05) : c.rect(w * 0.02, h * 0.06, w * 0.96, h * 0.16);
+  c.fill();
+  c.stroke();
+}
+
+/* ---------- hints: a hand that shows, a tab or button that pulses ---------- */
+function clearPulses() { document.querySelectorAll('#game-bakery .bk-pulse').forEach((e) => e.classList.remove('bk-pulse')); }
+function pulse(e, keep) {
+  if (!e) return;
+  e.classList.remove('bk-pulse');
+  void e.offsetWidth;
+  e.classList.add('bk-pulse');
+  if (!keep) e.addEventListener('animationend', () => e.classList.remove('bk-pulse'), { once: true });
+}
+function showHand(from, to) {
+  if (REDUCED) return;
+  const st = G.el.stage.getBoundingClientRect(), hw = G.hand.offsetWidth, hh = G.hand.offsetHeight;
+  const tip = (p) => `translate(${p[0] - st.left - hw * 0.34}px, ${p[1] - st.top - hh * 0.05}px)`;
+  anim(G.hand, [
+    { transform: tip(from), opacity: 0 }, { transform: tip(from), opacity: 1, offset: 0.15 },
+    { transform: tip(to), opacity: 1, offset: 0.7 }, { transform: tip(to), opacity: 0 },
+  ], { duration: 1500, iterations: 2, easing: 'ease-in-out' });
+}
+const midOf = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function armHint() {
+  clearTimeout(G.hint);
+  G.timers.delete(G.hint);
+  G.hint = later(12000, hint);
+}
+// After a quiet spell: point at the next thing to do. Never more than one at a time, and never twice in a row too soon.
+function hint() {
+  armHint();
+  if (G.drag || !G.open) return;
+  const c = cake(), st = G.el.stage.getBoundingClientRect(), P = G.P;
+  const cakeAt = [st.left + P.cake.cx, st.top + P.cake.y - P.cake.W * 0.2];
+  if (G.phase === 'change') {
+    const b = looseCoins()[0];
+    if (b) { pulse(b); showHand(midOf(b), G.paid < G.price ? midOf(G.jar) : midOf(G.whoEl[0])); }
+    return;
+  }
+  if (G.phase !== 'build') return;
+  const goTab = (id, opt) => {
+    if (G.tab !== id) { pulse(G.tabsEl.querySelector(`[data-tab="${id}"]`)); return; }
+    const b = opt == null ? null : G.optsEl.querySelector(`[data-opt="${opt}"], [data-top="${opt}"]`);
+    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHand(midOf(b), cakeAt); }
+  };
+  if (G.mode === 'free') {
+    if (c.frost < 0) goTab('frost', 0);
+    else if (!c.tops.length) goTab('tops', 'strawberry');
+    else { pulse(G.ovenBtn); showHand(cakeAt, midOf(G.ovenBtn)); }
+    return;
+  }
+  const q = G.queue[0];
+  if (!q) return;
+  if (G.level === 6 && G.bubble.classList.contains('closed')) { hop(0, 0.6); }
+  const o = q.order, s = checkOrder(c, o, G.level);
+  if (s.all) { pulse(G.ovenBtn); showHand(cakeAt, midOf(G.ovenBtn)); return; }
+  if (s.shape === false) return goTab('shape', o.shape);
+  if (s.tiers === false) return goTab('tiers', o.tiers);
+  if (s.frost === false) return goTab('frost', o.frost);
+  const k = Object.keys(s.tops).find((x) => !s.tops[x]);
+  if (k) {
+    if ((o.tops[k] || 0) > countOf(c, k)) goTab('tops', k);
+    else {
+      // one too many: show taking one off the cake
+      const t = c.tops.find((x) => x.k === k);
+      if (t) showHand([st.left + P.cake.cx + t.u * P.cake.W, st.top + P.cake.y + t.v * P.cake.W], [st.left + P.cake.cx + P.cake.W * 0.9, st.top + P.cake.y - P.cake.W * 0.5]);
+    }
+  }
+}
+
+/* ---------- dragging toppings and coins ---------- */
+const stagePt = (e) => { const r = G.el.stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function makeFloat(k, size) {
+  const f = document.createElement('canvas');
+  f.className = 'bk-float';
+  const w = size * 1.2, h = size * 1.5, c = fitCanvas(f, w, h);
+  drawTop(c, k, w / 2, h * 0.62, size, cake().baked);
+  G.el.screen.append(f);
+  return { el: f, w, h };
+}
+function moveFloat(d, x, y) { d.f.el.style.transform = `translate(${x - d.f.w / 2}px, ${y - d.f.h * 0.62}px)`; }
+function stageDown(e) {
+  if (!G.open || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (e.isPrimary && G.drag) dropAll();   // a new touch: the old one's lift got lost
+  if (G.drag) return;
+  const coin = e.target.closest && e.target.closest('button.bk-coin');
+  if (coin && G.phase === 'change') {
+    e.preventDefault();
+    try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
+    G.drag = { id: e.pointerId, coin, x0: e.clientX, y0: e.clientY, moved: false, base: coin.style.transform };
+    coin.style.zIndex = 20;
+    sfx.lift();
+    return;
+  }
+  if (e.target.closest && e.target.closest('button')) return;
+  if (G.phase !== 'build') return;
+  const P = G.P, pt = stagePt(e), c = cake();
+  // a topping on the cake: pick it up to move it, or to take it off
+  const hit = c.tops.slice().sort((a, b) => b.v - a.v).find((t) => Math.hypot(pt.x - (P.cake.cx + t.u * P.cake.W), pt.y - (P.cake.y + t.v * P.cake.W)) < P.cake.W * Math.max(0.09, TOP_SIZE[t.k] * 0.6));
+  if (!hit) {
+    // the cake itself: a happy wobble
+    const u = (pt.x - P.cake.cx) / P.cake.W, v = (pt.y - P.cake.y) / P.cake.W;
+    if (onCake(c, u, v)) { boingCake(); sfx.bkSquish(3); }
+    return;
+  }
+  e.preventDefault();
+  try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
+  const size = P.cake.W * TOP_SIZE[hit.k];
+  G.drag = { id: e.pointerId, k: hit.k, from: hit, f: makeFloat(hit.k, size), moved: false, x0: e.clientX, y0: e.clientY };
+  moveFloat(G.drag, e.clientX, e.clientY);
+  renderCake();
+  sfx.lift();
+  armHint();
+}
+function trayDown(e) {
+  const b = e.target.closest('.bk-opt.top');
+  if (!b || !G.open || G.phase !== 'build') return;
+  if (e.isPrimary && G.drag) dropAll();
+  if (G.drag) return;
+  G.press = { id: e.pointerId, k: b.dataset.top, x: e.clientX, y: e.clientY, b };
+}
+function moveAny(e) {
+  if (!G || !G.open) return;
+  const T0 = G.press;
+  if (T0 && T0.id === e.pointerId && !G.drag) {
+    const dx = e.clientX - T0.x, dy = e.clientY - T0.y;
+    // pulled up out of the tray: the topping follows the finger
+    if (dy < -14 && Math.abs(dy) > Math.abs(dx)) {
+      G.press = null;
+      const size = G.P.cake.W * TOP_SIZE[T0.k];
+      G.drag = { id: e.pointerId, k: T0.k, from: null, f: makeFloat(T0.k, size), moved: true };
+      moveFloat(G.drag, e.clientX, e.clientY);
+      sfx.lift();
+    }
+    return;
+  }
+  const d = G.drag;
+  if (!d || d.id !== e.pointerId) return;
+  if (Math.hypot(e.clientX - (d.x0 ?? e.clientX), e.clientY - (d.y0 ?? e.clientY)) > 8) d.moved = true;
+  if (d.coin) { const r = G.el.stage.getBoundingClientRect(), s = G.P.coin; d.coin.style.transform = `translate(${e.clientX - r.left - s / 2}px, ${e.clientY - r.top - s / 2}px) scale(1.15)`; return; }
+  moveFloat(d, e.clientX, e.clientY);
+}
+function upAny(e) {
+  if (!G || !G.open) return;
+  const T0 = G.press;
+  if (T0 && T0.id === e.pointerId) {
+    G.press = null;
+    // a tap on a topping in the tray puts it on the cake
+    if (e.type === 'pointerup' && Math.hypot(e.clientX - T0.x, e.clientY - T0.y) < 12 && G.phase === 'build') {
+      const p = autoSpot(cake(), T0.k);
+      addTop(T0.k, p[0], p[1], 'tap');
+    }
+    return;
+  }
+  const d = G.drag;
+  if (!d || d.id !== e.pointerId) return;
+  drop(e.type === 'pointerup' ? e : null);
+}
+// Let go: a topping over the cake stays there, anywhere else it's gone; a coin goes to the jar or the customer.
+function drop(e) {
+  const d = G.drag;
+  G.drag = null;
+  if (!d) return;
+  if (d.coin) {
+    const b = d.coin;
+    b.style.zIndex = '';
+    if (!e) { b.style.transform = d.base; return; }
+    if (!d.moved) { b.style.transform = d.base; coinTo(b, null); return; }
+    const pt = stagePt(e), P = G.P;
+    const nearJar = Math.hypot(pt.x - (P.jarBox.x + P.jarBox.w / 2), pt.y - (P.jarBox.y + P.jarBox.h / 2)) < Math.max(P.jarBox.w, 70);
+    const nearWho = Math.abs(pt.x - P.cust.cx) < P.cust.w * 0.45 && pt.y < P.front && pt.y > P.cust.top;
+    b.style.transform = d.base;
+    if (nearJar) coinTo(b, 'jar');
+    else if (nearWho) coinTo(b, 'back');
+    else sfx.drop();
+    return;
+  }
+  d.f.el.remove();
+  const c = cake();
+  if (d.from) c.tops.splice(c.tops.indexOf(d.from), 1);
+  if (!e || G.phase !== 'build') { if (d.from) c.tops.push(d.from); renderCake(); return; }
+  if (d.from && !d.moved) {
+    // just a tap on a topping: it stays, and bounces
+    c.tops.push(d.from);
+    renderCake();
+    sfx.bkSquish(c.tops.length);
+    return;
+  }
+  const P = G.P, pt = stagePt(e), u = (pt.x - P.cake.cx) / P.cake.W, v = (pt.y - P.cake.y) / P.cake.W;
+  const near = onCake(c, u, v) || onCake(c, u, v + 0.06) || onCake(c, u * 0.9, v + 0.03);
+  if (near) {
+    const [su, sv] = snapOn(c, u, v);
+    if (d.from) { d.from.u = su; d.from.v = sv; c.tops.push(d.from); sfx.drop(); renderCake(); save(); armHint(); }
+    else addTop(d.k, su, sv, 'drag');
+  } else {
+    // dropped away from the cake: it's gone
+    sparkle(e.clientX, e.clientY, ['#FFFFFF', '#D5DCE8', '#AEB9CC'], 6, 34);
+    if (d.from) { sfx.bin(); changed('off', d.k); } else sfx.drop();
+  }
+}
+function dropAll() {
+  G.press = null;
+  if (G.drag) drop(null);
+}
