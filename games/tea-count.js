@@ -1,10 +1,10 @@
-// games/tea-party.js: Tea Party Count. The princess and her animal friends come to tea, one little job at a time:
+// games/tea-count.js: Tea Party Count. The princess and her animal friends come to tea, one little job at a time:
 // a cup for each guest, cakes to count while a voice counts along, "how many?" answered with a dot card, fingers or
 // a number, the plate with more (or fewer), a tray of ten to fill, five made from two colours, two more guests at
 // the door, and cakes shared fairly. Bunting flags along the top show the jobs done. Levels: up to 5, 10 and 20.
-const saved = gameStore('tea-party');
+const saved = gameStore('tea-count');
 const TART = {};
-((ART_DATA.games || {})['tea-party'] || []).forEach((a) => { TART[a.id] = a; });
+((ART_DATA.games || {})['tea-count'] || []).forEach((a) => { TART[a.id] = a; });
 const LINE_C = '#2A3350';
 
 const LEVELS = [
@@ -1399,21 +1399,8 @@ function renderLevels() {
   });
 }
 
-// #tea-party is already the Tea Party colouring picture's address, and the routing tries pictures first. So this
-// game lives at #tea-party/ (its own address with nothing after the '/'), and its tile on the games screen points
-// there: patched once the tile exists, and a tap on it caught on the way, whichever comes first.
-const HOME = 'tea-party/';
-const fixTile = () => { const a = document.getElementById('go-tea-party'); if (a && a.getAttribute('href') !== '#' + HOME) a.setAttribute('href', '#' + HOME); };
-Promise.resolve().then(fixTile);
-setTimeout(fixTile, 0);
-document.addEventListener('click', (e) => {
-  const a = e.target.closest && e.target.closest('#go-tea-party');
-  if (!a || e.defaultPrevented) return;
-  fixTile();
-}, true);
-
 addGame({
-  id: 'tea-party',
+  id: 'tea-count',
   name: { en: 'Tea Party Count', pt: 'Festa do Chá' },
   tile: {
     color: '#FFE3EC',
@@ -1432,58 +1419,58 @@ addGame({
     </svg>`,
   },
   css: `
-    #game-tea-party .play-stage { touch-action: none; }
-    #game-tea-party .tp-cv { position: absolute; left: 0; top: 0; pointer-events: none; }
-    #game-tea-party .tp-back { z-index: 0; }
-    #game-tea-party .tp-flags { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-    #game-tea-party .tp-flag { position: absolute; display: block; transform-origin: 50% 0; }
-    #game-tea-party .tp-flag svg { display: block; width: 100%; height: auto; opacity: .45; transition: opacity .3s ease; }
-    #game-tea-party .tp-flag .tp-star { opacity: 0; transition: opacity .3s ease; }
-    #game-tea-party .tp-flag.won svg { opacity: 1; }
-    #game-tea-party .tp-flag.won .tp-star { opacity: 1; }
-    #game-tea-party .tp-flag.now svg { opacity: 1; }
-    #game-tea-party .tp-flag.now { animation: tp-swing 1.8s ease-in-out infinite; }
+    #game-tea-count .play-stage { touch-action: none; }
+    #game-tea-count .tp-cv { position: absolute; left: 0; top: 0; pointer-events: none; }
+    #game-tea-count .tp-back { z-index: 0; }
+    #game-tea-count .tp-flags { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    #game-tea-count .tp-flag { position: absolute; display: block; transform-origin: 50% 0; }
+    #game-tea-count .tp-flag svg { display: block; width: 100%; height: auto; opacity: .45; transition: opacity .3s ease; }
+    #game-tea-count .tp-flag .tp-star { opacity: 0; transition: opacity .3s ease; }
+    #game-tea-count .tp-flag.won svg { opacity: 1; }
+    #game-tea-count .tp-flag.won .tp-star { opacity: 1; }
+    #game-tea-count .tp-flag.now svg { opacity: 1; }
+    #game-tea-count .tp-flag.now { animation: tp-swing 1.8s ease-in-out infinite; }
     @keyframes tp-swing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
-    #game-tea-party .tp-guest { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
-    #game-tea-party .tp-guest canvas { display: block; }
-    #game-tea-party .tp-front { z-index: 3; }
-    #game-tea-party .tp-ring { position: absolute; z-index: 4; border-radius: 50%; border: 5px solid #FFC83D; pointer-events: none; box-sizing: border-box;
+    #game-tea-count .tp-guest { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+    #game-tea-count .tp-guest canvas { display: block; }
+    #game-tea-count .tp-front { z-index: 3; }
+    #game-tea-count .tp-ring { position: absolute; z-index: 4; border-radius: 50%; border: 5px solid #FFC83D; pointer-events: none; box-sizing: border-box;
       animation: tp-ping 1.2s ease-out 3 both; }
     @keyframes tp-ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
-    #game-tea-party .tp-item { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: opacity .3s ease; }
-    #game-tea-party .tp-item canvas { display: block; width: 100%; height: 100%; }
-    #game-tea-party .tp-item.held { z-index: 20; filter: drop-shadow(0 10px 8px rgba(30, 41, 68, .35)); }
-    #game-tea-party .tp-tag { position: absolute; right: -4%; top: -6%; min-width: 1.6em; height: 1.6em; padding: 0 .3em; box-sizing: border-box;
+    #game-tea-count .tp-item { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: opacity .3s ease; }
+    #game-tea-count .tp-item canvas { display: block; width: 100%; height: 100%; }
+    #game-tea-count .tp-item.held { z-index: 20; filter: drop-shadow(0 10px 8px rgba(30, 41, 68, .35)); }
+    #game-tea-count .tp-tag { position: absolute; right: -4%; top: -6%; min-width: 1.6em; height: 1.6em; padding: 0 .3em; box-sizing: border-box;
       display: grid; place-items: center; border-radius: .8em; background: #FFFFFF; color: #2A3350; box-shadow: 0 0 0 3px #2A3350;
       font: 800 16px/1 var(--font-display); }
-    #game-tea-party .tp-badge, #game-tea-party .tp-label, #game-tea-party .tp-sum { position: absolute; z-index: 7; pointer-events: none;
+    #game-tea-count .tp-badge, #game-tea-count .tp-label, #game-tea-count .tp-sum { position: absolute; z-index: 7; pointer-events: none;
       display: flex; flex-direction: column; align-items: center; gap: .1em; padding: .18em .22em .26em; box-sizing: border-box;
       background: #FFFFFF; color: #2A3350; border-radius: 18px; box-shadow: 0 0 0 3px #2A3350, 0 5px 0 rgba(42, 51, 80, .18); }
-    #game-tea-party .tp-num { font: 800 1em/1 var(--font-display); }
-    #game-tea-party .tp-label.row { flex-direction: row; justify-content: center; gap: .25em; padding: .1em .3em; }
-    #game-tea-party .tp-label.row svg { width: auto; height: 70%; flex: 1; min-width: 0; }
-    #game-tea-party .tp-badge svg, #game-tea-party .tp-label svg { width: 100%; height: auto; display: block; }
-    #game-tea-party .tp-sum { flex-direction: row; justify-content: center; gap: .3em; font: 800 1em/1.1 var(--font-display); padding: .2em .4em; }
-    #game-tea-party .tp-card { position: absolute; z-index: 8; appearance: none; border: 0; padding: 10px; margin: 0; box-sizing: border-box; cursor: pointer;
+    #game-tea-count .tp-num { font: 800 1em/1 var(--font-display); }
+    #game-tea-count .tp-label.row { flex-direction: row; justify-content: center; gap: .25em; padding: .1em .3em; }
+    #game-tea-count .tp-label.row svg { width: auto; height: 70%; flex: 1; min-width: 0; }
+    #game-tea-count .tp-badge svg, #game-tea-count .tp-label svg { width: 100%; height: auto; display: block; }
+    #game-tea-count .tp-sum { flex-direction: row; justify-content: center; gap: .3em; font: 800 1em/1.1 var(--font-display); padding: .2em .4em; }
+    #game-tea-count .tp-card { position: absolute; z-index: 8; appearance: none; border: 0; padding: 10px; margin: 0; box-sizing: border-box; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
       background: #FFFFFF; color: #2A3350; border-radius: 22px; box-shadow: 0 0 0 3px #2A3350, 0 6px 0 rgba(42, 51, 80, .25);
       touch-action: manipulation; transition: scale .12s ease, opacity .3s ease, box-shadow .2s ease; }
-    #game-tea-party .tp-card svg { width: 100%; flex: 1; min-height: 0; display: block; }
-    #game-tea-party .tp-card:active { scale: .93; }
-    #game-tea-party .tp-card.no { opacity: .45; }
-    #game-tea-party .tp-card.yes { box-shadow: 0 0 0 3px #2A3350, 0 0 0 9px #FFC83D, 0 6px 0 rgba(42, 51, 80, .25); }
-    #game-tea-party .tp-cnum { font: 800 2.7em/1 var(--font-display); }
-    #game-tea-party .tp-card .tp-cnum:only-child { font-size: 3.4em; }
-    #game-tea-party .tp-bubble { position: absolute; z-index: 6; pointer-events: none; padding: 6px 8px 4px; box-sizing: border-box; background: #FFFFFF;
+    #game-tea-count .tp-card svg { width: 100%; flex: 1; min-height: 0; display: block; }
+    #game-tea-count .tp-card:active { scale: .93; }
+    #game-tea-count .tp-card.no { opacity: .45; }
+    #game-tea-count .tp-card.yes { box-shadow: 0 0 0 3px #2A3350, 0 0 0 9px #FFC83D, 0 6px 0 rgba(42, 51, 80, .25); }
+    #game-tea-count .tp-cnum { font: 800 2.7em/1 var(--font-display); }
+    #game-tea-count .tp-card .tp-cnum:only-child { font-size: 3.4em; }
+    #game-tea-count .tp-bubble { position: absolute; z-index: 6; pointer-events: none; padding: 6px 8px 4px; box-sizing: border-box; background: #FFFFFF;
       border-radius: 50%; box-shadow: 0 0 0 3px #2A3350; transform-origin: 0 100%; }
-    #game-tea-party .tp-bubble::before, #game-tea-party .tp-bubble::after { content: ""; position: absolute; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 3px #2A3350; }
-    #game-tea-party .tp-bubble::before { width: 14px; height: 14px; left: 4px; bottom: -14px; }
-    #game-tea-party .tp-bubble::after { width: 8px; height: 8px; left: -6px; bottom: -26px; }
-    #game-tea-party .tp-bubble svg { display: block; width: 100%; height: auto; }
-    #game-tea-party .tp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
-    #game-tea-party .tp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    #game-tea-party .tp-hand canvas { position: absolute; opacity: .55; }
-    @media (max-width: 600px) { #game-tea-party .tools .size { padding: 4px 8px 4px 4px; } }
+    #game-tea-count .tp-bubble::before, #game-tea-count .tp-bubble::after { content: ""; position: absolute; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 3px #2A3350; }
+    #game-tea-count .tp-bubble::before { width: 14px; height: 14px; left: 4px; bottom: -14px; }
+    #game-tea-count .tp-bubble::after { width: 8px; height: 8px; left: -6px; bottom: -26px; }
+    #game-tea-count .tp-bubble svg { display: block; width: 100%; height: auto; }
+    #game-tea-count .tp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
+    #game-tea-count .tp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
+    #game-tea-count .tp-hand canvas { position: absolute; opacity: .55; }
+    @media (max-width: 600px) { #game-tea-count .tools .size { padding: 4px 8px 4px 4px; } }
   `,
   sounds: {
     // a cup set down on its saucer: a little clink, a touch higher each time

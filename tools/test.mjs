@@ -40,7 +40,7 @@ const TILES = 6 + ADDED.length;
 
 // Where each address leads (the routing at the end of index.html), and what each screen shows once it can be played.
 const ROUTES = (pic) => [['', 'hub'], ['paint', 'shelf'], [pic, 'board'], ['puzzles', 'puzzles'], [`puzzle/${pic}`, 'jigsaw'],
-  ['memory', 'memory'], ['dots', 'dots'], [`dots/${pic}`, 'dotplay'], ['stickers', 'stickers'], ['dressup', 'dressup']];
+  ['memory', 'memory'], ['dots', 'dots'], [`dots/${pic}`, 'dotplay'], ['stickers', 'stickers'], ['dressup', 'dressup'], ...ADDED.map((id) => [id, 'game-' + id])];
 const BAD = ['nope', 'puzzle/nope', 'dots/nope', 'puzzle/', 'dots/', 'puzzle', 'PAINT'];
 // Every memory card has its face drawn (a canvas can be sized and still blank, so this looks at its middle pixel).
 const FACES = `[...document.querySelectorAll('.mcard canvas')].every((c) => c.width > 0 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0)`;
@@ -60,8 +60,11 @@ const screenOf = (hash) => {
   const fixed = { '': 'hub', paint: 'shelf', puzzles: 'puzzles', memory: 'memory', dots: 'dots', stickers: 'stickers', dressup: 'dressup' };
   if (Object.hasOwn(fixed, hash)) return fixed[hash];
   const id = (x) => PICS.some((p) => p.id === x);
-  return id(hash) ? 'board' : hash.startsWith('puzzle/') && id(hash.slice(7)) ? 'jigsaw' : hash.startsWith('dots/') && id(hash.slice(5)) ? 'dotplay' : 'hub';
+  return id(hash) ? 'board' : hash.startsWith('puzzle/') && id(hash.slice(7)) ? 'jigsaw' : hash.startsWith('dots/') && id(hash.slice(5)) ? 'dotplay'
+    : ADDED.includes(hash.split('/')[0]) ? 'game-' + hash.split('/')[0] : 'hub';
 };
+// A screen's element id: the first six games' screens are <name>-screen, and each added game's is game-<id>.
+const screenId = (screen) => screen.startsWith('game-') ? screen : screen + '-screen';
 const inView = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length).every((e) => {
   const r = e.getBoundingClientRect(); return r.left > -1 && r.top > -1 && r.right < innerWidth + 1 && r.bottom < innerHeight + 1; })`;
 const inside = (sel, box) => `(() => { const b = document.querySelector(${JSON.stringify(box)}).getBoundingClientRect();
@@ -895,7 +898,7 @@ async function monkey(b, moves, seconds) {
   await b.until(`document.getElementById('fx').hidden`, 4000);
   await b.send('Emulation.resetPageScaleFactor');
   const hash = decodeURIComponent((await b.ev('location.hash')).slice(1)), want = screenOf(hash), s = await b.screens();
-  b.check(`one screen, the one its address #${hash} names`, s.length === 1 && s[0] === want + '-screen', s.join(', '));
+  b.check(`one screen, the one its address #${hash} names`, s.length === 1 && s[0] === screenId(want), s.join(', '));
   const left = await b.until(`[...document.querySelectorAll('.loading')].every((e) => !e.getClientRects().length)`, 20000) >= 0;
   const stuck = await b.ev(`[!document.getElementById('fx').hidden && 'confetti', document.querySelector('.held') && 'a piece held up', !document.getElementById('sticker-trash').hidden && 'the sticker trash',
     ...[...document.querySelectorAll('.screen:not([hidden]) :is(button, a)')].filter((e) => {
@@ -1006,7 +1009,7 @@ async function browser(base, name) {
     screens: () => b.ev(`[...document.querySelectorAll('.screen')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => s.id)`),
     // ms until screen is the only one showing and ready to play, or -1
     showing: (screen, ms = 10000) => b.until(`(() => { const on = [...document.querySelectorAll('.screen')].filter((s) => getComputedStyle(s).display !== 'none');
-      return on.length === 1 && on[0].id === '${screen}-screen' && (${READY[screen]}); })()`, ms),
+      return on.length === 1 && on[0].id === '${screenId(screen)}' && (${READY[screen] ?? 'true'}); })()`, ms),
     async click(x, y) { for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); },
     async drag(x0, y0, x1, y1, steps) {
       await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button: 'left', buttons: 1, clickCount: 1 });

@@ -1,9 +1,9 @@
 // Tea Party Count: real play through every job at each level, wrong answers, leaving and coming back, reloading
-// mid-party, turning the iPad, a lost finger, and broken saved data. The game lives at #tea-party/ (see its file).
-const S = '#game-tea-party';
-const HOME = '#tea-party/';
+// mid-party, turning the iPad, a lost finger, and broken saved data.
+const S = '#game-tea-count';
+const HOME = '#tea-count';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const K = (k) => `paintpots:v2:game:tea-party:${k}`;
+const K = (k) => `paintpots:v2:game:tea-count:${k}`;
 const job = (b) => b.ev(`document.querySelector('${S} .play-stage')?.dataset.job || ''`);
 const step = (b) => b.ev(`+(document.querySelector('${S} .play-stage')?.dataset.step ?? -1)`);
 const won = (b) => b.ev(`document.querySelectorAll('${S} .tp-flag.won').length`);
@@ -104,12 +104,12 @@ async function playLevel(b, level, plan) {
 }
 
 export default {
-  'tea-party': {
+  'tea-count': {
     about: 'Tea Party Count, age 4: a whole party played by touch, with wrong moves; stars on the flags, then the celebration',
     quick: true,
     async run(b) {
       await b.ipad();
-      b.check('it opens at #tea-party/, on its first job', await party(b, 5) >= 0 && (await job(b)) === 'cups');
+      b.check('it opens at #tea-count, on its first job', await party(b, 5) >= 0 && (await job(b)) === 'cups');
       const kinds = [];
       for (let j = 0; j < 5 && !(await doneShown(b)); j++) {
         const at = await step(b);
@@ -165,8 +165,8 @@ export default {
       await b.ev(`location.hash = ''`);
       await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
       await sleep(400);
-      await b.ev(`location.hash = 'tea-party/'`);
-      await b.until(`!document.getElementById('game-tea-party').hidden`, 3000);
+      await b.ev(`location.hash = 'tea-count'`);
+      await b.until(`!document.getElementById('game-tea-count').hidden`, 3000);
       await sleep(500);
       b.check('back mid-job: the same job and cakes, the count kept', (await job(b)) === 'count' && (await items(b)).length === n0 &&
         (await b.ev(`+document.querySelector('${S} .tp-badge .tp-num').textContent`)) === 1);
@@ -223,14 +223,14 @@ export default {
       await b.ev(`location.hash = ''`);
       await sleep(4000);
       b.check('left just as a job ended: it waits for her', (await b.ev(`document.querySelector('${S} .play-stage').dataset.job`)) === 'count');
-      await b.ev(`location.hash = 'tea-party/'`);
+      await b.ev(`location.hash = 'tea-count'`);
       b.check('and goes on when she is back', await b.until(`document.querySelector('${S} .play-stage').dataset.job === 'dots'`, 6000) >= 0);
       // the games screen's tile leads here
       await b.ev(`location.hash = ''`);
-      await b.until(`!!document.getElementById('go-tea-party')`, 3000);
-      const tile = await b.at('#go-tea-party');
+      await b.until(`!!document.getElementById('go-tea-count')`, 3000);
+      const tile = await b.at('#go-tea-count');
       await b.tap(tile.x, tile.y);
-      const opened = await b.until(`!document.getElementById('game-tea-party').hidden`, 4000) >= 0;
+      const opened = await b.until(`!document.getElementById('game-tea-count').hidden`, 4000) >= 0;
       b.check('the tile on the games screen opens the game, not the colouring picture', opened, opened ? '' : await b.ev('location.hash'));
     },
   },
