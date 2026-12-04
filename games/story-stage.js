@@ -591,12 +591,12 @@ function labels() {
   S.mic.setAttribute('aria-label', tr(S.rec ? T.stop : T.mic));
   S.voice.setAttribute('aria-label', tr(T.listen));
   S.tray.querySelector('.princess').setAttribute('aria-label', tr(T.princess));
-  S.tray.querySelectorAll('.ss-item[data-k="s"]').forEach((b) => b.setAttribute('aria-label', STICKS.get(b.dataset.id).name));
+  S.tray.querySelectorAll('.ss-item[data-k="s"]').forEach((b) => b.setAttribute('aria-label', ptOr('stickers', b.dataset.id, STICKS.get(b.dataset.id).name)));
   S.tools.querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', tr(T[b.dataset.act])));
   S.ask.querySelector('p').textContent = tr(T.askText);
   S.ask.querySelector('.ok').setAttribute('aria-label', tr(T.yes));
   S.ask.querySelector('.nope').setAttribute('aria-label', tr(T.no));
-  S.picker.querySelectorAll('.ss-pick').forEach((b) => b.setAttribute('aria-label', ART_DATA.scenes.find((x) => x.id === b.dataset.scene).name));
+  S.picker.querySelectorAll('.ss-pick').forEach((b) => b.setAttribute('aria-label', ptOr('scenes', b.dataset.scene, ART_DATA.scenes.find((x) => x.id === b.dataset.scene).name)));
   renderBoard();
 }
 function setLevel(n) {
@@ -1534,7 +1534,7 @@ function layout() {
   drawScene();
   S.pups.forEach(placePup);
   S.story.panels.forEach((_, i) => drawThumb(i));
-  S.sceneBtn.style.transform = `translate(${L.px + pw - 60}px, ${L.py + 8}px)`;
+  S.sceneBtn.style.translate = `${L.px + pw - 60}px ${L.py + 8}px`;  // translate, so the press squish (scale) shrinks it in place
   S.badge.hidden = S.story.lvl !== 6;
   if (S.story.lvl === 6) { S.badge.innerHTML = ROLES[S.pi]; S.badge.style.transform = `translate(${L.px + 8}px, ${L.py + 8}px)`; }
   S.trash.style.transform = `translate(${L.px + pw - 76}px, ${L.py + ph - 76}px)`;

@@ -15,7 +15,7 @@ const at = (b, sel) => b.ev(`(() => { const e = document.querySelector(${JSON.st
 const bowl = (b) => b.ev(`(() => { const r = document.querySelector('${MX} .mx-bowl').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.width * 0.42, w: r.width }; })()`);
 
 async function tapPot(b, k) {
-  await b.settle(`document.querySelector('${MX} .mx-pot[data-pot="${k}"]').style.transform`, 1500);
+  await b.settle(`document.querySelector('${MX} .mx-pot[data-pot="${k}"]').style.translate`, 1500);
   const p = await at(b, `${MX} .mx-pot[data-pot="${k}"]`);
   await b.tap(p.x, p.y);
   await b.frames(2);

@@ -16,34 +16,34 @@ The buttons in the top corner of the games screen:
 
 ## The games
 
-Every game has easy, medium and harder settings, about ages 4, 5 and 6+, chosen with picture buttons.
+Most games have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons. Stickers and Dress Up are free play. The Portuguese name of each game is in brackets.
 
 | | Game | What she does | What it practises |
 |---|---|---|---|
-| **Paint and make** | Paint | Color by number. Pick a paint pot, then tap every section with its number. | Numbers, fine motor control, finishing things |
-| | Stickers | Put stickers on six scenes, then move, flip and resize them. | Pretend play, storytelling |
-| | Dress Up | Dress a princess: dresses, hairstyles, crowns, extras and their colours. | Choosing and combining |
-| | Mix-a-Color | Mix red, yellow, blue and white to make the colour a picture needs. | Cause and effect, predicting |
-| | Paint Pot Band | Fill a loop with coloured beats, and play songs by colour. | Rhythm, sequencing |
-| | Paint Pot Bakery | Bake and decorate cakes, then fill orders shown in customers' thought bubbles. | Planning, following a picture recipe |
-| | Story Stage | Make a story in three pictures with stickers and the princess, then play the show. | Storytelling, sequencing |
+| **Paint and make** | Paint *(Pintar)* | Color by number. Pick a paint pot, then tap every section with its number. | Numbers, fine motor control, finishing things |
+| | Stickers *(Autocolantes)* | Put stickers on six scenes, then move, flip and resize them. | Pretend play, storytelling |
+| | Dress Up *(Vestir)* | Dress a princess: dresses, hairstyles, crowns, extras and their colours. | Choosing and combining |
+| | Mix-a-Color *(Misturar Cores)* | Pour drops of paint into a bowl and stir, to make the colour a picture needs. | Cause and effect, predicting |
+| | Paint Pot Band *(Banda dos Potes)* | Fill a loop with coloured beats for a band of singing characters, then copy songs and rhythms. | Rhythm, sequencing |
+| | Bakery *(Pastelaria)* | Bake and decorate cakes, then make the cake each animal customer is dreaming of, and take the coins. | Planning, following a picture recipe |
+| | Story Stage *(Teatro de Histórias)* | Make a story in pictures with stickers and the princess, record her voice, then play the show. | Storytelling, sequencing |
 | **Puzzles and looking** | Puzzles | Jigsaws of 4, 6, 9 or 16 pieces; every finished painting becomes one. | Spatial reasoning |
-| | Memory | Turn over cards two at a time to find the pairs. | Working memory |
-| | Dot to Dot | Join 10 or 20 numbered dots to find a hidden picture. | Counting in order |
-| | Twin Paintings | Spot the differences between two copies of a painting. | Careful looking |
-| | Sticker Seek | Find the things on the card in a busy sticker scene. | Categories, describing words |
-| | Shadow Fill | Fill a silhouette with shapes to make a rocket, a cat, a castle. | Shapes, spatial reasoning |
-| | Hedge Maze Party | Draw the princess's path through a maze to her party. | Planning ahead |
-| **Thinking games** | Echo Bells | Bells sing a tune and she sings it back; the tune grows. | Working memory |
-| | Tidy-Up Baskets | Sort toys into baskets, until the rule changes. | Flexible thinking |
-| | Bead Patterns | Finish bead patterns to make jewellery for the princess. | Patterns, early math |
-| | Arrow Trail | Lay arrow cards to steer a carriage, press go, and watch. | Sequencing, early coding |
-| | Paint Drop Machines | Place ramps and springs so a paint drop lands in its pot. | Cause and effect, physics |
-| **Numbers and letters** | Tea Party Count | Set the table for the guests, and count and share the cakes. | Counting, comparing, sharing |
-| | Snail Parade | A board game for two along a straight number track; everyone reaches the party. | Number sense, taking turns |
-| | Paint My Name | Trace the letters of her name, and her family's names, with a paint brush. | Letters, writing her name |
-| | First-Sound Hunt | Clap syllables, find rhymes and first sounds, and later spell little words. | Listening to the sounds in words |
-| **Every day** | Windowsill Garden | Plant, water and look after a garden that grows a little each real day. | Caring, patience, days of the week |
+| | Memory *(Memória)* | Turn over cards two at a time to find the pairs. | Working memory |
+| | Dot to Dot *(Liga os Pontos)* | Join 10 or 20 numbered dots to find a hidden picture. | Counting in order |
+| | Twin Paintings *(Pinturas Gémeas)* | Spot the differences between two copies of a painting, her own first. | Careful looking |
+| | Sticker Seek *(Caça aos Autocolantes)* | Find the things on the card in a busy sticker scene: exact ones, then kinds and counts, then colours and sizes. | Categories, describing words |
+| | Shadow Shapes *(Sombras)* | Fill a shadow with shapes, turning them to fit, until it comes alive as a cat, a rocket or a fish. | Shapes, spatial reasoning |
+| | Hedge Maze *(Labirinto)* | Draw the princess's path through a maze to her party, fetching a key and running errands on the way. | Planning ahead |
+| **Thinking games** | Echo Bells *(Eco dos Sinos)* | Bells sing a tune and she sings it back; the tune grows. | Working memory |
+| | Tidy-Up Baskets *(Hora de Arrumar)* | Sort toys into baskets, until the rule changes. | Flexible thinking |
+| | Bead Patterns *(Padrões de Contas)* | Finish bead patterns to make jewellery for the princess. | Patterns, early math |
+| | Arrow Trail *(Caminho das Setas)* | Lay arrow cards to steer the princess's carriage, press go, and watch. | Sequencing, early coding |
+| | Paint Drop *(Gotas de Tinta)* | Place ramps, springs and bumpers so a paint drop lands in its pot and paints a picture. | Cause and effect, physics |
+| **Numbers and letters** | Tea Party Count *(Festa do Chá)* | Set the table for the guests, count the cakes, fill trays of five and ten, and share. | Counting, comparing, sharing |
+| | Snail Parade *(Desfile de Caracóis)* | A board game for one or two along a number track to 10, 20 or 50; everyone reaches the party. | Number sense, taking turns |
+| | Paint My Name *(Pinta o Nome)* | Trace the letters of her name, and her family's names, with a paint brush. | Letters, writing her name |
+| | Sound Hunt *(Caça aos Sons)* | Clap syllables, find rhymes and first sounds, and later spell little words. | Listening to the sounds in words |
+| **Every day** | Windowsill Garden *(Jardim à Janela)* | Plant, water and look after flowers that grow a little each real day, and press the ones she picks. | Caring, patience, days of the week |
 
 Painting, puzzles, memory and dot to dot share one library of 161 pictures:
 - three shelves of princesses and unicorns, from an easy crown and frog prince to a stained-glass window and a fairy-tale castle;

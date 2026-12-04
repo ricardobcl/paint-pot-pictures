@@ -562,7 +562,7 @@ function begin(R, fresh) {
     el.dataset.a = rec.a;
     el.dataset.h = hi;
     FEATS[R.type].forEach((f) => { const v = valOf(rec.a, f); if (v) el.dataset[f] = v; });
-    el.setAttribute('aria-label', isBlock(rec.a) ? `${blockOf(rec.a).c} ${blockOf(rec.a).s}` : STICKS.get(rec.a).name);
+    el.setAttribute('aria-label', isBlock(rec.a) ? `${blockOf(rec.a).c} ${blockOf(rec.a).s}` : ptOr('stickers', rec.a, STICKS.get(rec.a).name));
     E.stage.insertBefore(el, E.odd);
     return { rec, a: rec.a, el, h: hi, painted: 0, w: 0, h2: 0, x: 0, y: 0, tilt: Math.round((Math.random() - 0.5) * 14) };
   }));
@@ -831,7 +831,8 @@ function spill(list, delay) {
   G.busy = Math.max(G.busy, performance.now() + delay + (list.length - 1) * 140 + 560);
   list.forEach((it, i) => {
     const to = it.el.style.transform, from = transformOf(it, G.mouth.x, G.mouth.y, 0.3, 0);
-    const peak = transformOf(it, (G.mouth.x + it.x) / 2, Math.min(G.mouth.y, it.y) - G.S * 0.9, 0.85, it.tilt * 2);
+    // the arc's top stays inside the room
+    const peak = transformOf(it, (G.mouth.x + it.x) / 2, Math.max(G.S * 0.45, Math.min(G.mouth.y, it.y) - G.S * 0.9), 0.85, it.tilt * 2);
     const t = delay + i * 140;
     anim(it.el, [{ transform: from, opacity: 0 }, { transform: from, opacity: 1, offset: 0.05 }, { transform: peak, offset: 0.5 }, { transform: to }],
       { duration: 620, delay: t, easing: 'ease-out', fill: 'backwards' });
@@ -848,7 +849,7 @@ function putAway(list) {
     it.el.classList.remove('tu-in');
     it.el.classList.add('tu-up');
     const from = it.el.style.transform, to = transformOf(it, G.mouth.x, G.mouth.y, 0.3, 0);
-    const peak = transformOf(it, (G.mouth.x + it.x) / 2, Math.min(G.mouth.y, it.y) - G.S, 0.7, 0);
+    const peak = transformOf(it, (G.mouth.x + it.x) / 2, Math.max(G.S * 0.4, Math.min(G.mouth.y, it.y) - G.S), 0.7, 0);
     it.el.style.transform = to;
     it.el.style.opacity = '0';
     anim(it.el, [{ transform: from, opacity: 1 }, { transform: peak, opacity: 1, offset: 0.5 }, { transform: to, opacity: 1, offset: 0.92 }, { transform: to, opacity: 0 }],
@@ -914,7 +915,7 @@ function layoutOdd() {
     p.el.hidden = gone;
     p.el.dataset.a = a;
     ['color', 'kind', 'shape'].forEach((f) => { const v = valOf(a, f); if (v) p.el.dataset[f] = v; else delete p.el.dataset[f]; });
-    p.el.setAttribute('aria-label', isBlock(a) ? `${blockOf(a).c} ${blockOf(a).s}` : STICKS.get(a).name);
+    p.el.setAttribute('aria-label', isBlock(a) ? `${blockOf(a).c} ${blockOf(a).s}` : ptOr('stickers', a, STICKS.get(a).name));
     const key = a + S;
     if (p.painted !== key) {
       p.painted = key;

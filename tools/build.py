@@ -183,6 +183,13 @@ def main():
     with contextlib.redirect_stdout(io.StringIO()):
         art, sticks, places, d, games = art_text()
     errors += validate_art(sticks, places, d, games)
+    # a game's id is its address, and an address that is a picture's id opens the picture
+    for path in sorted(glob.glob(os.path.join(GAMES_DIR, "*.js"))):
+        gid = os.path.basename(path)[:-3]
+        if any(p["id"] == gid for p in pics):
+            errors.append(f"games/{gid}.js: {gid} is already a picture's id, so #{gid} would open the picture")
+        if f"id: '{gid}'" not in open(path).read():
+            errors.append(f"games/{gid}.js: its addGame() id should be '{gid}', the file's name")
     pt = json.load(open(os.path.join(GEN, "pt.json")))
     missing = [p["id"] for p in pics if p["id"] not in pt.get("pictures", {})]
     if missing: notes.append(f"{len(missing)} pictures have no Portuguese name in tools/gen/pt.json: " + ", ".join(missing[:8]) + (" ..." if len(missing) > 8 else ""))

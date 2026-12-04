@@ -330,16 +330,17 @@ function layout(glide) {
     b.style.width = ps + 'px';
     b.style.height = Math.round(ps * 1.12) + 'px';
     G.potHome[b.dataset.pot] = { x: Math.round(px), y: Math.round(potBox.y) };
-    b.style.transform = `translate(${Math.round(px)}px, ${Math.round(potBox.y)}px)`;
+    b.style.translate = `${Math.round(px)}px ${Math.round(potBox.y)}px`;
     px += ps + pg;
   });
   const BW = Math.round(bowlBox.bw), BH = Math.round(BW * 0.9);
   const bx = Math.round(bowlBox.x + (bowlBox.w - BW) / 2), by = Math.round(bowlBox.y);
   G.bowlAt = { x: bx, y: by, w: BW, h: BH, cx: bx + BW / 2, cy: by + BW * 0.42, rx: BW * 0.42, ry: BW * 0.115 };
-  E.bowlCv.style.transform = `translate(${bx}px, ${by}px)`;
+  // placed with translate, not transform, so a wiggle or a tip (rotate, scale) turns them where they stand
+  E.bowlCv.style.translate = `${bx}px ${by}px`;
   const eb = 66;
-  E.empty.style.transform = `translate(${Math.round(Math.min(W - eb - 8, bx + BW * 0.95))}px, ${Math.round(by + BW * 0.48)}px)`;
-  E.go.style.transform = `translate(${Math.round(bx + BW / 2 - 40)}px, ${Math.round(by + BW * 0.42 - 40)}px)`;
+  E.empty.style.translate = `${Math.round(Math.min(W - eb - 8, bx + BW * 0.95))}px ${Math.round(by + BW * 0.48)}px`;
+  E.go.style.translate = `${Math.round(bx + BW / 2 - 40)}px ${Math.round(by + BW * 0.42 - 40)}px`;
   E.palette.style.transform = `translate(${Math.round(palBox.x + palBox.w / 2)}px, ${Math.round(palBox.y)}px) translateX(-50%)`;
   refreshCards();
   placeRecipe();
@@ -759,7 +760,7 @@ function onMove(e) {
   if (P.kind === 'pot') {
     if (G.guess && G.guess.picking) return;
     const h = G.potHome[P.k];
-    P.el.style.transform = `translate(${Math.round(h.x + pt.x - P.x0)}px, ${Math.round(h.y + pt.y - P.y0)}px)`;
+    P.el.style.translate = `${Math.round(h.x + pt.x - P.x0)}px ${Math.round(h.y + pt.y - P.y0)}px`;
     P.at = pt;
     return;
   }
@@ -786,7 +787,7 @@ function endPress(pt) {
   if (P.kind === 'pot') {
     P.el.classList.remove('held');
     const h = G.potHome && G.potHome[P.k];
-    if (h) P.el.style.transform = `translate(${h.x}px, ${h.y}px)`;
+    if (h) P.el.style.translate = `${h.x}px ${h.y}px`;
     if (!pt || G.round.done) return;
     if (!P.moved) usePot(P.k);
     else if (inBowl(pt) || (P.at && inBowl({ x: P.at.x, y: P.at.y + P.el.offsetWidth * 0.4 }))) {
@@ -824,7 +825,7 @@ addGame({
     #game-mix-a-color .mx-still .mx-pot, #game-mix-a-color .mx-still .mx-card { transition: none; }
     #game-mix-a-color .mx-pot {
       position: absolute; left: 0; top: 0; z-index: 30; appearance: none; border: 0; padding: 0; background: none; cursor: pointer;
-      touch-action: none; transform-origin: 50% 90%; transition: transform .25s ease, opacity .2s ease, filter .2s ease;
+      touch-action: none; transform-origin: 50% 90%; transition: translate .25s ease, opacity .2s ease, filter .2s ease;
       filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3));
     }
     #game-mix-a-color .mx-pot svg { display: block; width: 100%; height: 100%; pointer-events: none; overflow: visible; }

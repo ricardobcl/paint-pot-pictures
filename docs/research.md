@@ -110,29 +110,33 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 **Dress Up.** Choosing and combining colours and styles, and expressing herself.
 - Why it fits: choices are pictures, not words, and every combination looks right, so nothing is "wrong".
 
-**Mix-a-Color.** Mixing red, yellow, blue and white to reach a colour a picture needs, with a paint-like mixing model.
+**Mix-a-Color.** Pouring drops of red, yellow, blue and white (and later black) into a bowl and stirring, to reach the colour a picture needs, with a paint-like mixing model.
 - Why it fits: cause and effect, predicting, and adjusting amounts, inside her favourite game. A close enough match counts.
 - Levels:
   - 4: two colours make a third.
   - 5: lighter shades with white.
-  - 6+: harder targets like brown, guessed before pouring.
+  - 6+: brown, olive, pink, grey and dark green. The pots start closed, and she picks the ones she'll need before pouring.
 
 **Paint Pot Band.** Loop-based music: paint pots become instruments, coloured slots make a pattern that loops, and song cards show a tune as colours.
 - Why it fits: rhythm and sequencing link symbols to actions, as in loop apps such as Loopimal [30]. Everything is on a five-note scale so it always sounds good, which answers the "one grating song" complaint.
 - Levels:
-  - 4: free tapping and a 4-step loop.
-  - 5: 8 steps and 3 instruments.
-  - 6+: playing songs by colour.
+  - 4: two instruments and a 4-step loop.
+  - 5: four instruments and 8 steps.
+  - 6+: five instruments, copying songs from cards of coloured dots, and copying a rhythm the band plays.
 
-**Paint Pot Bakery.** A pretend-play bakery. Free decorating, and an orders mode where customers show a picture of what they want in a thought bubble.
+**Bakery.** A pretend-play bakery. Free decorating, and an orders mode where animal customers show a picture of what they want in a thought bubble, and pay in coins.
 - Why it fits: pretend play with rules builds self-control and planning [29]. Picture requests are what made children's engagement in Jinja's Garden jump [15]. Customers are never impatient, because made-up time pressure is a manipulative pattern [21].
 - Levels:
   - 4: orders with one feature.
   - 5: two or three features and counts.
-  - 6+: remembering two orders, recipes with more steps.
+  - 6+: remembering two orders, whole recipes, and giving change.
 
-**Story Stage.** Three pictures, made with a scene, the princess and stickers moved like puppets, played back as a little show. Where the iPad allows, her own voice can be recorded for each picture; the recordings never leave the iPad.
-- Why it fits: telling a story with two or more events is a milestone at 5 [6], and parents can watch the show with her. The bonus puzzle (putting mixed-up pictures back in order) practises sequencing.
+**Story Stage.** A story in pictures, each made with a scene, the princess and stickers moved like puppets, played back as a little show in a curtained theatre. Where the iPad allows, her own voice can be recorded for each picture; the recordings never leave the iPad.
+- Why it fits: telling a story with two or more events is a milestone at 5 [6], and parents can watch the show with her. The puzzle (putting mixed-up pictures back in order) practises sequencing.
+- Levels:
+  - 4: one picture.
+  - 5: three: first, then, the end.
+  - 6+: start, problem and solution, with picture prompts, and the order puzzle.
 
 ### Puzzles and looking
 
@@ -153,23 +157,23 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Levels:
   - 4: two big changes.
   - 5: three to five.
-  - 6+: small changes and a memory mode, where she looks, the picture hides, and she spots what changed.
+  - 6+: six or seven small changes.
 
 **Sticker Seek (I-spy).** A busy sticker scene and a card of things to find.
 - Why it fits: categories and words that describe things. At 5, children recognise rhymes [10].
 - Levels:
   - 4: find exact pictures.
   - 5: find "three animals" by kind or count.
-  - 6+: find by two features, by rhyme, or by what's missing.
+  - 6+: find by two features, like "something small and pink".
 
-**Shadow Fill (tangram-like).** Fill a silhouette with shapes.
+**Shadow Shapes (tangram-like).** Fill a silhouette with shapes, and it comes alive as a cat, a rocket or a fish.
 - Why it fits: spatial reasoning, which predicts later math [4][5]. Pieces turn with a button, so no two-finger twist is needed.
 - Levels:
-  - 4: 2 or 3 pieces with outlines inside the shadow.
-  - 5: 4 or 5 pieces with only the outer outline.
-  - 6+: tangram-like puzzles with turning.
+  - 4: 2 or 3 pieces with outlines inside the shadow, none needing a turn.
+  - 5: 4 or 5 pieces, about half of them turned.
+  - 6+: tangram pieces, all turned, and sometimes flipped.
 
-**Hedge Maze Party.** Draw a path through a maze; the finger snaps to the corridors.
+**Hedge Maze.** Draw the princess's path through a maze to her party; the finger snaps to the corridors.
 - Why it fits: planning and resisting the obvious dead end, with controlled finger movement. Generated mazes never run out.
 - Levels:
   - 4: wide and simple.
@@ -180,6 +184,10 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 
 **Echo Bells (copy the tune).** Bells play a tune, and she plays it back.
 - Why it fits: working memory, at exactly her span. The tune starts at 2 or 3 notes and grows one at a time, and gets one shorter after two slips, so it settles where she is [1][31]. No buzzer.
+- Levels:
+  - 4: three bells, starting at two notes.
+  - 5: four bells, starting at three.
+  - 6+: five bells, and two of them swap places before her turn.
 
 **Tidy-Up Baskets (sorting with a changing rule).** Drag toys into baskets marked with a picture of the rule; midway, the rule changes.
 - Why it fits: switching rules develops between 3 and 5, and Harvard suggests exactly this activity for that age [2][31].
@@ -202,14 +210,15 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Levels:
   - 4: each card moves at once.
   - 5: plan 3 to 5 cards.
-  - 6+: a repeat card.
+  - 6+: repeat cards, and a key for a gate in the hedge.
 
-**Paint Drop Machines (physics toy).** Place ramps and springs so a paint drop lands in its pot.
+**Paint Drop (physics toy).** Place ramps, springs and bumpers so a paint drop lands in its pot, and each drop paints part of a picture.
 - Why it fits: cause and effect and intuitive physics, without heavy words [16]. The physics is the same every run, so it's always fair.
 - Levels:
   - 4: one part, with a ghost showing where it goes.
-  - 5: two or three parts.
-  - 6+: chain reactions.
+  - 5: two or three parts, some of them to turn.
+  - 6+: two drops that mix in the pot, and a bell that lets the second tap pour.
+  - A sandbox, with all the parts, for free play.
 
 ### Numbers and letters
 
@@ -221,7 +230,11 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 6+: up to 20, adding and sharing.
 
 **Snail Parade (a board game for two).** A straight number track with a big die, played together on one iPad.
-- Why it fits: straight-line number board games measurably improved preschoolers' number sense [8], and taking turns is a milestone at 5 [6]. It's cooperative: everyone reaches the party, so nobody loses.
+- Why it fits: straight-line number board games measurably improved preschoolers' number sense [8], and taking turns is a milestone at 5 [6]. It's cooperative: everyone reaches the party, so nobody loses. Alone, she plays with a friendly snail that takes its own turns.
+- Levels:
+  - 4: 1 to 10, with a die of 1 to 3.
+  - 5: 1 to 20, and she taps each hop herself.
+  - 6+: 1 to 50 in rows of ten, two dice added up, and she picks which snail goes.
 
 **Paint My Name.** Trace the letters of her name, and later her family's names, with a paint brush.
 - Why it fits: writing some letters of her name is a milestone at 5 [6], and her name's first letter is the one she knows best [11]. Names are typed by a parent behind a grown-up gate. Tracing is forgiving, and the letter shapes follow the simple print taught in schools.
@@ -230,13 +243,13 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 5: start dots only.
   - 6+: guides fade.
 
-**First-Sound Hunt.** Clapping syllables, finding rhymes, and finding the picture whose word starts like a spoken word, in English or Portuguese.
+**Sound Hunt.** Clapping syllables, finding rhymes, and finding the picture whose word starts like a spoken word, in English or Portuguese.
 - Why it fits: sound awareness grows from syllables to rhymes to single sounds, and rhymes come at about 5 [10].
 - The iPad's voice says whole words well but not isolated sounds, so the game always plays whole words.
 
 ### Every day
 
-**Windowsill Garden.** A garden that grows a little each real day. Planting, watering and one small job per visit. Its flowers unlock things elsewhere.
+**Windowsill Garden.** A garden that grows a little each real day. Planting, watering and one small job per visit; picked flowers go in a vase and a pressed-flower book.
 - Why it fits:
   - It gives her a reason to come back that's gentle, not nagging. Children testing Jinja's Garden held goals over days [15].
   - "Yesterday" and "tomorrow" are milestone words at 5 [6].

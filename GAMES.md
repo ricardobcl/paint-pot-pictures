@@ -72,6 +72,14 @@ The screen is made for you:
 
 The game's hub tile is listed in `HUB` in `index.html`, by id. Every game in this repo's plan is listed already.
 
+Things to know:
+- **The id is the file's name and the address,** so it can't be a picture's id: `#tea-party` opens the Tea Party picture, which is why that game is `tea-count`. The build checks both.
+- **Sound names share one list** with the app and every other game, so prefix yours with the game's own short name (`bkYum`, `trailBump`).
+- **Place things with the `translate` property** (`el.style.translate = '120px 80px'`), not `transform: translate()`, whenever they'll ever wiggle, tip or shrink. `rotate` and `scale`, and the press squish on `.btn`, turn and shrink an element around where its box would be without the transform, so one placed by `transform` flies across the stage.
+- **`fitCanvas` keeps the drawing** when the size hasn't changed. Clear the canvas before drawing it again.
+- **Tests can't see a game's variables.** Put what a test needs to know (the level, the job, whether a piece is in place) in `data-*` attributes on the stage or the pieces.
+- **Scheduled sounds:** `play(make)` runs `make(bus, t0)` with the app's mix and clock, for a game that times its own notes. Put a gain node of your own in front of the bus to fade them out in `hide()`.
+
 ## What the app gives a game
 
 | Name | What it is |
