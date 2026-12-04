@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Little games for kids: color by number, jigsaw puzzles and memory. 161 pictures, with shelves of princesses, unicorns, Christmas, hearts, bears, bunnies, animals, sea creatures, bugs, dinosaurs, sweets, toys, houses, space, children and families.">
+<meta name="description" content="A free games room for children of 2 to 6, in English and Portuguese: painting, puzzles, memory, music, counting, letters, mazes and more, with no reading, no ads and no losing. 161 pictures, with shelves of princesses, unicorns, Christmas, hearts, bears, bunnies, animals, sea creatures, bugs, dinosaurs, sweets, toys, houses, space, children and families.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paint Pots">
@@ -273,7 +273,9 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 }
 .lang span { padding: 7px 8px; border-radius: 10px; color: var(--ink-soft); }
 .lang span.on { background: var(--sun); color: var(--on-sun); }
-.hub-games { display: flex; flex-direction: column; gap: 26px; padding-block: 10px 40px; }
+.hub-games { display: flex; flex-direction: column; gap: 26px; padding: 10px 6px 24px; }
+.grown-ups { padding-block: 0 36px; color: var(--ink-soft); font-size: 14px; max-width: 62ch; }
+.grown-ups a { color: inherit; }
 .shelf-name { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 800 24px/1.1 var(--font-display); }
 .shelf-name::before { content: ""; width: 18px; height: 18px; border-radius: 46% 54% 50% 50%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15); }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(176px, 42vw), 1fr)); gap: 16px; }
@@ -483,69 +485,70 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     </div>
   </header>
   <nav id="games" class="hub-games wrap" data-t-aria="games"></nav>
+  <p class="grown-ups wrap"><span data-t="grownUps"></span> <a href="https://github.com/ricardobcl/paint-pot-pictures/blob/main/docs/research.md" target="_blank" rel="noopener" data-t="whyGames"></a></p>
 </section>
 
 <section id="shelf-screen" class="screen scroll" hidden>
   <header class="shelf-head wrap">
     <div class="brand">
-      <a class="btn has-lbl home" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
-      <h1>Paint</h1>
-      <p>Pick a picture. Tap a paint pot, then tap every section that has its number. Can't find one? Tap the pot again.</p>
+      <a class="btn has-lbl home" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
+      <h1 data-t="paint">Paint</h1>
+      <p data-t="paintHelp"></p>
     </div>
     <div class="head-tools">
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
   <div id="shelf" class="levels wrap"></div>
-  <p class="shelf-note wrap">Your coloring is saved on this device, so you can stop and come back later.</p>
+  <p class="shelf-note wrap" data-t="savedNote"></p>
 </section>
 
 <section id="puzzles-screen" class="screen scroll" hidden>
   <header class="shelf-head wrap">
     <div class="brand">
-      <a class="btn has-lbl home" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
-      <h1>Puzzles</h1>
-      <p>Pick how many pieces, then a picture. Every picture you finish painting turns up here too.</p>
+      <a class="btn has-lbl home" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
+      <h1 data-t="puzzles">Puzzles</h1>
+      <p data-t="puzzlesHelp"></p>
     </div>
     <div class="head-tools">
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
-  <div id="piece-sizes" class="sizes wrap" role="radiogroup" aria-label="Pieces"></div>
+  <div id="piece-sizes" class="sizes wrap" role="radiogroup" data-t-aria="pieces"></div>
   <div id="puzzle-shelf" class="levels wrap"></div>
 </section>
 
 <section id="board-screen" class="screen" hidden>
   <header class="bar">
-    <button id="back" class="btn has-lbl" type="button" aria-label="All pictures"><span data-i="back"></span><span class="lbl">Pictures</span></button>
+    <button id="back" class="btn has-lbl" type="button" data-t-aria="allPictures"><span data-i="back"></span><span class="lbl" data-t="pictures">Pictures</span></button>
     <div class="bar-title">
       <h2 id="pic-name">Fish</h2>
       <div class="bar-sub">
         <span id="pic-level" class="lvl-tag">Level 1</span>
-        <div class="meter" role="progressbar" aria-label="Picture progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meter-fill"></span></div>
+        <div class="meter" role="progressbar" data-t-aria="progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meter-fill"></span></div>
       </div>
     </div>
     <div class="tools">
-      <button id="zoom-out" class="btn icon" type="button" aria-label="Zoom out" title="Zoom out"><span data-i="zoomOut"></span></button>
-      <button id="zoom-in" class="btn icon" type="button" aria-label="Zoom in" title="Zoom in"><span data-i="zoomIn"></span></button>
+      <button id="zoom-out" class="btn icon" type="button" data-t-aria="zoomOut" data-t-title="zoomOut"><span data-i="zoomOut"></span></button>
+      <button id="zoom-in" class="btn icon" type="button" data-t-aria="zoomIn" data-t-title="zoomIn"><span data-i="zoomIn"></span></button>
       <button class="btn icon sound board-sound" type="button"></button>
-      <button id="reset" class="btn has-lbl" type="button" aria-label="Start over"><span data-i="reset"></span><span class="lbl" id="reset-lbl">Start over</span></button>
+      <button id="reset" class="btn has-lbl" type="button" data-t-aria="startOver"><span data-i="reset"></span><span class="lbl" id="reset-lbl">Start over</span></button>
     </div>
   </header>
   <div id="stage" class="stage">
     <div class="sheet"><canvas id="cv" tabindex="0"></canvas></div>
-    <p id="loading" class="loading" hidden>Getting the picture ready…</p>
+    <p id="loading" class="loading" hidden data-t="gettingPicture"></p>
   </div>
   <footer class="tray">
-    <div id="pots" class="pots" role="radiogroup" aria-label="Paint pots"></div>
+    <div id="pots" class="pots" role="radiogroup" data-t-aria="paintPots"></div>
     <div id="done" class="done" hidden>
       <div class="done-msg">
         <span class="stars" aria-hidden="true"></span>
         <h3 id="done-title">You colored it!</h3>
       </div>
       <div class="done-actions">
-        <button id="next" class="btn primary" type="button"><span>Next picture</span><span data-i="arrow"></span></button>
-        <button id="again" class="btn" type="button"><span data-i="reset"></span><span>Color again</span></button>
+        <button id="next" class="btn primary" type="button"><span data-t="nextPicture"></span><span data-i="arrow"></span></button>
+        <button id="again" class="btn" type="button"><span data-i="reset"></span><span data-t="colorAgain"></span></button>
       </div>
     </div>
   </footer>
@@ -553,7 +556,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 
 <section id="jigsaw-screen" class="screen" hidden>
   <header class="bar">
-    <a class="btn has-lbl" href="#puzzles" aria-label="All puzzles"><span data-i="back"></span><span class="lbl">Puzzles</span></a>
+    <a class="btn has-lbl" href="#puzzles" data-t-aria="allPuzzles"><span data-i="back"></span><span class="lbl" data-t="puzzles">Puzzles</span></a>
     <div class="bar-title"><h2 id="jig-name">Puzzle</h2></div>
     <div class="tools">
       <button class="btn icon sound" type="button"></button>
@@ -562,17 +565,17 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   <div id="jig-stage" class="play-stage">
     <canvas id="jig-board" class="jig-board"></canvas>
     <svg id="jig-glow" class="jig-glow" hidden aria-hidden="true"><path/></svg>
-    <p id="jig-loading" class="loading" hidden>Getting the puzzle ready…</p>
+    <p id="jig-loading" class="loading" hidden data-t="gettingPuzzle"></p>
   </div>
   <footer class="tray">
     <div id="jig-done" class="done" hidden>
       <div class="done-msg">
         <span class="stars" aria-hidden="true"></span>
-        <h3>You did it!</h3>
+        <h3 data-t="didIt"></h3>
       </div>
       <div class="done-actions">
-        <button id="jig-again" class="btn primary" type="button"><span data-i="reset"></span><span>Play again</span></button>
-        <a class="btn" href="#puzzles"><span>More puzzles</span><span data-i="arrow"></span></a>
+        <button id="jig-again" class="btn primary" type="button"><span data-i="reset"></span><span data-t="playAgain"></span></button>
+        <a class="btn" href="#puzzles"><span data-t="morePuzzles"></span><span data-i="arrow"></span></a>
       </div>
     </div>
   </footer>
@@ -580,10 +583,10 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 
 <section id="memory-screen" class="screen" hidden>
   <header class="bar">
-    <a class="btn has-lbl" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
-    <div class="bar-title"><h2>Memory</h2></div>
+    <a class="btn has-lbl" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
+    <div class="bar-title"><h2 data-t="memory">Memory</h2></div>
     <div class="tools">
-      <div id="pair-sizes" class="sizes" role="radiogroup" aria-label="Cards"></div>
+      <div id="pair-sizes" class="sizes" role="radiogroup" data-t-aria="cards"></div>
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
@@ -594,10 +597,10 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     <div id="mem-done" class="done" hidden>
       <div class="done-msg">
         <span class="stars" aria-hidden="true"></span>
-        <h3>You found them all!</h3>
+        <h3 data-t="foundAll"></h3>
       </div>
       <div class="done-actions">
-        <button id="mem-again" class="btn primary" type="button"><span data-i="reset"></span><span>Play again</span></button>
+        <button id="mem-again" class="btn primary" type="button"><span data-i="reset"></span><span data-t="playAgain"></span></button>
       </div>
     </div>
   </footer>
@@ -606,21 +609,21 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 <section id="dots-screen" class="screen scroll" hidden>
   <header class="shelf-head wrap">
     <div class="brand">
-      <a class="btn has-lbl home" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
-      <h1>Dot to Dot</h1>
-      <p>Join the dots, 1, 2, 3, to find the hidden picture.</p>
+      <a class="btn has-lbl home" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
+      <h1 data-t="dotToDot">Dot to Dot</h1>
+      <p data-t="dotsHelp"></p>
     </div>
     <div class="head-tools">
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
-  <div id="dot-sizes" class="sizes wrap" role="radiogroup" aria-label="Dots"></div>
+  <div id="dot-sizes" class="sizes wrap" role="radiogroup" data-t-aria="dots"></div>
   <div id="dots-shelf" class="levels wrap"></div>
 </section>
 
 <section id="dotplay-screen" class="screen" hidden>
   <header class="bar">
-    <a class="btn has-lbl" href="#dots" aria-label="All dot to dots"><span data-i="back"></span><span class="lbl">Dots</span></a>
+    <a class="btn has-lbl" href="#dots" data-t-aria="allDots"><span data-i="back"></span><span class="lbl" data-t="dots">Dots</span></a>
     <div class="bar-title"><h2 id="dot-name">Dot to Dot</h2></div>
     <div class="tools">
       <button class="btn icon sound" type="button"></button>
@@ -629,7 +632,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   <div id="dot-stage" class="play-stage">
     <canvas id="dot-board" class="sheet-cv"></canvas>
     <span id="dot-next" class="dot-next" hidden></span>
-    <p id="dot-loading" class="loading" hidden>Getting the dots ready…</p>
+    <p id="dot-loading" class="loading" hidden data-t="gettingDots"></p>
   </div>
   <footer class="tray">
     <div id="dot-done" class="done" hidden>
@@ -638,8 +641,8 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
         <h3 id="dot-title">You found it!</h3>
       </div>
       <div class="done-actions">
-        <button id="dot-again" class="btn primary" type="button"><span>Next one</span><span data-i="arrow"></span></button>
-        <a class="btn" href="#dots"><span>More dots</span></a>
+        <button id="dot-again" class="btn primary" type="button"><span data-t="nextOne"></span><span data-i="arrow"></span></button>
+        <a class="btn" href="#dots"><span data-t="moreDots"></span></a>
       </div>
     </div>
   </footer>
@@ -647,44 +650,44 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 
 <section id="stickers-screen" class="screen" hidden>
   <header class="bar">
-    <a class="btn has-lbl" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
-    <div class="bar-title"><h2>Stickers</h2></div>
+    <a class="btn has-lbl" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
+    <div class="bar-title"><h2 data-t="stickers">Stickers</h2></div>
     <div class="tools">
-      <button id="sticker-clear" class="btn has-lbl" type="button" aria-label="Take all the stickers off"><span data-i="reset"></span><span class="lbl" id="sticker-clear-lbl">Clear</span></button>
+      <button id="sticker-clear" class="btn has-lbl" type="button" data-t-aria="clearAll"><span data-i="reset"></span><span class="lbl" id="sticker-clear-lbl" data-t="clear">Clear</span></button>
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
-  <div id="scene-strip" class="scene-strip" role="radiogroup" aria-label="Scenes"></div>
+  <div id="scene-strip" class="scene-strip" role="radiogroup" data-t-aria="scenes"></div>
   <div id="sticker-stage" class="play-stage">
     <canvas id="scene-cv" class="sheet-cv"></canvas>
     <div id="sticker-tools" class="sticker-tools" hidden>
-      <button class="btn icon" type="button" data-act="smaller" aria-label="Smaller"><span data-i="minus"></span></button>
-      <button class="btn icon" type="button" data-act="bigger" aria-label="Bigger"><span data-i="plus"></span></button>
-      <button class="btn icon" type="button" data-act="flip" aria-label="Flip"><span data-i="flip"></span></button>
-      <button class="btn icon" type="button" data-act="remove" aria-label="Take it off"><span data-i="trash"></span></button>
+      <button class="btn icon" type="button" data-act="smaller" data-t-aria="smaller"><span data-i="minus"></span></button>
+      <button class="btn icon" type="button" data-act="bigger" data-t-aria="bigger"><span data-i="plus"></span></button>
+      <button class="btn icon" type="button" data-act="flip" data-t-aria="flip"><span data-i="flip"></span></button>
+      <button class="btn icon" type="button" data-act="remove" data-t-aria="takeOff"><span data-i="trash"></span></button>
     </div>
     <span id="sticker-trash" class="trash" hidden><span data-i="trash"></span></span>
   </div>
   <footer class="sticker-tray">
-    <div id="sticker-tray" class="tray-row" aria-label="Stickers"></div>
+    <div id="sticker-tray" class="tray-row" data-t-aria="stickers"></div>
   </footer>
 </section>
 
 <section id="dressup-screen" class="screen" hidden>
   <header class="bar">
-    <a class="btn has-lbl" href="#" aria-label="All games"><span data-i="back"></span><span class="lbl">Games</span></a>
-    <div class="bar-title"><h2>Dress Up</h2></div>
+    <a class="btn has-lbl" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
+    <div class="bar-title"><h2 data-t="dressUp">Dress Up</h2></div>
     <div class="tools">
-      <button id="dress-random" class="btn has-lbl" type="button" aria-label="Surprise me"><span data-i="sparkle"></span><span class="lbl">Surprise</span></button>
+      <button id="dress-random" class="btn has-lbl" type="button" data-t-aria="surpriseMe"><span data-i="sparkle"></span><span class="lbl" data-t="surprise">Surprise</span></button>
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
   <div id="dress-layout" class="dress-layout">
     <div id="dress-stage" class="dress-stage"><canvas id="dress-cv"></canvas></div>
     <div class="dress-panel">
-      <div id="dress-tabs" class="dress-tabs" role="tablist" aria-label="What to change"></div>
+      <div id="dress-tabs" class="dress-tabs" role="tablist" data-t-aria="whatToChange"></div>
       <div id="dress-options" class="dress-options" role="radiogroup"></div>
-      <div id="dress-colors" class="swatches" role="radiogroup" aria-label="Colors"></div>
+      <div id="dress-colors" class="swatches" role="radiogroup" data-t-aria="colors"></div>
     </div>
   </div>
 </section>
@@ -22480,17 +22483,17 @@ const PICS = /*PICS*/[
 ]/*END*/;
 
 const LEVELS = [
-  { n: 1, note: 'Big sections. A good place to start.' },
-  { n: 2, note: 'More sections and more colors.' },
-  { n: 3, note: 'Lots of tiny sections. Pinch the picture or use the zoom buttons to get close.' },
-  { n: 4, note: '20 colors, with shades that look alike. Watch the numbers closely.' },
-  { n: 5, note: '40 colors and hundreds of sections. A big picture to finish over a few days.' },
-  { n: 6, note: 'Around 50 colors and 600 tiny sections. For the most patient painters.' },
+  { n: 1, note: 'Big sections. A good place to start.', pt: 'Partes grandes. Um bom sítio para começar.' },
+  { n: 2, note: 'More sections and more colors.', pt: 'Mais partes e mais cores.' },
+  { n: 3, note: 'Lots of tiny sections. Pinch the picture or use the zoom buttons to get close.', pt: 'Muitas partes pequeninas. Afasta dois dedos no desenho, ou usa os botões, para aproximar.' },
+  { n: 4, note: '20 colors, with shades that look alike. Watch the numbers closely.', pt: '20 cores, com tons parecidos. Olha bem para os números.' },
+  { n: 5, note: '40 colors and hundreds of sections. A big picture to finish over a few days.', pt: '40 cores e centenas de partes. Um desenho grande para acabar em vários dias.' },
+  { n: 6, note: 'Around 50 colors and 600 tiny sections. For the most patient painters.', pt: 'Cerca de 50 cores e 600 partes pequeninas. Para os pintores mais pacientes.' },
 ];
 // Pictures with a theme get their own shelf, above the levels, easiest first.
 // Stickers, sticker scenes and the dress-up princess: drawn straight onto the screen, never cut. tools/build.py writes these.
 // Portuguese names for the pictures, stickers and scenes. tools/build.py writes this from tools/gen/pt.json.
-const PT = /*PT*/{"pictures":{},"stickers":{},"scenes":{}}/*ENDPT*/;
+const PT = /*PT*/{"pictures":{"heart":"o coração","fish":"o peixe","flower":"a flor","ice-cream":"o gelado","mushroom":"o cogumelo","cat":"o gato","duck":"o pato","house":"a casa","rocket":"o foguetão","dino":"o dinossauro","butterfly":"a borboleta","balloons":"os balões","castle":"o castelo","sea":"o fundo do mar","owl":"a coruja","lake":"o lago ao pôr do sol","parrot":"o papagaio","lighthouse":"o farol","autumn":"o vale no outono","peacock":"o pavão","mandala":"a mandala","reef":"o recife de coral","city":"a cidade à noite","crown":"a coroa dourada","slipper":"o sapatinho brilhante","magic-wand":"a varinha mágica","royal-cupcake":"o queque real","frog-prince":"o príncipe sapo","little-castle":"o castelinho","ball-gown":"o vestido de baile","unicorn-face":"a cara de unicórnio","little-dragon":"o dragãozinho","princess-face":"o sorriso da princesa","tiara":"a tiara","unicorn":"o unicórnio","baby-unicorn":"o unicórnio bebé","rainbow-unicorn":"o unicórnio arco-íris","jewel-box":"a caixa das joias","swans":"os cisnes reais","ballerina":"a princesa bailarina","pea-princess":"a princesa e a ervilha","princess":"a princesa","fairy":"a princesa fada","tea-party":"o chá das princesas","mermaid":"a princesa sereia","tall-tower":"a torre alta","dragon-friend":"a princesa e o dragão","princess-bedroom":"o quarto da princesa","princess-pony":"a princesa e o pónei","royal-ball":"o baile real","flying-unicorn":"o unicórnio voador","mermaid-lagoon":"a lagoa das sereias","snow-palace":"o palácio de neve","royal-garden":"o jardim real","throne-room":"a sala do trono","skating-princesses":"as princesas a patinar","rose-palace":"o palácio das rosas","portrait":"o retrato da princesa","carriage":"a carruagem real","unicorn-garden":"o jardim dos unicórnios","stained-glass":"o vitral da princesa","unicorn-meadow":"o prado dos unicórnios","fairy-castle":"o castelo encantado","unicorn-window":"a rosácea do unicórnio","royal-parade":"o desfile real","bauble":"a bola de Natal","stocking":"a meia de Natal","present":"o presente de Natal","snowman":"o boneco de neve","reindeer":"a pequena rena","christmas-penguin":"o pinguim de Natal","christmas-tree":"a árvore de Natal","santa":"o Pai Natal","christmas-cookies":"as bolachas de Natal","gingerbread-house":"a casinha de gengibre","wreath-door":"a porta com coroa de Natal","snow-globe":"o globo de neve","santa-sleigh":"o trenó do Pai Natal","elf-workshop":"a oficina dos duendes","sledding":"a descida de trenó","christmas-eve":"a véspera de Natal","christmas-village":"a aldeia de Natal","north-pole":"o Polo Norte","heart-balloons":"os balões de coração","teddy":"o ursinho de peluche","love-letter":"a carta de amor","heart-garden":"o jardim de corações","patchwork":"a manta de corações","heart-mandala":"a mandala de corações","bear-face":"a cara de urso","honey-bear":"o urso do mel","panda":"o panda e o bambu","polar-bears":"os ursos polares","bear-picnic":"o piquenique dos ursinhos","bear-forest":"os ursos na floresta","bunny-face":"a cara de coelho","carrot-bunny":"o coelho e a cenoura","easter-bunny":"o coelhinho da Páscoa","bunny-burrow":"a toca dos coelhos","bunny-garden":"a horta","bunny-meadow":"o prado dos coelhos","piggy":"o porquinho","puppy":"o cachorrinho","kittens":"os gatinhos no cesto","fox-cub":"a raposinha","farm":"os amigos da quinta","jungle":"os amigos da selva","happy-whale":"a baleia feliz","sea-turtle":"a tartaruga marinha","octopus":"o polvo","dolphins":"os golfinhos","seahorses":"o jardim dos cavalos-marinhos","ocean-floor":"os amigos do oceano","ladybug":"a joaninha","bumblebee":"o abelhão","snail":"o caracol","caterpillar":"a lagarta e a borboleta","beehive":"a colmeia","bug-garden":"o jardim dos bichinhos","dino-egg":"o ovo de dinossauro","long-neck":"o dinossauro pescoçudo","stegosaurus":"o estegossauro","triceratops":"a família tricerátops","dino-valley":"o vale dos dinossauros","dino-world":"o mundo dos dinossauros","lollipop":"o chupa-chupa","donut":"o donut","sundae":"a taça de gelado","birthday-cake":"o bolo de anos","candy-shop":"a loja de doces","sweet-land":"a terra dos doces","spinning-top":"o pião","rocking-horse":"o cavalinho de baloiço","toy-train":"o comboio de brincar","dollhouse":"a casa de bonecas","toy-box":"a caixa dos brinquedos","toy-shop":"a loja de brinquedos","birdhouse":"a casinha dos pássaros","mushroom-house":"a casa-cogumelo","treehouse":"a casa na árvore","cottage":"o jardim da casinha","village-street":"a rua da aldeia","rainbow-town":"a vila arco-íris","planet":"o planeta com anéis","astronaut":"o pequeno astronauta","moon-landing":"a chegada à Lua","aliens":"os amigos extraterrestres","space-station":"a estação espacial","solar-system":"o sistema solar","happy-kid":"a criança feliz","kite-flyer":"o papagaio de papel","swings":"os baloiços","beach-day":"o dia de praia","playground":"o parque infantil","birthday-party":"a festa de anos","mom-and-baby":"a mãe e o bebé","dad-and-me":"o pai e eu","grandparents":"os avós","family-photo":"a fotografia de família","family-wall":"a parede das fotografias","big-family":"o retrato da família grande"},"stickers":{"bunny":"coelhinho","teddy":"ursinho","kitten":"gatinho","puppy":"cachorrinho","unicorn":"unicórnio","butterfly":"borboleta","ladybug":"joaninha","bee":"abelha","bird":"passarinho","fish":"peixe","turtle":"tartaruga","frog":"sapo","duckling":"patinho","flower":"flor","tree":"árvore","rainbow":"arco-íris","sun":"sol","heart":"coração","star":"estrela","balloon":"balão","princess":"princesa","mermaid":"sereia","castle":"castelo","crown":"coroa","wand":"varinha mágica","house":"casa","car":"carro","train":"comboio","rocket":"foguetão","planet":"planeta","snowman":"boneco de neve","xmas-tree":"árvore de Natal","present":"presente","gingerbread":"boneco de gengibre","cupcake":"queque","ice-cream":"gelado","donut":"donut","dinosaur":"dinossauro","ball":"bola","kite":"papagaio de papel"},"scenes":{"meadow":"Prado ao sol","bedroom":"Quarto da princesa","sea":"Fundo do mar","snow":"Noite de neve","space":"Espaço","castle":"Jardim do castelo"},"dressup":{"categories":{"dress":"Vestido","hair":"Cabelo","skin":"Pele","crown":"Coroa","extra":"Mais coisas"},"styles":{"dress/ballgown":"Vestido de baile","dress/puffy":"Mangas tufadas","dress/tutu":"Tutu de bailarina","dress/mermaid":"Vestido de sereia","dress/stars":"Vestido de estrelas","dress/winter":"Vestido de inverno","hair/long":"Cabelo comprido","hair/curls":"Caracóis","hair/braid":"Trança","hair/bun":"Carrapito","hair/pigtails":"Totós","hair/bob":"Cabelo curto","crown/none":"Sem coroa","crown/tiara":"Tiara","crown/crown":"Coroa","crown/wreath":"Coroa de flores","crown/bow":"Laço grande","crown/starband":"Bandolete de estrelas","extra/none":"Nada","extra/wand":"Varinha mágica","extra/bouquet":"Ramo de flores","extra/kitten":"Gatinho","extra/balloon":"Balão de coração","extra/frog":"Príncipe sapo"}}}/*ENDPT*/;
 const ART_DATA = /*ART*/{"stickers": [
 {"id":"bunny","name":"Bunny","box":[100,100],"colors":["#FBF8F6","#FFB3C6","#FFEBDC"],"shapes":[{"e":[38,26,8,20,-8],"c":1},{"e":[62,26,8,20,8],"c":1},{"e":[38,28,4,13,-8],"c":2},{"e":[62,28,4,13,8],"c":2},{"e":[50,73,25,21],"c":1},{"e":[50,77,14,13],"c":3},{"o":[50,48,21],"c":1},{"e":[36,93,9,5.5],"c":1},{"e":[64,93,9,5.5],"c":1},{"e":[31,74,6,9,20],"c":1},{"e":[69,74,6,9,-20],"c":1}],"deco":[{"e":[42,46,3.2,4.2],"c":"#2A2340"},{"o":[40.98,44.4,1.28],"c":"#FFFFFF"},{"e":[58,46,3.2,4.2],"c":"#2A2340"},{"o":[56.98,44.4,1.28],"c":"#FFFFFF"},{"p":[50.0,52.26,50.05,52.02,50.38,51.46,51.06,51.02,51.95,51.04,52.7,51.59,53.0,52.45,52.7,53.38,51.95,54.23,51.06,55.0,50.38,55.69,50.05,56.19,50.0,56.39,49.95,56.19,49.62,55.69,48.94,55.0,48.05,54.23,47.3,53.38,47.0,52.45,47.3,51.59,48.05,51.04,48.94,51.02,49.62,51.46,49.95,52.02],"c":"#FF7FA3"},{"l":[50.0,56.5,49.91,57.1,49.63,57.67,49.18,58.17,48.59,58.59,47.89,58.89,47.11,59.06,46.3,59.1,45.5,58.99,44.75,58.75,44.1,58.39,43.58,57.93,43.21,57.39],"w":1.8,"c":"#2A2340"},{"l":[56.79,57.39,56.42,57.93,55.9,58.39,55.25,58.75,54.5,58.99,53.7,59.1,52.89,59.06,52.11,58.89,51.41,58.59,50.82,58.17,50.37,57.67,50.09,57.1,50.0,56.5],"w":1.8,"c":"#2A2340"},{"e":[36,54,4.25,2.72],"c":"#FF9FB8"},{"e":[64,54,4.25,2.72],"c":"#FF9FB8"},{"o":[33,93,1.8],"c":"#FF9FB8"},{"o":[39,93,1.8],"c":"#FF9FB8"},{"o":[61,93,1.8],"c":"#FF9FB8"},{"o":[67,93,1.8],"c":"#FF9FB8"}]},
 {"id":"teddy","name":"Teddy Bear","box":[100,100],"colors":["#B9783F","#EBC48E","#6B3F22","#5BA8E8","#3F86D6"],"shapes":[{"o":[30,22,10],"c":1},{"o":[70,22,10],"c":1},{"o":[30,22,5.5],"c":2},{"o":[70,22,5.5],"c":2},{"e":[50,69,24,22],"c":1},{"e":[50,72,14,15],"c":2},{"e":[32,87,10,9],"c":1},{"e":[68,87,10,9],"c":1},{"e":[31,89,6,5.5],"c":2},{"e":[69,89,6,5.5],"c":2},{"e":[26,65,7,12,25],"c":1},{"e":[74,65,7,12,-25],"c":1},{"o":[50,37,21],"c":1},{"e":[50,46,9.5,7],"c":2},{"e":[50,42.5,4.2,3],"c":3},{"p":[50,59,38,53,38,65],"c":4},{"p":[50,59,62,53,62,65],"c":4},{"o":[50,59,3.6],"c":5}],"deco":[{"e":[42,34,3,3.8],"c":"#2A2340"},{"o":[41.04,32.56,1.2],"c":"#FFFFFF"},{"e":[58,34,3,3.8],"c":"#2A2340"},{"o":[57.04,32.56,1.2],"c":"#FFFFFF"},{"l":[50,45,50,48],"w":1.8,"c":"#2A2340"},{"l":[53.38,48.28,53.1,48.89,52.68,49.43,52.13,49.88,51.48,50.22,50.76,50.43,50.0,50.5,49.24,50.43,48.52,50.22,47.87,49.88,47.32,49.43,46.9,48.89,46.62,48.28],"w":2,"c":"#2A2340"},{"e":[36,44,3.75,2.4],"c":"#FF9FB8"},{"e":[64,44,3.75,2.4],"c":"#FF9FB8"}]},
@@ -22548,25 +22551,25 @@ const ART_DATA = /*ART*/{"stickers": [
 "categories": [{"id":"dress","name":"Dress","slot":"dress","crop":[8,0,92,140],"styles":[{"id":"ballgown","name":"Ball Gown","layers":{"dress":{"shapes":[{"e":[45.2,131.3,3.9,2.3],"c":"dress2"},{"e":[54.8,131.3,3.9,2.3],"c":"dress2"},{"p":[42.0,68.0,44.09,67.31,46.87,66.89,50.0,66.75,53.13,66.89,55.91,67.31,58.0,68.0,59.31,69.09,60.11,70.59,60.56,72.38,60.83,74.3,61.09,76.22,61.5,78.0,61.98,79.6,62.37,81.11,62.75,82.62,63.19,84.22,63.75,85.99,64.5,88.0,65.48,90.34,66.65,92.96,67.94,95.75,69.3,98.59,70.67,101.38,72.0,104.0,73.36,106.5,74.81,108.98,76.28,111.41,77.69,113.74,78.95,115.95,80.0,118.0,81.21,119.92,82.7,121.74,84.06,123.44,84.85,124.98,84.64,126.34,83.0,127.5,79.58,128.45,74.67,129.2,68.75,129.78,62.33,130.19,55.92,130.42,50.0,130.5,44.08,130.42,37.67,130.19,31.25,129.78,25.33,129.2,20.42,128.45,17.0,127.5,15.36,126.34,15.15,124.98,15.94,123.44,17.3,121.74,18.79,119.92,20.0,118.0,21.05,115.95,22.31,113.74,23.72,111.41,25.19,108.98,26.64,106.5,28.0,104.0,29.33,101.38,30.7,98.59,32.06,95.75,33.35,92.96,34.52,90.34,35.5,88.0,36.25,85.99,36.81,84.22,37.25,82.62,37.63,81.11,38.02,79.6,38.5,78.0,38.91,76.22,39.17,74.3,39.44,72.38,39.89,70.59,40.69,69.09],"c":"dress"},{"p":[46.0,70.0,47.19,68.19,48.56,67.11,50.0,66.75,51.44,67.11,52.81,68.19,54.0,70.0,55.02,72.76,55.93,76.52,56.75,81.0,57.52,85.93,58.26,91.02,59.0,96.0,60.07,101.36,61.52,107.41,62.94,113.62,63.93,119.48,64.08,124.45,63.0,128.0,60.06,130.22,55.44,131.56,50.0,132.0,44.56,131.56,39.94,130.22,37.0,128.0,35.92,124.45,36.07,119.48,37.06,113.62,38.48,107.41,39.93,101.36,41.0,96.0,41.74,91.02,42.48,85.93,43.25,81.0,44.07,76.52,44.98,72.76],"c":"dress3","in":{"p":[42.0,68.0,44.09,67.31,46.87,66.89,50.0,66.75,53.13,66.89,55.91,67.31,58.0,68.0,59.31,69.09,60.11,70.59,60.56,72.38,60.83,74.3,61.09,76.22,61.5,78.0,61.98,79.6,62.37,81.11,62.75,82.62,63.19,84.22,63.75,85.99,64.5,88.0,65.48,90.34,66.65,92.96,67.94,95.75,69.3,98.59,70.67,101.38,72.0,104.0,73.36,106.5,74.81,108.98,76.28,111.41,77.69,113.74,78.95,115.95,80.0,118.0,81.21,119.92,82.7,121.74,84.06,123.44,84.85,124.98,84.64,126.34,83.0,127.5,79.58,128.45,74.67,129.2,68.75,129.78,62.33,130.19,55.92,130.42,50.0,130.5,44.08,130.42,37.67,130.19,31.25,129.78,25.33,129.2,20.42,128.45,17.0,127.5,15.36,126.34,15.15,124.98,15.94,123.44,17.3,121.74,18.79,119.92,20.0,118.0,21.05,115.95,22.31,113.74,23.72,111.41,25.19,108.98,26.64,106.5,28.0,104.0,29.33,101.38,30.7,98.59,32.06,95.75,33.35,92.96,34.52,90.34,35.5,88.0,36.25,85.99,36.81,84.22,37.25,82.62,37.63,81.11,38.02,79.6,38.5,78.0,38.91,76.22,39.17,74.3,39.44,72.38,39.89,70.59,40.69,69.09]}},{"o":[20,128.02,3],"c":"dress2"},{"o":[25,128.78,3],"c":"dress2"},{"o":[30,129.4,3],"c":"dress2"},{"o":[35,129.88,3],"c":"dress2"},{"o":[40,130.22,3],"c":"dress2"},{"o":[45,130.43,3],"c":"dress2"},{"o":[50,130.5,3],"c":"dress2"},{"o":[55,130.43,3],"c":"dress2"},{"o":[60,130.22,3],"c":"dress2"},{"o":[65,129.88,3],"c":"dress2"},{"o":[70,129.4,3],"c":"dress2"},{"o":[75,128.78,3],"c":"dress2"},{"o":[80,128.02,3],"c":"dress2"},{"p":[41.2,53.0,43.36,52.51,46.44,52.22,50.0,52.12,53.56,52.22,56.64,52.51,58.8,53.0,59.93,53.72,60.39,54.69,60.39,55.84,60.12,57.15,59.79,58.55,59.6,60.0,59.67,61.67,59.85,63.63,59.98,65.69,59.86,67.65,59.33,69.32,58.2,70.5,56.16,71.23,53.29,71.67,50.0,71.81,46.71,71.67,43.84,71.23,41.8,70.5,40.67,69.32,40.14,67.65,40.02,65.69,40.15,63.63,40.33,61.67,40.4,60.0,40.21,58.55,39.88,57.15,39.61,55.84,39.61,54.69,40.07,53.72],"c":"dress"},{"p":[41.6,66.5,58.4,66.5,58.3,71.5,41.7,71.5],"c":"dress2"},{"p":[50,68.8,44.6,65.8,44.2,71.6],"c":"dress3"},{"p":[50,68.8,55.4,65.8,55.8,71.6],"c":"dress3"},{"p":[49.4,69.4,46.4,75.2,48.6,74.8],"c":"dress3"},{"p":[50.6,69.4,53.6,75.2,51.4,74.8],"c":"dress3"},{"o":[50,68.8,1.6],"c":"dress3"}],"deco":[{"p":[30.0,110.4,30.4,111.6,31.6,112.0,30.4,112.4,30.0,113.6,29.6,112.4,28.4,112.0,29.6,111.6],"c":"#FFFFFF"},{"p":[68.0,108.4,68.4,109.6,69.6,110.0,68.4,110.4,68.0,111.6,67.6,110.4,66.4,110.0,67.6,109.6],"c":"#FFFFFF"},{"p":[45.0,102.4,45.4,103.6,46.6,104.0,45.4,104.4,45.0,105.6,44.6,104.4,43.4,104.0,44.6,103.6],"c":"#FFFFFF"},{"p":[56.0,116.4,56.4,117.6,57.6,118.0,56.4,118.4,56.0,119.6,55.6,118.4,54.4,118.0,55.6,117.6],"c":"#FFFFFF"},{"p":[26.0,120.4,26.4,121.6,27.6,122.0,26.4,122.4,26.0,123.6,25.6,122.4,24.4,122.0,25.6,121.6],"c":"#FFFFFF"},{"p":[73.0,120.4,73.4,121.6,74.6,122.0,73.4,122.4,73.0,123.6,72.6,122.4,71.4,122.0,72.6,121.6],"c":"#FFFFFF"},{"p":[50.0,86.4,50.4,87.6,51.6,88.0,50.4,88.4,50.0,89.6,49.6,88.4,48.4,88.0,49.6,87.6],"c":"#FFFFFF"},{"l":[57.39,53.56,56.74,54.4,55.57,55.14,53.97,55.71,52.07,56.08,50.0,56.2,47.93,56.08,46.03,55.71,44.43,55.14,43.26,54.4,42.61,53.56],"w":0.7,"c":"dress3"}]}}},{"id":"puffy","name":"Puffy Sleeves","layers":{"dress":{"shapes":[{"e":[45.2,131.3,3.9,2.3],"c":"dress2"},{"e":[54.8,131.3,3.9,2.3],"c":"dress2"},{"p":[42.0,68.0,44.3,66.12,47.04,65.0,50.0,64.62,52.96,65.0,55.7,66.12,58.0,68.0,59.83,70.88,61.35,74.81,62.66,79.5,63.81,84.63,64.9,89.9,66.0,95.0,67.37,100.37,69.02,106.35,70.59,112.47,71.76,118.26,72.17,123.26,71.5,127.0,69.48,129.31,66.33,130.54,62.44,130.97,58.17,130.91,53.9,130.65,50.0,130.5,46.1,130.65,41.83,130.91,37.56,130.97,33.67,130.54,30.52,129.31,28.5,127.0,27.83,123.26,28.24,118.26,29.41,112.47,30.98,106.35,32.63,100.37,34.0,95.0,35.1,89.9,36.19,84.63,37.34,79.5,38.65,74.81,40.17,70.88],"c":"dress"},{"p":[20,120,80,120,80,134,20,134],"c":"dress3","in":{"p":[42.0,68.0,44.3,66.12,47.04,65.0,50.0,64.62,52.96,65.0,55.7,66.12,58.0,68.0,59.83,70.88,61.35,74.81,62.66,79.5,63.81,84.63,64.9,89.9,66.0,95.0,67.37,100.37,69.02,106.35,70.59,112.47,71.76,118.26,72.17,123.26,71.5,127.0,69.48,129.31,66.33,130.54,62.44,130.97,58.17,130.91,53.9,130.65,50.0,130.5,46.1,130.65,41.83,130.91,37.56,130.97,33.67,130.54,30.52,129.31,28.5,127.0,27.83,123.26,28.24,118.26,29.41,112.47,30.98,106.35,32.63,100.37,34.0,95.0,35.1,89.9,36.19,84.63,37.34,79.5,38.65,74.81,40.17,70.88]}},{"p":[41.2,53.0,43.36,52.51,46.44,52.22,50.0,52.12,53.56,52.22,56.64,52.51,58.8,53.0,59.93,53.72,60.39,54.69,60.39,55.84,60.12,57.15,59.79,58.55,59.6,60.0,59.67,61.67,59.85,63.63,59.98,65.69,59.86,67.65,59.33,69.32,58.2,70.5,56.16,71.23,53.29,71.67,50.0,71.81,46.71,71.67,43.84,71.23,41.8,70.5,40.67,69.32,40.14,67.65,40.02,65.69,40.15,63.63,40.33,61.67,40.4,60.0,40.21,58.55,39.88,57.15,39.61,55.84,39.61,54.69,40.07,53.72],"c":"dress"},{"e":[39.6,56.4,6,5,-18],"c":"dress3"},{"e":[60.4,56.4,6,5,18],"c":"dress3"},{"p":[50,69.4,44.6,66.4,44.2,72.2],"c":"dress2"},{"p":[50,69.4,55.4,66.4,55.8,72.2],"c":"dress2"},{"p":[49.4,70.0,46.4,75.8,48.6,75.4],"c":"dress2"},{"p":[50.6,70.0,53.6,75.8,51.4,75.4],"c":"dress2"},{"o":[50,69.4,1.6],"c":"dress3"}],"deco":[{"l":[37.73,51,36.74,62],"w":0.55,"c":"dress2","in":{"e":[39.6,56.4,6,5,-18]}},{"l":[39.6,51,39.6,62],"w":0.55,"c":"dress2","in":{"e":[39.6,56.4,6,5,-18]}},{"l":[41.47,51,42.46,62],"w":0.55,"c":"dress2","in":{"e":[39.6,56.4,6,5,-18]}},{"l":[58.53,51,57.54,62],"w":0.55,"c":"dress2","in":{"e":[60.4,56.4,6,5,18]}},{"l":[60.4,51,60.4,62],"w":0.55,"c":"dress2","in":{"e":[60.4,56.4,6,5,18]}},{"l":[62.27,51,63.26,62],"w":0.55,"c":"dress2","in":{"e":[60.4,56.4,6,5,18]}},{"l":[50.0,53.0,49.49,54.3,48.1,55.25,46.2,55.6,44.3,55.25,42.91,54.3,42.4,53.0],"w":0.6,"c":"dress2"},{"l":[57.6,53.0,57.09,54.3,55.7,55.25,53.8,55.6,51.9,55.25,50.51,54.3,50.0,53.0],"w":0.6,"c":"dress2"},{"o":[31.0,123.8,1.1],"c":"dress2"},{"o":[37.3,123.8,1.1],"c":"dress2"},{"o":[43.6,123.8,1.1],"c":"dress2"},{"o":[49.9,123.8,1.1],"c":"dress2"},{"o":[56.2,123.8,1.1],"c":"dress2"},{"o":[62.5,123.8,1.1],"c":"dress2"},{"o":[68.8,123.8,1.1],"c":"dress2"}]}}},{"id":"tutu","name":"Ballet Tutu","layers":{"dress":{"shapes":[{"p":[42.9,75.96,42.92,79.18,42.93,83.68,42.93,88.99,42.92,94.62,42.9,100.11,42.9,104.96,42.88,109.46,42.85,114.06,42.83,118.51,42.8,122.56,42.79,125.96,42.8,128.45,48.0,128.55,48.09,126.05,48.2,122.66,48.32,118.61,48.45,114.16,48.58,109.55,48.7,105.04,48.84,100.19,48.98,94.71,49.12,89.07,49.26,83.76,49.39,79.26,49.5,76.04],"c":"dress3"},{"p":[50.5,76.04,50.61,79.26,50.74,83.76,50.88,89.07,51.02,94.71,51.16,100.19,51.3,105.04,51.42,109.55,51.55,114.16,51.68,118.61,51.8,122.66,51.91,126.05,52.0,128.55,57.2,128.45,57.21,125.96,57.2,122.56,57.17,118.51,57.15,114.06,57.12,109.46,57.1,104.96,57.1,100.11,57.08,94.62,57.07,88.99,57.07,83.68,57.08,79.18,57.1,75.96],"c":"dress3"},{"p":[42.0,74.0,43.95,73.31,46.76,72.89,50.0,72.75,53.24,72.89,56.05,73.31,58.0,74.0,59.1,75.18,59.68,76.89,59.84,78.88,59.65,80.89,59.21,82.68,58.6,84.0,57.7,84.84,56.41,85.41,54.88,85.75,53.21,85.93,51.54,85.99,50.0,86.0,48.46,85.99,46.79,85.93,45.12,85.75,43.59,85.41,42.3,84.84,41.4,84.0,40.79,82.68,40.35,80.89,40.16,78.88,40.32,76.89,40.9,75.18],"c":"dress3"},{"e":[45.2,131.3,3.9,2.3],"c":"dress2"},{"e":[54.8,131.3,3.9,2.3],"c":"dress2"},{"p":[41.5,53.0,43.59,52.51,46.57,52.22,50.0,52.12,53.43,52.22,56.41,52.51,58.5,53.0,59.62,53.67,60.1,54.52,60.13,55.56,59.91,56.81,59.64,58.29,59.5,60.0,59.62,62.21,59.87,64.96,60.06,67.94,60.01,70.81,59.52,73.28,58.4,75.0,56.33,76.04,53.38,76.67,50.0,76.88,46.62,76.67,43.67,76.04,41.6,75.0,40.48,73.28,39.99,70.81,39.94,67.94,40.13,64.96,40.38,62.21,40.5,60.0,40.36,58.29,40.09,56.81,39.87,55.56,39.9,54.52,40.38,53.67],"c":"dress"},{"o":[32.8,75.6,3],"c":"dress3"},{"o":[33.64,76.9,3],"c":"dress3"},{"o":[36.08,78.07,3],"c":"dress3"},{"o":[39.89,79.0,3],"c":"dress3"},{"o":[44.68,79.59,3],"c":"dress3"},{"o":[50.0,79.8,3],"c":"dress3"},{"o":[55.32,79.59,3],"c":"dress3"},{"o":[60.11,79.0,3],"c":"dress3"},{"o":[63.92,78.07,3],"c":"dress3"},{"o":[66.36,76.9,3],"c":"dress3"},{"o":[67.2,75.6,3],"c":"dress3"},{"e":[50,74.2,18.4,5],"c":"dress3"},{"e":[50,72.2,15.4,4],"c":"dress"}],"deco":[{"l":[43.0,129.5,47.4,124,43.0,120],"w":0.7,"c":"dress2"},{"l":[52.6,129.5,57.0,124,52.6,120],"w":0.7,"c":"dress2"},{"p":[42.0,74.3,42.32,75.28,43.3,75.6,42.32,75.92,42.0,76.9,41.68,75.92,40.7,75.6,41.68,75.28],"c":"dress2"},{"p":[58.0,74.3,58.32,75.28,59.3,75.6,58.32,75.92,58.0,76.9,57.68,75.92,56.7,75.6,57.68,75.28],"c":"dress2"},{"p":[50.0,76.1,50.32,77.08,51.3,77.4,50.32,77.72,50.0,78.7,49.68,77.72,48.7,77.4,49.68,77.08],"c":"dress2"},{"p":[35.6,73.3,35.92,74.28,36.9,74.6,35.92,74.92,35.6,75.9,35.28,74.92,34.3,74.6,35.28,74.28],"c":"dress2"},{"p":[64.4,73.3,64.72,74.28,65.7,74.6,64.72,74.92,64.4,75.9,64.08,74.92,63.1,74.6,64.08,74.28],"c":"dress2"},{"o":[50,57.5,1.4],"c":"dress3"}]}}},{"id":"mermaid","name":"Mermaid Dress","layers":{"dress":{"shapes":[{"e":[45.2,131.3,3.9,2.3],"c":"dress2"},{"e":[54.8,131.3,3.9,2.3],"c":"dress2"},{"p":[43.0,110.0,44.92,109.24,47.33,108.78,50.0,108.62,52.67,108.78,55.08,109.24,57.0,110.0,58.34,111.21,59.28,112.89,59.97,114.88,60.56,117.0,61.18,119.1,62.0,121.0,63.19,122.86,64.69,124.83,66.22,126.78,67.54,128.56,68.38,130.01,68.5,131.0,67.7,131.36,66.17,131.19,64.16,130.69,61.94,130.09,59.8,129.62,58.0,129.5,56.52,129.81,55.15,130.39,53.84,131.09,52.57,131.78,51.3,132.3,50.0,132.5,48.7,132.3,47.43,131.78,46.16,131.09,44.85,130.39,43.48,129.81,42.0,129.5,40.2,129.62,38.06,130.09,35.84,130.69,33.83,131.19,32.3,131.36,31.5,131.0,31.62,130.01,32.46,128.56,33.78,126.78,35.31,124.83,36.81,122.86,38.0,121.0,38.82,119.1,39.44,117.0,40.03,114.88,40.72,112.89,41.66,111.21],"c":"dress3"},{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97],"c":"dress"}],"deco":[{"l":[37.5,80.0,37.17,81.1,36.25,81.91,35.0,82.2,33.75,81.91,32.83,81.1,32.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[42.5,80.0,42.17,81.1,41.25,81.91,40.0,82.2,38.75,81.91,37.83,81.1,37.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[47.5,80.0,47.17,81.1,46.25,81.91,45.0,82.2,43.75,81.91,42.83,81.1,42.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[52.5,80.0,52.17,81.1,51.25,81.91,50.0,82.2,48.75,81.91,47.83,81.1,47.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[57.5,80.0,57.17,81.1,56.25,81.91,55.0,82.2,53.75,81.91,52.83,81.1,52.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[62.5,80.0,62.17,81.1,61.25,81.91,60.0,82.2,58.75,81.91,57.83,81.1,57.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[67.5,80.0,67.17,81.1,66.25,81.91,65.0,82.2,63.75,81.91,62.83,81.1,62.5,80.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[40.0,85.0,39.67,86.1,38.75,86.91,37.5,87.2,36.25,86.91,35.33,86.1,35.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[45.0,85.0,44.67,86.1,43.75,86.91,42.5,87.2,41.25,86.91,40.33,86.1,40.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[50.0,85.0,49.67,86.1,48.75,86.91,47.5,87.2,46.25,86.91,45.33,86.1,45.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[55.0,85.0,54.67,86.1,53.75,86.91,52.5,87.2,51.25,86.91,50.33,86.1,50.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[60.0,85.0,59.67,86.1,58.75,86.91,57.5,87.2,56.25,86.91,55.33,86.1,55.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[65.0,85.0,64.67,86.1,63.75,86.91,62.5,87.2,61.25,86.91,60.33,86.1,60.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[70.0,85.0,69.67,86.1,68.75,86.91,67.5,87.2,66.25,86.91,65.33,86.1,65.0,85.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[37.5,90.0,37.17,91.1,36.25,91.91,35.0,92.2,33.75,91.91,32.83,91.1,32.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[42.5,90.0,42.17,91.1,41.25,91.91,40.0,92.2,38.75,91.91,37.83,91.1,37.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[47.5,90.0,47.17,91.1,46.25,91.91,45.0,92.2,43.75,91.91,42.83,91.1,42.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[52.5,90.0,52.17,91.1,51.25,91.91,50.0,92.2,48.75,91.91,47.83,91.1,47.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[57.5,90.0,57.17,91.1,56.25,91.91,55.0,92.2,53.75,91.91,52.83,91.1,52.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[62.5,90.0,62.17,91.1,61.25,91.91,60.0,92.2,58.75,91.91,57.83,91.1,57.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[67.5,90.0,67.17,91.1,66.25,91.91,65.0,92.2,63.75,91.91,62.83,91.1,62.5,90.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[40.0,95.0,39.67,96.1,38.75,96.91,37.5,97.2,36.25,96.91,35.33,96.1,35.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[45.0,95.0,44.67,96.1,43.75,96.91,42.5,97.2,41.25,96.91,40.33,96.1,40.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[50.0,95.0,49.67,96.1,48.75,96.91,47.5,97.2,46.25,96.91,45.33,96.1,45.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[55.0,95.0,54.67,96.1,53.75,96.91,52.5,97.2,51.25,96.91,50.33,96.1,50.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[60.0,95.0,59.67,96.1,58.75,96.91,57.5,97.2,56.25,96.91,55.33,96.1,55.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[65.0,95.0,64.67,96.1,63.75,96.91,62.5,97.2,61.25,96.91,60.33,96.1,60.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[70.0,95.0,69.67,96.1,68.75,96.91,67.5,97.2,66.25,96.91,65.33,96.1,65.0,95.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[37.5,100.0,37.17,101.1,36.25,101.91,35.0,102.2,33.75,101.91,32.83,101.1,32.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[42.5,100.0,42.17,101.1,41.25,101.91,40.0,102.2,38.75,101.91,37.83,101.1,37.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[47.5,100.0,47.17,101.1,46.25,101.91,45.0,102.2,43.75,101.91,42.83,101.1,42.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[52.5,100.0,52.17,101.1,51.25,101.91,50.0,102.2,48.75,101.91,47.83,101.1,47.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[57.5,100.0,57.17,101.1,56.25,101.91,55.0,102.2,53.75,101.91,52.83,101.1,52.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[62.5,100.0,62.17,101.1,61.25,101.91,60.0,102.2,58.75,101.91,57.83,101.1,57.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[67.5,100.0,67.17,101.1,66.25,101.91,65.0,102.2,63.75,101.91,62.83,101.1,62.5,100.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[40.0,105.0,39.67,106.1,38.75,106.91,37.5,107.2,36.25,106.91,35.33,106.1,35.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[45.0,105.0,44.67,106.1,43.75,106.91,42.5,107.2,41.25,106.91,40.33,106.1,40.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[50.0,105.0,49.67,106.1,48.75,106.91,47.5,107.2,46.25,106.91,45.33,106.1,45.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[55.0,105.0,54.67,106.1,53.75,106.91,52.5,107.2,51.25,106.91,50.33,106.1,50.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[60.0,105.0,59.67,106.1,58.75,106.91,57.5,107.2,56.25,106.91,55.33,106.1,55.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[65.0,105.0,64.67,106.1,63.75,106.91,62.5,107.2,61.25,106.91,60.33,106.1,60.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[70.0,105.0,69.67,106.1,68.75,106.91,67.5,107.2,66.25,106.91,65.33,106.1,65.0,105.0],"w":0.6,"c":"dress2","in":{"p":[41.5,53.0,43.6,52.38,46.58,52.0,50.0,51.88,53.42,52.0,56.4,52.38,58.5,53.0,59.63,53.97,60.13,55.3,60.18,56.88,59.99,58.59,59.73,60.34,59.6,62.0,59.52,63.56,59.31,65.11,59.05,66.69,58.79,68.33,58.58,70.09,58.5,72.0,58.59,74.06,58.82,76.22,59.11,78.5,59.38,80.89,59.57,83.39,59.6,86.0,59.43,88.88,59.11,92.07,58.71,95.38,58.28,98.59,57.89,101.53,57.6,104.0,57.57,106.0,57.79,107.7,58.05,109.12,58.14,110.3,57.86,111.25,57.0,112.0,55.29,112.56,52.83,112.89,50.0,113.0,47.17,112.89,44.71,112.56,43.0,112.0,42.14,111.25,41.86,110.3,41.95,109.12,42.21,107.7,42.43,106.0,42.4,104.0,42.11,101.53,41.72,98.59,41.29,95.38,40.89,92.07,40.57,88.88,40.4,86.0,40.43,83.39,40.62,80.89,40.89,78.5,41.18,76.22,41.41,74.06,41.5,72.0,41.42,70.09,41.21,68.33,40.95,66.69,40.69,65.11,40.48,63.56,40.4,62.0,40.27,60.34,40.01,58.59,39.82,56.88,39.87,55.3,40.37,53.97]}},{"l":[50,112,24.0,129],"w":0.6,"c":"dress2","in":{"p":[43.0,110.0,44.92,109.24,47.33,108.78,50.0,108.62,52.67,108.78,55.08,109.24,57.0,110.0,58.34,111.21,59.28,112.89,59.97,114.88,60.56,117.0,61.18,119.1,62.0,121.0,63.19,122.86,64.69,124.83,66.22,126.78,67.54,128.56,68.38,130.01,68.5,131.0,67.7,131.36,66.17,131.19,64.16,130.69,61.94,130.09,59.8,129.62,58.0,129.5,56.52,129.81,55.15,130.39,53.84,131.09,52.57,131.78,51.3,132.3,50.0,132.5,48.7,132.3,47.43,131.78,46.16,131.09,44.85,130.39,43.48,129.81,42.0,129.5,40.2,129.62,38.06,130.09,35.84,130.69,33.83,131.19,32.3,131.36,31.5,131.0,31.62,130.01,32.46,128.56,33.78,126.78,35.31,124.83,36.81,122.86,38.0,121.0,38.82,119.1,39.44,117.0,40.03,114.88,40.72,112.89,41.66,111.21]}},{"l":[50,112,37.0,129],"w":0.6,"c":"dress2","in":{"p":[43.0,110.0,44.92,109.24,47.33,108.78,50.0,108.62,52.67,108.78,55.08,109.24,57.0,110.0,58.34,111.21,59.28,112.89,59.97,114.88,60.56,117.0,61.18,119.1,62.0,121.0,63.19,122.86,64.69,124.83,66.22,126.78,67.54,128.56,68.38,130.01,68.5,131.0,67.7,131.36,66.17,131.19,64.16,130.69,61.94,130.09,59.8,129.62,58.0,129.5,56.52,129.81,55.15,130.39,53.84,131.09,52.57,131.78,51.3,132.3,50.0,132.5,48.7,132.3,47.43,131.78,46.16,131.09,44.85,130.39,43.48,129.81,42.0,129.5,40.2,129.62,38.06,130.09,35.84,130.69,33.83,131.19,32.3,131.36,31.5,131.0,31.62,130.01,32.46,128.56,33.78,126.78,35.31,124.83,36.81,122.86,38.0,121.0,38.82,119.1,39.44,117.0,40.03,114.88,40.72,112.89,41.66,111.21]}},{"l":[50,112,50.0,129],"w":0.6,"c":"dress2","in":{"p":[43.0,110.0,44.92,109.24,47.33,108.78,50.0,108.62,52.67,108.78,55.08,109.24,57.0,110.0,58.34,111.21,59.28,112.89,59.97,114.88,60.56,117.0,61.18,119.1,62.0,121.0,63.19,122.86,64.69,124.83,66.22,126.78,67.54,128.56,68.38,130.01,68.5,131.0,67.7,131.36,66.17,131.19,64.16,130.69,61.94,130.09,59.8,129.62,58.0,129.5,56.52,129.81,55.15,130.39,53.84,131.09,52.57,131.78,51.3,132.3,50.0,132.5,48.7,132.3,47.43,131.78,46.16,131.09,44.85,130.39,43.48,129.81,42.0,129.5,40.2,129.62,38.06,130.09,35.84,130.69,33.83,131.19,32.3,131.36,31.5,131.0,31.62,130.01,32.46,128.56,33.78,126.78,35.31,124.83,36.81,122.86,38.0,121.0,38.82,119.1,39.44,117.0,40.03,114.88,40.72,112.89,41.66,111.21]}},{"l":[50,112,63.0,129],"w":0.6,"c":"dress2","in":{"p":[43.0,110.0,44.92,109.24,47.33,108.78,50.0,108.62,52.67,108.78,55.08,109.24,57.0,110.0,58.34,111.21,59.28,112.89,59.97,114.88,60.56,117.0,61.18,119.1,62.0,121.0,63.19,122.86,64.69,124.83,66.22,126.78,67.54,128.56,68.38,130.01,68.5,131.0,67.7,131.36,66.17,131.19,64.16,130.69,61.94,130.09,59.8,129.62,58.0,129.5,56.52,129.81,55.15,130.39,53.84,131.09,52.57,131.78,51.3,132.3,50.0,132.5,48.7,132.3,47.43,131.78,46.16,131.09,44.85,130.39,43.48,129.81,42.0,129.5,40.2,129.62,38.06,130.09,35.84,130.69,33.83,131.19,32.3,131.36,31.5,131.0,31.62,130.01,32.46,128.56,33.78,126.78,35.31,124.83,36.81,122.86,38.0,121.0,38.82,119.1,39.44,117.0,40.03,114.88,40.72,112.89,41.66,111.21]}},{"l":[50,112,76.0,129],"w":0.6,"c":"dress2","in":{"p":[43.0,110.0,44.92,109.24,47.33,108.78,50.0,108.62,52.67,108.78,55.08,109.24,57.0,110.0,58.34,111.21,59.28,112.89,59.97,114.88,60.56,117.0,61.18,119.1,62.0,121.0,63.19,122.86,64.69,124.83,66.22,126.78,67.54,128.56,68.38,130.01,68.5,131.0,67.7,131.36,66.17,131.19,64.16,130.69,61.94,130.09,59.8,129.62,58.0,129.5,56.52,129.81,55.15,130.39,53.84,131.09,52.57,131.78,51.3,132.3,50.0,132.5,48.7,132.3,47.43,131.78,46.16,131.09,44.85,130.39,43.48,129.81,42.0,129.5,40.2,129.62,38.06,130.09,35.84,130.69,33.83,131.19,32.3,131.36,31.5,131.0,31.62,130.01,32.46,128.56,33.78,126.78,35.31,124.83,36.81,122.86,38.0,121.0,38.82,119.1,39.44,117.0,40.03,114.88,40.72,112.89,41.66,111.21]}},{"o":[42.5,71,1.05],"c":"#FFFFFF"},{"o":[45.0,71,1.05],"c":"#FFFFFF"},{"o":[47.5,71,1.05],"c":"#FFFFFF"},{"o":[50.0,71,1.05],"c":"#FFFFFF"},{"o":[52.5,71,1.05],"c":"#FFFFFF"},{"o":[55.0,71,1.05],"c":"#FFFFFF"},{"o":[57.5,71,1.05],"c":"#FFFFFF"}]}}},{"id":"stars","name":"Star Dress","layers":{"dress":{"shapes":[{"e":[45.2,131.3,3.9,2.3],"c":"dress2"},{"e":[54.8,131.3,3.9,2.3],"c":"dress2"},{"p":[42.0,68.0,44.2,66.61,46.96,65.78,50.0,65.5,53.04,65.78,55.8,66.61,58.0,68.0,59.6,70.19,60.8,73.22,61.72,76.81,62.48,80.67,63.2,84.49,64.0,88.0,65.1,91.41,66.46,95.0,67.78,98.56,68.76,101.89,69.1,104.77,68.5,107.0,66.75,108.5,64.04,109.41,60.69,109.88,57.02,110.04,53.35,110.03,50.0,110.0,46.65,110.03,42.98,110.04,39.31,109.88,35.96,109.41,33.25,108.5,31.5,107.0,30.9,104.77,31.24,101.89,32.22,98.56,33.54,95.0,34.9,91.41,36.0,88.0,36.8,84.49,37.52,80.67,38.28,76.81,39.2,73.22,40.4,70.19],"c":"dress"},{"p":[41.2,53.0,43.36,52.51,46.44,52.22,50.0,52.12,53.56,52.22,56.64,52.51,58.8,53.0,59.93,53.72,60.39,54.69,60.39,55.84,60.12,57.15,59.79,58.55,59.6,60.0,59.67,61.67,59.85,63.63,59.98,65.69,59.86,67.65,59.33,69.32,58.2,70.5,56.16,71.23,53.29,71.67,50.0,71.81,46.71,71.67,43.84,71.23,41.8,70.5,40.67,69.32,40.14,67.65,40.02,65.69,40.15,63.63,40.33,61.67,40.4,60.0,40.21,58.55,39.88,57.15,39.61,55.84,39.61,54.69,40.07,53.72],"c":"dress"},{"p":[41.45,81.44,41.63,82.16,41.9,83.13,42.86,83.43,43.57,83.64,42.94,84.03,42.1,84.59,42.11,85.59,42.14,86.34,41.57,85.86,40.78,85.23,39.83,85.55,39.13,85.81,39.41,85.11,39.76,84.17,39.16,83.37,38.7,82.78,39.45,82.83,40.45,82.88,41.03,82.06],"c":"dress3"},{"p":[56.67,77.62,57.03,78.21,57.54,78.98,58.47,78.97,59.16,78.95,58.71,79.48,58.13,80.2,58.43,81.08,58.67,81.73,58.03,81.47,57.16,81.14,56.42,81.69,55.87,82.12,55.92,81.43,55.96,80.51,55.21,79.97,54.64,79.58,55.31,79.42,56.2,79.17,56.48,78.29],"c":"dress3"},{"p":[49.24,92.21,49.51,92.97,49.88,93.99,50.94,94.22,51.73,94.37,51.09,94.85,50.24,95.53,50.34,96.6,50.44,97.4,49.78,96.94,48.88,96.34,47.89,96.77,47.16,97.11,47.4,96.34,47.69,95.3,46.97,94.49,46.42,93.91,47.23,93.89,48.31,93.85,48.85,92.91],"c":"dress3"},{"p":[36.48,97.55,36.9,98.14,37.49,98.9,38.45,98.83,39.17,98.75,38.74,99.33,38.19,100.13,38.57,101.02,38.86,101.67,38.17,101.45,37.25,101.17,36.52,101.8,35.98,102.28,35.98,101.57,35.96,100.6,35.14,100.1,34.51,99.74,35.2,99.52,36.11,99.2,36.33,98.26],"c":"dress3"},{"p":[62.67,96.49,62.79,97.23,62.97,98.21,63.9,98.6,64.6,98.86,63.93,99.2,63.05,99.68,62.97,100.68,62.93,101.43,62.4,100.9,61.68,100.21,60.7,100.44,59.98,100.64,60.32,99.97,60.75,99.07,60.23,98.21,59.82,97.58,60.56,97.7,61.55,97.83,62.2,97.07],"c":"dress3"},{"p":[53.0,102.8,53.26,103.38,53.62,104.15,54.46,104.25,55.09,104.32,54.62,104.74,54.0,105.33,54.16,106.16,54.29,106.78,53.75,106.46,53.0,106.06,52.25,106.46,51.71,106.78,51.84,106.16,52.0,105.33,51.38,104.74,50.91,104.32,51.54,104.25,52.38,104.15,52.74,103.38],"c":"dress3"},{"p":[50.0,56.4,50.41,57.36,51.0,58.62,52.39,58.79,53.42,58.89,52.64,59.57,51.62,60.53,51.89,61.9,52.12,62.91,51.22,62.38,50.0,61.7,48.78,62.38,47.88,62.91,48.11,61.9,48.38,60.53,47.36,59.57,46.58,58.89,47.61,58.79,49.0,58.62,49.59,57.36],"c":"#FFD447"}],"deco":[{"p":[45.0,87.8,45.3,88.7,46.2,89.0,45.3,89.3,45.0,90.2,44.7,89.3,43.8,89.0,44.7,88.7],"c":"#FFFFFF"},{"p":[58.0,90.8,58.3,91.7,59.2,92.0,58.3,92.3,58.0,93.2,57.7,92.3,56.8,92.0,57.7,91.7],"c":"#FFFFFF"},{"p":[40.0,91.8,40.3,92.7,41.2,93.0,40.3,93.3,40.0,94.2,39.7,93.3,38.8,93.0,39.7,92.7],"c":"#FFFFFF"},{"p":[61.0,84.8,61.3,85.7,62.2,86.0,61.3,86.3,61.0,87.2,60.7,86.3,59.8,86.0,60.7,85.7],"c":"#FFFFFF"},{"p":[46.0,100.8,46.3,101.7,47.2,102.0,46.3,102.3,46.0,103.2,45.7,102.3,44.8,102.0,45.7,101.7],"c":"#FFFFFF"},{"p":[56.0,97.8,56.3,98.7,57.2,99.0,56.3,99.3,56.0,100.2,55.7,99.3,54.8,99.0,55.7,98.7],"c":"#FFFFFF"},{"l":[42.2,129.4,48.2,129.4],"w":0.8,"c":"dress"},{"l":[51.8,129.4,57.8,129.4],"w":0.8,"c":"dress"}]}}},{"id":"winter","name":"Winter Gown","layers":{"dress":{"shapes":[{"e":[45.2,131.3,3.9,2.3],"c":"dress2"},{"e":[54.8,131.3,3.9,2.3],"c":"dress2"},{"p":[42.0,68.0,44.25,66.12,47.0,65.0,50.0,64.62,53.0,65.0,55.75,66.12,58.0,68.0,59.71,70.88,61.07,74.81,62.19,79.5,63.15,84.63,64.05,89.9,65.0,95.0,66.24,100.38,67.74,106.37,69.19,112.5,70.26,118.3,70.64,123.29,70.0,127.0,68.11,129.25,65.19,130.37,61.56,130.69,57.59,130.52,53.62,130.18,50.0,130.0,46.38,130.18,42.41,130.52,38.44,130.69,34.81,130.37,31.89,129.25,30.0,127.0,29.36,123.29,29.74,118.3,30.81,112.5,32.26,106.37,33.76,100.38,35.0,95.0,35.95,89.9,36.85,84.63,37.81,79.5,38.93,74.81,40.29,70.88],"c":"dress"},{"o":[30.5,127.13,2.7],"c":"#F7F4EF"},{"o":[34.1,127.96,2.7],"c":"#F7F4EF"},{"o":[37.7,128.62,2.7],"c":"#F7F4EF"},{"o":[41.3,129.11,2.7],"c":"#F7F4EF"},{"o":[44.9,129.43,2.7],"c":"#F7F4EF"},{"o":[48.5,129.59,2.7],"c":"#F7F4EF"},{"o":[52.1,129.57,2.7],"c":"#F7F4EF"},{"o":[55.7,129.39,2.7],"c":"#F7F4EF"},{"o":[59.3,129.04,2.7],"c":"#F7F4EF"},{"o":[62.9,128.52,2.7],"c":"#F7F4EF"},{"o":[66.5,127.83,2.7],"c":"#F7F4EF"},{"o":[70.1,126.97,2.7],"c":"#F7F4EF"},{"p":[41.2,53.0,43.36,52.51,46.44,52.22,50.0,52.12,53.56,52.22,56.64,52.51,58.8,53.0,59.93,53.72,60.39,54.69,60.39,55.84,60.12,57.15,59.79,58.55,59.6,60.0,59.67,61.67,59.85,63.63,59.98,65.69,59.86,67.65,59.33,69.32,58.2,70.5,56.16,71.23,53.29,71.67,50.0,71.81,46.71,71.67,43.84,71.23,41.8,70.5,40.67,69.32,40.14,67.65,40.02,65.69,40.15,63.63,40.33,61.67,40.4,60.0,40.21,58.55,39.88,57.15,39.61,55.84,39.61,54.69,40.07,53.72],"c":"dress"},{"p":[39.27,53.66,38.8,54.87,38.16,56.53,37.4,58.48,36.56,60.56,35.69,62.64,34.83,64.56,33.88,66.52,32.77,68.69,31.6,70.9,30.49,72.96,29.55,74.72,28.88,76.01,34.32,78.99,35.03,77.76,36.03,76.04,37.21,73.98,38.46,71.75,39.68,69.52,40.77,67.44,41.76,65.38,42.75,63.22,43.68,61.09,44.51,59.13,45.21,57.51,45.73,56.34],"c":"dress"},{"p":[54.27,56.34,54.79,57.51,55.49,59.13,56.32,61.09,57.25,63.22,58.24,65.38,59.23,67.44,60.32,69.52,61.54,71.75,62.79,73.98,63.97,76.04,64.97,77.76,65.68,78.99,71.12,76.01,70.45,74.72,69.51,72.96,68.4,70.9,67.23,68.69,66.12,66.52,65.17,64.56,64.31,62.64,63.44,60.56,62.6,58.48,61.84,56.53,61.2,54.87,60.73,53.66],"c":"dress"},{"e":[31.5,77.3,4.2,2.3,207.83],"c":"#F7F4EF"},{"e":[68.5,77.3,4.2,2.3,152.17],"c":"#F7F4EF"},{"p":[43.5,50.5,45.39,50.22,47.61,50.06,50.0,50.0,52.39,50.06,54.61,50.22,56.5,50.5,58.05,50.89,59.41,51.41,60.59,52.03,61.65,52.76,62.61,53.58,63.5,54.5,64.36,55.57,65.15,56.81,65.84,58.16,66.41,59.52,66.8,60.83,67.0,62.0,67.07,63.12,67.06,64.26,66.88,65.34,66.44,66.3,65.68,67.04,64.5,67.5,62.78,67.55,60.56,67.24,58.0,66.72,55.28,66.15,52.56,65.69,50.0,65.5,47.44,65.69,44.72,66.15,42.0,66.72,39.44,67.24,37.22,67.55,35.5,67.5,34.32,67.04,33.56,66.3,33.12,65.34,32.94,64.26,32.93,63.12,33.0,62.0,33.2,60.83,33.59,59.52,34.16,58.16,34.85,56.81,35.64,55.57,36.5,54.5,37.39,53.58,38.35,52.76,39.41,52.03,40.59,51.41,41.95,50.89],"c":"dress2"},{"o":[35.0,66.5,2.4],"c":"#F7F4EF"},{"o":[38.75,65.62,2.4],"c":"#F7F4EF"},{"o":[42.5,65.0,2.4],"c":"#F7F4EF"},{"o":[46.25,64.62,2.4],"c":"#F7F4EF"},{"o":[50.0,64.5,2.4],"c":"#F7F4EF"},{"o":[53.75,64.62,2.4],"c":"#F7F4EF"},{"o":[57.5,65.0,2.4],"c":"#F7F4EF"},{"o":[61.25,65.62,2.4],"c":"#F7F4EF"},{"o":[65.0,66.5,2.4],"c":"#F7F4EF"},{"o":[43.42,51.95,2.3],"c":"#F7F4EF"},{"o":[45.32,51.07,2.3],"c":"#F7F4EF"},{"o":[48.31,50.57,2.3],"c":"#F7F4EF"},{"o":[51.69,50.57,2.3],"c":"#F7F4EF"},{"o":[54.68,51.07,2.3],"c":"#F7F4EF"},{"o":[56.58,51.95,2.3],"c":"#F7F4EF"}],"deco":[{"p":[40.0,98.6,40.35,99.65,41.4,100.0,40.35,100.35,40.0,101.4,39.65,100.35,38.6,100.0,39.65,99.65],"c":"dress3"},{"p":[60.0,102.6,60.35,103.65,61.4,104.0,60.35,104.35,60.0,105.4,59.65,104.35,58.6,104.0,59.65,103.65],"c":"dress3"},{"p":[50.0,112.6,50.35,113.65,51.4,114.0,50.35,114.35,50.0,115.4,49.65,114.35,48.6,114.0,49.65,113.65],"c":"dress3"},{"p":[44.0,84.6,44.35,85.65,45.4,86.0,44.35,86.35,44.0,87.4,43.65,86.35,42.6,86.0,43.65,85.65],"c":"dress3"},{"p":[57.0,88.6,57.35,89.65,58.4,90.0,57.35,90.35,57.0,91.4,56.65,90.35,55.6,90.0,56.65,89.65],"c":"dress3"},{"o":[50,59.5,1.5],"c":"#FFD447"},{"o":[50,63.5,1.2],"c":"#FFD447"}]}}}]},{"id":"hair","name":"Hair","slot":"hair","crop":[20,2,80,66],"styles":[{"id":"long","name":"Long Hair","layers":{"hair-back":{"shapes":[{"p":[33.26,33.34,33.39,30.74,33.34,28.6,33.23,26.83,33.18,25.3,33.32,23.91,33.8,22.54,34.64,21.22,35.75,20.05,37.07,19.0,38.5,18.08,39.96,17.28,41.36,16.6,42.74,16.04,44.16,15.62,45.62,15.31,47.08,15.12,48.55,15.01,50.0,14.98,51.45,15.01,52.92,15.12,54.38,15.31,55.84,15.62,57.26,16.04,58.64,16.6,60.04,17.28,61.5,18.08,62.93,19.0,64.25,20.05,65.36,21.22,66.2,22.54,66.68,23.91,66.82,25.3,66.77,26.83,66.66,28.6,66.61,30.74,66.74,33.34,67.07,36.5,67.52,40.14,68.03,44.14,68.54,48.38,69.03,52.74,69.44,57.1,69.81,61.67,70.19,66.58,70.52,71.62,70.8,76.54,71.0,81.14,71.06,85.18,71.06,88.78,71.02,92.14,70.89,95.17,70.62,97.78,70.15,99.88,69.44,101.38,68.44,102.07,67.16,102.0,65.69,101.41,64.1,100.58,62.44,99.76,60.8,99.22,59.13,98.89,57.35,98.52,55.53,98.17,53.68,97.88,51.83,97.68,50.0,97.6,48.17,97.68,46.32,97.88,44.47,98.17,42.65,98.52,40.87,98.89,39.2,99.22,37.56,99.76,35.9,100.58,34.31,101.41,32.84,102.0,31.56,102.07,30.56,101.38,29.85,99.88,29.38,97.78,29.11,95.17,28.98,92.14,28.94,88.78,28.94,85.18,29.0,81.14,29.2,76.54,29.48,71.62,29.81,66.58,30.19,61.67,30.56,57.1,30.97,52.74,31.46,48.38,31.97,44.14,32.48,40.14,32.93,36.5],"c":"hair"}],"deco":[{"l":[32.5,37.66,32.39,40.72,32.21,44.94,32.02,49.95,31.83,55.34,31.69,60.74,31.64,65.74,31.69,70.74,31.83,76.14,32.02,81.53,32.21,86.54,32.39,90.76,32.5,93.82],"w":0.65,"c":"hair2"},{"l":[67.5,37.66,67.61,40.72,67.79,44.94,67.98,49.95,68.17,55.34,68.31,60.74,68.36,65.74,68.31,70.74,68.17,76.14,67.98,81.53,67.79,86.54,67.61,90.76,67.5,93.82],"w":0.65,"c":"hair2"}]},"hair-front":{"shapes":[{"p":[34.02,40.9,33.78,40.0,33.56,38.24,33.41,35.94,33.37,33.42,33.49,31.01,33.8,29.02,34.31,27.4,34.99,25.87,35.81,24.44,36.79,23.12,37.93,21.95,39.2,20.92,40.69,20.01,42.4,19.2,44.27,18.53,46.2,18.01,48.14,17.69,50.0,17.57,51.86,17.69,53.8,18.01,55.73,18.53,57.6,19.2,59.31,20.01,60.8,20.92,62.07,21.95,63.21,23.12,64.19,24.44,65.01,25.87,65.69,27.4,66.2,29.02,66.51,31.03,66.62,33.48,66.58,36.03,66.43,38.35,66.21,40.09,65.98,40.9,65.75,40.53,65.47,39.2,65.13,37.29,64.71,35.18,64.21,33.23,63.61,31.83,62.87,30.92,62.0,30.2,61.05,29.65,60.04,29.24,59.05,28.97,58.1,28.8,57.2,28.87,56.31,29.18,55.42,29.62,54.54,30.09,53.63,30.42,52.7,30.53,51.74,30.32,50.76,29.85,49.76,29.28,48.76,28.72,47.75,28.3,46.76,28.16,45.74,28.33,44.72,28.73,43.68,29.27,42.67,29.87,41.71,30.46,40.82,30.96,40.0,31.32,39.23,31.6,38.51,31.85,37.83,32.18,37.19,32.65,36.61,33.34,36.06,34.53,35.54,36.19,35.06,38.02,34.64,39.63,34.3,40.71],"c":"hair"},{"p":[32.73,33.12,32.56,34.86,32.32,37.29,32.05,40.2,31.8,43.36,31.62,46.56,31.53,49.57,31.77,52.46,32.08,55.37,32.46,58.26,32.87,61.04,33.3,63.66,33.71,66.05,34.23,68.31,34.79,70.49,35.37,72.49,35.92,74.25,36.42,75.7,36.85,76.77,39.39,76.31,39.44,75.16,39.39,73.62,39.31,71.81,39.2,69.79,39.11,67.64,39.07,65.43,38.95,63.04,38.82,60.44,38.7,57.7,38.62,54.91,38.6,52.14,38.66,49.51,38.64,46.74,38.7,43.72,38.84,40.65,38.99,37.79,39.12,35.34,39.19,33.56],"c":"hair"},{"p":[60.81,33.56,60.88,35.34,61.01,37.79,61.16,40.65,61.3,43.72,61.36,46.74,61.34,49.51,61.4,52.14,61.38,54.91,61.3,57.7,61.18,60.44,61.05,63.04,60.93,65.43,60.89,67.64,60.8,69.79,60.69,71.81,60.61,73.62,60.56,75.16,60.61,76.31,63.15,76.77,63.58,75.7,64.08,74.25,64.63,72.49,65.21,70.49,65.77,68.31,66.29,66.05,66.7,63.66,67.13,61.04,67.54,58.26,67.92,55.37,68.23,52.46,68.47,49.57,68.38,46.56,68.2,43.36,67.95,40.2,67.68,37.29,67.44,34.86,67.27,33.12],"c":"hair"}],"deco":[{"l":[37.26,44.14,36.61,57.1,37.69,67.9],"w":0.65,"c":"hair2"},{"l":[62.74,44.14,63.39,57.1,62.31,67.9],"w":0.65,"c":"hair2"},{"l":[42.36,24.94,43.62,23.76,45.01,22.8,46.53,22.09,48.12,21.64],"w":0.76,"c":"hair2"}]}}},{"id":"curls","name":"Big Curls","layers":{"hair-back":{"shapes":[{"e":[50.0,44.14,19.44,25.92],"c":"hair"},{"o":[38.12,20.38,8.64],"c":"hair"},{"o":[50.0,16.6,8.86],"c":"hair"},{"o":[61.88,20.38,8.64],"c":"hair"},{"o":[31.1,30.1,8.64],"c":"hair"},{"o":[68.9,30.1,8.64],"c":"hair"},{"o":[28.4,43.06,8.64],"c":"hair"},{"o":[71.6,43.06,8.64],"c":"hair"},{"o":[28.94,56.02,8.21],"c":"hair"},{"o":[71.06,56.02,8.21],"c":"hair"},{"o":[32.18,67.36,7.56],"c":"hair"},{"o":[67.82,67.36,7.56],"c":"hair"},{"o":[37.58,74.38,6.26],"c":"hair"},{"o":[62.42,74.38,6.26],"c":"hair"}],"deco":[{"l":[29.16,46.57,28.07,45.44,27.76,43.89,28.34,42.43,29.6,41.5,31.16,41.4,32.55,42.15,33.3,43.54,33.2,45.1],"w":0.65,"c":"hair2"},{"l":[68.04,46.57,66.95,45.44,66.64,43.89,67.22,42.43,68.48,41.5,70.04,41.4,71.43,42.15,72.18,43.54,72.08,45.1],"w":0.65,"c":"hair2"},{"l":[30.24,62.77,29.15,61.64,28.84,60.09,29.42,58.63,30.68,57.7,32.24,57.6,33.63,58.35,34.38,59.74,34.28,61.3],"w":0.65,"c":"hair2"},{"l":[66.96,62.77,65.87,61.64,65.56,60.09,66.14,58.63,67.4,57.7,68.96,57.6,70.35,58.35,71.1,59.74,71.0,61.3],"w":0.65,"c":"hair2"},{"l":[34.56,74.65,33.47,73.52,33.16,71.97,33.74,70.51,35.0,69.58,36.56,69.48,37.95,70.23,38.7,71.62,38.6,73.18],"w":0.65,"c":"hair2"},{"l":[62.64,74.65,61.55,73.52,61.24,71.97,61.82,70.51,63.08,69.58,64.64,69.48,66.03,70.23,66.78,71.62,66.68,73.18],"w":0.65,"c":"hair2"},{"l":[31.32,32.53,30.23,31.4,29.92,29.85,30.5,28.39,31.76,27.46,33.32,27.36,34.71,28.11,35.46,29.5,35.36,31.06],"w":0.65,"c":"hair2"},{"l":[65.88,32.53,64.79,31.4,64.48,29.85,65.06,28.39,66.32,27.46,67.88,27.36,69.27,28.11,70.02,29.5,69.92,31.06],"w":0.65,"c":"hair2"}]},"hair-front":{"shapes":[{"p":[34.02,40.9,33.78,40.0,33.56,38.24,33.41,35.94,33.37,33.42,33.49,31.01,33.8,29.02,34.31,27.4,34.99,25.87,35.81,24.44,36.79,23.12,37.93,21.95,39.2,20.92,40.69,20.01,42.4,19.2,44.27,18.53,46.2,18.01,48.14,17.69,50.0,17.57,51.86,17.69,53.8,18.01,55.73,18.53,57.6,19.2,59.31,20.01,60.8,20.92,62.07,21.95,63.21,23.12,64.19,24.44,65.01,25.87,65.69,27.4,66.2,29.02,66.51,31.03,66.62,33.48,66.58,36.03,66.43,38.35,66.21,40.09,65.98,40.9,65.75,40.53,65.47,39.2,65.13,37.29,64.71,35.18,64.21,33.23,63.61,31.83,62.87,30.92,62.0,30.2,61.05,29.65,60.04,29.24,59.05,28.97,58.1,28.8,57.2,28.87,56.31,29.18,55.42,29.62,54.54,30.09,53.63,30.42,52.7,30.53,51.74,30.32,50.76,29.85,49.76,29.28,48.76,28.72,47.75,28.3,46.76,28.16,45.74,28.33,44.72,28.73,43.68,29.27,42.67,29.87,41.71,30.46,40.82,30.96,40.0,31.32,39.23,31.6,38.51,31.85,37.83,32.18,37.19,32.65,36.61,33.34,36.06,34.53,35.54,36.19,35.06,38.02,34.64,39.63,34.3,40.71],"c":"hair"},{"o":[38.77,28.37,4.54],"c":"hair"},{"o":[44.82,26.21,4.54],"c":"hair"},{"o":[50.86,26.0,4.54],"c":"hair"},{"o":[56.91,26.43,4.54],"c":"hair"},{"o":[62.31,28.59,4.54],"c":"hair"}],"deco":[{"l":[43.13,26.32,42.9,25.01,43.56,23.86,44.82,23.4,46.07,23.86,46.73,25.01,46.5,26.32],"w":0.59,"c":"hair2"},{"l":[55.23,26.54,55.0,25.23,55.66,24.07,56.91,23.62,58.16,24.07,58.82,25.23,58.6,26.54],"w":0.59,"c":"hair2"}]}}},{"id":"braid","name":"Braid","layers":{"hair-back":{"shapes":[{"e":[50.0,33.88,17.06,18.36],"c":"hair"}],"deco":[]},"hair-front":{"shapes":[{"p":[34.02,40.9,33.78,39.94,33.56,38.16,33.41,35.87,33.37,33.38,33.49,31.0,33.8,29.02,34.31,27.4,34.99,25.87,35.81,24.44,36.79,23.12,37.93,21.95,39.2,20.92,40.69,20.01,42.4,19.2,44.27,18.53,46.2,18.01,48.14,17.69,50.0,17.57,51.86,17.69,53.8,18.01,55.73,18.53,57.6,19.2,59.31,20.01,60.8,20.92,62.07,21.95,63.21,23.12,64.19,24.44,65.01,25.87,65.69,27.4,66.2,29.02,66.5,31.01,66.6,33.44,66.53,35.98,66.37,38.28,66.17,40.04,65.98,40.9,65.81,40.67,65.61,39.58,65.36,37.93,65.06,36.04,64.69,34.23,64.26,32.8,63.76,31.71,63.21,30.67,62.59,29.72,61.9,28.85,61.12,28.07,60.26,27.4,59.27,26.83,58.16,26.35,56.98,25.97,55.73,25.67,54.47,25.47,53.24,25.35,51.99,25.32,50.7,25.36,49.4,25.5,48.1,25.73,46.86,26.04,45.68,26.43,44.57,26.94,43.48,27.58,42.43,28.31,41.46,29.06,40.55,29.83,39.74,30.53,39.05,31.16,38.47,31.75,37.97,32.32,37.5,32.94,37.06,33.62,36.61,34.42,36.12,35.56,35.61,37.07,35.13,38.64,34.69,40.0,34.31,40.86],"c":"hair"},{"e":[63.18,47.38,4.64,4.43,20],"c":"hair"},{"e":[64.69,54.94,4.64,4.43,-20],"c":"hair2"},{"e":[65.77,62.5,4.64,4.43,20],"c":"hair"},{"e":[66.31,70.06,4.64,4.43,-20],"c":"hair2"},{"e":[66.42,77.62,4.64,4.43,20],"c":"hair"},{"e":[66.09,85.18,4.64,4.43,-20],"c":"hair2"},{"e":[65.55,92.74,4.64,4.43,20],"c":"hair"},{"p":[62.42,95.98,63.18,95.53,64.21,95.26,65.38,95.17,66.56,95.26,67.59,95.53,68.36,95.98,68.88,96.71,69.27,97.74,69.53,98.95,69.65,100.22,69.61,101.43,69.44,102.46,69.05,103.41,68.45,104.38,67.7,105.29,66.88,106.06,66.07,106.59,65.34,106.78,64.62,106.59,63.85,106.06,63.08,105.29,62.38,104.38,61.82,103.41,61.45,102.46,61.28,101.43,61.23,100.22,61.32,98.95,61.55,97.74,61.91,96.71],"c":"hair"},{"e":[65.34,96.41,3.89,1.94],"c":"dress"}],"deco":[{"l":[45.68,20.92,52.16,25.13,58.64,26.86],"w":0.65,"c":"hair2"}]}}},{"id":"bun","name":"Bun","layers":{"hair-back":{"shapes":[{"o":[50.0,12.28,8.21],"c":"hair"},{"e":[50.0,33.88,16.85,18.14],"c":"hair"}],"deco":[{"l":[45.7,14.76,45.05,12.71,45.33,10.58,46.49,8.77,48.3,7.61,50.43,7.33,52.48,7.98,54.07,9.43,54.89,11.42,54.8,13.57,53.8,15.48],"w":0.65,"c":"hair2"}]},"hair-front":{"shapes":[{"p":[34.88,38.74,34.65,37.98,34.47,36.4,34.36,34.28,34.37,31.96,34.53,29.74,34.88,27.94,35.42,26.5,36.12,25.16,36.98,23.92,37.96,22.8,39.07,21.79,40.28,20.92,41.65,20.15,43.2,19.51,44.87,18.97,46.6,18.55,48.33,18.31,50.0,18.22,51.67,18.31,53.4,18.55,55.13,18.97,56.8,19.51,58.35,20.15,59.72,20.92,60.93,21.79,62.04,22.8,63.02,23.92,63.88,25.16,64.58,26.5,65.12,27.94,65.45,29.74,65.6,31.98,65.6,34.32,65.48,36.44,65.3,38.02,65.12,38.74,64.94,38.37,64.72,37.13,64.45,35.35,64.08,33.36,63.6,31.5,62.96,30.1,62.14,29.1,61.16,28.2,60.05,27.43,58.88,26.8,57.67,26.32,56.48,26.0,55.27,25.93,54.0,26.11,52.7,26.45,51.4,26.84,50.13,27.15,48.92,27.29,47.75,27.18,46.62,26.9,45.51,26.55,44.43,26.24,43.41,26.09,42.44,26.21,41.52,26.6,40.66,27.18,39.84,27.92,39.06,28.77,38.35,29.72,37.69,30.75,37.07,32.1,36.5,33.85,35.99,35.71,35.54,37.34,35.16,38.46],"c":"hair"}],"deco":[{"l":[40.28,24.7,47.84,21.89,56.48,23.19],"w":0.65,"c":"hair2"}]}}},{"id":"pigtails","name":"Pigtails","layers":{"hair-back":{"shapes":[{"e":[50.0,33.88,17.06,18.36],"c":"hair"},{"p":[32.64,35.46,31.91,35.99,30.89,36.79,29.64,37.9,28.27,39.25,26.91,40.87,25.7,42.68,25.04,44.64,24.53,46.58,24.14,48.59,23.85,50.64,23.69,52.73,23.65,54.88,24.2,57.16,24.93,59.49,25.76,61.71,26.62,63.72,27.42,65.36,28.1,66.51,30.86,66.05,31.13,64.7,31.29,62.88,31.41,60.78,31.58,58.63,31.85,56.64,32.29,55.0,32.47,53.54,32.75,52.0,33.12,50.49,33.56,49.06,34.06,47.74,34.56,46.68,34.85,45.61,35.38,44.43,36.07,43.17,36.82,41.93,37.52,40.78,37.98,39.86],"c":"hair"},{"p":[62.02,39.86,62.48,40.78,63.18,41.93,63.93,43.17,64.62,44.43,65.15,45.61,65.44,46.68,65.94,47.74,66.44,49.06,66.88,50.49,67.25,52.0,67.53,53.54,67.71,55.0,68.15,56.64,68.42,58.63,68.59,60.78,68.71,62.88,68.87,64.7,69.14,66.05,71.9,66.51,72.58,65.36,73.38,63.72,74.24,61.71,75.07,59.49,75.8,57.16,76.35,54.88,76.31,52.73,76.15,50.64,75.86,48.59,75.47,46.58,74.96,44.64,74.3,42.68,73.09,40.87,71.73,39.25,70.36,37.9,69.11,36.79,68.09,35.99,67.36,35.46],"c":"hair"}],"deco":[{"l":[30.13,48.46,29.48,56.02,30.78,62.5],"w":0.65,"c":"hair2"},{"l":[69.87,48.46,70.52,56.02,69.22,62.5],"w":0.65,"c":"hair2"}]},"hair-front":{"shapes":[{"p":[34.02,40.9,33.78,40.0,33.56,38.24,33.41,35.94,33.37,33.42,33.49,31.01,33.8,29.02,34.31,27.4,34.99,25.87,35.81,24.44,36.79,23.12,37.93,21.95,39.2,20.92,40.69,20.01,42.4,19.2,44.27,18.53,46.2,18.01,48.14,17.69,50.0,17.57,51.86,17.69,53.8,18.01,55.73,18.53,57.6,19.2,59.31,20.01,60.8,20.92,62.07,21.95,63.21,23.12,64.19,24.44,65.01,25.87,65.69,27.4,66.2,29.02,66.51,31.03,66.62,33.48,66.58,36.03,66.43,38.35,66.21,40.09,65.98,40.9,65.75,40.53,65.47,39.2,65.13,37.29,64.71,35.18,64.21,33.23,63.61,31.83,62.87,30.92,62.0,30.2,61.05,29.65,60.04,29.24,59.05,28.97,58.1,28.8,57.2,28.87,56.31,29.18,55.42,29.62,54.54,30.09,53.63,30.42,52.7,30.53,51.74,30.32,50.76,29.85,49.76,29.28,48.76,28.72,47.75,28.3,46.76,28.16,45.74,28.33,44.72,28.73,43.68,29.27,42.67,29.87,41.71,30.46,40.82,30.96,40.0,31.32,39.23,31.6,38.51,31.85,37.83,32.18,37.19,32.65,36.61,33.34,36.06,34.53,35.54,36.19,35.06,38.02,34.64,39.63,34.3,40.71],"c":"hair"},{"e":[34.88,38.31,2.38,3.02,20],"c":"dress"},{"e":[65.12,38.31,2.38,3.02,-20],"c":"dress"}],"deco":[]}}},{"id":"bob","name":"Bob","layers":{"hair-back":{"shapes":[{"p":[31.64,46.3,31.53,43.59,31.38,40.27,31.27,36.64,31.29,33.01,31.53,29.65,32.07,26.86,32.97,24.65,34.18,22.75,35.59,21.14,37.15,19.76,38.74,18.59,40.28,17.57,41.81,16.75,43.41,16.17,45.04,15.78,46.71,15.55,48.36,15.44,50.0,15.41,51.64,15.44,53.29,15.55,54.96,15.78,56.59,16.17,58.19,16.75,59.72,17.57,61.26,18.59,62.85,19.76,64.41,21.14,65.82,22.75,67.03,24.65,67.93,26.86,68.47,29.65,68.71,33.01,68.73,36.64,68.62,40.27,68.47,43.59,68.36,46.3,68.34,48.43,68.35,50.23,68.32,51.71,68.18,52.91,67.85,53.83,67.28,54.51,66.42,54.81,65.33,54.68,64.04,54.29,62.64,53.78,61.18,53.3,59.72,53.0,58.23,52.86,56.64,52.74,54.99,52.66,53.32,52.61,51.64,52.57,50.0,52.56,48.36,52.57,46.68,52.61,45.01,52.66,43.36,52.74,41.77,52.86,40.28,53.0,38.82,53.3,37.36,53.78,35.96,54.29,34.67,54.68,33.58,54.81,32.72,54.51,32.15,53.83,31.82,52.91,31.68,51.71,31.65,50.23,31.66,48.43],"c":"hair"}],"deco":[]},"hair-front":{"shapes":[{"p":[34.23,41.98,34.05,41.03,33.84,38.93,33.69,36.14,33.63,33.08,33.72,30.2,34.02,27.94,34.5,26.26,35.14,24.78,35.92,23.49,36.86,22.33,37.95,21.32,39.2,20.38,40.68,19.52,42.39,18.74,44.24,18.09,46.19,17.58,48.13,17.26,50.0,17.14,51.87,17.26,53.81,17.58,55.75,18.09,57.61,18.74,59.32,19.52,60.8,20.38,62.05,21.32,63.14,22.33,64.08,23.49,64.86,24.78,65.5,26.26,65.98,27.94,66.28,30.2,66.37,33.08,66.31,36.14,66.16,38.93,65.95,41.03,65.77,41.98,65.71,41.45,65.76,39.71,65.77,37.27,65.58,34.63,65.06,32.29,64.04,30.75,62.41,30.05,60.27,29.78,57.79,29.81,55.14,29.99,52.48,30.21,50.0,30.32,47.52,30.21,44.86,29.99,42.21,29.8,39.73,29.78,37.59,30.05,35.96,30.75,34.94,32.29,34.42,34.63,34.23,37.27,34.24,39.71,34.29,41.45],"c":"hair"},{"p":[33.8,29.94,33.68,31.24,33.51,33.06,33.32,35.23,33.14,37.56,33.0,39.88,32.94,42.0,33.11,44.03,33.37,46.09,33.66,48.08,33.96,49.87,34.24,51.37,34.46,52.43,38.33,52.05,38.33,50.92,38.26,49.4,38.17,47.63,38.11,45.71,38.08,43.77,38.12,41.96,38.11,40.04,38.17,37.83,38.27,35.56,38.39,33.42,38.5,31.58,38.55,30.26],"c":"hair"},{"p":[61.45,30.26,61.5,31.58,61.61,33.42,61.73,35.56,61.83,37.83,61.89,40.04,61.88,41.96,61.92,43.77,61.89,45.71,61.83,47.63,61.74,49.4,61.67,50.92,61.67,52.05,65.54,52.43,65.76,51.37,66.04,49.87,66.34,48.08,66.63,46.09,66.89,44.03,67.06,42.0,67.0,39.88,66.86,37.56,66.68,35.23,66.49,33.06,66.32,31.24,66.2,29.94],"c":"hair"}],"deco":[{"l":[43.52,21.03,44.17,29.67],"w":0.59,"c":"hair2"},{"l":[56.48,21.03,55.83,29.67],"w":0.59,"c":"hair2"}]}}}]},{"id":"skin","name":"Skin","slot":"skin","crop":[28,14,72,58],"styles":[]},{"id":"crown","name":"Crown","crop":[28,0,72,42],"styles":[{"id":"none","name":"No crown","layers":{}},{"id":"tiara","name":"Tiara","layers":{"crown":{"shapes":[{"p":[39.74,24.16,41.36,19.52,44.17,21.68,46.98,16.28,50.0,12.39,53.02,16.28,55.83,21.68,58.64,19.52,60.26,24.16,55.4,22.32,50.0,21.68,44.6,22.32],"c":"#FFD447"},{"o":[50.0,18.0,1.94],"c":"#EF3E5C"},{"o":[44.49,20.49,1.08],"c":"#7FD1FF"},{"o":[55.51,20.49,1.08],"c":"#7FD1FF"},{"o":[50.0,12.17,1.4],"c":"#FFFFFF"}],"deco":[{"o":[49.35,17.36,0.54],"c":"#FFFFFF"}]}}},{"id":"crown","name":"Crown","layers":{"crown":{"shapes":[{"p":[39.2,23.62,38.12,10.66,44.17,15.84,50.0,6.12,55.83,15.84,61.88,10.66,60.8,23.62],"c":"#FFD447"},{"r":[39.2,19.3,21.6,4.54],"c":"#E8A915"},{"o":[38.12,10.44,1.51],"c":"#FFFFFF"},{"o":[50.0,5.91,1.62],"c":"#FFFFFF"},{"o":[61.88,10.44,1.51],"c":"#FFFFFF"},{"o":[50.0,21.57,1.73],"c":"#EF3E5C"},{"o":[43.95,21.57,1.3],"c":"#4BA6E6"},{"o":[56.05,21.57,1.3],"c":"#4BA6E6"},{"p":[50.0,11.96,50.28,12.66,50.7,13.59,51.71,13.69,52.46,13.75,51.88,14.23,51.13,14.92,51.34,15.91,51.52,16.64,50.89,16.24,50.0,15.74,49.11,16.24,48.48,16.64,48.66,15.91,48.87,14.92,48.12,14.23,47.54,13.75,48.29,13.69,49.3,13.59,49.72,12.66],"c":"#FFFFFF"}],"deco":[]}}},{"id":"wreath","name":"Flower Wreath","layers":{"crown":{"shapes":[{"e":[35.56,25.84,3.02,1.51,-57.68],"c":"#57C15A"},{"e":[40.17,21.06,3.02,1.51,-34.64],"c":"#57C15A"},{"e":[46.49,18.4,3.02,1.51,-11.64],"c":"#57C15A"},{"e":[53.51,18.4,3.02,1.51,11.64],"c":"#57C15A"},{"e":[59.83,21.06,3.02,1.51,34.64],"c":"#57C15A"},{"e":[64.44,25.84,3.02,1.51,57.68],"c":"#57C15A"},{"o":[33.76,26.64,1.89],"c":"#FF9AAE"},{"o":[35.71,28.06,1.89],"c":"#FF9AAE"},{"o":[34.97,30.36,1.89],"c":"#FF9AAE"},{"o":[32.56,30.36,1.89],"c":"#FF9AAE"},{"o":[31.81,28.06,1.89],"c":"#FF9AAE"},{"o":[33.76,28.7,1.19],"c":"#FF9F1C"},{"o":[37.36,20.95,1.89],"c":"#FFFFFF"},{"o":[39.32,22.37,1.89],"c":"#FFFFFF"},{"o":[38.57,24.67,1.89],"c":"#FFFFFF"},{"o":[36.15,24.67,1.89],"c":"#FFFFFF"},{"o":[35.41,22.37,1.89],"c":"#FFFFFF"},{"o":[37.36,23.0,1.19],"c":"#FF9F1C"},{"o":[42.97,17.08,1.89],"c":"#FFD447"},{"o":[44.92,18.49,1.89],"c":"#FFD447"},{"o":[44.18,20.79,1.89],"c":"#FFD447"},{"o":[41.77,20.79,1.89],"c":"#FFD447"},{"o":[41.03,18.49,1.89],"c":"#FFD447"},{"o":[42.97,19.13,1.19],"c":"#FF9F1C"},{"o":[50.0,15.63,1.89],"c":"#C9A3F0"},{"o":[51.95,17.04,1.89],"c":"#C9A3F0"},{"o":[51.21,19.34,1.89],"c":"#C9A3F0"},{"o":[48.79,19.34,1.89],"c":"#C9A3F0"},{"o":[48.05,17.04,1.89],"c":"#C9A3F0"},{"o":[50.0,17.68,1.19],"c":"#FF9F1C"},{"o":[57.03,17.08,1.89],"c":"#FF9AAE"},{"o":[58.97,18.49,1.89],"c":"#FF9AAE"},{"o":[58.23,20.79,1.89],"c":"#FF9AAE"},{"o":[55.82,20.79,1.89],"c":"#FF9AAE"},{"o":[55.08,18.49,1.89],"c":"#FF9AAE"},{"o":[57.03,19.13,1.19],"c":"#FF9F1C"},{"o":[62.64,20.95,1.89],"c":"#FFFFFF"},{"o":[64.59,22.37,1.89],"c":"#FFFFFF"},{"o":[63.85,24.67,1.89],"c":"#FFFFFF"},{"o":[61.43,24.67,1.89],"c":"#FFFFFF"},{"o":[60.68,22.37,1.89],"c":"#FFFFFF"},{"o":[62.64,23.0,1.19],"c":"#FF9F1C"},{"o":[66.24,26.64,1.89],"c":"#FFD447"},{"o":[68.19,28.06,1.89],"c":"#FFD447"},{"o":[67.44,30.36,1.89],"c":"#FFD447"},{"o":[65.03,30.36,1.89],"c":"#FFD447"},{"o":[64.29,28.06,1.89],"c":"#FFD447"},{"o":[66.24,28.7,1.19],"c":"#FF9F1C"}],"deco":[]}}},{"id":"bow","name":"Big Bow","layers":{"crown":{"shapes":[{"p":[57.56,18.22,53.89,26.32,56.91,25.35,57.99,27.94],"c":"dress2"},{"p":[59.72,18.22,64.47,25.78,61.45,25.13,61.02,27.94],"c":"dress2"},{"e":[52.48,15.41,6.8,4.54,-18],"c":"dress"},{"e":[65.77,14.76,6.8,4.54,22],"c":"dress"},{"e":[58.64,17.14,2.81,3.13],"c":"dress2"}],"deco":[{"l":[49.46,14.55,54.86,16.49],"w":0.65,"c":"dress2"},{"l":[69.01,13.47,62.96,16.28],"w":0.65,"c":"dress2"}]}}},{"id":"starband","name":"Star Headband","layers":{"crown":{"shapes":[{"p":[35.42,30.58,35.59,30.15,35.82,29.57,36.09,28.91,36.39,28.22,36.69,27.57,37.01,27.01,37.34,26.5,37.71,26.0,38.1,25.49,38.52,25.0,38.95,24.54,39.41,24.1,39.87,23.67,40.37,23.26,40.88,22.87,41.41,22.51,41.95,22.16,42.52,21.85,43.08,21.56,43.67,21.28,44.28,21.03,44.88,20.8,45.51,20.61,46.12,20.43,46.76,20.28,47.4,20.16,48.05,20.07,48.7,20.0,49.35,19.96,50.0,19.95,50.65,19.96,51.3,20.0,51.95,20.07,52.6,20.16,53.24,20.28,53.88,20.43,54.49,20.61,55.12,20.8,55.72,21.03,56.33,21.28,56.92,21.56,57.48,21.85,58.05,22.16,58.59,22.51,59.12,22.87,59.63,23.26,60.13,23.67,60.59,24.1,61.05,24.54,61.48,25.0,61.9,25.49,62.29,26.0,62.66,26.5,62.99,27.01,63.31,27.57,63.61,28.22,63.91,28.91,64.18,29.57,64.41,30.15,64.58,30.58,66.98,29.57,66.8,29.17,66.58,28.6,66.3,27.91,65.97,27.15,65.61,26.38,65.21,25.67,64.8,25.05,64.36,24.44,63.9,23.85,63.41,23.27,62.91,22.73,62.38,22.21,61.82,21.71,61.24,21.23,60.64,20.78,60.02,20.35,59.39,19.95,58.73,19.57,58.06,19.22,57.38,18.91,56.67,18.62,55.96,18.35,55.24,18.12,54.51,17.92,53.78,17.74,53.02,17.6,52.28,17.5,51.51,17.42,50.76,17.37,50.0,17.36,49.24,17.37,48.49,17.42,47.72,17.5,46.98,17.6,46.22,17.74,45.49,17.92,44.76,18.12,44.04,18.35,43.33,18.62,42.62,18.91,41.94,19.22,41.27,19.57,40.61,19.95,39.98,20.35,39.36,20.78,38.76,21.23,38.18,21.71,37.62,22.21,37.09,22.73,36.59,23.27,36.1,23.85,35.64,24.44,35.2,25.05,34.79,25.67,34.39,26.38,34.03,27.15,33.7,27.91,33.42,28.6,33.2,29.17,33.02,29.57],"c":"dress"},{"p":[58.5,10.6,58.85,12.66,59.43,15.4,62.1,16.27,64.1,16.83,62.26,17.79,59.83,19.19,59.83,22.0,59.91,24.08,58.42,22.62,56.35,20.74,53.68,21.61,51.73,22.35,52.66,20.47,53.8,17.91,52.15,15.65,50.84,14.01,52.92,14.32,55.7,14.61,57.34,12.34],"c":"#FFD447"},{"p":[41.88,17.63,42.39,18.41,43.1,19.45,44.36,19.38,45.3,19.29,44.71,20.02,43.94,21.02,44.39,22.19,44.77,23.06,43.9,22.72,42.7,22.3,41.73,23.1,41.01,23.73,41.08,22.79,41.1,21.52,40.04,20.84,39.23,20.36,40.14,20.12,41.35,19.76,41.67,18.54],"c":"#FFD447"}],"deco":[{"p":[65.66,10.34,66.01,11.39,67.06,11.74,66.01,12.09,65.66,13.14,65.31,12.09,64.26,11.74,65.31,11.39],"c":"#FFD447"},{"p":[63.61,6.45,63.95,7.51,65.01,7.85,63.95,8.2,63.61,9.26,63.26,8.2,62.2,7.85,63.26,7.51],"c":"#FFD447"},{"o":[55.83,16.71,0.86],"c":"#FFFFFF"}]}}}]},{"id":"extra","name":"Extra","crop":[8,18,92,140],"styles":[{"id":"none","name":"Nothing","layers":{}},{"id":"wand","name":"Magic Wand","layers":{"extra":{"shapes":[{"p":[71.34,87.35,80.54,62.35,78.66,61.65,69.46,86.65],"c":"#C08A4A"},{"p":[81.75,51.1,82.13,53.0,82.76,55.52,85.25,56.23,87.14,56.68,85.45,57.64,83.25,59.01,83.34,61.6,83.49,63.53,82.07,62.22,80.08,60.55,77.64,61.44,75.85,62.18,76.66,60.42,77.63,58.02,76.03,55.97,74.77,54.5,76.7,54.72,79.28,54.9,80.73,52.75],"c":"#FFD447"},{"o":[70,81,3.7],"c":"skin"}],"deco":[{"p":[87.5,49.5,87.87,50.63,89.0,51.0,87.87,51.37,87.5,52.5,87.13,51.37,86.0,51.0,87.13,50.63],"c":"#FFD447"},{"p":[89.0,57.5,89.37,58.63,90.5,59.0,89.37,59.37,89.0,60.5,88.63,59.37,87.5,59.0,88.63,58.63],"c":"#FFD447"},{"p":[84.0,47.0,84.37,48.13,85.5,48.5,84.37,48.87,84.0,50.0,83.63,48.87,82.5,48.5,83.63,48.13],"c":"#FFD447"},{"p":[74.5,50.5,74.87,51.63,76.0,52.0,74.87,52.37,74.5,53.5,74.13,52.37,73.0,52.0,74.13,51.63],"c":"#FFD447"},{"o":[79.6,56.6,1],"c":"#FFFFFF"}]}}},{"id":"bouquet","name":"Bouquet","layers":{"extra":{"shapes":[{"p":[23,73,35,73,31.6,89,28.4,89],"c":"#FFFFFF"},{"e":[22.6,72.2,3.6,1.8,-30],"c":"#57C15A"},{"e":[35.6,72.2,3.6,1.8,30],"c":"#57C15A"},{"o":[24.8,69.8,3],"c":"#EF3E5C"},{"o":[29.2,67.8,3],"c":"#FF9AAE"},{"o":[33.6,69.8,3],"c":"#FFD447"},{"o":[27,73.4,3],"c":"#C9A3F0"},{"o":[31.6,73.4,3],"c":"#FF8A33"},{"o":[30,81,3.7],"c":"skin"},{"e":[26.6,85.2,2.6,1.6,-30],"c":"dress"},{"e":[33.2,85.2,2.6,1.6,30],"c":"dress"},{"o":[30,85.4,1.3],"c":"dress2"}],"deco":[{"o":[24.8,69.8,1],"c":"#FFFFFF"},{"o":[29.2,67.8,1],"c":"#FFFFFF"},{"o":[33.6,69.8,1],"c":"#FFFFFF"},{"o":[27,73.4,1],"c":"#FFFFFF"},{"o":[31.6,73.4,1],"c":"#FFFFFF"}]}}},{"id":"kitten","name":"Kitten","layers":{"extra":{"shapes":[{"p":[26.32,131.26,26.91,131.11,27.81,130.94,28.95,130.7,30.18,130.32,31.4,129.73,32.43,128.8,33.07,127.58,33.48,126.23,33.74,124.81,33.87,123.38,33.89,122.03,33.78,120.81,33.42,119.69,32.85,118.71,32.19,117.9,31.56,117.26,31.04,116.77,30.7,116.43,29.3,117.57,29.61,118.03,30.07,118.6,30.56,119.22,30.99,119.88,31.29,120.54,31.42,121.19,31.45,122.07,31.41,123.22,31.26,124.44,31.02,125.62,30.7,126.6,30.37,127.2,29.97,127.56,29.24,127.9,28.3,128.18,27.3,128.39,26.36,128.57,25.68,128.74],"c":"#F6A23F"},{"e":[21,126.5,7.2,7.6],"c":"#F6A23F"},{"o":[21,114.8,6.2],"c":"#F6A23F"},{"p":[15.6,112.4,15.8,105.4,20.2,110],"c":"#F6A23F"},{"p":[26.4,112.4,26.2,105.4,21.8,110],"c":"#F6A23F"},{"p":[16.6,111.2,16.8,107.4,19.2,110],"c":"#FFB3C1"},{"p":[25.4,111.2,25.2,107.4,22.8,110],"c":"#FFB3C1"},{"e":[21,128,4,4.6],"c":"#FFF3E0"},{"e":[18,133,2.6,1.6],"c":"#FFF3E0"},{"e":[24,133,2.6,1.6],"c":"#FFF3E0"}],"deco":[{"e":[18.6,114.6,1.1,1.5],"c":"#2A1E2E"},{"e":[23.4,114.6,1.1,1.5],"c":"#2A1E2E"},{"o":[18.3,114.1,0.4],"c":"#FFFFFF"},{"o":[23.1,114.1,0.4],"c":"#FFFFFF"},{"p":[20.2,116.8,21.8,116.8,21,117.8],"c":"#E8607A"},{"l":[21,117.8,21,118.6,19.8,119.2],"w":0.45,"c":"#2A1E2E"},{"l":[21,118.6,22.2,119.2],"w":0.45,"c":"#2A1E2E"},{"l":[16,117.6,12.6,117],"w":0.4,"c":"#2A1E2E"},{"l":[26,117.6,29.4,117],"w":0.4,"c":"#2A1E2E"},{"l":[21,108.8,21,111],"w":0.8,"c":"#D9822A"},{"l":[18.6,109.6,19.2,111.4],"w":0.8,"c":"#D9822A"},{"l":[23.4,109.6,22.8,111.4],"w":0.8,"c":"#D9822A"}]}}},{"id":"balloon","name":"Heart Balloon","layers":{"extra-back":{"shapes":[{"l":[70.4,82.0,70.85,80.24,71.47,77.78,72.2,74.88,73.0,71.78,73.82,68.74,74.6,66.0,75.39,63.52,76.24,61.07,77.1,58.69,77.94,56.37,78.72,54.14,79.4,52.0,79.99,49.87,80.53,47.7,81.0,45.62,81.41,43.74,81.74,42.16,82,41],"w":0.6,"c":"#6A7489"},{"p":[82.0,26.58,82.16,25.8,83.19,24.05,85.36,22.66,88.17,22.72,90.56,24.44,91.5,27.18,90.56,30.11,88.17,32.82,85.36,35.25,83.19,37.42,82.16,39.03,82.0,39.64,81.84,39.03,80.81,37.42,78.64,35.25,75.83,32.82,73.44,30.11,72.5,27.18,73.44,24.44,75.83,22.72,78.64,22.66,80.81,24.05,81.84,25.8],"c":"#EF3E5C"},{"p":[80.6,41.6,83.4,41.6,82,39.6],"c":"#C9303E"}],"deco":[{"e":[77.6,26,1.8,3,30],"c":"#FFB3BE"}]}}},{"id":"frog","name":"Frog Prince","layers":{"extra":{"shapes":[{"e":[79,128,8.2,6],"c":"#6CC24A"},{"e":[79,119,7.2,5.4],"c":"#6CC24A"},{"o":[75.2,114.6,2.9],"c":"#6CC24A"},{"o":[82.8,114.6,2.9],"c":"#6CC24A"},{"e":[73.2,133.2,3.2,1.6],"c":"#4E9E33"},{"e":[84.8,133.2,3.2,1.6],"c":"#4E9E33"},{"e":[79,128.6,4.6,3.6],"c":"#C9F2A6"},{"p":[76.4,113.6,76,109,77.8,111,79,108.2,80.2,111,82,109,81.6,113.6],"c":"#FFD447"}],"deco":[{"o":[75.2,114.6,1.4],"c":"#2A1E2E"},{"o":[82.8,114.6,1.4],"c":"#2A1E2E"},{"o":[74.8,114.1,0.45],"c":"#FFFFFF"},{"o":[82.4,114.1,0.45],"c":"#FFFFFF"},{"l":[82.09,120.07,81.66,120.6,80.95,121.03,80.03,121.3,79.0,121.4,77.97,121.3,77.05,121.03,76.34,120.6,75.91,120.07],"w":0.55,"c":"#2A1E2E"},{"e":[74.4,120,1.2,0.7],"c":"#F49AAB"},{"e":[83.6,120,1.2,0.7],"c":"#F49AAB"},{"o":[79,111.4,0.6],"c":"#EF3E5C"}]}}}]}]},
 "games": {}}/*ENDART*/;
 const THEMES = [
-  { id: 'princess-easy', title: 'Princesses and Unicorns: Easy', note: 'Crowns, slippers, castles and unicorns with big sections and only a few colors.' },
-  { id: 'princess', title: 'Princesses and Unicorns: Medium', note: 'Lots of tiny sections, and up to 20 colors. Pinch the picture to get close.' },
-  { id: 'princess-big', title: 'Princesses and Unicorns: Big Pictures', note: 'Hundreds of sections and dozens of colors. Big pictures to finish over a few days.' },
-  { id: 'christmas-easy', title: 'Christmas: Easy', note: 'Baubles, stockings, presents, a snowman, a reindeer and a penguin, with big sections and only a few colors.' },
-  { id: 'christmas', title: 'Christmas: Medium', note: 'A tree, Santa, a gingerbread house, a wreath, cookies and a snow globe, with lots of small sections.' },
-  { id: 'christmas-big', title: 'Christmas: Big Pictures', note: 'Santa\'s sleigh, Christmas Eve, the elves\' workshop, a snowy village, sledding and the North Pole.' },
-  { id: 'hearts', title: 'Hearts', note: 'Balloons, a teddy bear, a love letter, a garden, a quilt and a mandala, all full of hearts. Easiest first.' },
-  { id: 'bears', title: 'Bears', note: 'A bear face, a honey bear, a panda, polar bears, a teddy bears\' picnic and bears by a river. Easiest first.' },
-  { id: 'bunnies', title: 'Bunnies', note: 'A bunny face, a bunny with a carrot, an Easter bunny, a burrow, a vegetable patch and a meadow. Easiest first.' },
-  { id: 'animals', title: 'Cute Animals', note: 'A pig, a puppy, kittens, a fox cub, a farm and a jungle full of friends. Easiest first.' },
-  { id: 'ocean', title: 'Under the Sea', note: 'A whale, a sea turtle, an octopus, dolphins, seahorses and a whole ocean of friends. Easiest first.' },
-  { id: 'bugs', title: 'Garden Bugs', note: 'A ladybug, a bumblebee, a snail, a caterpillar and its butterfly, a beehive and a garden full of bugs. Easiest first.' },
-  { id: 'dinosaurs', title: 'Dinosaurs', note: 'A dino egg, a long neck, a stegosaurus, a triceratops family, a dino valley and a whole dinosaur world. Easiest first.' },
-  { id: 'sweets', title: 'Sweets and Treats', note: 'A lollipop, a donut, a sundae, a birthday cake, a candy shop and a land made of candy. Easiest first.' },
-  { id: 'toys', title: 'Toys', note: 'A spinning top, a rocking horse, a toy train, a dollhouse, a toy box and a toy shop. Easiest first.' },
-  { id: 'houses', title: 'Houses', note: 'A birdhouse, a mushroom house, a treehouse, a cottage, a village street and a rainbow town by the sea. Easiest first.' },
-  { id: 'space', title: 'Space', note: 'A ringed planet, a little astronaut, the Moon, alien friends, a space station and the whole solar system. Easiest first.' },
-  { id: 'children', title: 'Children', note: 'Children flying kites, swinging, building sandcastles, playing and having a birthday party. Easiest first.' },
-  { id: 'families', title: 'Families', note: 'Moms, dads, grandparents, children, babies and pets, posing for their portraits. Easiest first.' },
+  { id: 'princess-easy', title: 'Princesses and Unicorns: Easy', note: 'Crowns, slippers, castles and unicorns with big sections and only a few colors.', pt: ['Princesas e unicórnios: fáceis', 'Coroas, sapatinhos, castelos e unicórnios, com partes grandes e poucas cores.'] },
+  { id: 'princess', title: 'Princesses and Unicorns: Medium', note: 'Lots of tiny sections, and up to 20 colors. Pinch the picture to get close.', pt: ['Princesas e unicórnios: médios', 'Muitas partes pequeninas e até 20 cores. Afasta dois dedos no desenho para aproximar.'] },
+  { id: 'princess-big', title: 'Princesses and Unicorns: Big Pictures', note: 'Hundreds of sections and dozens of colors. Big pictures to finish over a few days.', pt: ['Princesas e unicórnios: desenhos grandes', 'Centenas de partes e dezenas de cores. Desenhos grandes para acabar em vários dias.'] },
+  { id: 'christmas-easy', title: 'Christmas: Easy', note: 'Baubles, stockings, presents, a snowman, a reindeer and a penguin, with big sections and only a few colors.', pt: ['Natal: fáceis', 'Bolas, meias, presentes, um boneco de neve, uma rena e um pinguim, com partes grandes e poucas cores.'] },
+  { id: 'christmas', title: 'Christmas: Medium', note: 'A tree, Santa, a gingerbread house, a wreath, cookies and a snow globe, with lots of small sections.', pt: ['Natal: médios', 'Uma árvore, o Pai Natal, uma casinha de gengibre, uma coroa, bolachas e um globo de neve, com muitas partes pequenas.'] },
+  { id: 'christmas-big', title: 'Christmas: Big Pictures', note: 'Santa\'s sleigh, Christmas Eve, the elves\' workshop, a snowy village, sledding and the North Pole.', pt: ['Natal: desenhos grandes', 'O trenó do Pai Natal, a véspera de Natal, a oficina dos duendes, uma aldeia com neve, descidas de trenó e o Polo Norte.'] },
+  { id: 'hearts', title: 'Hearts', note: 'Balloons, a teddy bear, a love letter, a garden, a quilt and a mandala, all full of hearts. Easiest first.', pt: ['Corações', 'Balões, um ursinho, uma carta de amor, um jardim, uma manta e uma mandala, cheios de corações. Os mais fáceis primeiro.'] },
+  { id: 'bears', title: 'Bears', note: 'A bear face, a honey bear, a panda, polar bears, a teddy bears\' picnic and bears by a river. Easiest first.', pt: ['Ursos', 'Uma cara de urso, um urso do mel, um panda, ursos polares, um piquenique de ursinhos e ursos junto a um rio. Os mais fáceis primeiro.'] },
+  { id: 'bunnies', title: 'Bunnies', note: 'A bunny face, a bunny with a carrot, an Easter bunny, a burrow, a vegetable patch and a meadow. Easiest first.', pt: ['Coelhos', 'Uma cara de coelho, um coelho com uma cenoura, o coelhinho da Páscoa, uma toca, uma horta e um prado. Os mais fáceis primeiro.'] },
+  { id: 'animals', title: 'Cute Animals', note: 'A pig, a puppy, kittens, a fox cub, a farm and a jungle full of friends. Easiest first.', pt: ['Animais fofinhos', 'Um porquinho, um cachorrinho, gatinhos, uma raposinha, uma quinta e uma selva cheia de amigos. Os mais fáceis primeiro.'] },
+  { id: 'ocean', title: 'Under the Sea', note: 'A whale, a sea turtle, an octopus, dolphins, seahorses and a whole ocean of friends. Easiest first.', pt: ['No fundo do mar', 'Uma baleia, uma tartaruga marinha, um polvo, golfinhos, cavalos-marinhos e um oceano cheio de amigos. Os mais fáceis primeiro.'] },
+  { id: 'bugs', title: 'Garden Bugs', note: 'A ladybug, a bumblebee, a snail, a caterpillar and its butterfly, a beehive and a garden full of bugs. Easiest first.', pt: ['Bichinhos do jardim', 'Uma joaninha, um abelhão, um caracol, uma lagarta e a sua borboleta, uma colmeia e um jardim cheio de bichinhos. Os mais fáceis primeiro.'] },
+  { id: 'dinosaurs', title: 'Dinosaurs', note: 'A dino egg, a long neck, a stegosaurus, a triceratops family, a dino valley and a whole dinosaur world. Easiest first.', pt: ['Dinossauros', 'Um ovo de dinossauro, um pescoçudo, um estegossauro, uma família de tricerátops, um vale e um mundo de dinossauros. Os mais fáceis primeiro.'] },
+  { id: 'sweets', title: 'Sweets and Treats', note: 'A lollipop, a donut, a sundae, a birthday cake, a candy shop and a land made of candy. Easiest first.', pt: ['Doces e guloseimas', 'Um chupa-chupa, um donut, uma taça de gelado, um bolo de anos, uma loja de doces e uma terra feita de doces. Os mais fáceis primeiro.'] },
+  { id: 'toys', title: 'Toys', note: 'A spinning top, a rocking horse, a toy train, a dollhouse, a toy box and a toy shop. Easiest first.', pt: ['Brinquedos', 'Um pião, um cavalinho de baloiço, um comboio, uma casa de bonecas, uma caixa de brinquedos e uma loja de brinquedos. Os mais fáceis primeiro.'] },
+  { id: 'houses', title: 'Houses', note: 'A birdhouse, a mushroom house, a treehouse, a cottage, a village street and a rainbow town by the sea. Easiest first.', pt: ['Casas', 'Uma casinha dos pássaros, uma casa-cogumelo, uma casa na árvore, uma casinha com jardim, uma rua de aldeia e uma vila arco-íris à beira-mar. Os mais fáceis primeiro.'] },
+  { id: 'space', title: 'Space', note: 'A ringed planet, a little astronaut, the Moon, alien friends, a space station and the whole solar system. Easiest first.', pt: ['Espaço', 'Um planeta com anéis, um pequeno astronauta, a Lua, amigos extraterrestres, uma estação espacial e o sistema solar. Os mais fáceis primeiro.'] },
+  { id: 'children', title: 'Children', note: 'Children flying kites, swinging, building sandcastles, playing and having a birthday party. Easiest first.', pt: ['Crianças', 'Crianças a lançar papagaios, nos baloiços, a fazer castelos de areia, a brincar e numa festa de anos. Os mais fáceis primeiro.'] },
+  { id: 'families', title: 'Families', note: 'Moms, dads, grandparents, children, babies and pets, posing for their portraits. Easiest first.', pt: ['Famílias', 'Mães, pais, avós, crianças, bebés e animais de estimação a posar para o retrato. Os mais fáceis primeiro.'] },
 ];
 
 /*GEN*/
@@ -23428,11 +23431,11 @@ function fillCard(p) {
   const b = cards.get(p.id);
   if (!b) return;
   const painted = getPainted(p), n = countPainted(painted), done = n === p.n, pct = Math.round((n / p.n) * 100);
-  b.setAttribute('aria-label', `${p.name}, level ${p.level}, ${p.n} sections, ${done ? 'finished' : pct + '% colored'}`);
+  b.setAttribute('aria-label', t('sectionsN', { name: nameOf(p), level: p.level, n: p.n, state: done ? t('finished') : t('colored', { n: pct }) }));
   drawThumb(b.querySelector('canvas'), p);
   b.classList.remove('is-loading');
   b.querySelector('.badge').hidden = !done;
-  b.querySelector('.card-status').innerHTML = done ? '<span class="done-tag">Done</span>' : `<span class="meter"><span style="width:${pct}%"></span></span>`;
+  b.querySelector('.card-status').innerHTML = done ? `<span class="done-tag">${lang === 'pt' ? 'Feito' : 'Done'}</span>` : `<span class="meter"><span style="width:${pct}%"></span></span>`;
 }
 
 function renderShelf() {
@@ -23440,28 +23443,27 @@ function renderShelf() {
   cards.clear();
   const order = [];
   const groups = [
-    ...THEMES.map((th) => ({ head: `<h2>${th.title}</h2>`, note: th.note, pics: PICS.filter((p) => p.theme === th.id) })),
+    ...THEMES.map((th) => ({ head: `<h2 data-theme="${th.id}"></h2>`, pics: PICS.filter((p) => p.theme === th.id) })),
     ...LEVELS.map((lv) => ({
-      head: `<h2>Level ${lv.n}</h2>` +
-        `<span class="marks" role="img" aria-label="Difficulty ${lv.n} of ${LEVELS.length}">${LEVELS.map((l) => `<i class="${l.n <= lv.n ? 'on' : ''}"></i>`).join('')}</span>`,
-      note: lv.note,
+      head: `<h2 data-level="${lv.n}"></h2>` +
+        `<span class="marks" role="img" data-of="${lv.n}">${LEVELS.map((l) => `<i class="${l.n <= lv.n ? 'on' : ''}"></i>`).join('')}</span>`,
       pics: PICS.filter((p) => p.level === lv.n && !p.theme),
     })),
   ];
   groups.forEach((gr) => {
     const sec = document.createElement('section');
     sec.className = 'level';
-    sec.innerHTML = `<div class="level-head">${gr.head}<p>${gr.note}</p></div><div class="shelf"></div>`;
+    sec.innerHTML = `<div class="level-head">${gr.head}<p></p></div><div class="shelf"></div>`;
     const grid = sec.querySelector('.shelf');
     gr.pics.forEach((p) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'card is-loading';
-      b.setAttribute('aria-label', p.name);
+      b.dataset.pic = p.id;
       b.innerHTML =
         `<span class="thumb"><canvas></canvas><span class="badge" hidden>${STAR}</span></span>` +
-        `<span class="card-name">${p.name}</span>` +
-        `<span class="card-foot">${p.colors.length > 8 ? `<span class="ncol">${p.colors.length} colors</span>` : `<span class="dots">${p.colors.map((c) => `<i style="--c:${c}"></i>`).join('')}</span>`}<span class="card-status" style="display:contents"></span></span>`;
+        `<span class="card-name"></span>` +
+        `<span class="card-foot">${p.colors.length > 8 ? `<span class="ncol" data-n="${p.colors.length}"></span>` : `<span class="dots">${p.colors.map((c) => `<i style="--c:${c}"></i>`).join('')}</span>`}<span class="card-status" style="display:contents"></span></span>`;
       b.addEventListener('click', () => go(p.id));
       grid.append(b);
       cards.set(p.id, b);
@@ -23469,10 +23471,31 @@ function renderShelf() {
     });
     shelf.append(sec);
   });
+  shelfWords();
   // Pictures get cut up in shelf order, top first; each card fills in when its picture is ready.
   order.forEach((p) => (p.th ? fillCard(p) : prepare(p).then(() => fillCard(p))));
   if (watcher) watcher.disconnect();
   watcher = hurryWhenSeen(new Map(order.map((p) => [cards.get(p.id), p])));
+}
+// The shelf's words, in her language.
+function shelfWords() {
+  shelf.querySelectorAll('h2[data-theme]').forEach((h) => {
+    const th = THEMES.find((x) => x.id === h.dataset.theme), pt = lang === 'pt' && th.pt;
+    h.textContent = pt ? pt[0] : th.title;
+    h.nextElementSibling.textContent = pt ? pt[1] : th.note;
+  });
+  shelf.querySelectorAll('h2[data-level]').forEach((h) => {
+    const lv = LEVELS[h.dataset.level - 1];
+    h.textContent = t('level', { n: lv.n });
+    h.nextElementSibling.setAttribute('aria-label', t('difficulty', { n: lv.n, of: LEVELS.length }));
+    h.parentNode.querySelector('p').textContent = lang === 'pt' ? lv.pt : lv.note;
+  });
+  shelf.querySelectorAll('.ncol').forEach((x) => { x.textContent = t('colorsN', { n: x.dataset.n }); });
+  cards.forEach((b, id) => {
+    const p = PICS.find((q) => q.id === id);
+    b.querySelector('.card-name').textContent = nameOf(p);
+    if (p.th) fillCard(p); else b.setAttribute('aria-label', nameOf(p));
+  });
 }
 let watcher = null;
 // Cards scrolled into view jump the cutting queue, so a long shelf fills in where the child is looking.
@@ -23664,8 +23687,8 @@ function openBoard(p) {
   if (cur && cur.pic === p && !board.hidden) return;
   resetInput();
   showScreen(board);
-  $('#pic-name').textContent = p.name;
-  $('#pic-level').textContent = `Level ${p.level}`;
+  $('#pic-name').textContent = nameOf(p);
+  $('#pic-level').textContent = t('level', { n: p.level });
   disarmReset();
   if (!p.g) {
     // Still being cut up: show the empty sheet and come back when it's ready.
@@ -23700,7 +23723,7 @@ function openBoard(p) {
   };
   snapView = null;
   baseOK = false;
-  cv.setAttribute('aria-label', `${p.name} coloring sheet. Arrow keys pick a section, Enter colors it, number keys or the [ and ] keys pick a paint pot, plus and minus zoom.`);
+  cv.setAttribute('aria-label', t('sheetHelp', { name: nameOf(p) }));
   renderPots();
   updateMeter();
   if (isDone()) showDone(false); else hideDone();
@@ -23796,7 +23819,7 @@ function updatePots() {
     b.classList.toggle('is-done', done);
     b.disabled = done;
     b.setAttribute('aria-checked', String(t === cur.sel));
-    b.setAttribute('aria-label', `Paint ${t + 1}, ${done ? 'all done' : cur.left[t] + ' left'}`);
+    b.setAttribute('aria-label', tr(UI.potN, { n: t + 1, state: done ? tr(UI.allDone) : tr(UI.nLeft, { n: cur.left[t] }) }));
     b.style.setProperty('--p', p.total[t] ? 1 - cur.left[t] / p.total[t] : 1);
   });
 }
@@ -24366,7 +24389,7 @@ function disarmReset() {
   clearTimeout(armTimer);
   armTimer = 0;
   resetBtn.classList.remove('armed');
-  resetLbl.textContent = 'Start over';
+  resetLbl.textContent = t('startOver');
 }
 function clearPicture() {
   cur.painted.fill(0);
@@ -24386,7 +24409,7 @@ resetBtn.addEventListener('click', () => {
   if (armTimer) { disarmReset(); clearPicture(); return; }
   if (countPainted(cur.painted) === 0) return;
   resetBtn.classList.add('armed');
-  resetLbl.textContent = 'Tap again to clear';
+  resetLbl.textContent = t('tapAgainClear');
   armTimer = setTimeout(disarmReset, 3000);
 });
 
@@ -24395,7 +24418,7 @@ function showDone(fresh) {
   potsEl.hidden = true;
   doneEl.hidden = false;
   doneEl.classList.toggle('fresh', fresh);
-  $('#done-title').textContent = `You colored the ${cur.pic.name.toLowerCase()}!`;
+  $('#done-title').textContent = t('youColored', { name: theName(cur.pic) });
 }
 function hideDone() { doneEl.hidden = true; potsEl.hidden = false; layoutPots(); }
 function celebrate() {
@@ -24665,18 +24688,18 @@ function isFinished(p) {
 }
 function renderPieceSizes() {
   renderSizes($('#piece-sizes'), PIECES, pieceCount().n, (x) => gridIcon(x.cols, x.rows, (r, c) => FUN[(r + c * 3) % 4]),
-    (x) => `${x.n} pieces`, (n) => { settings.pieces = n; saveSettings(); renderPieceSizes(); });
+    (x) => t('piecesN', { n: x.n }), (n) => { settings.pieces = n; saveSettings(); renderPieceSizes(); });
 }
 function showPuzzles() {
   showScreen(puzzlesScreen);
   renderPieceSizes();
   // Built again only when the finished pictures change: iPad Safari is slow to free canvas memory.
-  const mine = PICS.filter(isFinished), key = mine.map((p) => p.id).join();
+  const mine = PICS.filter(isFinished), key = lang + mine.map((p) => p.id).join();
   if (key === puzzleKey) return;
   puzzleKey = key;
   const groups = [];
-  if (mine.length) groups.push({ title: 'You painted these', note: 'Every picture you finish painting turns into a puzzle.', pics: mine });
-  groups.push({ title: 'More puzzles', note: 'Big, bright pictures to start with.', pics: PICS.filter((p) => p.level <= 2 && !mine.includes(p)) });
+  if (mine.length) groups.push({ title: t('youPainted'), note: t('youPaintedNote'), pics: mine });
+  groups.push({ title: t('morePuzzles'), note: t('morePuzzlesNote'), pics: PICS.filter((p) => p.level <= 2 && !mine.includes(p)) });
   puzzleShelf.textContent = '';
   const byCard = new Map();
   groups.forEach((gr) => {
@@ -24688,8 +24711,9 @@ function showPuzzles() {
       b.type = 'button';
       b.className = 'card is-loading';
       b.dataset.pic = p.id;
-      b.setAttribute('aria-label', `${p.name} puzzle`);
-      b.innerHTML = `<span class="thumb"><canvas></canvas></span><span class="card-name">${p.name}</span>`;
+      b.setAttribute('aria-label', t('puzzleOf', { name: nameOf(p) }));
+      b.innerHTML = `<span class="thumb"><canvas></canvas></span><span class="card-name"></span>`;
+      b.querySelector('.card-name').textContent = nameOf(p);
       b.addEventListener('click', () => go('puzzle/' + p.id));
       sec.querySelector('.shelf').append(b);
       byCard.set(b, p);
@@ -24718,7 +24742,7 @@ function openJigsaw(p) {
   if (jig && jig.p === p) { showScreen(jigScreen); return; }
   stopJigsaw();
   showScreen(jigScreen);
-  $('#jig-name').textContent = p.name;
+  $('#jig-name').textContent = nameOf(p);
   const J = jig = { p, pieces: [], img: document.createElement('canvas'), ready: false, drag: null };
   jigLoading.hidden = false;
   jigBoard.hidden = true;
@@ -24957,7 +24981,7 @@ const pairCount = () => sizeOf(PAIRS, settings.pairs, 6);
 let mem = null;
 
 function renderPairSizes() {
-  renderSizes($('#pair-sizes'), PAIRS, pairCount().n, (x) => gridIcon(x.cols, x.rows, () => '#8E5CE6'), (x) => `${x.shown} cards`,
+  renderSizes($('#pair-sizes'), PAIRS, pairCount().n, (x) => gridIcon(x.cols, x.rows, () => '#8E5CE6'), (x) => t('cardsN', { n: x.shown }),
     (n) => { settings.pairs = n; saveSettings(); renderPairSizes(); newMemory(); });
 }
 function showMemory() {
@@ -24977,7 +25001,7 @@ function newMemory() {
     b.type = 'button';
     b.className = 'mcard';
     b.dataset.pic = p.id;
-    b.setAttribute('aria-label', 'A card, face down');
+    b.setAttribute('aria-label', t('cardDown'));
     b.innerHTML = `<span class="mcard-in"><span class="mcard-back">${STAR}</span><span class="mcard-face"><canvas></canvas></span></span>`;
     const card = { p, el: b, up: false, matched: false };
     b.addEventListener('click', () => flipCard(M, card));
@@ -25030,7 +25054,7 @@ function flipCard(M, card) {
   if (M.open.length === 2) closeCards(M);  // two that didn't match: turn them back now
   card.up = true;
   card.el.classList.add('up');
-  card.el.setAttribute('aria-label', card.p.name);
+  card.el.setAttribute('aria-label', nameOf(card.p));
   sfx.flip(true);
   M.open.push(card);
   if (M.open.length < 2) return;
@@ -25045,7 +25069,7 @@ function flipCard(M, card) {
   }
   M.open = [];
   M.found++;
-  [a, b].forEach((c) => { c.matched = true; c.el.classList.add('matched'); c.el.setAttribute('aria-label', `${c.p.name}, found`); });
+  [a, b].forEach((c) => { c.matched = true; c.el.classList.add('matched'); c.el.setAttribute('aria-label', t('cardFound', { name: nameOf(c.p) })); });
   setTimeout(() => {
     if (mem !== M) return;
     sfx.match();
@@ -25056,7 +25080,7 @@ function flipCard(M, card) {
 function closeCards(M) {
   clearTimeout(M.timer);
   if (M.open.length) sfx.flip(false);
-  M.open.forEach((c) => { c.up = false; c.el.classList.remove('up', 'nope'); c.el.setAttribute('aria-label', 'A card, face down'); });
+  M.open.forEach((c) => { c.up = false; c.el.classList.remove('up', 'nope'); c.el.setAttribute('aria-label', t('cardDown')); });
   M.open = [];
 }
 function winMemory(M) {
@@ -25231,7 +25255,7 @@ function dotIcon(n) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 }
 function renderDotSizes() {
-  renderSizes($('#dot-sizes'), DOT_SIZES, dotCount(), (x) => dotIcon(x.n), (x) => `${x.n} dots`,
+  renderSizes($('#dot-sizes'), DOT_SIZES, dotCount(), (x) => dotIcon(x.n), (x) => t('dotsN', { n: x.n }),
     (n) => { settings.dots = n; saveSettings(); renderDotSizes(); showDots(); });
 }
 function drawDotThumb(cv, dots) {
@@ -25244,13 +25268,13 @@ function drawDotThumb(cv, dots) {
 function showDots() {
   showScreen(dotsScreen);
   renderDotSizes();
-  const n = dotCount(), key = n + ':' + [...dotsDone].join();
+  const n = dotCount(), key = lang + n + ':' + [...dotsDone].join();
   if (key === dotsKey) return;
   dotsKey = key;
   dotsShelf.textContent = '';
   const sec = document.createElement('section');
   sec.className = 'level';
-  sec.innerHTML = '<div class="level-head"><h2>Hidden pictures</h2><p>Each one is a surprise until all its dots are joined.</p></div><div class="shelf"></div>';
+  sec.innerHTML = `<div class="level-head"><h2>${t('hidden')}</h2><p>${t('hiddenNote')}</p></div><div class="shelf"></div>`;
   dotsShelf.append(sec);
   const byCard = new Map();
   dotPics().forEach((p) => {
@@ -25260,9 +25284,9 @@ function showDots() {
     b.type = 'button';
     b.className = 'card is-loading';
     b.dataset.pic = p.id;
-    b.setAttribute('aria-label', done ? `${p.name}, dot to dot` : 'A hidden picture');
+    b.setAttribute('aria-label', done ? t('dotsOf', { name: nameOf(p) }) : t('aHidden'));
     b.innerHTML = `<span class="thumb"><canvas></canvas>${done ? `<span class="badge">${STAR}</span>` : '<span class="mystery">?</span>'}</span>` +
-      `<span class="card-name">${done ? p.name : '&nbsp;'}</span>`;
+      `<span class="card-name">${done ? nameOf(p).replace(/[<&]/g, '') : '&nbsp;'}</span>`;
     b.addEventListener('click', () => go('dots/' + p.id));
     sec.querySelector('.shelf').append(b);
     const cv = b.querySelector('canvas');
@@ -25287,7 +25311,7 @@ function openDots(p) {
   stopDots();
   showScreen(dotPlay);
   const D = dotGame = { p, n: dotCount(), k: 0, done: false, ready: false, reveal: 0, raf: 0 };
-  $('#dot-name').textContent = dotsDone.has(p.id) ? p.name : 'Dot to Dot';
+  $('#dot-name').textContent = dotsDone.has(p.id) ? nameOf(p) : t('dotToDot');
   dotDone.hidden = true;
   dotDone.classList.remove('fresh');
   dotNext.hidden = true;
@@ -25405,8 +25429,9 @@ function revealDots(D) {
 function finishDots(D) {
   dotsDone.add(D.p.id);
   store.set(DOTS_DONE, JSON.stringify([...dotsDone]));
-  $('#dot-name').textContent = D.p.name;
-  $('#dot-title').textContent = `It's the ${D.p.name.toLowerCase()}!`;
+  $('#dot-name').textContent = nameOf(D.p);
+  $('#dot-title').textContent = itsName(D.p);
+  setTimeout(() => { if (dotGame === D) say(itsName(D.p)); }, 700);
   dotDone.hidden = false;
   dotDone.classList.add('fresh');
   sfx.fanfare();
@@ -25461,7 +25486,7 @@ function showStickers() {
       b.className = 'scene-btn';
       b.dataset.id = sc.id;
       b.setAttribute('role', 'radio');
-      b.setAttribute('aria-label', sc.name);
+      b.setAttribute('aria-label', ptOr('scenes', sc.id, sc.name));
       const cv = document.createElement('canvas');
       b.append(cv);
       const c = fitCanvas(cv, 92, 69);
@@ -25475,7 +25500,7 @@ function showStickers() {
       b.type = 'button';
       b.className = 'tray-sticker';
       b.dataset.id = a.id;
-      b.setAttribute('aria-label', a.name);
+      b.setAttribute('aria-label', ptOr('stickers', a.id, a.name));
       const cv = document.createElement('canvas');
       b.append(cv);
       const d = stickerDims(a), L = 76;
@@ -25748,7 +25773,7 @@ stickerTools.addEventListener('click', (e) => {
 });
 function disarmClear() {
   clearBtn.classList.remove('armed');
-  $('#sticker-clear-lbl').textContent = 'Clear';
+  $('#sticker-clear-lbl').textContent = t('clear');
   if (stk) clearTimeout(stk.arm);
 }
 clearBtn.addEventListener('click', () => {
@@ -25756,7 +25781,7 @@ clearBtn.addEventListener('click', () => {
   if (!S || !S.items.length) return;
   if (!clearBtn.classList.contains('armed')) {
     clearBtn.classList.add('armed');
-    $('#sticker-clear-lbl').textContent = 'Clear all?';
+    $('#sticker-clear-lbl').textContent = t('clearSure');
     clearTimeout(S.arm);
     S.arm = setTimeout(disarmClear, 3000);
     return;
@@ -25813,7 +25838,7 @@ function buildDressTabs() {
     b.className = 'dress-tab';
     b.dataset.cat = cat.id;
     b.setAttribute('role', 'tab');
-    b.setAttribute('aria-label', cat.name);
+    b.setAttribute('aria-label', dressName(cat));
     b.append(document.createElement('canvas'));
     b.addEventListener('click', () => {
       if (dress.tab === cat.id) return;
@@ -25829,14 +25854,14 @@ function buildDressOptions() {
   const cat = DU.categories.find((c) => c.id === dress.tab), opts = $('#dress-options'), sw = $('#dress-colors');
   opts.querySelectorAll('canvas').forEach((cv) => { cv.width = cv.height = 0; });
   opts.textContent = '';
-  opts.setAttribute('aria-label', cat.name);
+  opts.setAttribute('aria-label', dressName(cat));
   cat.styles.forEach((st) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'dress-opt';
     b.dataset.style = st.id;
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-label', st.name);
+    b.setAttribute('aria-label', dressName(cat, st));
     b.append(document.createElement('canvas'));
     b.addEventListener('click', () => { dress.pick.styles[cat.id] = st.id; dressChanged(); });
     opts.append(b);
@@ -25851,7 +25876,7 @@ function buildDressOptions() {
       b.dataset.i = i;
       b.style.setProperty('--c', shades[0]);
       b.setAttribute('role', 'radio');
-      b.setAttribute('aria-label', `${cat.name} color ${i + 1}`);
+      b.setAttribute('aria-label', t('colorOf', { what: dressName(cat), n: i + 1 }));
       b.addEventListener('click', () => { dress.pick.colors[cat.slot] = i; dressChanged(); });
       sw.append(b);
     });
@@ -26017,7 +26042,89 @@ const UI = {
   hello: { en: 'Say hello', pt: 'Diz olá' },
   hi: { en: 'Hello! Pick a game!', pt: 'Olá! Escolhe um jogo!' },
   refresh: { en: 'Get the newest version', pt: 'Ir buscar a versão mais nova' },
+  grownUps: { en: 'For grown-ups: no ads, nothing to buy, and nothing leaves this device.', pt: 'Para os crescidos: sem anúncios, nada para comprar, e nada sai deste aparelho.' },
+  whyGames: { en: 'Why these games', pt: 'Porquê estes jogos' },
+  paint: { en: 'Paint', pt: 'Pintar' },
+  paintHelp: { en: 'Pick a picture. Tap a paint pot, then tap every section that has its number. Can\'t find one? Tap the pot again.',
+    pt: 'Escolhe um desenho. Toca num pote de tinta e depois em todas as partes com o número dele. Não encontras nenhuma? Toca outra vez no pote.' },
+  savedNote: { en: 'Your coloring is saved on this device, so you can stop and come back later.', pt: 'As tuas pinturas ficam guardadas neste aparelho: podes parar e continuar mais tarde.' },
+  level: { en: 'Level {n}', pt: 'Nível {n}' },
+  difficulty: { en: 'Difficulty {n} of {of}', pt: 'Dificuldade {n} de {of}' },
+  colorsN: { en: '{n} colors', pt: '{n} cores' },
+  sectionsN: { en: '{name}, level {level}, {n} sections, {state}', pt: '{name}, nível {level}, {n} partes, {state}' },
+  finished: { en: 'finished', pt: 'acabado' },
+  colored: { en: '{n}% colored', pt: '{n}% pintado' },
+  puzzles: { en: 'Puzzles', pt: 'Puzzles' },
+  puzzlesHelp: { en: 'Pick how many pieces, then a picture. Every picture you finish painting turns up here too.', pt: 'Escolhe quantas peças e depois um desenho. Os desenhos que acabares de pintar também aparecem aqui.' },
+  pieces: { en: 'Pieces', pt: 'Peças' },
+  piecesN: { en: '{n} pieces', pt: '{n} peças' },
+  youPainted: { en: 'You painted these', pt: 'Pintaste estes' },
+  youPaintedNote: { en: 'Every picture you finish painting turns into a puzzle.', pt: 'Cada desenho que acabas de pintar vira um puzzle.' },
+  morePuzzles: { en: 'More puzzles', pt: 'Mais puzzles' },
+  morePuzzlesNote: { en: 'Big, bright pictures to start with.', pt: 'Desenhos grandes e alegres para começar.' },
+  puzzleOf: { en: '{name} puzzle', pt: 'Puzzle: {name}' },
+  allPictures: { en: 'All pictures', pt: 'Todos os desenhos' },
+  pictures: { en: 'Pictures', pt: 'Desenhos' },
+  progress: { en: 'Picture progress', pt: 'Quanto já está pintado' },
+  zoomIn: { en: 'Zoom in', pt: 'Aproximar' },
+  zoomOut: { en: 'Zoom out', pt: 'Afastar' },
+  startOver: { en: 'Start over', pt: 'Recomeçar' },
+  tapAgainClear: { en: 'Tap again to clear', pt: 'Toca outra vez para apagar' },
+  gettingPicture: { en: 'Getting the picture ready…', pt: 'A preparar o desenho…' },
+  paintPots: { en: 'Paint pots', pt: 'Potes de tinta' },
+  potN: { en: 'Paint {n}, {state}', pt: 'Tinta {n}, {state}' },
+  allDone: { en: 'all done', pt: 'já está' },
+  nLeft: { en: '{n} left', pt: 'faltam {n}' },
+  sheetHelp: { en: '{name} coloring sheet. Arrow keys pick a section, Enter colors it, number keys or the [ and ] keys pick a paint pot, plus and minus zoom.',
+    pt: 'Folha para pintar: {name}. As setas escolhem uma parte, Enter pinta-a, os números ou as teclas [ e ] escolhem um pote, mais e menos aproximam.' },
+  youColored: { en: 'You colored {name}!', pt: 'Pintaste {name}!' },
+  nextPicture: { en: 'Next picture', pt: 'Próximo desenho' },
+  colorAgain: { en: 'Color again', pt: 'Pintar outra vez' },
+  allPuzzles: { en: 'All puzzles', pt: 'Todos os puzzles' },
+  gettingPuzzle: { en: 'Getting the puzzle ready…', pt: 'A preparar o puzzle…' },
+  didIt: { en: 'You did it!', pt: 'Conseguiste!' },
+  memory: { en: 'Memory', pt: 'Memória' },
+  cards: { en: 'Cards', pt: 'Cartas' },
+  cardsN: { en: '{n} cards', pt: '{n} cartas' },
+  cardDown: { en: 'A card, face down', pt: 'Uma carta virada para baixo' },
+  cardFound: { en: '{name}, found', pt: '{name}, encontrada' },
+  foundAll: { en: 'You found them all!', pt: 'Encontraste todos!' },
+  dotToDot: { en: 'Dot to Dot', pt: 'Liga os Pontos' },
+  dotsHelp: { en: 'Join the dots, 1, 2, 3, to find the hidden picture.', pt: 'Liga os pontos, 1, 2, 3, e descobre o desenho escondido.' },
+  dots: { en: 'Dots', pt: 'Pontos' },
+  dotsN: { en: '{n} dots', pt: '{n} pontos' },
+  allDots: { en: 'All dot to dots', pt: 'Todos os liga os pontos' },
+  hidden: { en: 'Hidden pictures', pt: 'Desenhos escondidos' },
+  hiddenNote: { en: 'Each one is a surprise until all its dots are joined.', pt: 'Cada um é uma surpresa até ligares todos os pontos.' },
+  aHidden: { en: 'A hidden picture', pt: 'Um desenho escondido' },
+  dotsOf: { en: '{name}, dot to dot', pt: '{name}, liga os pontos' },
+  gettingDots: { en: 'Getting the dots ready…', pt: 'A preparar os pontos…' },
+  foundIt: { en: 'You found it!', pt: 'Descobriste!' },
+  itsThe: { en: 'It\'s {name}!', pt: 'É {name}!' },
+  theyreThe: { en: 'It\'s {name}!', pt: 'São {name}!' },
+  nextOne: { en: 'Next one', pt: 'O próximo' },
+  moreDots: { en: 'More dots', pt: 'Mais pontos' },
+  stickers: { en: 'Stickers', pt: 'Autocolantes' },
+  clearAll: { en: 'Take all the stickers off', pt: 'Tirar todos os autocolantes' },
+  clear: { en: 'Clear', pt: 'Limpar' },
+  clearSure: { en: 'Clear all?', pt: 'Limpar tudo?' },
+  scenes: { en: 'Scenes', pt: 'Cenários' },
+  smaller: { en: 'Smaller', pt: 'Mais pequeno' },
+  bigger: { en: 'Bigger', pt: 'Maior' },
+  flip: { en: 'Flip', pt: 'Virar' },
+  takeOff: { en: 'Take it off', pt: 'Tirar' },
+  dressUp: { en: 'Dress Up', pt: 'Vestir' },
+  surpriseMe: { en: 'Surprise me', pt: 'Surpreende-me' },
+  surprise: { en: 'Surprise', pt: 'Surpresa' },
+  whatToChange: { en: 'What to change', pt: 'O que mudar' },
+  colors: { en: 'Colors', pt: 'Cores' },
+  colorOf: { en: '{what} color {n}', pt: '{what}: cor {n}' },
 };
+// The Portuguese for a sticker, scene or outfit when there is one, else the English name.
+const ptOr = (group, id, en) => (lang === 'pt' && PT[group] && PT[group][id]) || en;
+const dressName = (cat, st) => (lang === 'pt' && PT.dressup && (st ? PT.dressup.styles[cat.id + '/' + st.id] : PT.dressup.categories[cat.id])) || (st || cat).name;
+// "It's the bunny face!", and in Portuguese "É a cara de coelho!" or, for more than one, "São os balões!"
+const itsName = (p) => t(lang === 'pt' && /^(os|as) /.test(ptName(p) || '') ? 'theyreThe' : 'itsThe', { name: theName(p) });
 // The words for the language she's playing in: tr({ en, pt }), or t('key') from UI, with {name}s filled in from vars.
 const fill = (text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : text);
 const tr = (pair, vars) => fill(pair == null ? '' : typeof pair === 'string' ? pair : pair[lang] ?? pair.en ?? '', vars);
@@ -26038,6 +26145,26 @@ function applyLang(root = document) {
     langWatchers.forEach((f) => { try { f(lang); } catch (e) { console.warn(e); } });
   }
 }
+onLang(() => {
+  if (cards.size) shelfWords();
+  if (cur) {
+    $('#pic-name').textContent = nameOf(cur.pic);
+    $('#pic-level').textContent = t('level', { n: cur.pic.level });
+    if (!doneEl.hidden) $('#done-title').textContent = t('youColored', { name: theName(cur.pic) });
+    updatePots();
+  }
+  if (jig) $('#jig-name').textContent = nameOf(jig.p);
+  if (dotGame) {
+    $('#dot-name').textContent = dotsDone.has(dotGame.p.id) || dotGame.done ? nameOf(dotGame.p) : t('dotToDot');
+    if (!dotDone.hidden) $('#dot-title').textContent = itsName(dotGame.p);
+  }
+  if (!puzzlesScreen.hidden) showPuzzles();
+  if (!memScreen.hidden) renderPairSizes();
+  if (!dotsScreen.hidden) showDots();
+  document.querySelectorAll('.scene-btn').forEach((b) => { const sc = ART_DATA.scenes.find((x) => x.id === b.dataset.id); b.setAttribute('aria-label', ptOr('scenes', sc.id, sc.name)); });
+  document.querySelectorAll('.tray-sticker').forEach((b) => { const a = STICKS.get(b.dataset.id); b.setAttribute('aria-label', ptOr('stickers', a.id, a.name)); });
+  if (dress) { buildDressTabs(); buildDressOptions(); refreshDress(); }
+});
 function setLang(l) {
   if (!LANGS.includes(l) || l === lang) return;
   lang = l;
