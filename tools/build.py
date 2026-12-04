@@ -4,15 +4,18 @@
   python3 tools/build.py --fast   skip cutting the pictures (no section checks)
   python3 tools/build.py --lock   also lock the pictures that aren't locked yet; do this when you publish them
 
-It also writes ART_DATA, the stickers, scenes and dress-up princess from the modules in STICKERS, SCENES and DRESSUP.
+It also writes ART_DATA, the stickers, scenes and dress-up princess from the modules in STICKERS, SCENES and DRESSUP,
+plus each game's own art from tools/gen/game_<id>.py; the games themselves from games/*.js (see GAMES.md); and PT, the
+Portuguese names, from tools/gen/pt.json.
 
 A locked picture can't change its shapes, colors, deco, sp or res: saved progress is kept per section, so a picture
 that cuts differently loses it. Its name, level and shelf can still change.
 """
-import hashlib, io, json, os, re, subprocess, sys, contextlib
+import glob, hashlib, importlib, io, json, os, re, subprocess, sys, contextlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS, GEN, OUT = os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "gen"), os.path.join(ROOT, "tools", "out")
+GAMES_DIR = os.path.join(ROOT, "games")
 sys.path.insert(0, GEN)
 import level45, level6, princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts
 import christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families
@@ -83,18 +86,38 @@ def picture_list():
     return ",\n".join(parts), errors
 
 
+def game_art():
+    """Each game's own art: tools/gen/game_<id>.py has a list called art, of Art objects. By game id, then art id."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(GEN, "game_*.py"))):
+        name = os.path.basename(path)[:-3]
+        out[name[5:].replace("_", "-")] = [json.loads(a.js()) for a in importlib.import_module(name).art]
+    return out
+
+
 def art_text():
-    """ART_DATA: stickers, scenes and the dress-up princess, one item to a line."""
+    """ART_DATA: stickers, scenes, the dress-up princess and the games' own art, one item to a line."""
     one = lambda v: json.dumps(v, separators=(",", ":"))
     sticks = [json.loads(a.js()) for m in STICKERS for a in m.stickers]
     places = [json.loads(a.js()) for m in SCENES for a in m.scenes]
     d = DRESSUP.dressup
+    games = game_art()
     out = '{"stickers": [\n' + ",\n".join(one(a) for a in sticks) + '],\n"scenes": [\n' + ",\n".join(one(a) for a in places)
-    out += '],\n"dressup": {' + ",\n".join(f"{json.dumps(k)}: {one(v)}" for k, v in d.items()) + "}}"
-    return out, sticks, places, d
+    out += '],\n"dressup": {' + ",\n".join(f"{json.dumps(k)}: {one(v)}" for k, v in d.items()) + "}"
+    out += ',\n"games": {' + ",\n".join(f"{json.dumps(g)}: [\n" + ",\n".join(one(a) for a in arts) + "]" for g, arts in games.items()) + "}}"
+    return out, sticks, places, d, games
 
 
-def validate_art(sticks, places, d):
+def games_text():
+    """The games in games/*.js, each in a function of its own so its names stay its own."""
+    parts = []
+    for path in sorted(glob.glob(os.path.join(GAMES_DIR, "*.js"))):
+        src = open(path).read().rstrip("\n")
+        parts.append(f"/* games/{os.path.basename(path)} */\n(() => {{\n{src}\n}})();")
+    return "\n".join(parts), len(parts)
+
+
+def validate_art(sticks, places, d, games):
     errors = []
     def colors_ok(name, art, items, slots=()):
         for s in items:
@@ -103,7 +126,7 @@ def validate_art(sticks, places, d):
                 if not ok:
                     errors.append(f"{name}: color {c!r} is neither a paint, a #RRGGBB(AA) nor a slot")
                     return
-    for kind, items in (("sticker", sticks), ("scene", places)):
+    for kind, items in (("sticker", sticks), ("scene", places)) + tuple((f"game {g} art", arts) for g, arts in games.items()):
         ids = [a["id"] for a in items]
         errors += [f"{kind} {i}: id used twice" for i in sorted(set(ids)) if ids.count(i) > 1]
         for a in items: colors_ok(f"{kind} {a['id']}", a, a["shapes"] + a["deco"])
@@ -158,8 +181,11 @@ def main():
     more, notes, locked, unlocked = validate(pics, themes)
     errors += more
     with contextlib.redirect_stdout(io.StringIO()):
-        art, sticks, places, d = art_text()
-    errors += validate_art(sticks, places, d)
+        art, sticks, places, d, games = art_text()
+    errors += validate_art(sticks, places, d, games)
+    pt = json.load(open(os.path.join(GEN, "pt.json")))
+    missing = [p["id"] for p in pics if p["id"] not in pt.get("pictures", {})]
+    if missing: notes.append(f"{len(missing)} pictures have no Portuguese name in tools/gen/pt.json: " + ", ".join(missing[:8]) + (" ..." if len(missing) > 8 else ""))
     for n in notes: print("note:", n, flush=True)
     if errors:
         for e in errors: print("error:", e)
@@ -169,6 +195,11 @@ def main():
     page = page[:a] + "\n" + text + "\n" + page[b:]
     a, b = page.index("/*ART*/") + len("/*ART*/"), page.index("/*ENDART*/")
     page = page[:a] + art + page[b:]
+    a, b = page.index("/*PT*/") + len("/*PT*/"), page.index("/*ENDPT*/")
+    page = page[:a] + json.dumps(pt, ensure_ascii=False, separators=(",", ":")) + page[b:]
+    games_js, n_games = games_text()
+    a, b = page.index("/*GAMES*/") + len("/*GAMES*/"), page.index("/*ENDGAMES*/")
+    page = page[:a] + "\n" + games_js + ("\n" if games_js else "") + page[b:]
     page = re.sub(r"\d+ pictures, with shelves", f"{len(pics)} pictures, with shelves", page, count=1)
     open(page_path, "w").write(page)
     readme = os.path.join(ROOT, "README.md")
@@ -178,7 +209,8 @@ def main():
     art = page[page.index("<title>"):]
     art = art.replace("</title>\n", "</title>\n" + ARTIFACT_META, 1)
     open(os.path.join(OUT, "artifact.html"), "w").write(art)
-    print(f"wrote index.html and tools/out/artifact.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes", flush=True)
+    print(f"wrote index.html and tools/out/artifact.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes, "
+          f"{n_games} games from games/", flush=True)
 
     if "--fast" not in args:
         r = subprocess.run(["node", os.path.join(TOOLS, "check.mjs"), "--quiet"])

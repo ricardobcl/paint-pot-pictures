@@ -1,0 +1,147 @@
+# Adding a game
+
+Each game beyond the first six lives in its own file, `games/<id>.js`. `tools/build.py` puts every file into `index.html`, inside the app's code, wrapped in a function of its own. So a game can use the app's helpers by name, and its own names never clash with another game's.
+
+A game may also have:
+- art, in `tools/gen/game_<id>.py`;
+- tests, in `tools/tests/<id>.mjs`.
+
+Read [docs/research.md](docs/research.md) first. It says who the games are for and the rules they follow.
+
+## The rules
+
+- **No reading.** Everything must be understood from pictures, demonstrations and sounds.
+  - Words on screen are for grown-ups. Keep them few and short.
+  - Spoken words (`say()`) only back up what the pictures already show. The sound can be off.
+- **No timers, no losing, no scores.**
+  - A wrong move costs nothing: at most a soft `sfx.oops()` and a nudge toward the right thing.
+  - Hint after about 10 to 15 seconds of nothing happening, and never nag.
+- **Short rounds with a clear end:** `donePanel` with a celebration (`sfx.fanfare()`, `confetti(colors)`), and a way to play again.
+- **Levels:**
+  - two or three levels, chosen with picture buttons (`renderSizes`) in the game's tools;
+  - remembered in `settings` or the game's own store;
+  - roughly ages 4, 5 and 6+;
+  - the easiest is the default.
+- **Small hands:**
+  - Targets at least 56 px.
+  - Dragging snaps generously, and a near miss counts.
+  - Nothing needs a pinch or a twist.
+  - Nothing to tap in the bottom corners.
+- **Bilingual.** Every word comes as `{ en: '…', pt: '…' }`. The Portuguese is from Portugal, not Brazil:
+  - "autocolante", "ecrã", "puzzle", "comboio", "pequeno-almoço";
+  - "tu" forms: "Escolhe", "Pinta", "Encontra".
+- **Calm.**
+  - Soft sounds from `sfx` or your own recipes.
+  - Stars (`sparkle`) only for real achievements.
+  - No flashing, and respect `REDUCED`.
+- **Robust.**
+  - Pointer events with `setPointerCapture`.
+  - A new primary pointer (`e.isPrimary`) clears any drag whose lift was lost.
+  - Handle `pointercancel`.
+  - Lay out again on resize or rotation (`layout()`).
+  - Stop every timer, animation frame and sound in `hide()`.
+  - Check anything read back from storage, because it may be missing or malformed.
+  - Never throw: the tests fail on any page error or `console.error`.
+- **Privacy.** Nothing leaves the iPad. No network requests.
+- **Original.** Use genres and mechanics freely, but never recreate a specific existing game, its characters, its levels or its look.
+
+## The file
+
+```js
+// games/echo-bells.js: Echo Bells. Bells sing a tune and she sings it back. (A short comment saying what it is.)
+const store = gameStore('echo-bells');
+let G = null;   // this game's state while it is open
+
+addGame({
+  id: 'echo-bells',                                   // also its address: #echo-bells, and #echo-bells/anything
+  name: { en: 'Echo Bells', pt: 'Sinos Eco' },
+  tile: { color: '#FFF1C2', art: `<svg viewBox="0 0 120 120">…</svg>` },   // the games screen's tile, see below
+  css: `#game-echo-bells .bell { … }`,               // optional; scope every rule under #game-<id>
+  sounds: { ding: (m, t0, i) => bell(m, t0, penta(i), 0.1) },   // optional: then sfx.ding(i)
+  build(el) { … },      // once, the first time it opens. el = { screen, bar, title, tools, stage, tray }
+  show(arg) { … },      // each time its address opens; arg is what follows the '/', or ''
+  hide() { … },         // leaving: stop timers, frames, drags and sounds
+  layout() { … },       // the stage changed size (rotation, window): lay out again
+});
+```
+
+The screen is made for you:
+- a bar with the way back to the games, the game's name (`el.title`), a place for its own tools (`el.tools`) and the sound switch;
+- `el.stage`, the play area. It is `position: relative`, `overflow: hidden` and `touch-action: none`, and fills the space;
+- `el.tray`, a strip under the stage, for the done panel or a tray of things to drag.
+
+The game's hub tile is listed in `HUB` in `index.html`, by id. Every game in this repo's plan is listed already.
+
+## What the app gives a game
+
+| Name | What it is |
+|---|---|
+| `tr({ en, pt }, vars)`, `lang`, `onLang(f)` | Words in her language; `{name}` placeholders are filled from `vars`. Re-draw words in `onLang`. |
+| `say({ en, pt }, { then })` | Speaks, if the sound is on and a voice exists; `then` runs when done or at once. `hush()` stops. |
+| `sfx.*` | `pop(n)`, `pick(n)`, `tap()`, `oops()`, `chime()`, `fanfare()`, `magic()`, `lift()`, `drop()`, `snap(n)`, `flip(up)`, `match()`, `miss()`, `dot(n)`, `grow(up)`, `whoosh()`, `bin()`, `clear()`, `swish()`, `hello(n)` |
+| `mallet`, `bell`, `bubble`, `blip`, `hiss`, `penta(i)`, `major(i)` | Parts for your own sounds: `(m, t0, …)`. `penta(i)` walks the C major pentatonic up from C5. |
+| `sparkle(x, y, colors, n, reach)`, `SPARKS`, `mid(el)`, `boing(el, transform)`, `confetti(colors)` | Stars at a screen point, the middle of an element, a quick grow for something placed by its transform, and the end-of-game confetti. |
+| `donePanel(el.tray, buttons)` | The well-done row: `.show({ en, pt })`, `.hide()`. Buttons are `{ label: { en, pt }, icon: 'reset' or 'arrow', primary, onClick }`. |
+| `renderSizes(el, list, chosen, icon, label, pick)`, `gridIcon(cols, rows, color)` | Picture buttons for choosing a level. |
+| `gameStore(id)` | `.get(key, fallback)` and `.set(key, value)`, as JSON in the iPad's storage. It may be unavailable or hold junk, so check what comes back. |
+| `settings`, `saveSettings()` | App settings. Use the game's own store for game state. |
+| `fitCanvas(canvas, w, h)` | Sizes a canvas for the screen's pixel ratio and returns its 2D context, scaled to CSS px. |
+| `PICS`, `hold(p)`, `letGo(p)`, `drawPicture(c, p, size, painted)`, `getPainted(p)`, `nameOf(p)`, `isFinished(p)` | The 161 pictures. `hold(p)` resolves once the picture is cut; draw it, then `letGo(p)` once you've drawn it (or in `hide()`). Every hold needs exactly one letGo. |
+| `ART_DATA.stickers`, `STICKS`, `paintSticker(canvas, art, w, h, flip)`, `stickerDims(art)` | The 40 stickers. |
+| `ART_DATA.scenes`, `drawArt(c, art, art, null, line)` | The 6 scenes (100 × 75) and any `Art` drawing. |
+| `DU`, `drawDressInto(canvas, pick, crop, w, h)`, `dressDefault()` | The dress-up princess. `DU.box` is her size; `dress?.pick` is her current outfit. |
+| `ART_DATA.games['<id>']` | The game's own art from `tools/gen/game_<id>.py`: a list of `Art` objects, drawn with `drawArt`. |
+| `ICON`, `STAR`, `$`, `REDUCED`, `shuffle(list)`, `go(address)` | Icons (`back`, `arrow`, `reset`, `check`, `plus`, `minus`, `flip`, `trash`, `sparkle`, …), the star, `querySelector`, reduced motion, shuffling, going to an address. |
+
+CSS variables to use: `--ink`, `--ink-soft`, `--card`, `--paper`, `--sun`, `--accent`, `--warn`, `--shadow`, `--gloss`, `--font-display` and `--font-body`. The page has light and dark themes, so use the variables rather than fixed colours for anything that isn't art. The classes `.btn`, `.btn.icon`, `.btn.primary`, `.size`, `.sizes` and `.done` are ready to use.
+
+## The tile
+
+Each tile is a 120 × 120 SVG on the tile's pastel colour. The style matches the first six tiles (see `TILE_ART` in `index.html`):
+- flat, bright shapes;
+- a 3 px dark outline (`stroke="#2A3350" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`, or the `INKLINE` constant);
+- one clear subject that a pre-reader recognises, filling about 80% of the tile.
+
+## Art
+
+For drawings beyond simple canvas shapes, write `tools/gen/game_<id>.py` with a list called `art` of `Art` objects. Its rules (shapes, bands, deco, paints) are described in `.claude/skills/paint-pot-picture/SKILL.md`. Art ids must be unique within the game.
+
+Preview it with `python3 tools/preview_art.py game_<id>`, which writes `tools/out/game_<id>-art.png`. In the game, draw it with `drawArt(c, art, art, null, lineWidth)` after scaling the context to the art's box.
+
+## Tests
+
+`tools/tests/<id>.mjs`:
+
+```js
+export default {
+  'echo-bells': {
+    about: 'Bells play a tune, a tapped copy is right, and the tune grows by one',
+    quick: true,                       // joins the default run
+    async run(b) {
+      await b.open('#echo-bells');
+      await b.until(`…ready…`, 10000);
+      const p = await b.at('#game-echo-bells .bell');   // the middle of an element: { x, y, w, h }
+      await b.tap(p.x, p.y);                            // a finger; b.click for a mouse, b.swipe, b.drag
+      b.check('the tune grows by one', await b.ev(`…`), 'detail shown when it fails');
+    },
+  },
+};
+```
+
+Run `node tools/test.mjs echo-bells`, or `node tools/test.mjs --list` to see every test and the helpers they use (read `browser()` in `tools/test.mjs`). Each test gets a fresh, muted headless Chrome, and fails on any page error.
+
+Test real play:
+- win a round;
+- a wrong move;
+- each level;
+- leaving mid-game and coming back;
+- saved state surviving a reload;
+- rotating mid-game (`b.rotate()` after `b.ipad()`).
+
+Then also run the whole suite, `node tools/test.mjs`, which includes a monkey test that taps randomly all over every game.
+
+## Building and looking
+
+- `python3 tools/build.py --fast` rebuilds `index.html` with your game, skipping the slow picture checks.
+- Look at the game as it really is, in both languages, upright and sideways. Take screenshots with a muted headless Chrome (see `tools/test.mjs`'s `b.shot(file)`) and read them.
+- Every local run must be silent: any Chrome you start gets `--mute-audio`.

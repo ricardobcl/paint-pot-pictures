@@ -534,9 +534,10 @@ const TESTS = {
     c = await b.at('.tray-sticker', 3);
     await b.tap(c.x, c.y);
     const two = await b.until(`document.querySelectorAll('.placed').length === 2`, 1000) >= 0;
-    const s0 = await b.at('.placed');
+    await b.ev(`document.querySelector('.placed').id = 'held-sticker'`);  // picked up, it moves to the top of the pile
+    const s0 = await b.at('#held-sticker');
     await b.swipe([[s0.x, s0.y], [s0.x - 80, s0.y + 40]]);
-    const s1 = await b.at('.placed');
+    const s1 = await b.at('#held-sticker');
     b.check('after a lost touch on a sticker, stickers still come off the tray and move', two && Math.hypot(s1.x - s0.x + 80, s1.y - s0.y - 40) < 4, `${two ? 2 : 1} stickers, moved ${Math.round(s1.x - s0.x)},${Math.round(s1.y - s0.y)}`);
     await b.open('?fresh#stickers');  // a new page, with the stickers from before
     await b.showing('stickers', 5000);
@@ -904,6 +905,7 @@ async function monkey(b, moves, seconds) {
     const back = await b.at('.screen:not([hidden]) header .has-lbl');
     if (back) await b.tap(back.x, back.y);
     await b.frames();
+    await sleep(400);  // a second tap in the same spot right after a screen switch counts as a double tap, and is dropped
   }
   const tile = await b.at('#go-paint');
   if (tile) await b.tap(tile.x, tile.y);
@@ -965,7 +967,8 @@ async function browser(base, name) {
       const t0 = Date.now();
       let last;
       while (Date.now() - t0 < ms) {
-        const now = await b.ev(`document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running') ? '' : JSON.stringify(${expr})`).catch(() => '');
+        // anything still moving: a transition, or an animation that ends (a sticker popping in, stars bursting)
+        const now = await b.ev(`document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity) ? '' : JSON.stringify(${expr})`).catch(() => '');
         if (now && now === last) return JSON.parse(now);
         last = now;
         await b.frames(2);
