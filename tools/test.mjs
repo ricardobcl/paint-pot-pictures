@@ -34,6 +34,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const LEVEL1 = PICS.find((p) => p.level === 1);
 const SMALL = PICS.filter((p) => p.level <= 2);  // the pictures memory, dot to dot and the puzzle shelf draw on
+// The games beyond the first six, each from its own file in games/ (see GAMES.md): one tile each on the games screen.
+const ADDED = fs.existsSync(path.join(ROOT, 'games')) ? fs.readdirSync(path.join(ROOT, 'games')).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : [];
+const TILES = 6 + ADDED.length;
 
 // Where each address leads (the routing at the end of index.html), and what each screen shows once it can be played.
 const ROUTES = (pic) => [['', 'hub'], ['paint', 'shelf'], [pic, 'board'], ['puzzles', 'puzzles'], [`puzzle/${pic}`, 'jigsaw'],
@@ -42,7 +45,7 @@ const BAD = ['nope', 'puzzle/nope', 'dots/nope', 'puzzle/', 'dots/', 'puzzle', '
 // Every memory card has its face drawn (a canvas can be sized and still blank, so this looks at its middle pixel).
 const FACES = `[...document.querySelectorAll('.mcard canvas')].every((c) => c.width > 0 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0)`;
 const READY = {
-  hub: `document.querySelectorAll('.game').length === 6`,
+  hub: `document.querySelectorAll('.game').length === ${TILES}`,
   shelf: `document.querySelectorAll('#shelf .card').length === ${PICS.length}`,
   board: `document.getElementById('loading').hidden && document.querySelectorAll('#pots .pot').length > 0 && document.getElementById('cv').width > 0`,
   puzzles: `document.querySelectorAll('#puzzle-shelf .card').length > 0`,
@@ -564,10 +567,12 @@ const TESTS = {
   async hub(b) {
     await b.open('');
     await b.until(`document.readyState === 'complete'`, 5000);
-    b.check('the games screen opens first', await b.ev(`!document.getElementById('hub-screen').hidden && document.querySelectorAll('.game').length === 6`));
+    b.check(`the games screen opens first, with ${TILES} games`, await b.ev(`!document.getElementById('hub-screen').hidden && document.querySelectorAll('.game').length === ${TILES}`));
     b.check('nothing is cut up until a game needs it', (await b.ev(`document.querySelectorAll('.card').length`)) === 0);
     for (const [tile, screen] of [['go-paint', 'shelf-screen'], ['go-puzzles', 'puzzles-screen'], ['go-memory', 'memory-screen'],
-      ['go-dots', 'dots-screen'], ['go-stickers', 'stickers-screen'], ['go-dressup', 'dressup-screen']]) {
+      ['go-dots', 'dots-screen'], ['go-stickers', 'stickers-screen'], ['go-dressup', 'dressup-screen'], ...ADDED.map((id) => [`go-${id}`, `game-${id}`])]) {
+      await b.ev(`document.getElementById('${tile}').scrollIntoView({ block: 'center' })`);
+      await sleep(400);  // past the double-tap guard, and the scroll settled
       const t = await b.box(tile);
       await b.click(t.x + t.w / 2, t.y + t.h / 2);
       const ok = await b.until(`!document.getElementById('${screen}').hidden && document.getElementById('hub-screen').hidden`, 5000) >= 0;
