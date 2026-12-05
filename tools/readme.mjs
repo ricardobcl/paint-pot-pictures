@@ -1,0 +1,453 @@
+// The README's pictures, drawn from the app itself in a muted headless Chrome: each game caught mid-play, the games
+// screen in both languages, the banner, the play buttons, and a short film of a picture being painted. They go to
+// docs/readme/. Run it again when a game changes the way it looks, then read the pictures before committing them.
+//
+//   node tools/readme.mjs                        all of them
+//   node tools/readme.mjs tea-count film banner  just these: a game's id, film, hubs, banner or buttons
+//
+// The banner is made from the game pictures, so make those first. Set CHROME to the browser if it isn't Google Chrome
+// in /Applications.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const OUT = path.join(ROOT, 'docs', 'readme');
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const W = 1180, H = 820;  // an iPad Air on its side, in CSS px
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+fs.mkdirSync(OUT, { recursive: true });
+
+// ---------- the page, and a browser to drive it ----------
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const file = u.pathname.startsWith('/readme/') ? path.join(OUT, path.basename(u.pathname)) : path.join(ROOT, 'index.html');
+  if (!fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': file.endsWith('.webp') ? 'image/webp' : file.endsWith('.png') ? 'image/png' : 'text/html' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const profile = fs.mkdtempSync(path.join(ROOT, 'tools', 'out', 'chrome-'));
+const proc = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+let port, target;
+for (let i = 0; i < 100 && !port; i++) { try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(100); } }
+for (let i = 0; port && i < 50 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(100); } }
+if (!target) { console.error(`Chrome didn't start: ${CHROME}`); proc.kill(); process.exit(1); }
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r));
+let id = 0;
+const waiting = new Map();
+ws.addEventListener('message', (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
+  if (d.method === 'Runtime.exceptionThrown') console.log('PAGE ERROR', (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).slice(0, 300));
+});
+const send = (method, params = {}) => new Promise((r, no) => {
+  const i = ++id;
+  waiting.set(i, (d) => (d.error ? no(new Error(`${method}: ${d.error.message}`)) : r(d.result)));
+  ws.send(JSON.stringify({ id: i, method, params }));
+});
+const ev = async (expression) => {
+  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(`in the page: ${(r.exceptionDetails.exception?.description || r.exceptionDetails.text).split('\n')[0]}`);
+  return r.result.value;
+};
+const until = async (expr, ms = 10000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expr).catch(() => false)) return true; await sleep(50); } return false; };
+await send('Page.enable');
+await send('Runtime.enable');
+await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+// The same rounds every time, so the pictures only change when the games do.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ let s = 7; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }` });
+
+let size = [W, H];
+const view = (w, h, scale = 1) => {
+  size = [w, h];
+  return send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile: true, screenOrientation: w > h ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } });
+};
+// The middle of the i-th element sel matches, or null.
+const at = (sel, i = 0) => ev(`(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}]; if (!e || !e.getClientRects().length) return null;
+  const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; })()`);
+const fingers = (type, pts = []) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y, id: 1, radiusX: 6, radiusY: 6, force: 1 })) });
+const frames = (n = 2) => ev(`new Promise((r) => { let k = ${n}; const f = () => (--k > 0 ? requestAnimationFrame(f) : r(true)); requestAnimationFrame(f); setTimeout(() => r(false), 1000); })`);
+// A finger on an element (a selector, and which match) or a point.
+async function tap(sel, i = 0) {
+  const p = typeof sel === 'string' ? await at(sel, i) : sel;
+  if (!p) throw new Error(`nothing to tap at ${sel} ${i}`);
+  await fingers('touchStart', [[p.x, p.y]]);
+  await fingers('touchEnd');
+  await sleep(150);
+}
+// A finger along points, in steps between them.
+async function swipe(pts, steps = 6) {
+  await fingers('touchStart', [pts[0]]);
+  for (let k = 1; k < pts.length; k++) for (let s = 1; s <= steps; s++) {
+    await fingers('touchMove', [[pts[k - 1][0] + ((pts[k][0] - pts[k - 1][0]) * s) / steps, pts[k - 1][1] + ((pts[k][1] - pts[k - 1][1]) * s) / steps]]);
+  }
+  await frames(1);
+  await fingers('touchEnd');
+  await sleep(150);
+}
+
+// Open an address on a clean device: nothing saved but the language and what `saved` holds (key: value, both strings).
+async function open(hash, { lang = 'en', saved = {}, w = W, h = H, scale = 1 } = {}) {
+  await view(w, h, scale);
+  await send('Page.navigate', { url: base });
+  await until(`document.readyState === 'complete'`);
+  await ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:settings', ${JSON.stringify(JSON.stringify({ lang }))});
+    ${Object.entries(saved).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join(' ')}`);
+  await send('Page.navigate', { url: `${base}?${Math.random().toString(36).slice(2, 7)}#${hash}` });
+  await until(`document.readyState === 'complete'`);
+  await ev('document.fonts.ready.then(() => true)');
+  await sleep(1200);  // the game settles, and a tap this soon would count as the second tap of the one that opened it
+}
+
+async function shot(file, { scale = 0.7, quality = 82, format = 'webp', clip } = {}) {
+  await ev('document.fonts.ready.then(() => true)');
+  const r = await send('Page.captureScreenshot', { format, quality: format === 'png' ? undefined : quality, captureBeyondViewport: false,
+    clip: { x: 0, y: 0, width: size[0], height: size[1], ...clip, scale } });
+  const data = Buffer.from(r.data, 'base64');
+  if (file) { fs.writeFileSync(path.join(OUT, file), data); console.log(`docs/readme/${file}  ${Math.round(data.length / 1024)} KB`); }
+  return data;
+}
+
+// ---------- painting ----------
+// Paint the way a child would, through the page's own pointer events. On the board, the sections that want the chosen
+// paint show as a pale wash of its colour: each patch of wash is one section, tapped once, at its point farthest from an
+// edge, so no tap is a wrong one. Up to n sections, or with n = 0 about a quarter of those left, top to bottom. When the
+// ones left are too small to find, it picks the next pot. How many sections it painted.
+const PAINT_SOME = (n) => `(() => {
+  const cv = document.getElementById('cv'), r = cv.getBoundingClientRect(), W = cv.width, H = cv.height;
+  const img = cv.getContext('2d').getImageData(0, 0, W, H).data;
+  const pot = document.querySelector('#pots [aria-checked="true"]:not(:disabled)');
+  if (!pot) return 0;
+  const hex = getComputedStyle(pot).getPropertyValue('--c').trim(), c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lum = 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const hi = lum > 0.72 ? [96, 122, 170].map((v) => Math.round(255 + (v - 255) * 0.24)) : c.map((v) => Math.round(255 + (v - 255) * 0.4));
+  // how far each wash pixel is from the edge of its patch, in two passes
+  const d = new Uint16Array(W * H);
+  for (let i = 0; i < W * H; i++) d[i] = Math.abs(img[i * 4] - hi[0]) <= 6 && Math.abs(img[i * 4 + 1] - hi[1]) <= 6 && Math.abs(img[i * 4 + 2] - hi[2]) <= 6 ? 9999 : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (d[i]) d[i] = Math.min(d[i], (x ? d[i - 1] : 0) + 1, (y ? d[i - W] : 0) + 1); }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; if (d[i]) d[i] = Math.min(d[i], (x < W - 1 ? d[i + 1] : 0) + 1, (y < H - 1 ? d[i + W] : 0) + 1); }
+  // each patch, and its deepest point
+  const seen = new Uint8Array(W * H), patches = [];
+  for (let s = 0; s < W * H; s++) {
+    if (!d[s] || seen[s]) continue;
+    let best = s;
+    const stack = [s];
+    seen[s] = 1;
+    while (stack.length) {
+      const i = stack.pop(), x = i % W;
+      if (d[i] > d[best]) best = i;
+      for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && d[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+    }
+    if (d[best] >= 2) patches.push(best);
+  }
+  const key = 'paintpots:v2:' + location.hash.slice(1), count = () => (localStorage.getItem(key) || '').split('1').length - 1;
+  const start = count(), most = ${n} || Math.max(2, Math.ceil(patches.length / 4));
+  let pid = window.__pid || 100;
+  for (const i of patches.slice(0, most)) {
+    const x = r.left + ((i % W) + 0.5) * r.width / W, y = r.top + (Math.floor(i / W) + 0.5) * r.height / H;
+    for (const type of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(type, { pointerId: pid, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    pid++;
+  }
+  window.__pid = pid;
+  if (count() === start) {
+    const pots = [...document.querySelectorAll('#pots .pot')], next = pots.slice(pots.indexOf(pot) + 1).concat(pots).find((p) => p !== pot && !p.disabled);
+    if (next) next.click();
+  }
+  return count() - start;
+})()`;
+const LEFT = `document.querySelectorAll('#pots .pot:not(:disabled)').length`;
+
+async function openPicture(pic) {
+  await open(pic);
+  await until(`document.getElementById('loading').hidden && !document.getElementById('board-screen').hidden && document.getElementById('cv').width > 0`, 30000);
+  await sleep(800);
+}
+
+// A frame of the film: a still WebP and how long it shows.
+const film = [];
+async function frame(ms) { film.push({ data: await shot(null, { scale: 0.55, quality: 66 }), ms }); }
+
+// Still WebPs (as Chrome writes them) put together as one animated WebP that loops.
+function animatedWebp(list) {
+  const u24 = (v) => { const b = Buffer.alloc(3); b.writeUIntLE(v, 0, 3); return b; };
+  const chunk = (tag, body) => { const head = Buffer.alloc(8); head.write(tag, 0, 'ascii'); head.writeUInt32LE(body.length, 4); return Buffer.concat([head, body, Buffer.alloc(body.length & 1)]); };
+  const chunks = (data) => { const out = []; for (let o = 12; o + 8 <= data.length;) { const len = data.readUInt32LE(o + 4); out.push({ tag: data.toString('ascii', o, o + 4), raw: data.subarray(o, o + 8 + len + (len & 1)) }); o += 8 + len + (len & 1); } return out; };
+  const vp8 = chunks(list[0].data).find((c) => c.tag === 'VP8 ').raw;
+  const w = vp8.readUInt16LE(14) & 0x3fff, h = vp8.readUInt16LE(16) & 0x3fff;  // from the key frame's header
+  const body = [Buffer.from('WEBP'), chunk('VP8X', Buffer.concat([Buffer.from([0x02, 0, 0, 0]), u24(w - 1), u24(h - 1)])),
+    chunk('ANIM', Buffer.from([255, 255, 255, 255, 0, 0]))];
+  for (const f of list) {
+    const own = chunks(f.data).filter((c) => c.tag === 'VP8 ' || c.tag === 'ALPH' || c.tag === 'VP8L').map((c) => c.raw);
+    body.push(chunk('ANMF', Buffer.concat([u24(0), u24(0), u24(w - 1), u24(h - 1), u24(f.ms), Buffer.from([0x02]), ...own])));
+  }
+  const all = Buffer.concat(body), head = Buffer.alloc(8);
+  head.write('RIFF', 0, 'ascii');
+  head.writeUInt32LE(all.length, 4);
+  return Buffer.concat([head, all]);
+}
+
+// ---------- each game, caught mid-play ----------
+const STAGES = {
+  // the rainbow unicorn with its rainbow painted, and its sky and clouds still to do
+  paint: async () => {
+    await openPicture('rainbow-unicorn');
+    await ev(`document.querySelector('#pots .pot[data-t="2"]').click()`);
+    for (let i = 0; i < 60 && (await ev(`+document.querySelector('#pots [aria-checked="true"]').dataset.t`)) <= 7; i++) { await ev(PAINT_SOME(40)); await sleep(150); }
+    await sleep(1200);
+  },
+  stickers: async () => {
+    await open('stickers');
+    await until(`document.querySelectorAll('.tray-sticker').length > 30`);
+    const spots = [[0.22, 0.62], [0.5, 0.75], [0.75, 0.6], [0.4, 0.45], [0.86, 0.82], [0.12, 0.85]];
+    const which = [0, 4, 7, 9, 11, 2];
+    for (let k = 0; k < spots.length; k++) {
+      const s = await at('.tray-sticker', which[k]), to = await ev(`(() => { const r = document.getElementById('scene-cv').getBoundingClientRect(); return [r.left + r.width * ${spots[k][0]}, r.top + r.height * ${spots[k][1]}]; })()`);
+      await swipe([[s.x, s.y], [s.x, s.y - 60], to], 8);
+    }
+    const c = await ev(`(() => { const r = document.getElementById('scene-cv').getBoundingClientRect(); return { x: r.left + 10, y: r.top + 10 }; })()`);
+    await tap(c);
+  },
+  dressup: async () => {
+    await open('dressup');
+    await until(`document.querySelectorAll('.dress-opt').length > 3`);
+    for (let i = 0; i < 3; i++) { await ev(`document.getElementById('dress-random').click()`); await sleep(300); }
+    await sleep(600);
+  },
+  'mix-a-color': async () => {
+    await open('mix-a-color');
+    await until(`!!document.querySelector('#game-mix-a-color .mx-pot') && !!document.querySelector('#game-mix-a-color .play-stage').dataset.target`);
+    const target = await ev(`document.querySelector('#game-mix-a-color .play-stage').dataset.target`);
+    const recipe = { orange: 'ry', green: 'yb', purple: 'rb' }[target] || 'ry';
+    await tap(`#game-mix-a-color .mx-pot[data-pot="${recipe[0]}"]`);
+    await sleep(700);
+    await tap(`#game-mix-a-color .mx-pot[data-pot="${recipe[1]}"]`);
+    await sleep(700);
+    // a finger once round the bowl
+    const c = await ev(`(() => { const r = document.querySelector('#game-mix-a-color .mx-bowl').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.width * 0.42, w: r.width }; })()`);
+    await swipe(Array.from({ length: 19 }, (_, i) => [c.x + Math.cos((i / 12) * Math.PI * 2) * c.w * 0.25, c.y + Math.sin((i / 12) * Math.PI * 2) * c.w * 0.07]), 1);
+    await sleep(900);
+  },
+  band: async () => {
+    await open('band');
+    await until(`document.querySelectorAll('#game-band .bnd-cell').length > 0`);
+    for (const [r, s] of [[0, 0], [0, 2], [1, 1], [1, 3], [0, 3]]) await tap(`#game-band .bnd-cell[data-row="${r}"][data-step="${s}"]`);
+    await sleep(400);
+  },
+  puzzles: async () => {
+    await open('puzzles', { saved: { 'paintpots:v2:settings': JSON.stringify({ lang: 'en', pieces: 9 }) } });
+    await until(`document.querySelectorAll('#puzzle-shelf .card').length > 0 && !document.querySelector('#puzzle-shelf .card').classList.contains('is-loading')`, 20000);
+    await ev(`[...document.querySelectorAll('#puzzle-shelf .card')].find((c) => /Fish/.test(c.textContent)).click()`);
+    await until(`document.querySelectorAll('.piece').length === 9 && document.getElementById('jig-loading').hidden`, 20000);
+    await sleep(800);
+    for (let i = 0; i < 4; i++) {
+      const m = await ev(`(() => {
+        const all = [...document.querySelectorAll('.piece')], pcs = all.filter((e) => e.style.zIndex !== '1' && !e.hidden);
+        if (!pcs.length) return null;
+        const cols = Math.max(...all.map((e) => +e.dataset.c)) + 1, rows = Math.max(...all.map((e) => +e.dataset.r)) + 1;
+        const e = pcs.sort((a, b) => b.style.zIndex - a.style.zIndex)[0], r = e.getBoundingClientRect(), bd = document.getElementById('jig-board').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, tx: bd.left + (+e.dataset.c + 0.5) * bd.width / cols, ty: bd.top + (+e.dataset.r + 0.5) * bd.height / rows };
+      })()`);
+      if (!m) break;
+      await swipe([[m.x, m.y], [m.tx, m.ty]], 8);
+      await sleep(600);
+    }
+  },
+  memory: async () => {
+    await open('memory', { saved: { 'paintpots:v2:settings': JSON.stringify({ lang: 'en', pairs: 6 }) } });
+    await until(`document.querySelectorAll('.mcard').length === 12`);
+    await sleep(500);
+    const cards = await ev(`[...document.querySelectorAll('.mcard')].map((e) => e.dataset.pic)`);
+    const pairs = [...new Set(cards)].slice(0, 3);
+    for (const p of pairs) for (let i = 0; i < cards.length; i++) if (cards[i] === p) { await tap('.mcard', i); await sleep(250); }
+    await sleep(900);
+    const lone = cards.findIndex((c) => !pairs.includes(c));
+    await tap('.mcard', lone);
+    await sleep(700);
+  },
+  dots: async () => {
+    await open('dots', { saved: { 'paintpots:v2:settings': JSON.stringify({ lang: 'en', dots: 20 }) } });
+    await until(`document.querySelectorAll('#dots-shelf .card').length > 30 && !document.querySelector('#dots-shelf .card.is-loading')`, 30000);
+    await ev(`document.querySelectorAll('#dots-shelf .card')[3].click()`);
+    await until(`!document.getElementById('dot-next').hidden`);
+    await sleep(500);
+    for (let i = 0; i < 20; i++) { await tap('#dot-next'); await sleep(120); }
+    await until(`!document.getElementById('dot-done').hidden`);
+    await sleep(1500);
+  },
+  'shadow-fill': async () => {
+    await open('shadow-fill');
+    await until(`!!document.querySelector('#game-shadow-fill .sf-piece[data-tx]') && document.querySelector('#game-shadow-fill .sf-board').width > 0`);
+    await sleep(500);
+    // the first piece that is already turned the right way, dragged into its place in the shadow
+    const p = await ev(`(() => { const s = document.querySelector('#game-shadow-fill .play-stage').getBoundingClientRect();
+      const e = [...document.querySelectorAll('#game-shadow-fill .sf-piece')].find((e) => e.dataset.ok === '1'); if (!e) return null;
+      const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, tx: s.left + +e.dataset.tx, ty: s.top + +e.dataset.ty }; })()`);
+    if (p) await swipe([[p.x, p.y], [p.tx, p.ty]], 10);
+    await sleep(900);
+  },
+  'hedge-maze': async () => {
+    await open('hedge-maze');
+    await until(`!!document.querySelector('#game-hedge-maze .hm-princess') && document.querySelector('#game-hedge-maze .hm-board').width > 0`);
+    const pts = await ev(`(() => { const r = document.querySelector('#game-hedge-maze .hm-board').getBoundingClientRect(), d = document.querySelector('#game-hedge-maze .play-stage').dataset.route;
+      return d.split(';').map((p) => { const [x, y] = p.split(',').map(Number); return [r.left + x * r.width, r.top + y * r.height]; }); })()`);
+    await swipe(pts.slice(0, Math.ceil(pts.length * 0.6)), 4);
+    await sleep(800);
+  },
+  'arrow-trail': async () => {
+    await open('arrow-trail');
+    await until(`!!document.querySelector('#game-arrow-trail .at-car') && document.querySelector('#game-arrow-trail .at-board').width > 0`);
+    await sleep(600);
+  },
+  'paint-drop': async () => {
+    await open('paint-drop');
+    await until(`!!document.querySelector('#game-paint-drop .pd-ghost')`);
+    // three puzzles: each part dragged onto its shadow (it rides a quarter of a cell above the finger), then the tap
+    // poured; the first two paint part of the picture, and the third is caught with its drop falling
+    for (let k = 0; k < 3; k++) {
+      await until(`document.querySelector('#game-paint-drop .pd-stage').dataset.state === 'ready' && !!document.querySelector('#game-paint-drop .pd-ghost')`);
+      await sleep(400);
+      const ghosts = await ev(`[...document.querySelectorAll('#game-paint-drop .pd-ghost')].map((g) => { const r = g.getBoundingClientRect(); return { id: g.dataset.id, x: r.left + r.width / 2, y: r.top + r.height / 2, cell: r.width }; })`);
+      for (const g of ghosts) {
+        const s = await at(`#game-paint-drop .pd-slot[data-id="${g.id}"]`);
+        if (s) await swipe([[s.x, s.y], [g.x, g.y + g.cell / 4]], 10);
+        await sleep(300);
+      }
+      await tap('#game-paint-drop .pd-tap:not(:disabled)');
+      if (k < 2) await until(`document.querySelector('#game-paint-drop .pd-stage').dataset.idx === '${k + 1}'`, 15000);
+    }
+    await sleep(700);
+  },
+  'first-sound': async () => {
+    await open('first-sound');
+    if (await until(`!document.querySelector('#game-first-sound .fs-sound').hidden`, 3000)) await tap('#game-first-sound .fs-silent');
+    await sleep(1500);
+  },
+  'windowsill-garden': async () => {
+    // three flowers in bloom and a bud: a plant grows a stage for each day it was watered before today
+    const d = new Date(), t = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    const grown = (k, c, p) => ({ k, c, p: t - p, w: Array.from({ length: p + 1 }, (_, i) => t - p + i) });
+    const garden = { pots: [grown('tulip', 'red', 6), grown('sunflower', 'yellow', 6), grown('daisy', 'white', 3), grown('poppy', 'blue', 6)],
+      planted: t - 6, job: 0, colors: [], kinds: [], vase: [], book: [], seen: [4, 4, 2, 4] };
+    await open('windowsill-garden', { saved: { 'paintpots:v2:game:windowsill-garden:garden': JSON.stringify(garden) } });
+    await until(`!!document.querySelector('#game-windowsill-garden .wg-pot canvas')?.width`);
+    await sleep(1500);
+  },
+};
+const GAME_IDS = ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage', 'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek',
+  'shadow-fill', 'hedge-maze', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'tea-count', 'snail-parade', 'paint-my-name', 'first-sound', 'windowsill-garden'];
+
+// A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
+// blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
+async function compose(w, h, html) {
+  await open('', { w, h, scale: 2 });
+  await sleep(600);
+  await ev(`(() => {
+    const blob = (c, s, x, y) => '<i style="position:absolute;width:' + s + 'px;height:' + s + 'px;left:' + x + 'px;top:' + y + 'px;border-radius:50%;background:' + c + ';opacity:.22"></i>';
+    const frame = (src, w, x, y, turn, z) => '<div style="position:absolute;left:' + x + 'px;top:' + y + 'px;z-index:' + z + ';padding:11px;background:#1E2944;border-radius:30px;' +
+      'box-shadow:0 26px 50px -18px rgba(30,41,68,.55);transform:rotate(' + turn + 'deg)"><img src="/readme/' + src + '" style="display:block;width:' + w + 'px;border-radius:19px"></div>';
+    window.chip = (c, text, style = '') => '<span style="display:inline-flex;align-items:center;gap:9px;padding:9px 16px;border-radius:999px;background:#fff;box-shadow:var(--shadow);' +
+      'font:700 19px/1 var(--font-display);color:var(--ink);' + style + '"><b style="width:0.68em;height:0.68em;border-radius:50%;background:' + c + '"></b>' + text + '</span>';
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;inset:0;z-index:99;overflow:hidden;background-color:var(--mat);background-size:32px 32px;' +
+      'background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px)';
+    b.innerHTML = ${html};
+    document.body.append(b);
+  })()`);
+  await until(`[...document.images].filter((i) => i.src.includes('/readme/')).every((i) => i.complete && i.naturalWidth > 0)`);
+}
+
+// ---------- what to make ----------
+const JOBS = {
+  async film() {
+    film.length = 0;
+    await openPicture('rainbow-unicorn');
+    await ev(`document.querySelector('#pots .pot[data-t="2"]').click()`);  // the rainbow first, the sky and clouds last
+    await sleep(300);
+    await frame(1400);
+    for (let k = 0; k < 400; k++) {
+      const n = await ev(PAINT_SOME(0));
+      if (!n && !(await ev(LEFT))) break;
+      await sleep(90);
+      if (n) await frame(130);
+    }
+    await sleep(250);
+    for (let k = 0; k < 10; k++) { await frame(130); await sleep(80); }
+    film[film.length - 1].ms = 2600;
+    const data = animatedWebp(film);
+    fs.writeFileSync(path.join(OUT, 'film.webp'), data);
+    console.log(`docs/readme/film.webp  ${film.length} frames, ${Math.round(data.length / 1024)} KB`);
+  },
+  async hubs() {
+    for (const lang of ['en', 'pt']) { await open('', { lang, w: 820, h: 1180 }); await sleep(800); await shot(`hub-${lang}.webp`, { scale: 0.8 }); }
+    // both side by side, each on an iPad
+    await compose(1280, 640, `blob('#FFD447', 240, -60, -80) + blob('#4BA6E6', 280, 1060, 400) + blob('#FF8FB1', 150, 590, 540) +
+      frame('hub-en.webp', 320, 262, 92, -4, 1) + frame('hub-pt.webp', 320, 676, 92, 4, 1) +
+      chip('#4BA6E6', 'English', 'position:absolute;left:345px;top:30px;z-index:2;font-size:26px') + chip('#57C15A', 'Português', 'position:absolute;left:742px;top:30px;z-index:2;font-size:26px')`);
+    await shot('languages.webp', { scale: 1, quality: 84 });
+    for (const lang of ['en', 'pt']) fs.rmSync(path.join(OUT, `hub-${lang}.webp`));
+  },
+  // The app's own mascot and rainbow name on its grid paper, with three games fanned out beside them.
+  async banner() {
+    await compose(1280, 640, `blob('#FF8FB1', 260, -90, 420) + blob('#FFD447', 190, 520, -70) + blob('#4BA6E6', 300, 1080, 420) + blob('#8E5CE6', 130, 610, 530) + blob('#57C15A', 170, 1150, -40) +
+      frame('sticker-seek.webp', 400, 690, 46, -7, 1) + frame('snail-parade.webp', 380, 880, 330, 6, 2) + frame('paint.webp', 420, 760, 168, -1.5, 3) +
+      '<div id="rb-left" style="position:absolute;left:70px;top:96px;width:600px"></div>'`);
+    await ev(`(() => {
+      const brand = document.querySelector('.hub-brand'), left = document.getElementById('rb-left'), word = brand.querySelector('.wordmark');
+      left.append(brand);
+      brand.style.gap = '22px';
+      brand.querySelector('.mascot').style.width = '168px';
+      Object.assign(word.style, { fontSize: '86px', width: '430px', lineHeight: '0.98' });
+      brand.querySelector('p').remove();
+      left.insertAdjacentHTML('beforeend', '<p style="margin:38px 0 4px;font:800 40px/1.15 var(--font-display);color:var(--ink)">24 little games</p>' +
+        '<p style="margin:0 0 26px;font:700 26px/1.2 var(--font-display);color:var(--ink-soft)">for children of 2 to 6, on an iPad</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:12px;max-width:560px">' + chip('#EF3E5C', 'No reading needed') + chip('#FF8A33', 'No timers, no losing') +
+        chip('#4BA6E6', 'English + Português') + chip('#57C15A', 'Free, no ads') + '</div>');
+    })()`);
+    await sleep(300);
+    await ev(`document.getAnimations().forEach((a) => a.pause())`);
+    await shot('banner.webp', { scale: 1, quality: 86 });
+  },
+  // Big yellow play buttons in the app's own style, on nothing, to link to it.
+  async buttons() {
+    await open('', { w: 600, h: 200, scale: 2 });
+    await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+    for (const [lang, text] of [['en', 'Play now'], ['pt', 'Jogar agora']]) {
+      const box = await ev(`(() => {
+        document.documentElement.style.background = 'transparent';
+        document.body.style.background = 'none';
+        document.querySelectorAll('.screen, #rb-button').forEach((e) => { e.style.display = 'none'; });
+        const b = document.createElement('div');
+        b.id = 'rb-button';
+        b.style.cssText = 'position:fixed;left:24px;top:24px;display:inline-flex;align-items:center;gap:16px;padding:16px 34px 18px 18px;border-radius:999px;' +
+          'background:var(--sun);color:var(--ink);font:800 34px/1 var(--font-display);box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 12px 22px -12px rgba(30,41,68,.6)';
+        b.innerHTML = '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="27" fill="#fff"/><path d="M21 15.5 40 27 21 38.5Z" fill="#1E2944" stroke="#1E2944" stroke-width="4" stroke-linejoin="round"/></svg>${text}';
+        document.body.append(b);
+        const r = b.getBoundingClientRect();
+        return { x: r.left - 14, y: r.top - 10, width: r.width + 28, height: r.height + 36 };
+      })()`);
+      await sleep(300);
+      await shot(`play-${lang}.png`, { format: 'png', scale: 1, clip: box });
+    }
+    await send('Emulation.setDefaultBackgroundColorOverride', {});
+  },
+};
+for (const g of GAME_IDS) JOBS[g] = async () => { await (STAGES[g] || (() => open(g)))(); await shot(`${g}.webp`); };
+
+const asked = process.argv.slice(2);
+for (const job of asked.length ? asked : [...GAME_IDS, 'film', 'hubs', 'banner', 'buttons']) {
+  if (!JOBS[job]) { console.log(`no such picture: ${job}`); continue; }
+  try { await JOBS[job](); } catch (e) { console.log(`${job}: ${e.message}`); }
+}
+ws.close();
+proc.kill();
+server.close();
+await sleep(300);
+fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

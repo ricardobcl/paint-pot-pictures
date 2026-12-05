@@ -23,6 +23,7 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
 - **Keep every local run silent.** Any Chrome you start gets `--mute-audio`. The app starts with its sound off when opened from `file:` or localhost.
 - **Never change a published picture's shapes.** Saved progress depends on them, and `tools/locked.json` makes the build check it.
 - **Look before you ship.** `node tools/shots.mjs` takes screenshots of any address in both languages (`--lang en,pt`), upright and sideways (`--size 820x1180,1180x820`), and in light and dark (`--theme light,dark`). It writes a contact sheet to `tools/out/shots/index.html`. Read the screenshots: the tests don't see layout.
+- **Keep the README's pictures current.** They come from the app: `node tools/readme.mjs` remakes them all (about two minutes), or `node tools/readme.mjs <id> banner` just some. Look at them before committing.
 - **Keep `docs/next.md` current.** When you build something from it, remove it. When you leave something rough, add it.
 
 ## Decisions so far
