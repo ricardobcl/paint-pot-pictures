@@ -152,5 +152,6 @@ Then also run the whole suite, `node tools/test.mjs`, which includes a monkey te
 ## Building and looking
 
 - `python3 tools/build.py --fast` rebuilds `index.html` with your game, skipping the slow picture checks.
-- Look at the game as it really is, in both languages, upright and sideways. Take screenshots with a muted headless Chrome (see `tools/test.mjs`'s `b.shot(file)`) and read them.
+- Look at the game as it really is, in both languages, upright and sideways, light and dark, and read the pictures: `node tools/shots.mjs <id> --lang en,pt --size 820x1180,1180x820 --theme light,dark` writes them with a contact sheet to `tools/out/shots/`. A test can take its own with `b.shot(file)`.
+- When you leave something rough or unbuilt, add it to [docs/next.md](docs/next.md).
 - Every local run must be silent: any Chrome you start gets `--mute-audio`.

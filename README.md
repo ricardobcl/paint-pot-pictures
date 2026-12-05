@@ -79,7 +79,10 @@ Everything ships as one file, `index.html`, built by `tools/build.py` from these
 | `tools/build.py` | Builds and checks everything; `--fast` skips cutting the pictures, `--lock` locks newly published pictures. |
 | `tools/test.mjs`, `tools/tests/` | Browser tests in a muted headless Chrome: every game played by mouse and by finger, rotation, storage that's broken or full, routes, and a seeded monkey. `--list` lists them. |
 | `tools/check.mjs`, `tools/preview.py`, `tools/preview_art.py` | Contact sheets for new pictures and art. |
+| `tools/shots.mjs` | Screenshots of any screen, in either language, upright or sideways, light or dark, with a contact sheet. |
 | `docs/research.md` | The research behind the games. |
+| `docs/next.md` | What's still open: ideas not built, rough edges, gaps in the game kit. |
+| `CLAUDE.md` | Where to start, how releases work, and the decisions so far, for Claude Code. |
 
 - **To add pictures,** follow `.claude/skills/paint-pot-picture/SKILL.md`. Its main rule: a published picture's shapes never change, because saved progress depends on them.
 - **To add a game,** follow [GAMES.md](GAMES.md).

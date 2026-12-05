@@ -1,0 +1,35 @@
+# Paint Pot Pictures
+
+A games room for children of about 2 to 6, built as one page, `index.html`. GitHub Pages serves it, and it's played on an iPad, added to the home screen. The main player was a girl of almost 5 when the hub began, in December 2026. The app is in English and in Portuguese from Portugal.
+
+## Read first
+
+| File | When |
+|---|---|
+| [README.md](README.md) | What's here, and how it's built. |
+| [GAMES.md](GAMES.md) | Adding or changing a game. It has the rules every game follows, the game kit, and the tests. |
+| [.claude/skills/paint-pot-picture/SKILL.md](.claude/skills/paint-pot-picture/SKILL.md) | Drawing pictures, stickers, scenes and the dress-up princess. |
+| [docs/research.md](docs/research.md) | Why the games suit children of 4 to 6, with sources. Check new game ideas against its rules. |
+| [docs/next.md](docs/next.md) | What's still open: ideas not built, rough edges, gaps in the kit, and what has never been tried on a real iPad. |
+
+## How we work
+
+- **Commit and push straight to `main`.** No branches or pull requests. GitHub Pages publishes `main` to https://ricardobcl.github.io/paint-pot-pictures/.
+- **Release:**
+  1. `python3 tools/build.py`;
+  2. `node tools/test.mjs`;
+  3. commit and push;
+  4. republish `tools/out/artifact.html` to the claude.ai copy, https://claude.ai/artifact/SWyNqPThyQqTr1vCoUWkcz. In a new conversation, read that artifact first.
+- **Keep every local run silent.** Any Chrome you start gets `--mute-audio`. The app starts with its sound off when opened from `file:` or localhost.
+- **Never change a published picture's shapes.** Saved progress depends on them, and `tools/locked.json` makes the build check it.
+- **Look before you ship.** `node tools/shots.mjs` takes screenshots of any address in both languages (`--lang en,pt`), upright and sideways (`--size 820x1180,1180x820`), and in light and dark (`--theme light,dark`). It writes a contact sheet to `tools/out/shots/index.html`. Read the screenshots: the tests don't see layout.
+- **Keep `docs/next.md` current.** When you build something from it, remove it. When you leave something rough, add it.
+
+## Decisions so far
+
+- **2026-12-01 to 12-03: color by number.** The first idea was one game, with sections as semi-random shapes, tapped one by one and grouped by colour. Then came levels up to 800 sections with zoom, and shelves of princesses, hearts, Christmas, animals and more.
+- **2026-12-03: a games hub for ages 2 to 6.** The first six games: painting, puzzles, memory, dot to dot, stickers and dress-up.
+- **2026-12-03: eighteen more games.** The owner reviewed 18 researched ideas on a claude.ai page, https://claude.ai/artifact/6yro924JjCMggMtfLnr1Pe, and marked every one "Build it". Asked which language she will learn to read in, they answered "both".
+- **2026-12-04: all 18 built, with the app in English and Portuguese.**
+  - Portugal's Portuguese ("tu" forms, "autocolante", "ecrã") was assumed, not stated.
+  - The home screen was redesigned: a mascot, a rainbow title, and tiles on coloured shelves.
