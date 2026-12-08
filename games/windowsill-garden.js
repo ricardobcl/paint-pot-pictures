@@ -1348,7 +1348,9 @@ function jobLadybug(body, t) {
     });
     G.raf = requestAnimationFrame(frame);
   };
-  G.raf = requestAnimationFrame(frame);
+  // the first frame at once, so the panel opens at its full size: drawn a frame later, the leaf would grow and move
+  // the close button onto it
+  frame(last);
   cv.dataset.bugs = 3 - job.n;
   cv.addEventListener('pointerdown', (e) => {
     if (G.job !== job) return;
