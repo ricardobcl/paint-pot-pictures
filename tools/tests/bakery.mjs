@@ -4,6 +4,7 @@ const SCREEN = `document.getElementById('game-bakery')`;
 const data = (b, k) => b.ev(`${SCREEN}.dataset.${k}`);
 const json = async (b, k) => { const v = await data(b, k); return v ? JSON.parse(v) : null; };
 const KEY = (k) => `paintpots:v2:game:bakery:${k}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const READY = `!!${SCREEN} && !${SCREEN}.hidden && ${SCREEN}.dataset.phase === 'build' && !!document.querySelector('#game-bakery .bk-opt')`;
 
 // Find a topping on the cake by putting a finger down on it (a made-up pointer, in the page): { id, x, y } of the
@@ -214,6 +215,116 @@ export default {
       await b.until(`${SCREEN}.dataset.level === '5'`, 3000);
       await b.reload();
       b.check('the level she picked is remembered', await b.until(`!!${SCREEN} && ${SCREEN}.dataset.level === '5' && !!document.querySelector('#game-bakery .size[data-n="5"][aria-checked="true"]')`, 8000) >= 0);
+    },
+  },
+  'bakery-paying': {
+    about: 'Bakery: a customer part way through paying waits while she leaves the game, switches to free baking, or reloads, and goes on paying when she comes back: never counted done early, never paid twice, at levels 4 and 6',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      const state = async () => ({ phase: await data(b, 'phase'), paying: await data(b, 'paying'), served: +(await data(b, 'served')), coins: +(await data(b, 'coins')) });
+      const leave = async () => { await b.ev(`location.hash = ''`); await b.until(`!document.getElementById('hub-screen').hidden`, 3000); };
+      const back = async () => { await b.ev(`location.hash = 'bakery'`); await b.until(`!${SCREEN}.hidden`, 3000); };
+      // level 4: the first coin is on its way to the jar, and she leaves
+      const c0 = +(await data(b, 'coins'));
+      await makeCake(b, await json(b, 'order'));
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'serving' && +${SCREEN}.dataset.coins === ${c0 + 1}`, 9000);
+      await leave();
+      const away = await state();
+      await sleep(2500);
+      const still = await state();
+      await back();
+      const done = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 8000) >= 0, after = await state();
+      b.check('left while a customer pays, the customer isn\'t counted done, nothing happens while she\'s away, and back, the paying goes on: two coins in all',
+        away.served === 0 && away.paying === '1' && away.phase === 'serving' && JSON.stringify(still) === JSON.stringify(away) && done && after.coins === c0 + 2, JSON.stringify({ away, still, after }));
+      // switching to free baking mid-payment, and back
+      await makeCake(b, await json(b, 'order'));
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'serving' && +${SCREEN}.dataset.coins === ${c0 + 3}`, 9000);
+      await press(b, '#game-bakery .game-tools .size[data-n="0"]');
+      await b.until(`${SCREEN}.dataset.mode === 'free'`, 3000);
+      const free = await state();
+      await press(b, '#game-bakery .game-tools .size[data-n="1"]');
+      const done2 = await b.until(`+${SCREEN}.dataset.served === 2 && ${READY}`, 8000) >= 0, after2 = await state();
+      b.check('switched to free baking while a customer pays, the customer waits, and back with the customers, the paying goes on',
+        free.served === 1 && free.paying === '1' && done2 && after2.coins === c0 + 4, JSON.stringify({ free, after2 }));
+      // level 6: one coin counted into the jar, then she leaves; then another, and a reload
+      await press(b, '#game-bakery .game-tools .size[data-n="6"]');
+      await b.until(`${READY} && ${SCREEN}.dataset.level === '6' && !!${SCREEN}.dataset.order2`, 8000);
+      const coins = `document.querySelectorAll('#game-bakery button.bk-coin').length`, full = `document.querySelectorAll('#game-bakery .bk-price i.full').length`;
+      const change = async () => {
+        await b.until(`${SCREEN}.dataset.phase === 'change' && ${coins} > 0`, 10000);
+        await b.settle(`[...document.querySelectorAll('#game-bakery button.bk-coin')].map((e) => e.getBoundingClientRect().left)`);
+      };
+      const c6 = +(await data(b, 'coins'));
+      await makeCake(b, await json(b, 'order'));
+      await press(b, '#game-bakery .bk-oven');
+      await change();
+      const price = +(await data(b, 'price')), n0 = await b.ev(coins);
+      await press(b, '#game-bakery button.bk-coin');
+      await b.until(`${full} === 1`, 2000);
+      await leave();
+      const away6 = await state();
+      await back();
+      await change();
+      const n1 = await b.ev(coins), f1 = await b.ev(full), price1 = +(await data(b, 'price'));
+      await press(b, '#game-bakery button.bk-coin');
+      await b.until(`${full} === 2`, 2000);
+      await sleep(300);
+      await b.reload();
+      await b.until(`!!${SCREEN} && !${SCREEN}.hidden`, 8000);
+      await change();
+      const n2 = await b.ev(coins), f2 = await b.ev(full), reloaded = await state();
+      for (let i = 0; i < 12 && await b.ev(coins); i++) await press(b, '#game-bakery button.bk-coin');
+      const done6 = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 10000) >= 0, after6 = await state();
+      b.check('level 6: left, or reloaded, part way through counting the coins, she comes back to the same price, the coins in the jar so far and the rest on the counter, and finishes paying: the price, once',
+        away6.served === 0 && away6.paying === '1' && away6.coins === c6 + 1 && n1 === n0 - 1 && f1 === 1 && price1 === price && reloaded.served === 0 && n2 === n0 - 2 && f2 === 2 && done6 && after6.coins === c6 + price,
+        JSON.stringify({ price, n0, away6, n1, f1, n2, f2, reloaded, after6 }));
+    },
+  },
+  'bakery-turning': {
+    about: 'Bakery: the iPad turned while things fly (the cake into the oven, out of it, and coins to the jar): each lands where the new layout puts it, never at the old place',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      const turn = async () => { await b.rotate(); await b.frames(3); };
+      const CAKE = `document.querySelectorAll('#game-bakery canvas.bk-layer')[1]`;
+      // the cake's middle, against the oven's window, and against its own place on the counter
+      const where = () => b.ev(`(() => { const c = ${CAKE}, r = c.getBoundingClientRect(), o = document.querySelector('#game-bakery .bk-oven').getBoundingClientRect(), s = document.querySelector('#game-bakery .play-stage').getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return { inOven: x > o.left + o.width * 0.18 && x < o.right - o.width * 0.18 && y > o.top + o.height * 0.3 && y < o.top + o.height * 0.85,
+          home: Math.abs(r.left - s.left - parseFloat(c.style.left)) < 2 && Math.abs(r.top - s.top - parseFloat(c.style.top)) < 2 && Math.abs(r.width - c.offsetWidth) < 2,
+          moving: c.getAnimations().some((a) => a.playState === 'running') }; })()`);
+      const c0 = +(await data(b, 'coins'));
+      await makeCake(b, await json(b, 'order'));
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'baking'`, 2000);
+      await sleep(200);
+      const goingIn = await where();
+      await turn();
+      const inside = await where();
+      // out of the oven: turned again on the way out
+      await b.until(`${CAKE}.getAnimations().some((a) => a.playState === 'running')`, 4000);
+      const goingOut = await where();
+      await turn();
+      const out = await where();
+      b.check('turned as the cake goes into the oven, it bakes in the oven where it now is; turned as it comes out, it is at once on the counter where that now is',
+        goingIn.moving && inside.inOven && !inside.moving && goingOut.moving && out.home && !out.moving, JSON.stringify({ goingIn, inside, goingOut, out }));
+      // a coin on its way to the jar
+      await b.until(`!!document.querySelector('#game-bakery i.bk-coin')`, 6000);
+      const flying = await b.ev(`document.querySelectorAll('#game-bakery i.bk-coin').length`);
+      await turn();
+      const off = await b.ev(`(() => { const s = document.querySelector('#game-bakery .play-stage').getBoundingClientRect(), j = document.querySelector('#game-bakery canvas.bk-layer').getBoundingClientRect();
+        const jx = j.left - s.left + j.width / 2, jy = j.top - s.top + j.height * 0.3;
+        return [...document.querySelectorAll('#game-bakery i.bk-coin')].map((e) => { const m = e.style.transform.match(/translate\\(([-\\d.]+)px, ([-\\d.]+)px\\)/), w = e.offsetWidth; return Math.round(Math.hypot(+m[1] + w / 2 - jx, +m[2] + w / 2 - jy)); }); })()`);
+      const paid = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 8000) >= 0;
+      b.check('turned while a coin flies to the jar, no coin heads for where the jar was, and the customer pays just what they owe',
+        flying > 0 && off.every((d) => d < 4) && paid && +(await data(b, 'coins')) === c0 + 2, JSON.stringify({ flying, off, coins: await data(b, 'coins') }));
     },
   },
 };

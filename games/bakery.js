@@ -101,28 +101,41 @@ function goodOrder(o) {
   const need = Array.isArray(o.need) ? o.need.filter((x) => ['shape', 'tiers', 'frost', 'tops'].includes(x)) : [];
   return { shape: c.shape, tiers: c.tiers, frost: c.frost, tops, need };
 }
+// A customer part way through paying: at levels 4 and 5 the coins still to come (due); at 6 the price, the change,
+// the coins in the jar and given back so far, and which coins are still on the counter (left).
+function goodPay(p, level) {
+  if (!p || typeof p !== 'object') return null;
+  const n = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : NaN);
+  if (level < 6) { const due = n(p.due, 0, 3); return Number.isNaN(due) ? null : { due, price: 0, back: 0, paid: 0, given: 0, left: [] }; }
+  const price = n(p.price, 3, 5), back = n(p.back, 1, 2), paid = n(p.paid, 0, price), given = n(p.given, 0, paid < price ? 0 : back);
+  const left = Array.isArray(p.left) ? [...new Set(p.left)].filter((i) => Number.isInteger(i) && i >= 0 && i < price + back) : [];
+  if ([price, back, paid, given].some(Number.isNaN) || left.length !== price + back - paid - given) return null;
+  return { due: 0, price, back, paid, given, left };
+}
 function loadState() {
   const level = [4, 5, 6].includes(store.get('level')) ? store.get('level') : 4;
   const mode = store.get('mode') === 'free' ? 'free' : 'orders';
   const coins = Number.isInteger(store.get('coins')) ? Math.max(0, Math.min(9999, store.get('coins'))) : 0;
   const past = (Array.isArray(store.get('past')) ? store.get('past') : []).map(goodCake).filter(Boolean).slice(0, 4);
   const raw = store.get('orders');
-  let queue = [], served = 0;
+  let queue = [], served = 0, pay = null;
   if (raw && typeof raw === 'object' && Array.isArray(raw.queue)) {
     queue = raw.queue.filter((q) => q && CUSTOMERS.includes(q.who)).map((q) => ({ who: q.who, order: goodOrder(q.order) })).filter((q) => q.order).slice(0, 2);
     served = Number.isInteger(raw.served) ? Math.max(0, Math.min(5, raw.served)) : 0;
     if (raw.level !== level) { queue = []; served = 0; }
+    else if (queue.length) pay = goodPay(raw.pay, level);
   }
   return {
-    level, mode, coins, past, queue, served,
+    level, mode, coins, past, queue, served, pay,
     cakes: { free: goodCake(store.get('cake-free')) || plainCake(), orders: goodCake(store.get('cake-orders')) || plainCake() },
   };
 }
 // What is going on, on the screen element, for tests: data-phase, data-mode, data-level, data-coins, data-served,
-// data-cake (the cake as it is) and data-order (what the customer at the counter wants).
+// data-paying (a customer part way through paying), data-cake (the cake as it is) and data-order (what the customer at
+// the counter wants).
 function mark() {
   const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
-  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, price: G.phase === 'change' ? G.price : 0 });
+  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0 });
   d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, frost: c.frost, baked: c.baked, tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
   d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
   d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
@@ -139,7 +152,8 @@ function save(now) {
     store.set('past', G.past);
     store.set('cake-free', G.cakes.free);
     store.set('cake-orders', G.cakes.orders);
-    store.set('orders', { level: G.level, served: G.served, queue: G.queue.map((q) => ({ who: q.who, order: q.order })) });
+    store.set('orders', { level: G.level, served: G.served, queue: G.queue.map((q) => ({ who: q.who, order: q.order })),
+      pay: G.paying ? { due: G.due, price: G.price, back: G.back, paid: G.paid, given: G.given, left: G.left } : null });
   };
   if (now) write(); else saveTimer = setTimeout(write, 250);
 }
@@ -586,10 +600,12 @@ addGame({
 });
 
 function build(el) {
-  const s = loadState();
+  const { pay, ...s } = loadState();
+  // paying: a customer has the cake and is part way through paying (see goodPay for due, price, back, paid, given and
+  // left); owed: coins flying to the jar, counted already but not drawn in it yet; inOven: the cake is in the oven
   G = {
     el, ...s, open: false, phase: 'build', tab: 'shape', timers: new Set(), anims: [], drag: null, press: null,
-    P: null, armed: 0, spoke: false, peek: -1, paid: 0, back: 0, price: 0, given: 0, owed: 0,
+    P: null, armed: 0, spoke: false, peek: -1, paying: !!pay, due: 0, paid: 0, back: 0, price: 0, given: 0, left: [], owed: 0, inOven: false, ...pay,
   };
   const st = el.stage;
   const mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
@@ -677,8 +693,17 @@ function anim(elm, frames, opts) {
   if (REDUCED || !elm) return null;
   const a = elm.animate(frames, opts);
   G.anims.push(a);
-  a.addEventListener('finish', () => { G.anims = G.anims.filter((x) => x !== a); });
+  const gone = () => { G.anims = G.anims.filter((x) => x !== a); };
+  a.addEventListener('finish', gone);
+  a.addEventListener('cancel', gone);
   return a;
+}
+// The shop was laid out again at a new size (the iPad turned): whatever is flying from place to place gets there at
+// once, rather than finishing its trip at the old layout's places. Each lands where the new layout puts it (the cake
+// in the oven, coins in the jar), since what's left after an animation is placed by the layout.
+function snapAnims() {
+  G.anims.filter((a) => a.playState === 'running').forEach((a) => { try { a.finish(); } catch (err) { /* one that never ends: none here */ } });
+  G.el.stage.querySelectorAll('i.bk-coin, .bk-steam').forEach((e) => e.remove());
 }
 
 function show() {
@@ -690,33 +715,40 @@ function show() {
   if (G.mode === 'orders') {
     if (G.phase === 'roundDone') hideCustomers();
     else if (!G.queue.length) newRound(false);
+    else if (G.paying) resumePay();
     else { G.phase = 'build'; hideCustomers(); showCustomers('still'); }
   } else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; hideCustomers(); }
   syncDone();
-  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(T.freeStart); else greet(); }); }
+  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(T.freeStart); else if (!G.paying) greet(); }); }
   armHint();
 }
-function hide() {
-  if (!G) return;
+// Stops whatever is under way, for leaving the game or switching mode: a cake in the oven comes out unbaked, ready to
+// bake again; a customer part way through paying waits, to go on from there (resumePay); and every animation the
+// game started stops (not the CSS ones that just breathe and pulse).
+function pause() {
   dropAll();
-  // whatever was under way finishes now, so nothing is lost and nothing keeps running
   if (G.phase === 'baking') { G.phase = 'build'; cake().baked = false; }
-  if (['serving', 'change'].includes(G.phase)) finishCustomer(true);
   if (G.phase === 'showoff') G.phase = 'shown';
+  G.inOven = false;
   stopTimers();
-  // every animation the game started (not the CSS ones that just breathe and pulse)
   document.getAnimations().forEach((a) => {
     const t = a.effect && a.effect.target;
     if (t && G.el.screen.contains(t) && !(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)) a.cancel();
   });
   G.anims = [];
+  G.owed = 0;   // coins on their way to the jar are counted in it already
   G.cakeCv.style.opacity = '';
+  G.cakeCv.style.transform = '';
   G.el.stage.querySelectorAll('.bk-coin, .bk-steam').forEach((e) => e.remove());
   G.tag.hidden = true;
   G.glow.classList.remove('on');
   G.hand.style.opacity = 0;
   disarm();
   clearPulses();
+}
+function hide() {
+  if (!G) return;
+  pause();
   G.open = false;
   save(true);
 }
@@ -743,18 +775,18 @@ function labelHits() {
 }
 function setMode(m) {
   if (G.mode === m) return;
-  dropAll();
-  if (['serving', 'change'].includes(G.phase)) finishCustomer(true);
-  stopTimers();
+  pause();
   G.mode = m;
   sfx.whoosh();
   hideCustomers();
   G.tab = 'shape';
-  if (m === 'orders') { G.phase = 'build'; if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
-  else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
+  if (m === 'free') { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
+  else if (!G.paying) G.phase = 'build';
   renderBar();
   renderKit();
   layout();
+  // back to the customers: one that was paying goes on paying
+  if (m === 'orders') { if (G.paying) resumePay(); else if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
   syncDone();
   armHint();
   save(true);
@@ -894,11 +926,10 @@ function boingCake() { anim(G.cakeCv, [{ transform: 'scale(1.06, .94)' }, { tran
 /* ---------- customers ---------- */
 const roundSize = () => ROUND[G.level];
 function newRound(fresh) {
-  dropAll();
-  stopTimers();
+  pause();
   G.mode = 'orders';
   G.served = 0;
-  G.owed = 0;
+  G.paying = false;
   const first = shuffle(CUSTOMERS.slice());
   G.queue = [{ who: first[0], order: makeOrder(G.level) }];
   if (G.level === 6) G.queue.push({ who: first[1], order: makeOrder(G.level, G.queue[0].order) });
@@ -1075,6 +1106,13 @@ function shake(i) {
 
 /* ---------- baking ---------- */
 const stopCakeAnims = () => G.cakeCv.getAnimations().forEach((a) => a.cancel());
+// The cake's canvas moved into the oven's window (k = 1), or half way there and lifted (k = 0.5), in the layout as it
+// is now.
+function ovenAt(k) {
+  const P = G.P, o = P.ovenWin, b = P.cakeBox;
+  const dx = o.x + o.w / 2 - (b.x + b.w / 2), dy = o.y + o.h * 0.55 - (b.y + b.h * 0.62), sc = Math.min(o.w / b.w, o.h / (b.h * 0.8)) * 0.95;
+  return k === 1 ? `translate(${dx}px, ${dy}px) scale(${sc})` : `translate(${dx * 0.5}px, ${dy * 0.5 - 60 * P.s}px) scale(${(1 + sc) / 2})`;
+}
 function bake() {
   if (!G.open || G.phase !== 'build' || G.drag) return;
   const c = cake();
@@ -1095,12 +1133,12 @@ function bake() {
   G.phase = 'baking';
   renderKit();
   G.hand.getAnimations().forEach((a) => a.cancel());
-  const P = G.P, o = P.ovenWin, b = P.cakeBox;
-  const dx = o.x + o.w / 2 - (b.x + b.w / 2), dy = o.y + o.h * 0.55 - (b.y + b.h * 0.62), sc = Math.min(o.w / b.w, o.h / (b.h * 0.8)) * 0.95;
-  const into = `translate(${dx}px, ${dy}px) scale(${sc})`, half = `translate(${dx * 0.5}px, ${dy * 0.5 - 60 * P.s}px) scale(${(1 + sc) / 2})`;
   sfx.whoosh();
   stopCakeAnims();
-  anim(G.cakeCv, [{ transform: 'none' }, { transform: half, offset: 0.5 }, { transform: into }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+  // into the oven: it stays there while it bakes, wherever layout() puts the oven
+  G.inOven = true;
+  G.cakeCv.style.transform = ovenAt(1);
+  anim(G.cakeCv, [{ transform: 'none' }, { transform: ovenAt(0.5), offset: 0.5 }, { transform: ovenAt(1) }], { duration: 650, easing: 'ease-in-out' });
   later(650, () => {
     G.glow.classList.add('on');
     sfx.bkHum();
@@ -1112,7 +1150,10 @@ function bake() {
     c.baked = true;
     renderCake();
     stopCakeAnims();
-    anim(G.cakeCv, [{ transform: into }, { transform: half, offset: 0.5 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
+    // and out again, from where the oven is now
+    G.inOven = false;
+    G.cakeCv.style.transform = '';
+    anim(G.cakeCv, [{ transform: ovenAt(1) }, { transform: ovenAt(0.5), offset: 0.5 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
     later(650, () => {
       steam();
       const r = G.cakeCv.getBoundingClientRect();
@@ -1177,6 +1218,16 @@ function syncDone(fresh) {
 /* ---------- orders: serving, paying, change ---------- */
 function serve() {
   G.phase = 'serving';
+  // what the customer pays: at levels 4 and 5 a few coins that hop into the jar by themselves; at 6 more coins than
+  // the cake costs, for her to count into the jar, giving back the change
+  G.paying = true;
+  Object.assign(G, { due: 0, price: 0, back: 0, paid: 0, given: 0, left: [] });
+  if (G.level === 6) {
+    G.price = 3 + ((Math.random() * 3) | 0);
+    G.back = 1 + ((Math.random() * 2) | 0);
+    G.left = Array.from({ length: G.price + G.back }, (_, i) => i);
+  } else G.due = G.level === 4 ? 2 : 3;
+  save();
   renderKit();
   G.bubble.hidden = true;
   const q = G.queue[0], P = G.P;
@@ -1184,57 +1235,69 @@ function serve() {
   paintCustomer(0);
   const dx = P.cust.cx - P.cake.cx;
   stopCakeAnims();
-  anim(G.cakeCv, [{ transform: 'none' }, { transform: `translate(${dx * 0.6}px, ${-30 * P.s}px) scale(.8)`, offset: 0.6 }, { transform: `translate(${dx}px, ${-10 * P.s}px) scale(.55)`, opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' });
+  // the cake goes to the customer (and stays gone underneath, should the animation be cut short)
+  G.cakeCv.style.opacity = 0;
+  anim(G.cakeCv, [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.6}px, ${-30 * P.s}px) scale(.8)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px, ${-10 * P.s}px) scale(.55)`, opacity: 0 }], { duration: 700, easing: 'ease-in' });
   later(700, () => {
-    G.cakeCv.style.opacity = 0;
-    stopCakeAnims();
     hop(0);
     sfx.bkYum();
     say(T.thanks);
     const r = G.whoEl[0].getBoundingClientRect();
     sparkle(r.left + r.width / 2, r.top + r.height * 0.35, ['#FF6FA0', '#FFD447', '#FF9CC2'], 10, r.width * 0.5);
   });
-  if (G.level === 6) later(1400, startChange);
-  else {
-    const n = G.level === 4 ? 2 : 3;
-    G.owed = n;
-    for (let i = 0; i < n; i++) later(1300 + i * 330, () => flyCoin(G.P.cust.cx + (i - 1) * G.P.coin * 0.6, G.P.counterY - G.P.cust.w * 0.1, 'jar', i));
-    later(1300 + n * 330 + 600, () => finishCustomer(false));
-  }
+  payOn(G.level === 6 ? 1400 : 1300);
 }
-// A coin flies from (x, y) on the stage to the jar (counted in when it lands) or back to the customer.
+// The paying, from wherever it got to, after wait ms: coins still due hop into the jar one by one and then the
+// customer goes; at level 6 the coins wait on the counter for her (startChange).
+function payOn(wait) {
+  if (G.level === 6) { later(wait, startChange); return; }
+  const n = G.due;
+  for (let i = 0; i < n; i++) later(wait + i * 330, () => { G.due--; flyCoin(G.P.cust.cx + (i - 1) * G.P.coin * 0.6, G.P.counterY - G.P.cust.w * 0.1, 'jar', i); });
+  later(wait + n * 330 + 600, finishCustomer);
+}
+// Coming back (to the game, to the customers, or after a reload) to a customer part way through paying: they have
+// their cake, and the paying goes on from where it stopped. Nothing paid is paid twice.
+function resumePay() {
+  G.phase = 'serving';
+  hideCustomers();
+  G.queue.forEach((q, i) => { q.happy = i === 0; G.whoEl[i].hidden = G.whoBtn[i].hidden = false; paintCustomer(i); });
+  G.cakeCv.style.opacity = 0;
+  renderKit();
+  mark();
+  payOn(500);
+}
+// A coin flies from (x, y) on the stage to the jar or back to the customer. A coin for the jar counts as soon as it
+// sets off (so leaving the game can't lose it), and shows in the jar when it lands.
 function flyCoin(x, y, to, i) {
   const P = G.P, s = P.coin, e = document.createElement('i');
   e.className = 'bk-coin';
   e.style.width = e.style.height = s + 'px';
   e.style.pointerEvents = 'none';
   G.el.stage.append(e);
+  if (to === 'jar') { G.coins++; G.owed++; save(); }
   const tx = to === 'jar' ? P.jarBox.x + P.jarBox.w / 2 : P.cust.cx, ty = to === 'jar' ? P.jarBox.y + P.jarBox.h * 0.3 : P.counterY - P.cust.w * 0.25;
   const at = (px, py, sc = 1) => `translate(${px - s / 2}px, ${py - s / 2}px) scale(${sc})`;
   e.style.transform = at(tx, ty, 0.6);
-  const land = () => {
+  const land = (quiet) => {
     e.remove();
-    if (!G.open) return;
-    if (to === 'jar') { G.owed = Math.max(0, G.owed - 1); G.coins++; drawJar(); sfx.bkCoin(i); unlockCheck(); save(); }
-    else sfx.bkCoin(i + 3);
+    if (to === 'jar') { G.owed = Math.max(0, G.owed - 1); drawJar(); }
+    if (quiet || !G.open) return;
+    if (to === 'jar') { sfx.bkCoin(i); unlockCheck(); } else sfx.bkCoin(i + 3);
   };
   const a = anim(e, [{ transform: at(x, y) }, { transform: at((x + tx) / 2, Math.min(y, ty) - 80 * P.s, 1.15), offset: 0.5 }, { transform: at(tx, ty, 0.6) }], { duration: 520, easing: 'ease-in-out' });
-  if (a) { a.onfinish = land; a.oncancel = () => e.remove(); } else land();
+  if (a) { a.onfinish = () => land(false); a.oncancel = () => land(true); } else land(false);
 }
 // Level 6: the customer pays with more coins than the cake costs. The price tag shows how many go in the jar; the
-// rest go back to the customer.
+// rest go back to the customer. Coming back to it, the tag and the coins are as she left them.
 function startChange() {
   G.phase = 'change';
-  G.price = 3 + ((Math.random() * 3) | 0);
-  G.back = 1 + ((Math.random() * 2) | 0);
-  G.paid = 0;
-  G.given = 0;
   G.tag.innerHTML = '<i></i>'.repeat(G.price);
+  [...G.tag.children].forEach((e, i) => e.classList.toggle('full', i < G.paid));
   G.tag.hidden = false;
   placePrice();
   anim(G.tag, [{ transform: G.tag.style.transform + ' scale(.3)', opacity: 0 }, { transform: G.tag.style.transform, opacity: 1 }], { duration: 350, easing: 'ease-out' });
   const P = G.P;
-  for (let i = 0; i < G.price + G.back; i++) {
+  G.left.forEach((i, k) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'bk-coin';
@@ -1243,10 +1306,10 @@ function startChange() {
     b.dataset.i = i;
     G.el.stage.append(b);
     placeCoin(b, i);
-    anim(b, [{ transform: `translate(${P.cust.cx}px, ${P.counterY - 80 * P.s}px) scale(.5)`, opacity: 0 }, { transform: b.style.transform, opacity: 1 }], { duration: 320, delay: i * 110, easing: 'ease-out', fill: 'backwards' });
-    later(i * 110, () => sfx.bkCoin(i));
-  }
-  later(700, () => say(T.change));
+    anim(b, [{ transform: `translate(${P.cust.cx}px, ${P.counterY - 80 * P.s}px) scale(.5)`, opacity: 0 }, { transform: b.style.transform, opacity: 1 }], { duration: 320, delay: k * 110, easing: 'ease-out', fill: 'backwards' });
+    later(k * 110, () => sfx.bkCoin(k));
+  });
+  if (G.left.length) later(700, () => say(T.change)); else later(600, finishCustomer);
   mark();
   armHint();
 }
@@ -1278,10 +1341,10 @@ function coinTo(b, where) {
   }
   const x = +b.dataset.x, y = +b.dataset.y;
   b.remove();
+  G.left = G.left.filter((i) => i !== +b.dataset.i);
   if (want === 'jar') {
     G.tag.children[G.paid].classList.add('full');
     G.paid++;
-    G.owed++;
     say(num(G.paid));
     flyCoin(x, y, 'jar', G.paid);
     if (G.paid === G.price) later(450, () => { sfx.bkNod(); hop(0, 0.6); looseCoins().forEach((c) => pulse(c)); });
@@ -1290,16 +1353,17 @@ function coinTo(b, where) {
     flyCoin(x, y, 'customer', G.given);
     later(500, () => hop(0, 0.4));
   }
-  if (!looseCoins().length) later(800, () => finishCustomer(false));
+  save();
+  if (!G.left.length) later(800, finishCustomer);
   armHint();
 }
-// The customer at the counter has been served: they wave, go, and the next one comes up. quick: leaving the game
-// half way, so everything settles at once, silently.
-function finishCustomer(quick) {
-  if (!['serving', 'change'].includes(G.phase)) return;
-  if (G.phase === 'change') { G.owed += Math.max(0, G.price - G.paid); looseCoins().forEach((b) => b.remove()); }
-  else if (G.level === 6 && quick) G.owed += 3;
-  if (quick) { G.coins += G.owed; G.owed = 0; }
+// The customer at the counter has been served and has paid: they wave, go, and the next one comes up.
+function finishCustomer() {
+  if (!G.paying || !['serving', 'change'].includes(G.phase)) return;
+  G.paying = false;
+  G.due = 0;
+  G.left = [];
+  looseCoins().forEach((b) => b.remove());
   G.tag.hidden = true;
   G.served++;
   G.queue.shift();
@@ -1323,18 +1387,13 @@ function finishCustomer(quick) {
     drawJar();
     if (G.queue.length) {
       layout();
-      if (quick) { G.queue.forEach((q, i) => { G.whoEl[i].hidden = G.whoBtn[i].hidden = false; paintCustomer(i); }); }
-      else {
-        showCustomers(fresh ? 'walk' : 'step');
-        if (fresh) later(900, greet);
-        anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
-      }
-    } else if (!quick) roundDone();
+      showCustomers(fresh ? 'walk' : 'step');
+      if (fresh) later(900, greet);
+      anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
+    } else roundDone();
     save();
-    if (!quick) armHint();
+    armHint();
   };
-  if (quick) { settle(); return; }
-  G.lastWho = null;
   anim(G.whoEl[0], [{ transform: 'none' }, { transform: 'translateX(-130%)' }], { duration: 600, easing: 'ease-in', fill: 'forwards' });
   later(620, settle);
 }
@@ -1348,8 +1407,9 @@ function roundDone() {
   sparkle(r.left + r.width / 2, r.top + r.height / 2, SPARKS, 10, 70);
   save();
 }
+// A coin landed in the jar: the topping its count brings out, if any, is new.
 function unlockCheck() {
-  const t = TOPS.find((x) => x.at > 0 && G.coins === x.at);
+  const t = TOPS.find((x) => x.at > 0 && G.coins - G.owed === x.at);
   if (!t) return;
   G.fresh = t.id;
   sfx.magic();
@@ -1365,6 +1425,7 @@ function layout() {
   const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
   layoutKit();
   if (W < 60 || H < 60) return;
+  if (G.P && (G.P.W !== W || G.P.H !== H)) snapAnims();
   const sw = Math.min(W / WIDE.W, H / WIDE.H), sh = Math.min(W / TALL.W, H / TALL.H), D = sw >= sh ? WIDE : TALL, s = Math.max(sw, sh);
   const ox = (W - D.W * s) / 2, oy = H - D.H * s;
   const X = (x) => ox + x * s, Y = (y) => oy + y * s;
@@ -1394,7 +1455,7 @@ function layout() {
   place(G.spot, P.cake.cx - P.cake.W, 0, P.cake.W * 2, P.cake.y + P.cake.W * 0.2);
   G.jar.style.transform = `translate(${P.jarBox.x}px, ${P.jarBox.y}px)`;
   drawJar();
-  G.cakeCv.style.transform = '';
+  G.cakeCv.style.transform = G.inOven ? ovenAt(1) : '';
   G.cakeCv.style.left = P.cakeBox.x + 'px';
   G.cakeCv.style.top = P.cakeBox.y + 'px';
   renderCake();
@@ -1540,7 +1601,7 @@ function drawJar() {
   c.fill(body);
   c.save();
   c.clip(body);
-  const n = Math.min(G.coins, 30), cr = w * 0.17;
+  const n = Math.min(G.coins - G.owed, 30), cr = w * 0.17;   // the coins in it, not those still flying to it
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / 3), col = i % 3, x = w * 0.27 + col * w * 0.23 + (row % 2) * w * 0.06, y = h * 0.93 - row * cr * 0.55;
     c.beginPath();
@@ -1649,7 +1710,7 @@ function stageDown(e) {
   if (coin && G.phase === 'change') {
     e.preventDefault();
     try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
-    G.drag = { id: e.pointerId, coin, x0: e.clientX, y0: e.clientY, moved: false, base: coin.style.transform };
+    G.drag = { id: e.pointerId, coin, x0: e.clientX, y0: e.clientY, moved: false };
     coin.style.zIndex = 20;
     sfx.lift();
     return;
@@ -1726,12 +1787,12 @@ function drop(e) {
   if (d.coin) {
     const b = d.coin;
     b.style.zIndex = '';
-    if (!e) { b.style.transform = d.base; return; }
-    if (!d.moved) { b.style.transform = d.base; coinTo(b, null); return; }
+    placeCoin(b, +b.dataset.i);   // its place on the counter, in the layout as it is now
+    if (!e) return;
+    if (!d.moved) { coinTo(b, null); return; }
     const pt = stagePt(e), P = G.P;
     const nearJar = Math.hypot(pt.x - (P.jarBox.x + P.jarBox.w / 2), pt.y - (P.jarBox.y + P.jarBox.h / 2)) < Math.max(P.jarBox.w, 70);
     const nearWho = Math.abs(pt.x - P.cust.cx) < P.cust.w * 0.45 && pt.y < P.front && pt.y > P.cust.top;
-    b.style.transform = d.base;
     if (nearJar) coinTo(b, 'jar');
     else if (nearWho) coinTo(b, 'back');
     else sfx.drop();
