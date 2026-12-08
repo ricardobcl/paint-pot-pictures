@@ -7,7 +7,9 @@ let G = null;   // the game while it is open: its elements, saved progress and t
 /*FIGS*/
 // Each figure: parts are polygons (p: x, y, x, y, ...) or half circles (semi: [cx, cy, r, bulge]; bulge 0 is up,
 // 90 right, 180 down, 270 left), in units, with the colour they turn when the figure comes alive. e: eyes, er: eye
-// size, m: a smile [x, y, width], dots: [x, y, r] spots in white, anim: how it moves when it's done.
+// size, m: a smile [x, y, width], dots: [x, y, r] spots in white, anim: how it moves when it's done. v: the shape's
+// version, once it has been redrawn, so a half-filled one saved before isn't put back into the new shape.
+// Pieces meet along their edges, never only at a corner: the test in tools/tests/shadow-fill.mjs measures it.
 const rect = (x, y, w, h) => [x, y, x + w, y, x + w, y + h, x, y + h];
 const FIGS = [
   // ---- level 1: 2 or 3 big pieces, already the right way round, with their outlines drawn in the shadow
@@ -26,8 +28,8 @@ const FIGS = [
   { id: 'tree', lvl: 1, name: { en: 'Tree', pt: 'Árvore' }, a: { en: 'a tree', pt: 'uma árvore' }, anim: 'sway',
     parts: [{ p: [0, 5, 6, 5, 3, 0], c: '#57C15A' }, { p: rect(2.2, 5, 1.6, 2.5), c: '#A0673B' }],
     e: [[2.4, 3.45], [3.6, 3.45]], er: 0.36, m: [3, 4.15, 0.8] },
-  { id: 'fish', lvl: 1, name: { en: 'Fish', pt: 'Peixe' }, a: { en: 'a fish', pt: 'um peixe' }, anim: 'swim',
-    parts: [{ p: [0, 2.5, 2.5, 0, 5, 2.5, 2.5, 5], c: '#FF8A33' }, { p: [5, 2.5, 7, 0.5, 7, 4.5], c: '#FFD447' }],
+  { id: 'fish', lvl: 1, v: 2, name: { en: 'Fish', pt: 'Peixe' }, a: { en: 'a fish', pt: 'um peixe' }, anim: 'swim',
+    parts: [{ p: [0, 2.5, 2.5, 0, 4.5, 1.5, 4.5, 3.5, 2.5, 5], c: '#FF8A33' }, { p: [4.5, 1.5, 6.8, 0.3, 6.8, 4.7, 4.5, 3.5], c: '#FFD447' }],
     e: [[1.55, 2.05]], er: 0.42, m: [1.2, 2.95, 0.6] },
   { id: 'cat', lvl: 1, name: { en: 'Cat', pt: 'Gato' }, a: { en: 'a cat', pt: 'um gato' }, anim: 'wiggle',
     parts: [{ p: rect(0, 2, 5, 4.5), c: '#FF9F45' }, { p: [0, 2, 2, 2, 0, 0], c: '#FF9F45' }, { p: [5, 2, 3, 2, 5, 0], c: '#FF9F45' }],
@@ -57,8 +59,8 @@ const FIGS = [
     parts: [{ semi: [3, 4.5, 2.5, 0], c: '#8E5CE6' }, { p: rect(0, 4.5, 7.3, 1.2), c: '#FFD447' }, { p: rect(5.5, 2, 1.8, 2.5), c: '#FFD447' },
       { p: [0, 4.5, 0, 5.7, -1.5, 5.7], c: '#FFD447' }],
     e: [[6.05, 2.85], [6.75, 2.85]], er: 0.28, m: [6.4, 3.6, 0.6] },
-  { id: 'tulip', lvl: 2, name: { en: 'Tulip', pt: 'Tulipa' }, a: { en: 'a tulip', pt: 'uma tulipa' }, anim: 'sway',
-    parts: [{ semi: [3, 3, 2, 180], c: '#EF3E5C' }, { p: [1, 3, 3, 3, 1, 1], c: '#EF3E5C' }, { p: [3, 3, 5, 3, 5, 1], c: '#EF3E5C' },
+  { id: 'tulip', lvl: 2, v: 2, name: { en: 'Tulip', pt: 'Tulipa' }, a: { en: 'a tulip', pt: 'uma tulipa' }, anim: 'sway',
+    parts: [{ p: [1, 3, 5, 3, 4.75, 4.1, 4.1, 4.75, 3.3, 5, 2.7, 5, 1.9, 4.75, 1.25, 4.1], c: '#EF3E5C' }, { p: [1, 3, 3, 3, 1, 1], c: '#EF3E5C' }, { p: [3, 3, 5, 3, 5, 1], c: '#EF3E5C' },
       { p: rect(2.7, 5, 0.6, 4), c: '#57C15A' }, { p: [2.7, 8.6, 2.7, 6.6, 0.8, 5.9], c: '#57C15A' }],
     e: [[2.3, 3.75], [3.7, 3.75]], er: 0.34, m: [3, 4.35, 0.7] },
   { id: 'robot', lvl: 2, name: { en: 'Robot', pt: 'Robô' }, a: { en: 'a robot', pt: 'um robô' }, anim: 'hop',
@@ -75,11 +77,11 @@ const FIGS = [
     parts: [{ p: [0, 2, 4, 2, 2, 0], c: '#EF3E5C' }, { p: [0, 2, 4, 2, 2, 4], c: '#FFD447' }, { p: [0, 2, 0, 4, 2, 4], c: '#FFD447' },
       { p: [4, 2, 4, 4, 3, 3], c: '#FFD447' }, { p: [2, 4, 4, 4, 3, 3], c: '#FFD447' }, { p: [3, -1, 4, 0, 4, 2, 3, 1], c: '#A0673B' }],
     e: [[1.4, 2.85], [2.6, 2.85]], er: 0.3, m: [2, 3.45, 0.7] },
-  { id: 'kitty', lvl: 3, name: { en: 'Kitty', pt: 'Gatinho' }, a: { en: 'a kitty', pt: 'um gatinho' }, anim: 'wiggle',
-    parts: [{ p: [2, 1, 3, 2, 2, 3, 1, 2], c: '#FF9F45' }, { p: [1, 2, 2, 1, 1, 0], c: '#FF9F45' }, { p: [3, 2, 2, 1, 3, 0], c: '#FF9F45' },
-      { p: [2, 3, 2, 7, 4, 5], c: '#FF9F45' }, { p: [2, 7, 6, 7, 4, 5], c: '#FF9F45' }, { p: [0, 7, 2, 7, 2, 5], c: '#FFC48A' },
-      { p: [6, 7, 7, 6, 9, 6, 8, 7], c: '#E8822A' }],
-    e: [[1.65, 1.95], [2.35, 1.95]], er: 0.22, m: [2, 2.45, 0.4] },
+  { id: 'kitty', lvl: 3, v: 2, name: { en: 'Kitty', pt: 'Gatinho' }, a: { en: 'a kitty', pt: 'um gatinho' }, anim: 'wiggle',
+    parts: [{ p: [4, 1, 5, 2, 4, 3, 3, 2], c: '#FF9F45' }, { p: [3, 2, 4, 1, 3, 0], c: '#FF9F45' }, { p: [4, 1, 5, 2, 5, 0], c: '#FF9F45' },
+      { p: [5, 2, 5, 6, 3, 4], c: '#FF9F45' }, { p: [1, 6, 5, 6, 3, 4], c: '#FF9F45' }, { p: [1, 6, 3, 4, 1, 4], c: '#FFC48A' },
+      { p: [5, 4, 5, 6, 6, 5, 6, 3], c: '#E8822A' }],
+    e: [[3.65, 1.95], [4.35, 1.95]], er: 0.22, m: [4, 2.45, 0.4] },
   { id: 'goldfish', lvl: 3, name: { en: 'Goldfish', pt: 'Peixinho' }, a: { en: 'a goldfish', pt: 'um peixinho' }, anim: 'swim',
     parts: [{ p: [0, 2, 4, 2, 2, 0], c: '#FF8A33' }, { p: [0, 2, 4, 2, 2, 4], c: '#FF8A33' }, { p: [4, 2, 6, 2, 6, 0], c: '#FFD447' },
       { p: [4, 2, 6, 2, 5, 3], c: '#FFD447' }, { p: [6, 2, 6, 4, 5, 3], c: '#FFD447' },
@@ -94,16 +96,16 @@ const FIGS = [
       { p: [3, 3, 3, 5, 1, 5], c: '#E3EAF6' }, { p: [-1, 5, 1, 5, 1, 3], c: '#EF3E5C' }, { p: [3, 3, 3, 5, 5, 5], c: '#EF3E5C' },
       { p: [1, 5, 3, 5, 2, 6], c: '#FF8A33' }],
     e: [[1.6, 2.3], [2.4, 2.3]], er: 0.24, m: [2, 2.85, 0.45] },
-  { id: 'duck', lvl: 3, name: { en: 'Duck', pt: 'Pato' }, a: { en: 'a duck', pt: 'um pato' }, anim: 'hop',
-    parts: [{ p: [1, 0, 2, 1, 1, 2, 0, 1], c: '#FFD447' }, { p: [-1, 0, 1, 0, 0, 1], c: '#FF8A33' }, { p: [1, 2, 1, 6, 3, 4], c: '#FFD447' },
-      { p: [1, 6, 5, 6, 3, 4], c: '#FFD447' }, { p: [2, 3, 4, 3, 4, 5], c: '#F2B705' }, { p: [5, 6, 6, 5, 8, 5, 7, 6], c: '#F2B705' },
-      { p: [2, 6, 4, 6, 3, 7], c: '#FF8A33' }],
+  { id: 'duck', lvl: 3, v: 2, name: { en: 'Duck', pt: 'Pato' }, a: { en: 'a duck', pt: 'um pato' }, anim: 'hop',
+    parts: [{ p: [1, 0, 2, 1, 1, 2, 0, 1], c: '#FFD447' }, { p: [-1, 0, 1, 0, 0, 1], c: '#FF8A33' }, { p: [1, 2, 1, 4, 2, 3, 2, 1], c: '#FFD447' },
+      { p: [0, 5, 4, 5, 2, 3], c: '#FFD447' }, { p: [0, 5, 4, 5, 2, 7], c: '#FFD447' }, { p: [2, 3, 4, 3, 4, 5], c: '#F2B705' },
+      { p: [4, 3, 4, 5, 5, 4], c: '#F2B705' }],
     e: [[1.1, 0.95]], er: 0.26, m: [0.75, 1.35, 0.35] },
-  { id: 'rabbit', lvl: 3, name: { en: 'Rabbit', pt: 'Coelho' }, a: { en: 'a rabbit', pt: 'um coelho' }, anim: 'hop',
-    parts: [{ p: [2, 2, 3, 3, 2, 4, 1, 3], c: '#F4F0EA' }, { p: [2, 0, 3, 1, 3, 3, 2, 2], c: '#F4F0EA' }, { p: [3, 1, 3, 3, 4, 2], c: '#FFB3C6' },
+  { id: 'rabbit', lvl: 3, v: 2, name: { en: 'Rabbit', pt: 'Coelho' }, a: { en: 'a rabbit', pt: 'um coelho' }, anim: 'hop',
+    parts: [{ p: [1, 3, 2, 4, 1, 5, 0, 4], c: '#F4F0EA' }, { p: [1, 1, 2, 2, 2, 4, 1, 3], c: '#F4F0EA' }, { p: [2, 2, 2, 4, 3, 3], c: '#FFB3C6' },
       { p: [0, 6, 4, 6, 2, 4], c: '#F4F0EA' }, { p: [0, 6, 4, 6, 2, 8], c: '#F4F0EA' }, { p: [2, 8, 4, 8, 4, 6], c: '#F4F0EA' },
       { p: [4, 6, 4, 8, 5, 7], c: '#FFFFFF' }],
-    e: [[1.7, 2.95], [2.3, 2.95]], er: 0.2, m: [2, 3.4, 0.35] },
+    e: [[0.7, 3.95], [1.3, 3.95]], er: 0.2, m: [1, 4.4, 0.35] },
   { id: 'dinosaur', lvl: 3, name: { en: 'Dinosaur', pt: 'Dinossauro' }, a: { en: 'a dinosaur', pt: 'um dinossauro' }, anim: 'hop',
     parts: [{ p: [1, 5, 5, 5, 3, 3], c: '#57C15A' }, { p: [1, 3, 3, 3, 1, 5], c: '#57C15A' }, { p: [4, 2, 5, 3, 5, 5, 4, 4], c: '#57C15A' },
       { p: [5, 1, 6, 2, 5, 3, 4, 2], c: '#57C15A' }, { p: [1, 5, 3, 5, 2, 6], c: '#3E9E46' }, { p: [3, 5, 5, 5, 4, 6], c: '#3E9E46' },
@@ -273,25 +275,36 @@ const LEVEL_ICON = [
 ];
 
 // ---------- saved state, checked: it may be missing or junk ----------
+// play: each level's figure in progress, { fig, v, slots: the slots filled }. It used to be one figure, { fig, slots },
+// for whichever level was open; that still loads, into its figure's level. One saved before its figure was redrawn
+// (another v) is dropped: the figure starts again.
+function playOf(x, lvl) {
+  const f = x && typeof x === 'object' && typeof x.fig === 'string' && Array.isArray(x.slots) ? figById(x.fig) : null;
+  return f && (lvl === undefined || f.lvl === lvl) && (x.v === undefined ? 1 : x.v) === (f.v || 1) ? { fig: f.id, v: f.v || 1, slots: x.slots } : null;
+}
 function loadState() {
   const lv = store.get('level', 1);
   const done = store.get('done', {}), cur = store.get('cur', {});
-  const ok = {}, at = {};
+  const ok = {}, at = {}, play = {}, saved = store.get('play', null), one = playOf(saved);
   [1, 2, 3].forEach((n) => {
     const ids = new Set(figsOf(n).map((f) => f.id)), list = done && typeof done === 'object' ? done[n] : null;
     ok[n] = new Set(Array.isArray(list) ? list.filter((id) => typeof id === 'string' && ids.has(id)) : []);
     at[n] = cur && typeof cur === 'object' && typeof cur[n] === 'string' && ids.has(cur[n]) ? cur[n] : figsOf(n)[0].id;
+    const p = one ? (figById(one.fig).lvl === n ? one : null) : playOf(saved && typeof saved === 'object' ? saved[n] : null, n);
+    if (p) play[n] = p;
   });
-  const play = store.get('play', null);
-  return { lvl: [1, 2, 3].includes(lv) ? lv : 1, done: ok, cur: at, play: play && typeof play === 'object' && typeof play.fig === 'string' && Array.isArray(play.slots) ? play : null };
+  return { lvl: [1, 2, 3].includes(lv) ? lv : 1, done: ok, cur: at, play };
 }
+// What she has done on a figure in progress: the slots filled.
+const progressOf = (R) => ({ fig: R.fig.id, v: R.fig.v || 1, slots: R.pieces.filter((pc) => pc.placed >= 0).map((pc) => pc.placed) });
 function saveState() {
   if (!G) return;
-  const R = G.round;
+  const R = G.round, play = { ...G.play };
+  if (R && !R.finished) play[R.fig.lvl] = progressOf(R);
   store.set('level', G.lvl);
   store.set('done', Object.fromEntries([1, 2, 3].map((n) => [n, [...G.done[n]]])));
-  store.set('cur', R && R.finished ? { ...G.cur, [G.lvl]: nextFig(R.fig).id } : G.cur);
-  store.set('play', R && !R.finished ? { fig: R.fig.id, slots: R.pieces.filter((pc) => pc.placed >= 0).map((pc) => pc.placed) } : null);
+  store.set('cur', G.cur);
+  store.set('play', play);
 }
 
 // ---------- the game ----------
@@ -308,14 +321,17 @@ function renderLevels() {
   });
 }
 
+// Start a figure; resume: with the pieces she had put in it, if it was in progress. The figure it replaces, if it was
+// in progress, is kept for its level, so changing level and coming back finds it as she left it.
 function startFigure(f, resume) {
-  const E = G.el;
+  const E = G.el, was = G.round;
   endDrag(true);
   clearTimers();
   stopShow();
-  if (G.round) G.round.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
+  if (was && !was.finished) G.play[was.fig.lvl] = progressOf(was);
+  if (was) was.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
   prep(f);
-  G.cur[G.lvl] = f.id;
+  G.cur[f.lvl] = f.id;
   const lv = level();
   const pieces = f.slots.map((sl) => {
     const el = document.createElement('canvas');
@@ -342,8 +358,10 @@ function startFigure(f, resume) {
     });
   }
   G.round = { fig: f, pieces, order: shuffle(pieces.slice()), left: pieces.length, finished: false, turnSaid: false, hints: 0 };
-  if (resume && G.play && G.play.fig === f.id) {
-    const want = [...new Set(G.play.slots.filter((i) => Number.isInteger(i) && i >= 0 && i < f.slots.length))];
+  const kept = G.play[f.lvl];
+  delete G.play[f.lvl];
+  if (resume && kept && kept.fig === f.id && kept.v === (f.v || 1)) {
+    const want = [...new Set(kept.slots.filter((i) => Number.isInteger(i) && i >= 0 && i < f.slots.length))];
     want.forEach((i) => {
       const sl = f.slots[i], pc = pieces.find((q) => q.slot === i && q.placed < 0) || pieces.find((q) => q.placed < 0 && fitWay(q, sl));
       const way = pc && fitWay(pc, sl);
@@ -352,9 +370,8 @@ function startFigure(f, resume) {
       pc.el.classList.add('sf-in');
       G.round.left--;
     });
-    if (!G.round.left) { G.done[G.lvl].add(f.id); G.play = null; startFigure(nextFig(f), false); return; }
+    if (!G.round.left) { G.done[f.lvl].add(f.id); G.round.finished = true; startFigure(nextFig(f), false); return; }
   }
-  G.play = null;
   G.sel = null;
   E.done.hide();
   E.gallery.hidden = true;
@@ -396,6 +413,7 @@ function place(pc, glide = true) {
   pc.el.dataset.ty = p[1].toFixed(1);
   pc.el.dataset.ok = fits(pc, sl) ? '1' : '0';
   pc.el.dataset.placed = pc.placed >= 0 ? '1' : '0';
+  pc.el.dataset.turn = (((pc.turns % 8) + 8) % 8) + (pc.f ? 'f' : '');
 }
 const slotAt = (sl) => [G.fx + (sl.ref[0] - G.round.fig.box[0]) * G.U, G.fy + (sl.ref[1] - G.round.fig.box[1]) * G.U];
 // How big a piece is now, turned as it is: its box in units around its reference point.
@@ -408,7 +426,9 @@ function layout() {
   if (!G || !G.round || !G.on) return;
   const E = G.el, W = E.stage.clientWidth, H = E.stage.clientHeight;
   if (W < 60 || H < 60) return;
-  endDrag(true);
+  // the screen turned or the window changed while a piece is in her hand: it stays in her hand, where it was on the
+  // stage (as a share of its width and height)
+  const d = G.drag, held = d && { x: d.pc.x / (G.W || W), y: d.pc.y / (G.H || H), U: G.U };
   const R = G.round, f = R.fig, fw = f.box[2] - f.box[0], fh = f.box[3] - f.box[1];
   const tall = H >= W * 0.9, done = R.finished;
   // the board takes about 55% of the stage (all of it once the figure is done), the tray the rest
@@ -427,7 +447,8 @@ function layout() {
   drawShadow(c, f, U, level().inner);
   E.board.style.transform = `translate(${bx}px, ${by}px)`;
   if (resized) drawPieces();
-  // loose pieces go back into the tray; placed and parked ones sit on their slots
+  // loose pieces sit in the tray, in the same order and turned as they were (the tray moves when the screen turns);
+  // placed and parked ones sit on their slots
   const loose = R.order.filter((pc) => pc.placed < 0 && pc.parked < 0);
   pack(loose);
   R.pieces.forEach((pc) => {
@@ -435,6 +456,15 @@ function layout() {
     pc.el.hidden = done;
     place(pc, false);
   });
+  if (held) {
+    // the one in her hand: its place in the tray (or the slot it waited on) is where it goes if the finger is lost
+    const pc = d.pc, k = held.U ? U / held.U : 1, p = d.was.parked >= 0 ? slotAt(f.slots[d.was.parked]) : [pc.hx, pc.hy];
+    d.was = { x: p[0], y: p[1], s: d.was.parked >= 0 ? 1 : pc.ts, parked: d.was.parked };
+    d.dx *= k;
+    d.dy *= k;
+    Object.assign(pc, { x: Math.max(0, Math.min(W, held.x * W)), y: Math.max(0, Math.min(H, held.y * H)), s: 1 });
+    place(pc, false);
+  }
   if (done) drawFigure();
   placeTools();
   E.glow.setAttribute('hidden', '');
@@ -739,7 +769,8 @@ function finish() {
   stopHint();
   clearTimeout(G.hintT);
   select(null);
-  G.done[G.lvl].add(f.id);
+  G.done[f.lvl].add(f.id);
+  G.cur[f.lvl] = nextFig(f).id;
   saveState();
   sfx.magic();
   E.figure.hidden = false;
