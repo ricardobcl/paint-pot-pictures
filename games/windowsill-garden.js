@@ -72,6 +72,10 @@ function cleanPlant(p, t) {
   return { k: p.k, c: p.c, p: planted, w };
 }
 const cleanFlower = (f) => (isObj(f) && KINDS.includes(f.k) && isColor(f.c) ? { k: f.k, c: f.c, d: isDay(f.d) ? f.d : 0 } : null);
+// A job she started and closed: its day, level and kind, how far she got (n), and what each job needs to carry on (s).
+const isSmall = (v) => Number.isInteger(v) && v >= 0 && v <= 12;
+const cleanWip = (w) => (isObj(w) && isDay(w.d) && [4, 5, 6].includes(w.lv) && ['ladybug', 'petals', 'heights', 'pattern'].includes(w.k) && isSmall(w.n)
+  && Array.isArray(w.s) && w.s.length <= 12 && w.s.every(isSmall) ? { d: w.d, lv: w.lv, k: w.k, n: w.n, s: w.s.slice() } : null);
 function load() {
   const s = store.get('garden', null), o = isObj(s) ? s : {}, t = today();
   const pots = Array.from({ length: POTS }, (_, i) => cleanPlant(Array.isArray(o.pots) ? o.pots[i] : null, t));
@@ -80,6 +84,7 @@ function load() {
     pots,
     planted: isDay(o.planted) ? o.planted : 0,
     job: isDay(o.job) ? o.job : 0,
+    wip: cleanWip(o.wip),
     cheer: isDay(o.cheer) ? o.cheer : 0,
     colors: Array.isArray(o.colors) ? [...new Set(o.colors.filter((c) => isColor(c) && !BASE.includes(c)))] : [],
     kinds: Array.isArray(o.kinds) && o.kinds.includes('sunflower') ? ['sunflower'] : [],
@@ -446,6 +451,31 @@ function drawBunny(c, s) {
   fillInk(c, '#FFFFFF', w);
   face(c, 0, -0.22 * s, 0.07 * s, 'happy');
 }
+// A little heart on a pot (drawn like the pot, u wide): the neighbour would love the flower growing in it.
+function drawWish(c, u) {
+  const p = new Path2D('M0 .38C-.5 .06-.38-.38 0-.18 .38-.38 .5 .06 0 .38Z');
+  c.save();
+  c.translate(0.3 * u, -0.3 * u);
+  c.scale(0.36 * u, 0.36 * u);
+  c.fillStyle = '#FF6FA0';
+  c.fill(p);
+  c.strokeStyle = INKC;
+  c.lineWidth = 0.1;
+  c.lineJoin = 'round';
+  c.stroke(p);
+  c.restore();
+}
+
+// The calendar's days in pictures: yesterday's sun going down, today's sun up and awake, and tomorrow's still asleep
+// under the hills on a starry night. Between the days, a moon: one night's sleep.
+const INKS = 'stroke="#2A3350" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const sleepy = (y) => `<path d="M11.6 ${y}q1.6 1.5 3.2 0M17.2 ${y}q1.6 1.5 3.2 0" fill="none" ${INKS} stroke-width="1.5"/>`;
+const DAY_ICON = [
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8.5l1.6 2.2M16 5.5v2.8M24 8.5l-1.6 2.2" fill="none" ${INKS} stroke-width="1.8"/><path d="M5.5 23a10.5 10.5 0 0 1 21 0Z" fill="#FF9D5C" ${INKS}/>${sleepy(18.5)}<path d="M2.5 23h27" fill="none" ${INKS}/></svg>`,
+  `<svg viewBox="0 0 32 32" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4, p = (r) => `${(16 + r * Math.cos(a)).toFixed(1)} ${(16 + r * Math.sin(a)).toFixed(1)}`; return `<path d="M${p(11)}L${p(14.6)}" fill="none" ${INKS}/>`; }).join('')}<circle cx="16" cy="16" r="8.4" fill="#FFD447" ${INKS}/><circle cx="13.2" cy="15" r="1.3" fill="#2A3350"/><circle cx="18.8" cy="15" r="1.3" fill="#2A3350"/><path d="M13 18.4q3 2.6 6 0" fill="none" ${INKS} stroke-width="1.6"/></svg>`,
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25.5 4.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" fill="#FFFFFF" ${INKS} stroke-width="1.1"/><path d="M8.5 25a7.5 7.5 0 0 1 15 0Z" fill="#FFF1B0" ${INKS} stroke-dasharray="2.6 2.4"/>${sleepy(21.5)}<path d="M2.5 25h27" fill="none" ${INKS}/></svg>`,
+];
+const NIGHT_ICON = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#3E4C7E" ${INKS}/><path d="M17.5 7.5A9 9 0 1 0 23.5 21.5A7.4 7.4 0 0 1 17.5 7.5Z" fill="#FFE27A" ${INKS} stroke-width="1.4"/><path d="M23.5 8.5l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7Z" fill="#FFF7D6"/></svg>`;
 
 /* ---------- sounds ---------- */
 const SOUNDS = {
@@ -721,19 +751,21 @@ function placeCan(x, y, tilt) {
 }
 function drawAll() { drawPots(); drawVaseNow(); drawCal(); drawIcons(); markJob(); }
 function drawPots() {
-  const t = G.t;
+  const t = G.t, rq = request();
   [...G.potsEl.children].forEach((b, i) => {
     const pl = G.g.pots[i], cv = b.firstChild, bw = parseFloat(b.style.width), bh = parseFloat(b.style.height), u = G.u;
     const c = fitCanvas(cv, bw, bh);
     c.clearRect(0, 0, bw, bh);
     c.save();
     c.translate(bw / 2, bh - u * 0.06);
-    const wet = pl && pl.w.includes(t), st = pl ? stageOf(pl, t) : -1;
+    const wet = pl && pl.w.includes(t), st = pl ? stageOf(pl, t) : -1, wish = wished(pl, rq);
     if (pl) { c.save(); c.translate(0, -0.86 * u); drawPlant(c, pl.k, pl.c, st, u); c.restore(); }
     drawPot(c, u, wet, pl ? (wet ? 'happy' : 'calm') : 'sleep');
+    if (wish) drawWish(c, u);
     c.restore();
     b.dataset.stage = st;
     b.dataset.wet = wet ? 1 : 0;
+    b.dataset.wish = wish ? 1 : 0;
     b.classList.toggle('bloom', st === MAX);
     b.classList.toggle('empty', !pl);
     b.classList.toggle('thirsty', !!pl && !wet && st < MAX);
@@ -789,19 +821,32 @@ function drawBunnyNow() {
   c.restore();
 }
 // The calendar: yesterday, today and tomorrow, each card showing the plant she's looking after on that day. Tomorrow
-// shows what it will be if it gets its water today.
+// shows what it will be if it gets its water today. Pictures say which day is which (the sun going down, up, and not
+// up yet), with a moon between them for the night's sleep; the date and the day's word are for grown-ups.
 function drawCal() {
   const t = G.t, H0 = parseFloat(G.cal.style.height) || 80, W0 = parseFloat(G.cal.style.width) || 300;
-  const ch = Math.round(H0), cw = Math.round(Math.min(ch * 0.82, (W0 - 24) / 3.15));
-  if (!G.cal.children.length) for (let k = 0; k < 3; k++) { const d = document.createElement('div'); d.className = 'wg-card'; d.innerHTML = '<b>1<span></span></b><canvas></canvas>'; G.cal.append(d); }
+  const ch = Math.round(H0), ns = Math.round(Math.max(20, Math.min(34, ch * 0.24))), ic = Math.round(Math.max(24, Math.min(44, ch * 0.25)));
+  const cw = Math.round(Math.min(ch * 0.82, (W0 - 24 - 2 * (ns + 10)) / 3.15));
+  G.cal.style.setProperty('--ic', `${ic}px`);
+  if (!G.cards) {
+    G.cards = DAY_ICON.map((icon, k) => {
+      const d = document.createElement('div');
+      d.className = 'wg-card ' + ['yesterday', 'today', 'tomorrow'][k];
+      d.innerHTML = `<b><span>${icon}<em></em></span><small></small></b><canvas></canvas>`;
+      return d;
+    });
+    const night = () => { const n = document.createElement('i'); n.className = 'wg-night'; n.innerHTML = NIGHT_ICON; return n; };
+    G.cal.append(G.cards[0], night(), G.cards[1], night(), G.cards[2]);
+  }
+  G.cal.querySelectorAll('.wg-night').forEach((n) => { n.style.width = n.style.height = `${ns}px`; });
   const i = focusPot(), pl = i >= 0 ? G.g.pots[i] : null;
-  [...G.cal.children].forEach((card, k) => {
+  G.cards.forEach((card, k) => {
     const day = t - 1 + k, big = k === 1, w = Math.round(cw * (big ? 1.1 : 0.95)), h = Math.round(ch * (big ? 1 : 0.88));
-    card.className = 'wg-card' + (big ? ' today' : '') + (k === 2 ? ' tomorrow' : '');
     Object.assign(card.style, { width: `${w}px`, height: `${h}px` });
-    card.querySelector('b').firstChild.textContent = dayOfMonth(day);
-    card.querySelector('span').textContent = tr(W_.days[k]);
-    const s = Math.round(Math.min(w - 6, h - 40)), c = fitCanvas(card.querySelector('canvas'), s, s);
+    card.dataset.day = dayOfMonth(day);
+    card.querySelector('em').textContent = dayOfMonth(day);
+    card.querySelector('small').textContent = tr(W_.days[k]);
+    const s = Math.round(Math.min(w - 6, h - ic - 18)), c = fitCanvas(card.querySelector('canvas'), s, s);
     c.clearRect(0, 0, s, s);
     const u = s * 0.3;
     c.save();
@@ -834,9 +879,10 @@ function focusPot() {
   return best;
 }
 function markJob() {
-  const done = G.g.job === G.t;
+  const done = G.g.job === G.t, w = kept(jobToday(G.t));
   G.jobBtn.classList.toggle('done', done);
   G.jobBtn.dataset.job = jobToday(G.t);
+  G.jobBtn.dataset.n = done ? '' : w ? w.n : 0;   // how far she got, for tests
 }
 
 /* ---------- a visit ---------- */
@@ -885,7 +931,7 @@ function tapPot(i) {
     if (G.g.planted === G.t) {
       // one seed a day: the calendar's tomorrow card says when
       sfx.miss();
-      nudge(G.cal.children[2]);
+      nudge(G.cards[2]);
       say(W_.oneSeed);
       drawCal();
       return;
@@ -929,6 +975,12 @@ function plant(i, k, col) {
     checkDay();
   };
 }
+// A bloom she grew over days and picked (into the vase, or for the neighbour) earns a sticker for her sticker book,
+// once the app has one. Called once for each flower, as it leaves its pot; data-earned counts them, for tests.
+function earned() {
+  G.el.stage.dataset.earned = (+G.el.stage.dataset.earned || 0) + 1;
+  if (typeof earnSticker === 'function') earnSticker('windowsill-garden');
+}
 function pick(i) {
   const pl = G.g.pots[i];
   G.g.pots[i] = null;
@@ -937,6 +989,7 @@ function pick(i) {
   G.g.vase = [...G.g.vase, f].slice(-5);
   G.g.book = [...G.g.book, f].slice(-300);
   save();
+  earned();
   // the flower flies to the vase
   const b = G.potsEl.children[i].getBoundingClientRect(), st = G.el.stage.getBoundingClientRect(), v = G.vase.getBoundingClientRect();
   const S = Math.round(G.u * 0.9), fly = document.createElement('canvas');
@@ -1054,7 +1107,7 @@ function water(i) {
     drawPots();
     drawCal();
     sparkleAt(i, 5);
-    boing(G.cal.children[2], 'none', 1.1);
+    boing(G.cards[2], 'none', 1.1);
     checkDay();
   }, 350);
 }
@@ -1086,7 +1139,8 @@ function hint() {
   idle();
   if (!G.over.hidden) { const p = G.over.querySelector('.pulse'); if (p) nudge(p); return; }
   const t = G.t, g = G.g, empty = g.pots.findIndex((p) => !p), th = thirsty(), bloom = g.pots.findIndex((p) => p && stageOf(p, t) === MAX);
-  if (bloom >= 0) nudge(G.potsEl.children[bloom]);
+  if (bloom >= 0 && g.pots.some((p) => wished(p, request()) && stageOf(p, t) === MAX)) nudge(G.bunny);   // the neighbour's flower is ready
+  else if (bloom >= 0) nudge(G.potsEl.children[bloom]);
   else if (empty >= 0 && g.planted !== t) nudge(G.potsEl.children[empty]);
   else if (th.length) nudge(G.can);
   else if (g.job !== t) nudge(G.jobBtn);
@@ -1231,18 +1285,33 @@ function jobDone() {
   if (!G.job) return;
   G.job = null;
   G.g.job = G.t;
+  G.g.wip = null;
   save();
   sfx.fanfare();
   later(() => { closeOver(); markJob(); drawIcons(); sparkle(...mid(G.jobBtn), SPARKS, 12, 60); say(W_.thanks); checkDay(); }, 1300);
 }
+// Closing a job half done keeps it: each step is saved, and the same day it opens again where she left off.
+// kept(k): today's job k as far as she got, or null. keep(s): save how far she got, with what the job needs (s).
+const kept = (k) => { const w = G.g.wip; return w && w.d === G.t && w.lv === G.level && w.k === k ? w : null; };
+function keep(s) {
+  G.g.wip = { d: G.t, lv: G.level, k: G.job.k, n: G.job.n, s };
+  G.jobBtn.dataset.n = G.job.n;
+  save();
+}
 const rand = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const mixed = (list, R) => list.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 // Three ladybugs wander over a leaf; a tap catches one, and off it flies.
 function jobLadybug(body, t) {
   const P = panelSize(), S = Math.round(Math.min(P - 20, 520)), cv = document.createElement('canvas');
   cv.className = 'wg-leaf';
   body.append(cv);
   const R = rand(t * 31 + 7), bugs = Array.from({ length: 3 }, (_, i) => { const k = 0.28 + 0.22 * i, off = (R() - 0.5) * 0.16; return { x: S * (k + off), y: S * (1 - k + off), a: R() * 6.28, v: S * (0.05 + R() * 0.03), caught: 0 }; });
-  const job = G.job;
+  const job = G.job, w = kept('ladybug');
+  // the ones she caught before closing it have flown off already
+  let got = w ? [...new Set(w.s)].filter((i) => i < 3) : [];
+  if (got.length >= 3) got = [];
+  got.forEach((i) => { bugs[i].caught = -1e9; });
+  job.n = got.length;
   let last = performance.now();
   const frame = (now) => {
     if (G.job !== job) return;
@@ -1280,7 +1349,7 @@ function jobLadybug(body, t) {
     G.raf = requestAnimationFrame(frame);
   };
   G.raf = requestAnimationFrame(frame);
-  cv.dataset.bugs = 3;
+  cv.dataset.bugs = 3 - job.n;
   cv.addEventListener('pointerdown', (e) => {
     if (G.job !== job) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -1289,11 +1358,12 @@ function jobLadybug(body, t) {
     if (!best) return;
     best.caught = performance.now();
     job.n++;
+    got.push(bugs.indexOf(best));
     cv.dataset.bugs = 3 - job.n;
     sfx.wgCount(job.n + 3);
     sparkle(r.left + best.x, r.top + best.y, ['#EF3E5C', ...SPARKS], 7, 40);
     say(String(job.n));
-    if (job.n === 3) jobDone();
+    if (job.n === 3) jobDone(); else keep(got.slice());
   });
   // for tests and keyboards: the ladybugs' places
   cv.bugsAt = () => bugs.filter((b) => !b.caught).map((b) => ({ x: b.x, y: b.y }));
@@ -1306,7 +1376,11 @@ function jobPetals(body, t) {
   wrap.className = 'wg-petals';
   wrap.style.width = wrap.style.height = `${S}px`;
   body.append(wrap);
-  const job = G.job, on = new Array(n).fill(false), cv = document.createElement('canvas');
+  // on[i]: the number she counted petal i as (0: not yet), carried on from before she closed it
+  const job = G.job, on = new Array(n).fill(0), cv = document.createElement('canvas'), w = kept('petals');
+  const was = w && w.s.length === n ? w.s.filter(Boolean) : [];
+  if (was.length && new Set(was).size === was.length && Math.max(...was) === was.length && (was.length < n || lv > 4)) w.s.forEach((v, i) => { on[i] = v; });
+  job.n = on.filter(Boolean).length;
   wrap.append(cv);
   const draw = () => {
     const c = fitCanvas(cv, S, S);
@@ -1330,6 +1404,8 @@ function jobPetals(body, t) {
   };
   draw();
   wrap.dataset.n = n;
+  wrap.dataset.on = job.n;
+  if (job.n === n) numberChoice(body, n, job);
   cv.addEventListener('pointerdown', (e) => {
     if (G.job !== job || job.n >= n) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left - S / 2, y = e.clientY - r.top - S / 2;
@@ -1342,13 +1418,13 @@ function jobPetals(body, t) {
     if (best < 0) return;
     job.n++;
     on[best] = job.n;
+    wrap.dataset.on = job.n;
     sfx.wgCount(job.n - 1);
     say(String(job.n));
     draw();
-    if (job.n === n) {
-      if (lv === 4) jobDone();
-      else later(() => numberChoice(body, n, job), 700);
-    }
+    if (job.n === n && lv === 4) { jobDone(); return; }
+    keep(on.slice());
+    if (job.n === n) later(() => numberChoice(body, n, job), 700);
   });
 }
 function numberChoice(body, n, job) {
@@ -1380,7 +1456,9 @@ function jobHeights(body, t) {
   const plants = Array.from({ length: n }, (_, i) => ({ h: i, k: kinds[Math.floor(R() * 3)], c: cols[Math.floor(R() * cols.length)] }));
   let order = shuffle(plants.slice());
   if (order.every((p, i) => p.h === i)) order = order.reverse();
-  const job = G.job, top = document.createElement('div'), shelf = document.createElement('div');
+  const job = G.job, top = document.createElement('div'), shelf = document.createElement('div'), w = kept('heights');
+  // reopened: the same order, and the ones on the shelf already stay there
+  if (w && w.s.length === n && w.s.slice().sort((a, b) => a - b).every((h, i) => h === i)) { order = w.s.map((h) => plants[h]); job.n = Math.min(w.n, n - 1); }
   top.className = 'wg-row wg-heights';
   shelf.className = 'wg-row wg-shelf';
   // the plants make an even staircase: the shortest about a third of the card, the tallest nearly all of it
@@ -1406,6 +1484,7 @@ function jobHeights(body, t) {
   });
   order.forEach((p) => {
     const b = cvBtn('wg-tall pulse', slot, Math.round(slot * 1.7), pic(p));
+    if (p.h < job.n) { slots[p.h].append(b.firstChild); return; }
     b.dataset.h = p.h;
     b.addEventListener('click', () => {
       if (G.job !== job || b.disabled) return;
@@ -1416,7 +1495,7 @@ function jobHeights(body, t) {
         sfx.snap(job.n + 3);
         sparkle(...mid(slots[job.n]), SPARKS, 6, 40);
         job.n++;
-        if (job.n === n) jobDone();
+        if (job.n === n) jobDone(); else keep(order.map((q) => q.h));
       } else {
         sfx.oops();
         const right = top.querySelector(`[data-h="${job.n}"]`);
@@ -1432,7 +1511,8 @@ function jobPattern(body, t) {
   const lv = G.level, R = rand(t * 11 + 5);
   const units = lv === 6 ? [['A', 'B', 'C'], ['A', 'A', 'B'], ['A', 'B', 'B'], ['A', 'B', 'C']] : [['A', 'B'], ['A', 'B'], ['A', 'A', 'B'], ['A', 'B', 'B']];
   const unit = units[Math.floor(R() * units.length)], len = unit.length * 2 + (lv === 6 ? 2 : 1);
-  const pool = shuffle([['tulip', 'red'], ['daisy', 'yellow'], ['poppy', 'blue'], ['tulip', 'purple'], ['daisy', 'pink'], ['poppy', 'orange']]);
+  // the day's own flowers, so the same pattern is there if she closes it and comes back
+  const pool = mixed([['tulip', 'red'], ['daisy', 'yellow'], ['poppy', 'blue'], ['tulip', 'purple'], ['daisy', 'pink'], ['poppy', 'orange']], R);
   const map = { A: pool[0], B: pool[1], C: pool[2] }, seq = Array.from({ length: len }, (_, i) => map[unit[i % unit.length]]);
   const gaps = lv === 6 ? 2 : 1, P = panelSize(), cell = Math.floor(Math.min(84, (P - 30) / len - 4));
   const job = G.job, box = document.createElement('div'), choices = document.createElement('div');
@@ -1448,8 +1528,15 @@ function jobPattern(body, t) {
     box.append(s);
     return s;
   });
-  const first = len - gaps;
-  spots[first].classList.add('next');
+  const first = len - gaps, w = kept('pattern');
+  job.n = w ? Math.min(w.n, gaps - 1) : 0;
+  for (let k = 0; k < job.n; k++) {
+    const cv = document.createElement('canvas');
+    flower(seq[first + k])(fitCanvas(cv, cell, Math.round(cell * 1.5)), cell, Math.round(cell * 1.5));
+    spots[first + k].classList.remove('gap');
+    spots[first + k].append(cv);
+  }
+  spots[first + job.n].classList.add('next');
   const opts = shuffle([...new Set(Object.values(map).slice(0, unit.includes('C') ? 3 : 2).concat([pool[3]]))]);
   opts.forEach((f) => {
     const b = cvBtn('wg-pick pulse', Math.round(cell * 1.2), Math.round(cell * 1.7), flower(f));
@@ -1466,7 +1553,7 @@ function jobPattern(body, t) {
         sparkle(...mid(spots[at]), SPARKS, 6, 40);
         job.n++;
         if (job.n === gaps) jobDone();
-        else spots[at + 1].classList.add('next');
+        else { spots[at + 1].classList.add('next'); keep([]); }
       } else { sfx.oops(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
     });
     choices.append(b);
@@ -1524,12 +1611,19 @@ function flyBee(i) {
   G.beeBtn.animate([{ translate: '0 0' }, { translate: `${dx * 0.5}px ${dy * 0.5 - 40}px`, offset: 0.4 }, { translate: `${dx}px ${dy}px`, offset: 0.7 }, { translate: '0 0' }], { duration: 1400, easing: 'ease-in-out' });
 }
 // The neighbour's request: a flower of a kind and color, kept until she's given one. A new one comes the next day.
+// It's always one she can grow in a few days: one growing in a pot if there is one (the pot gets a heart), else one
+// she can plant now, in a new color only once she has its seeds. An old request she couldn't meet makes way for one.
+const canGrow = (g, k, c) => ['tulip', 'daisy', 'poppy', ...g.kinds].includes(k) && (BASE.includes(c) || g.colors.includes(c));
+const wished = (pl, rq) => !!(pl && rq && pl.k === rq.k && pl.c === rq.c);
 function request() {
   if (G.level !== 6) return null;
   const g = G.g, t = G.t;
+  if (g.req && !canGrow(g, g.req.k, g.req.c)) g.req = null;
   if (!g.req && g.reqDone < t) {
-    const kinds = ['tulip', 'daisy', 'poppy'], cols = ['orange', 'pink', 'purple', 'red', 'sky', 'yellow', 'blue', 'white'];
-    g.req = { k: kinds[t % 3], c: cols[(t * 5) % cols.length], d: t };
+    const growing = g.pots.filter((p) => p && stageOf(p, t) < MAX && canGrow(g, p.k, p.c));
+    const all = growing.length ? growing : ['tulip', 'daisy', 'poppy'].flatMap((k) => [...BASE, ...g.colors].map((c) => ({ k, c })));
+    const f = all[(t * 5) % all.length];
+    g.req = { k: f.k, c: f.c, d: t };
     save();
   }
   return g.req;
@@ -1539,8 +1633,16 @@ function tapBunny() {
   idle();
   const rq = request();
   if (!rq) { sfx.hello(4); boing(G.bunny, 'none', 1.08); return; }
-  const i = G.g.pots.findIndex((p) => p && p.k === rq.k && p.c === rq.c && stageOf(p, G.t) === MAX);
-  if (i < 0) { sfx.hello(2); nudge(G.bunny); say(W_.ask); return; }
+  const i = G.g.pots.findIndex((p) => wished(p, rq) && stageOf(p, G.t) === MAX);
+  if (i < 0) {
+    // not ready yet: she asks again, and the pot it's growing in gives a little hop
+    sfx.hello(2);
+    nudge(G.bunny);
+    say(W_.ask);
+    const w = G.g.pots.findIndex((p) => wished(p, rq));
+    if (w >= 0) later(() => nudge(G.potsEl.children[w]), 600);
+    return;
+  }
   // a matching flower: off it goes across the street
   const pl = G.g.pots[i];
   G.g.pots[i] = null;
@@ -1551,6 +1653,7 @@ function tapBunny() {
   const gift = !G.g.kinds.includes('sunflower');
   if (gift) G.g.kinds = ['sunflower'];
   save();
+  earned();
   drawPots();
   drawBunnyNow();
   sfx.match();
@@ -1585,11 +1688,16 @@ addGame({
       box-shadow: 0 0 0 3px #2A3350, var(--shadow); color: #2A3350; overflow: hidden; opacity: .78;
     }
     #game-windowsill-garden .wg-card.today { opacity: 1; box-shadow: 0 0 0 3px #2A3350, 0 0 0 7px #FFC83D, var(--shadow); }
-    #game-windowsill-garden .wg-card b { align-self: stretch; display: flex; flex-direction: column; align-items: center; background: #C9D6EA; font: 800 18px/1.1 var(--font-display); padding: 3px 2px 2px; }
-    #game-windowsill-garden .wg-card.today b { background: #FFD447; }
+    #game-windowsill-garden .wg-card b { align-self: stretch; display: flex; flex-direction: column; align-items: center; background: #FFD9B8; padding: 2px 2px 1px; }
+    #game-windowsill-garden .wg-card.today b { background: #BFE6FF; }
     #game-windowsill-garden .wg-card.tomorrow b { background: #D9C8FF; }
+    #game-windowsill-garden .wg-card b span { display: flex; align-items: center; gap: 2px; font: 800 calc(var(--ic) * .6)/1 var(--font-display); }
+    #game-windowsill-garden .wg-card b svg { width: var(--ic); height: var(--ic); flex: none; }
+    #game-windowsill-garden .wg-card em { font-style: normal; }
+    #game-windowsill-garden .wg-card small { font: 700 9px/1.25 var(--font-body); opacity: .72; white-space: nowrap; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
     #game-windowsill-garden .wg-card canvas { flex: 1; min-height: 0; }
-    #game-windowsill-garden .wg-card b span { font: 700 10px/1.2 var(--font-body); white-space: nowrap; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
+    #game-windowsill-garden .wg-night { flex: none; align-self: center; margin-top: 8px; filter: drop-shadow(0 2px 2px rgba(30,41,68,.25)); }
+    #game-windowsill-garden .wg-night svg { display: block; width: 100%; height: 100%; }
     #game-windowsill-garden button { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; }
     #game-windowsill-garden .wg-icon svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 2px rgba(30,41,68,.25)); }
     #game-windowsill-garden .wg-job, #game-windowsill-garden .wg-bee, #game-windowsill-garden .wg-bunny { z-index: 2; }

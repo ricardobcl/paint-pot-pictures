@@ -1,6 +1,13 @@
 // Windowsill Garden: days pass with a clock the test moves. The page reads the date through Date.now(), which this
 // script shifts by the number of days in localStorage 'test:days', before the page starts.
 const CLOCK = `(() => { const off = +(localStorage.getItem('test:days') || 0), real = Date.now.bind(Date); Date.now = () => real() + off * 864e5; })();`;
+// A stand-in for the app's earnSticker, until the app has one: it notes who asked for a sticker. Once the app has its
+// own, the app's is the one the garden finds, and the stand-in hears nothing.
+const STUB = `window.__earned = []; window.__stub = (from) => { window.__earned.push(from); return null; }; window.earnSticker = window.__stub;`;
+// Stickers the garden asked for in this page: { n: its own count, stub: what the stand-in heard, own: whether the app
+// has a real earnSticker (then the stand-in hears nothing) }.
+const stickers = (b) => b.ev(`({ n: +(document.querySelector('${S} .wg-stage, ${S} .play-stage')?.dataset.earned || 0), stub: window.__earned || [], own: typeof earnSticker === 'function' && earnSticker !== window.__stub })`);
+const oneSticker = (s) => s.n === 1 && (s.own ? !s.stub.length : s.stub.join() === 'windowsill-garden');
 const S = '#game-windowsill-garden';
 const KEY = 'paintpots:v2:game:windowsill-garden:';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,7 +44,7 @@ async function doJob(b) {
       await tapSel(b, `${S} .wg-num[data-v="${n}"]`);
     }
   } else if (job === 'heights') {
-    const n = await b.ev(`document.querySelectorAll('${S} .wg-tall').length`);
+    const n = await b.ev(`Math.max(...[...document.querySelectorAll('${S} .wg-tall')].map((e) => +e.dataset.h)) + 1`);
     await tapSel(b, `${S} .wg-tall[data-h="${n - 1}"]`);  // the tallest first: wrong, and the smallest hops
     for (let h = 0; h < n; h++) { await tapSel(b, `${S} .wg-tall[data-h="${h}"]`); await sleep(60); }
   } else if (job === 'pattern') {
@@ -49,6 +56,29 @@ async function doJob(b) {
   await b.until(`document.querySelector('${S} .wg-over').hidden`, 4000);
   return job;
 }
+// One step of each job, and how far the open job's panel shows she got.
+const STEP = {
+  ladybug: async (b) => {
+    // the ladybugs wander: aim at one where it is now, until one is caught
+    await b.frames(2);
+    for (let k = 0; k < 6 && (await b.ev(`+document.querySelector('${S} .wg-leaf').dataset.bugs`)) === 3; k++) {
+      const p = await b.ev(`(() => { const c = document.querySelector('${S} .wg-leaf'), r = c.getBoundingClientRect(), q = c.bugsAt()[0]; return { x: r.left + q.x, y: r.top + q.y }; })()`);
+      await b.tap(p.x, p.y);
+      await sleep(100);
+    }
+  },
+  petals: async (b) => { const c = await b.at(`${S} .wg-petals canvas`); await b.tap(c.x, c.y - c.w * 0.27); },
+  heights: (b) => tapSel(b, `${S} .wg-tall[data-h="0"]`),
+  pattern: async (b) => { const f = (await b.ev(`document.querySelector('${S} .wg-box').dataset.answer`)).split(',')[0]; await tapSel(b, `${S} .wg-pick[data-f="${f}"]`); },
+};
+const GOT = {
+  ladybug: `3 - document.querySelector('${S} .wg-leaf').dataset.bugs`,
+  petals: `+document.querySelector('${S} .wg-petals').dataset.on`,
+  heights: `document.querySelectorAll('${S} .wg-slot canvas').length - (document.querySelector('${S} .wg-tall[data-h="0"]') ? 9 : 0)`,
+  pattern: `(() => { const box = document.querySelector('${S} .wg-box'); return box.dataset.answer.split(',').length - box.querySelectorAll('.wg-spot.gap').length; })()`,
+};
+const panelOpen = (b) => b.until(`!document.querySelector('${S} .wg-over').hidden`, 3000);
+const panelShut = (b) => b.until(`document.querySelector('${S} .wg-over').hidden`, 3000);
 
 export default {
   'windowsill-garden': {
@@ -56,7 +86,7 @@ export default {
     quick: true,
     async run(b) {
       await b.ipad();
-      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
+      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK + STUB });
       await b.open('#windowsill-garden');
       await b.ev(`localStorage.setItem('test:days', '0')`);
       await day(b, 0);
@@ -97,20 +127,26 @@ export default {
       await tapSel(b, `${S} .wg-choice[data-k="daisy"]`);
       await sleep(800);
       // the calendar: tomorrow shows the next stage once watered
-      const cal = await b.ev(`[...document.querySelectorAll('${S} .wg-card b')].map((e) => e.firstChild.textContent)`);
+      const cal = await b.ev(`[...document.querySelectorAll('${S} .wg-card')].map((e) => e.dataset.day)`);
+      const pics = await b.ev(`[...document.querySelectorAll('${S} .wg-cal > *')].map((e) => e.className.replace('wg-', '').split(' ').pop() + (e.querySelector('svg') ? '' : '?')).join(' ')`);
       const t = await b.ev(TODAY);
       const dom = (n) => String(new Date(n * 864e5).getUTCDate());
-      b.check('the calendar shows yesterday, today and tomorrow', cal.join() === [dom(t - 1), dom(t), dom(t + 1)].join(), cal.join());
+      b.check('the calendar shows yesterday, today and tomorrow, in pictures: a moon for each night between them', cal.join() === [dom(t - 1), dom(t), dom(t + 1)].join() && pics === 'yesterday night today night tomorrow', `${cal.join()}; ${pics}`);
       // days 4, 5 and 6, watered each day: a flower
       for (const d of [4, 5, 6]) { await day(b, d); await waterAll(b); }
       await day(b, 7);
       const st = await pots(b);
       b.check('one stage for each watered day: four watered days make a flower', st[0] === 4 && st[1] === 3, st.join());
-      // pick it: into the vase and the book
+      const s0 = await stickers(b);
+      // pick it: into the vase and the book, and a sticker for her sticker book
       await tapSel(b, `${S} .wg-pot`, 0);
       await sleep(1200);
       const g1 = await garden(b);
       b.check('a tap picks the flower: the pot is free again, and the flower is in the vase and the book', (await pots(b))[0] === -1 && g1.vase.length === 1 && g1.book.length === 1 && g1.book[0].k === 'tulip');
+      await tapSel(b, `${S} .wg-pot`, 0);   // the empty pot now: a tap there is no second pick
+      await tapSel(b, `${S} .wg-x`);
+      const s1 = await stickers(b);
+      b.check('a bloom in the garden on opening earns nothing; picking it earns one sticker, once', s0.n === 0 && !s0.stub.length && oneSticker(s1), JSON.stringify({ s0, s1 }));
       await tapSel(b, `${S} .wg-book`);
       const book = await b.until(`document.querySelectorAll('${S} .wg-pressed').length === 1`, 2000) >= 0;
       await tapSel(b, `${S} .wg-x`);
@@ -124,6 +160,8 @@ export default {
       await b.ev(`location.hash = 'windowsill-garden'`);
       await b.until(`!document.querySelector('${S} .wg-pot').parentElement.closest('.screen').hidden`, 5000);
       b.check('turned sideways everything fits, and leaving and coming back keeps the garden', fits && (await pots(b)).join() === st.map((v, i) => (i ? v : -1)).join());
+      const s2 = await stickers(b);
+      b.check('the book, turning and coming back earn no more stickers', oneSticker(s2), JSON.stringify(s2));
       // the day's job, the last pot planted and everything watered: the visit ends with a cheer
       await tapSel(b, `${S} .wg-pot`, 2);
       await tapSel(b, `${S} .wg-choice[data-k="poppy"]`);
@@ -140,7 +178,7 @@ export default {
     quick: true,
     async run(b) {
       await b.ipad({ width: 1180, height: 820 });
-      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
+      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK + STUB });
       await b.open('#windowsill-garden');
       // level 5's three jobs, on three days
       await b.ev(`localStorage.setItem('${KEY}level', '5')`);
@@ -175,6 +213,8 @@ export default {
       await sleep(700);
       const g2 = await garden(b);
       b.check('the neighbour gets the yellow daisy she asked for, and gives sunflower seeds', !g2.req && g2.pots[1] === null && g2.kinds.includes('sunflower') && g2.book.length === 1, JSON.stringify({ req: g2.req, kinds: g2.kinds }));
+      const s = await stickers(b);
+      b.check('a bloom picked for the neighbour earns a sticker too', oneSticker(s), JSON.stringify(s));
       await tapSel(b, `${S} .wg-chart`);
       b.check('the growth chart shows each plant on each of the last seven days', await b.until(`document.querySelectorAll('${S} .wg-chartgrid canvas').length === 3 * 7`, 2000) >= 0);
       await tapSel(b, `${S} .wg-x`);
@@ -195,6 +235,125 @@ export default {
         if (!ok || b.errors.length) bad.push(v);
       }
       b.check('broken saved data still opens a garden that plays', !bad.length, bad.join('  '));
+    },
+  },
+  'windowsill-garden-jobs': {
+    about: 'Windowsill Garden: a job closed half done opens again where she left off, the same day, after closing it, after a reload, and for each kind of job; and it can then be finished',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
+      await b.open('#windowsill-garden');
+      let d = 0;
+      // the next day (from day d on) whose job at level lv is the one wanted
+      const dayWith = async (lv, want) => {
+        await b.ev(`localStorage.setItem('${KEY}level', '${lv}')`);
+        for (let k = 0; k < 5; k++, d++) { await day(b, d); if ((await b.ev(`document.querySelector('${S} .wg-job').dataset.job`)) === want) return true; }
+        return false;
+      };
+      for (const [lv, job] of [[4, 'ladybug'], [5, 'petals'], [5, 'heights'], [6, 'pattern']]) {
+        if (!(await dayWith(lv, job))) { b.check(`level ${lv} brings the ${job} job`, false); continue; }
+        await tapSel(b, `${S} .wg-job`);
+        await panelOpen(b);
+        await STEP[job](b);
+        const one = await b.until(`${GOT[job]} === 1`, 2000) >= 0;
+        await tapSel(b, `${S} .wg-x`);
+        await panelShut(b);
+        const kept = await b.ev(`document.querySelector('${S} .wg-job').dataset.n`);
+        // open it again: one step done
+        await tapSel(b, `${S} .wg-job`);
+        await panelOpen(b);
+        await sleep(100);
+        const again = await b.ev(GOT[job]);
+        await tapSel(b, `${S} .wg-x`);
+        await panelShut(b);
+        // and after a reload, the same day
+        await day(b, d);
+        await tapSel(b, `${S} .wg-job`);
+        await panelOpen(b);
+        await sleep(100);
+        const reloaded = await b.ev(GOT[job]);
+        await tapSel(b, `${S} .wg-x`);
+        await panelShut(b);
+        const done = await doJob(b);
+        const g = await garden(b);
+        b.check(`level ${lv}, ${job}: closed after one step, it opens again with that step done, after a reload too, and can be finished`,
+          one && kept === '1' && again === 1 && reloaded === 1 && done === job && g.job === await b.ev(TODAY) && !g.wip, JSON.stringify({ one, kept, again, reloaded, done, wip: g.wip }));
+        d++;
+      }
+      // a job half done one day doesn't carry over to the next time the same job comes, two days on at level 4
+      await b.ev(`localStorage.setItem('${KEY}level', '4')`);
+      await day(b, d);
+      const job = await b.ev(`document.querySelector('${S} .wg-job').dataset.job`);
+      await tapSel(b, `${S} .wg-job`);
+      await panelOpen(b);
+      await STEP[job](b);
+      await tapSel(b, `${S} .wg-x`);
+      await panelShut(b);
+      await day(b, d + 2);
+      const same = await b.ev(`document.querySelector('${S} .wg-job').dataset.job`);
+      await tapSel(b, `${S} .wg-job`);
+      await panelOpen(b);
+      await sleep(100);
+      const fresh = await b.ev(GOT[same]);
+      b.check(`a job half done one day starts afresh the next time it comes (${job})`, same === job && fresh === 0, `${same}: ${fresh}`);
+      // junk kept for today's job: it still opens and plays
+      const bad = [];
+      for (const s of ['[9,9,2,2,11]', '[0,0,0]', '[]', '"x"']) {
+        await b.ev(`(() => { const g = JSON.parse(localStorage.getItem('${KEY}garden')); g.wip = { d: ${await b.ev(TODAY)}, lv: 4, k: '${same}', n: 7, s: ${s} }; localStorage.setItem('${KEY}garden', JSON.stringify(g)); })()`);
+        await day(b, d + 2);
+        await tapSel(b, `${S} .wg-job`);
+        const open = await panelOpen(b) >= 0, got = await b.ev(GOT[same]).catch(() => -1);
+        await tapSel(b, `${S} .wg-x`);
+        await panelShut(b);
+        if (!open || !(got >= 0 && got < 3) || b.errors.length) bad.push(`${s}: ${got}`);
+      }
+      b.check('a kept job spoilt in storage still opens and plays', !bad.length, bad.join('; '));
+    },
+  },
+  'windowsill-garden-neighbour': {
+    about: 'Windowsill Garden level 6: the neighbour asks for a flower she can grow in a few days (one growing already, else one she can plant, a new color only once she has its seeds), the pot it grows in shows a heart, and the wish is met when it blooms',
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 1180, height: 820 });
+      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK + STUB });
+      await b.open('#windowsill-garden');
+      await b.ev(`localStorage.setItem('test:days', '0')`);
+      const t = await b.ev(TODAY);
+      // an old wish she couldn't meet for days (a purple tulip, and no purple seeds yet), a blue poppy sprouting, and a
+      // red tulip in bloom
+      const g = { pots: [{ k: 'poppy', c: 'blue', p: t - 1, w: [t - 1] }, { k: 'tulip', c: 'red', p: t - 6, w: [t - 6, t - 5, t - 4, t - 3] }, null, null],
+        planted: t - 1, job: 0, colors: [], kinds: [], vase: [], book: [], req: { k: 'tulip', c: 'purple', d: t - 3 }, reqDone: 0, seen: [1, 4, -1, -1] };
+      await b.ev(`localStorage.setItem('${KEY}level', '6'); localStorage.setItem('${KEY}garden', ${JSON.stringify(JSON.stringify(g))})`);
+      await day(b, 0);
+      const g0 = await garden(b), wish0 = await b.ev(`[...document.querySelectorAll('${S} .wg-pot')].map((e) => e.dataset.wish).join('')`);
+      b.check('a wish she couldn\'t meet soon makes way for the flower she\'s growing, and its pot shows a heart', g0.req?.k === 'poppy' && g0.req?.c === 'blue' && wish0 === '1000', JSON.stringify({ req: g0.req, wish0 }));
+      // asked before it blooms: the bunny asks again, and nothing is given
+      await tapSel(b, `${S} .wg-bunny`);
+      await sleep(400);
+      const g1 = await garden(b);
+      b.check('before it blooms, a tap on the bunny gives nothing away', g1.req?.c === 'blue' && g1.pots[0] && g1.pots[1], JSON.stringify(g1.req));
+      // three more watered days and it blooms
+      for (const n of [0, 1, 2]) {
+        if (n) await day(b, n);
+        await tapSel(b, `${S} .wg-can`);
+        await b.until(`document.querySelector('${S} .wg-pot').dataset.wet === '1'`, 3000);
+      }
+      await day(b, 3);
+      const st = (await pots(b))[0];
+      await tapSel(b, `${S} .wg-bunny`);
+      await sleep(700);
+      const g2 = await garden(b), s = await stickers(b);
+      b.check('it blooms after three more days, and the bunny gets her blue poppy (and a sticker comes with it)', st === 4 && !g2.req && g2.reqDone === t + 3 && g2.pots[0] === null && g2.book.some((f) => f.k === 'poppy' && f.c === 'blue') && oneSticker(s), JSON.stringify({ st, req: g2.req, s }));
+      // nothing growing: a wish she can plant, in the colors she has seeds of
+      const asked = [];
+      for (const [n, colors] of [[4, []], [5, []], [6, ['orange', 'purple']], [7, ['orange', 'purple']], [8, ['pink']]]) {
+        await b.ev(`(() => { const g = JSON.parse(localStorage.getItem('${KEY}garden')); g.req = null; g.reqDone = 0; g.colors = ${JSON.stringify(colors)}; g.pots = [null, g.pots[1], null, null]; localStorage.setItem('${KEY}garden', JSON.stringify(g)); })()`);
+        await day(b, n);
+        const r = (await garden(b)).req;
+        asked.push(r && ['tulip', 'daisy', 'poppy'].includes(r.k) && ['red', 'yellow', 'blue', 'white', ...colors].includes(r.c) ? `${r.c} ${r.k}` : `no: ${JSON.stringify(r)}`);
+      }
+      b.check('with nothing growing, she wishes for one she can plant: a new color only once there are seeds of it', asked.every((a) => !a.startsWith('no')), asked.join(', '));
     },
   },
 };
