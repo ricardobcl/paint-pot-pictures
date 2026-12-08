@@ -12,11 +12,14 @@ Read [docs/research.md](docs/research.md) first. It says who the games are for a
 
 - **No reading.** Everything must be understood from pictures, demonstrations and sounds.
   - Words on screen are for grown-ups. Keep them few and short.
+  - Anything only a grown-up should do, such as typing names, goes behind `grownUpGate`.
   - Spoken words (`say()`) only back up what the pictures already show. The sound can be off.
 - **No timers, no losing, no scores.**
   - A wrong move costs nothing: at most a soft `sfx.oops()` and a nudge toward the right thing.
   - Hint after about 10 to 15 seconds of nothing happening, and never nag.
 - **Short rounds with a clear end:** `donePanel` with a celebration (`sfx.fanfare()`, `confetti(colors)`), and a way to play again.
+  - Each round she finishes earns a sticker for her Sticker Book, through `donePanel`.
+  - So show the panel once per finished round. A finished round put back as it was (coming back to the game, a reload, a turn of the iPad) shows it with `false`, and earns nothing.
 - **Levels:**
   - two or three levels, chosen with picture buttons (`renderSizes`) in the game's tools;
   - remembered in `settings` or the game's own store;
@@ -90,7 +93,9 @@ Things to know:
 | `sfx.*` | `pop(n)`, `pick(n)`, `tap()`, `oops()`, `chime()`, `fanfare()`, `magic()`, `lift()`, `drop()`, `snap(n)`, `flip(up)`, `match()`, `miss()`, `dot(n)`, `grow(up)`, `whoosh()`, `bin()`, `clear()`, `swish()`, `hello(n)` |
 | `mallet`, `bell`, `bubble`, `blip`, `hiss`, `penta(i)`, `major(i)` | Parts for your own sounds: `(m, t0, …)`. `penta(i)` walks the C major pentatonic up from C5. |
 | `sparkle(x, y, colors, n, reach)`, `SPARKS`, `mid(el)`, `boing(el, transform)`, `confetti(colors)` | Stars at a screen point, the middle of an element, a quick grow for something placed by its transform, and the end-of-game confetti. |
-| `donePanel(el.tray, buttons)` | The well-done row: `.show({ en, pt })`, `.hide()`. Buttons are `{ label: { en, pt }, icon: 'reset' or 'arrow', primary, onClick }`. |
+| `donePanel(el.tray, buttons)` | The well-done row: `.show({ en, pt })`, `.hide()`. Buttons are `{ label: { en, pt }, icon: 'reset' or 'arrow', primary, onClick }`. `.show(message)` on a hidden panel is a round just finished, and earns a sticker (`earnSticker`), which pops up just above the panel. `.show(message, false)` puts a finished round back as it was, and earns nothing; so does showing a panel that is already showing. |
+| `earnSticker(from, where)`, `stickersEarned()` | A sticker for her book, for an achievement that isn't a round with a done panel, such as picking a flower: `earnSticker('<id>')`. Each is one she hasn't got, picked at random; a moment later it pops up over the game and drops into a little book. `where` is the element it shows just above, a screen point `[x, y]`, or `false` to put it in the book without a celebration; left out, the middle of the game. Returns the sticker's id, or null once all 40 are hers, and then nothing shows. `stickersEarned()` lists hers as `{ id, from, at }`, first earned first. |
+| `grownUpGate({ note, within, pass, closed })` | A gate for grown-ups: a card with a sum such as 14 + 7, typed on a keypad. It covers the screen, or the element `within` (positioned, as `el.stage` is), and pointers that start on it don't reach the game. `note` (`{ en, pt }`) says what it opens. A wrong answer shakes and asks another sum. The right one calls `pass({ card, title, body, close })`, with the title and body emptied for what the gate keeps. The close button, Escape, a tap beside the card and leaving the screen close it, and then `closed()` runs. Returns `{ el, close }`. |
 | `renderSizes(el, list, chosen, icon, label, pick)`, `gridIcon(cols, rows, color)` | Picture buttons for choosing a level. |
 | `gameStore(id)` | `.get(key, fallback)` and `.set(key, value)`, as JSON in the iPad's storage. It may be unavailable or hold junk, so check what comes back. |
 | `settings`, `saveSettings()` | App settings. Use the game's own store for game state. |

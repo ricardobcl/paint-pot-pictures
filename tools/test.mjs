@@ -897,6 +897,8 @@ async function monkey(b, moves, seconds) {
   await sleep(1600);
   await b.until(`document.getElementById('fx').hidden`, 4000);
   await b.send('Emulation.resetPageScaleFactor');
+  // the grown-ups' gate, if a tap opened it, stays open until it's closed: close it, as a grown-up would
+  if (await b.ev(`!!document.querySelector('.gate')`).catch(() => false)) await b.key('Escape');
   const hash = decodeURIComponent((await b.ev('location.hash')).slice(1)), want = screenOf(hash), s = await b.screens();
   b.check(`one screen, the one its address #${hash} names`, s.length === 1 && s[0] === screenId(want), s.join(', '));
   const left = await b.until(`[...document.querySelectorAll('.loading')].every((e) => !e.getClientRects().length)`, 20000) >= 0;

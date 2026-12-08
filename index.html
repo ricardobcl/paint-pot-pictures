@@ -447,6 +447,53 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .game:nth-child(even) .game-art svg { animation-delay: -1.7s; }
 @keyframes bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
 
+/* ---------- A sticker earned: it pops up over the game, then drops into a little sticker book ---------- */
+.earned { position: fixed; left: 0; top: 0; z-index: 55; pointer-events: none; display: grid; place-items: center; }
+.earned > * { grid-area: 1 / 1; }
+.earned canvas { display: block; filter: drop-shadow(0 6px 8px rgba(30, 41, 68, .35)); }
+.earned-book { width: 74%; aspect-ratio: 1; opacity: 0; translate: 0 18%; }
+.earned-book svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- For grown-ups: the gate (a sum on a keypad), and the corner behind it ---------- */
+.gate {
+  position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--mat); background: color-mix(in srgb, var(--mat) 90%, transparent); touch-action: pan-y;
+}
+.gate.within { position: absolute; z-index: 20; padding: 12px; }
+.gate-card {
+  position: relative; box-sizing: border-box; width: min(440px, 100%); margin: auto; padding: 22px 20px 20px; border-radius: 22px;
+  background: var(--card); color: var(--ink); box-shadow: var(--shadow); text-align: center; -webkit-user-select: text; user-select: text;
+}
+.gate-card:focus { outline: none; }
+.gate-card.wide { width: min(580px, 100%); text-align: left; }
+.gate-card.wide h3 { margin-bottom: 12px; }
+.gate-card h3 { margin: 0 44px 6px; font: 800 24px/1.15 var(--font-display); text-align: center; }
+.gate-card p { margin: 0 0 12px; color: var(--ink-soft); font-size: 15px; }
+.gate-close { position: absolute; right: 10px; top: 10px; }
+.gate-q { font: 800 30px/1.2 var(--font-display); margin: 6px 0; }
+.gate-typed {
+  min-height: 46px; margin: 4px auto 12px; width: 120px; border-radius: 12px; background: var(--paper); color: #1E2944;
+  font: 800 30px/46px var(--font-display); box-shadow: inset 0 0 0 2px var(--edge);
+}
+.gate-typed.no { animation: gate-shake .4s ease; }
+@keyframes gate-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.gate-keys { display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; justify-content: center; }
+.gate-keys .btn { height: 56px; font: 800 24px/1 var(--font-display); }
+.corner-sec { padding: 16px 0 6px; border-top: 2px solid var(--edge); }
+.corner-sec h4 { margin: 0 0 4px; font: 800 20px/1.2 var(--font-display); }
+.gate-card .corner-sec p { margin-bottom: 10px; }
+.corner-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.gate-card p.corner-say { margin: 0 0 10px; color: var(--ink); font-weight: 700; }
+.gate-card p.corner-say.bad { color: var(--warn); }
+.corner-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 15px; }
+.corner-table th, .corner-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--edge); }
+.corner-table th { font-weight: 700; color: var(--ink-soft); }
+.corner-table :is(th, td):first-child { text-align: left; }
+.gate-card p.corner-foot { margin: 6px 0 0; font-size: 14px; text-align: center; }
+.corner-big { font-size: 14px; color: var(--ink-soft); }
+.btn.warn { background: var(--warn); color: var(--on-warn); }
+
 @media (max-width: 600px) {
   .bar { gap: 8px; }
   .lbl, .board-sound, .lvl-tag { display: none; }
@@ -480,6 +527,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     </div>
     <div class="head-tools">
       <button id="lang" class="btn lang" type="button" data-t-aria="language"><span data-l="en">EN</span><span data-l="pt">PT</span></button>
+      <button id="corner" class="btn icon" type="button" data-t-aria="forGrownUps" data-t-title="forGrownUps"><span data-i="grownUps"></span></button>
       <button id="refresh" class="btn icon" type="button" data-t-aria="refresh" data-t-title="refresh"><span data-i="refresh"></span></button>
       <button class="btn icon sound" type="button"></button>
     </div>
@@ -23090,14 +23138,18 @@ const ICON = {
   flip: svg('<path d="M12 3v18"/><path d="M8 7 3 12l5 5z"/><path d="m16 7 5 5-5 5z"/>'),
   trash: svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'),
   sparkle: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6 6 2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'),
+  grownUps: svg('<circle cx="8.5" cy="6" r="3"/><path d="M3 21v-5a5.5 5.5 0 0 1 11 0v5"/><circle cx="17.5" cy="11.5" r="2.2"/><path d="M14.8 21v-3a2.7 2.7 0 0 1 5.4 0v3"/>'),
+  save: svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/>'),
+  open: svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 17v3h16v-3"/>'),
 };
 document.querySelectorAll('[data-i]').forEach((el) => { el.outerHTML = ICON[el.dataset.i]; });
 document.querySelectorAll('.stars').forEach((el) => { el.innerHTML = STAR.repeat(3); });
 
 /* ---------- storage (per device, may be unavailable) ---------- */
+let frozen = false;  // a backup was just put back: nothing writes over it before the page starts again
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: keep going */ } },
+  set(k, v) { if (frozen) return; try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: keep going */ } },
 };
 const KEY = (id) => 'paintpots:v2:' + id;
 const SETTINGS = 'paintpots:v2:settings';
@@ -23420,6 +23472,11 @@ const SOUNDS = {
   hello: (m, t0, i) => { bubble(m, t0, penta(i), 0.08); mallet(m, t0 + 0.05, penta(i + 2), 0.11, 0.4); mallet(m, t0 + 0.15, penta(i + 5), 0.1, 0.5); },
   // the sound just switched on
   on: (m, t0) => { mallet(m, t0, 659.25, 0.11, 0.3); mallet(m, t0 + 0.09, 880, 0.11, 0.4); },
+  // a sticker earned for her book: peeled off, with a soft twinkle up
+  sticker: (m, t0) => {
+    hiss(m, t0, { f: 900, to: 3600, q: 1.1, vol: 0.06, dur: 0.2, rise: 0.06 });
+    [7, 9, 12].forEach((n, i) => bell(m, t0 + 0.14 + i * 0.1, penta(n), 0.05, 0.9));
+  },
 };
 const sfx = Object.fromEntries(Object.entries(SOUNDS).map(([name, make]) => [name, (...args) => play((m, t0) => make(m, t0, ...args))]));
 // A button gives a soft tick, unless it makes its own sound.
@@ -24484,6 +24541,7 @@ function celebrate() {
   sfx.fanfare();
   showDone(true);
   confetti(cur.pic.colors);
+  earnSticker('paint', doneEl);
 }
 $('#next').addEventListener('click', () => {
   if (!cur) return;
@@ -25002,6 +25060,7 @@ function finishJigsaw(J) {
   jigGlow.setAttribute('hidden', '');
   sfx.fanfare();
   confetti(J.p.colors);
+  earnSticker('puzzles', jigDone);
 }
 // Left alone a while, a loose piece wiggles and its place on the board lights up.
 function armJigHint(J) {
@@ -25147,6 +25206,7 @@ function winMemory(M) {
   memDone.classList.add('fresh');
   sfx.fanfare();
   confetti([...new Set(M.cards.flatMap((c) => c.p.colors.slice(1, 4)))]);
+  earnSticker('memory', memDone);
 }
 $('#mem-again').addEventListener('click', newMemory);
 
@@ -25494,6 +25554,7 @@ function finishDots(D) {
   dotDone.classList.add('fresh');
   sfx.fanfare();
   confetti(D.p.colors);
+  earnSticker('dots', dotDone);
 }
 $('#dot-again').addEventListener('click', () => {
   if (!dotGame) return;
@@ -26004,7 +26065,7 @@ const HUB = [
   { id: 'look', name: { en: 'Puzzles and looking', pt: 'Puzzles e olhar' }, c: '#FF8A33', games: ['puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze'] },
   { id: 'think', name: { en: 'Thinking games', pt: 'Jogos de pensar' }, c: '#8E5CE6', games: ['echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop'] },
   { id: 'learn', name: { en: 'Numbers and letters', pt: 'Números e letras' }, c: '#4BA6E6', games: ['tea-count', 'snail-parade', 'paint-my-name', 'first-sound'] },
-  { id: 'days', name: { en: 'Every day', pt: 'Todos os dias' }, c: '#57C15A', games: ['windowsill-garden'] },
+  { id: 'days', name: { en: 'Every day', pt: 'Todos os dias' }, c: '#57C15A', games: ['windowsill-garden', 'sticker-book'] },
 ];
 function hubTile(id, i) {
   const b = BUILT_IN[id], g = GAMES.get(id);
@@ -26100,6 +26161,7 @@ const UI = {
   hello: { en: 'Say hello', pt: 'Diz olá' },
   hi: { en: 'Hello! Pick a game!', pt: 'Olá! Escolhe um jogo!' },
   refresh: { en: 'Get the newest version', pt: 'Ir buscar a versão mais nova' },
+  forGrownUps: { en: 'For grown-ups', pt: 'Para adultos' },
   grownUps: { en: 'For grown-ups: no ads, nothing to buy, and nothing leaves this device.', pt: 'Para os crescidos: sem anúncios, nada para comprar, e nada sai deste aparelho.' },
   whyGames: { en: 'Why these games', pt: 'Porquê estes jogos' },
   paint: { en: 'Paint', pt: 'Pintar' },
@@ -26287,6 +26349,8 @@ const gameStore = (id) => ({
 });
 // The "well done" row under a game: stars, a message and buttons, like the other games'.
 // buttons: [{ label: { en, pt }, icon: 'reset' | 'arrow', primary, onClick }]. Returns { el, show(message), hide() }.
+// show(message) on a hidden panel is a round just finished, and earns her a sticker (earnSticker below);
+// show(message, false) puts a finished round back as it was, such as on coming back to the game, and earns nothing.
 function donePanel(parent, buttons) {
   const el = document.createElement('div');
   el.className = 'done';
@@ -26311,7 +26375,14 @@ function donePanel(parent, buttons) {
   onLang(() => { if (msg) el.querySelector('h3').textContent = tr(msg); });
   return {
     el,
-    show(message, fresh = true) { msg = message; el.querySelector('h3').textContent = tr(message); el.hidden = false; el.classList.toggle('fresh', fresh); },
+    show(message, fresh = true) {
+      const earned = fresh && el.hidden;
+      msg = message;
+      el.querySelector('h3').textContent = tr(message);
+      el.hidden = false;
+      el.classList.toggle('fresh', fresh);
+      if (earned) earnSticker((parent.closest('.game-screen')?.id || '').slice(5) || curGame?.id || 'game', el);
+    },
     hide() { el.hidden = true; el.classList.remove('fresh'); msg = null; },
   };
 }
@@ -26355,6 +26426,520 @@ function leaveGame() {
   hush();
   if (g && g.hide) { try { g.hide(); } catch (e) { console.error(e); } }
 }
+
+/* ---------- the sticker book: each round she finishes earns a sticker, a new one each time, until she has all 40 ---------- */
+const BOOK = 'paintpots:v2:sticker-book';
+let book = null;  // what she has: [{ id, from, at }], first earned first (from: a game's id; at: when, in ms)
+// The stickers she has earned, as a copy of that list. Saved junk is dropped, so every id is one of STICKS.
+function stickersEarned() {
+  if (!book) {
+    let saved = null;
+    try { saved = JSON.parse(store.get(BOOK)); } catch (e) { /* none yet, or junk */ }
+    const seen = new Set();
+    book = (Array.isArray(saved) ? saved : []).filter((x) => x && typeof x.id === 'string' && STICKS.has(x.id) && !seen.has(x.id) && seen.add(x.id))
+      .map((x) => ({ id: x.id, from: typeof x.from === 'string' ? x.from.slice(0, 40) : '', at: Number.isFinite(x.at) ? x.at : 0 }));
+  }
+  return book.map((x) => ({ ...x }));
+}
+// A sticker for her book, for something she just finished: one she hasn't got, picked at random. A moment later it
+// pops up over the game and drops into a little sticker book. where: the element it shows just above (a done panel), a
+// point [x, y] on the screen, or false to slip it into the book quietly; left out, the middle of the game.
+// Returns the sticker's id, or null once the book is full: then nothing shows.
+function earnSticker(from, where) {
+  try {
+    stickersEarned();
+    const have = new Set(book.map((x) => x.id)), left = ART_DATA.stickers.filter((a) => !have.has(a.id));
+    if (!left.length) return null;
+    const a = left[Math.floor(Math.random() * left.length)];
+    book.push({ id: a.id, from: String(from ?? '').slice(0, 40), at: Date.now() });
+    store.set(BOOK, JSON.stringify(book));
+    if (where !== false) showEarned(a, where);
+    return a.id;
+  } catch (e) { console.warn(e); return null; }
+}
+// The sticker book on the games screen's tile, and the little one a sticker drops into.
+const BOOK_ART = `<svg viewBox="0 0 120 120" aria-hidden="true">
+  <path d="M5 35Q33 28 60 38Q87 28 115 35V107Q87 100 60 110Q33 100 5 107Z" fill="#8E5CE6" ${INKLINE}/>
+  <path d="M11 27Q36 20 60 30V103Q36 93 11 99Z" fill="#FFF6DC" ${INKLINE}/>
+  <path d="M109 27Q84 20 60 30V103Q84 93 109 99Z" fill="#FFF6DC" ${INKLINE}/>
+  <g transform="rotate(-10 35 50)"><path d="${heartD(35, 52, 12)}" ${DIECUT}/><path d="${heartD(35, 52, 12)}" fill="#EF3E5C" ${INKLINE}/></g>
+  <g transform="rotate(8 36 80)"><circle cx="36" cy="80" r="10" ${DIECUT}/><circle cx="36" cy="80" r="10" fill="#4BA6E6" ${INKLINE}/>
+    <path d="M28 77q8 6 16 0" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>
+  <g transform="rotate(10 84 51)"><path d="${starD(84, 52, 15, 7)}" ${DIECUT}/><path d="${starD(84, 52, 15, 7)}" fill="#FFD447" ${INKLINE}/>
+    <circle cx="80" cy="53" r="1.8" fill="#2A3350"/><circle cx="88" cy="53" r="1.8" fill="#2A3350"/></g>
+  <path d="${heartD(84, 80, 10)}" fill="#E9E0F7"/>
+</svg>`;
+
+// The sticker just earned, over the game: it pops up with a twinkle, wiggles, then drops into the book, and both go.
+const EARN_WAIT = 900;  // ms: the finish itself (its fanfare and stars) comes first
+let earning = null;
+function showEarned(a, where) {
+  stopEarned();
+  const E = earning = { a, where, screen: screens.find((s) => !s.hidden) || null, timers: [], anims: [], el: null };
+  E.timers.push(setTimeout(() => popEarned(E), EARN_WAIT));
+}
+function stopEarned() {
+  const E = earning;
+  if (!E) return;
+  earning = null;
+  E.timers.forEach(clearTimeout);
+  E.anims.forEach((x) => x.cancel());
+  if (E.el) {
+    const cv = E.el.querySelector('canvas');
+    cv.width = cv.height = 0;
+    E.el.remove();
+  }
+}
+function popEarned(E) {
+  if (earning !== E) return;
+  // she has left, or the iPad is asleep: it's in the book anyway
+  if (document.hidden || (E.screen && E.screen.hidden)) { stopEarned(); return; }
+  const S = Math.round(Math.max(96, Math.min(150, Math.min(innerWidth, innerHeight) * 0.2))), w = E.where;
+  let x = innerWidth / 2, y = innerHeight / 2;
+  if (w instanceof Element) {
+    if (!w.getClientRects().length) { stopEarned(); return; }
+    const r = w.getBoundingClientRect();
+    x = r.left + r.width / 2;
+    y = r.top - S * 0.62;
+  } else if (Array.isArray(w) && Number.isFinite(w[0]) && Number.isFinite(w[1])) [x, y] = w;
+  else {
+    const st = E.screen && E.screen.querySelector('.play-stage, .stage');
+    if (st) { const r = st.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+  }
+  x = Math.max(S * 0.6, Math.min(innerWidth - S * 0.6, x));
+  y = Math.max(S * 0.6, Math.min(innerHeight - S * 0.6, y));
+  const el = E.el = document.createElement('div');
+  el.className = 'earned';
+  el.setAttribute('aria-hidden', 'true');
+  el.dataset.id = E.a.id;
+  el.innerHTML = `<span class="earned-book">${BOOK_ART}</span><canvas></canvas>`;
+  el.style.width = el.style.height = S + 'px';
+  el.style.translate = `${Math.round(x - S / 2)}px ${Math.round(y - S / 2)}px`;
+  document.body.append(el);
+  const d = stickerDims(E.a), cv = el.querySelector('canvas'), bk = el.querySelector('.earned-book');
+  paintSticker(cv, E.a, d.w >= d.h ? S : Math.round((S * d.w) / d.h), d.h >= d.w ? S : Math.round((S * d.h) / d.w), false);
+  sfx.sticker();
+  const later = (ms, f) => E.timers.push(setTimeout(() => { if (earning === E) f(); }, ms));
+  // where it lands: on the book's right-hand page, small
+  const land = `translate(${Math.round(S * 0.15)}px, ${Math.round(S * 0.2)}px) scale(.3) rotate(8deg)`;
+  if (REDUCED) {
+    // no movement: the sticker, then the sticker on its page
+    later(1300, () => { bk.style.opacity = '1'; cv.style.transform = land; sfx.drop(); });
+    later(2300, stopEarned);
+    return;
+  }
+  sparkle(x, y, SPARKS, 10, S * 0.75);
+  const T = 2600, at = (offset, s, r, opacity = 1) => ({ offset, opacity, transform: `translate(0px, 0px) scale(${s}) rotate(${r}deg)` });
+  E.anims.push(cv.animate([at(0, 0.2, -25, 0), at(0.1, 1.12, 6), at(0.17, 1, -4), at(0.26, 1, 3), at(0.35, 1, -1.5), at(0.5, 1, 0),
+    { offset: 0.7, opacity: 1, transform: land }, { offset: 0.9, opacity: 1, transform: land }, { offset: 1, opacity: 0, transform: land }],
+  { duration: T, easing: 'ease-in-out', fill: 'forwards' }));
+  E.anims.push(bk.animate([
+    { offset: 0, opacity: 0, transform: 'scale(.6)' }, { offset: 0.42, opacity: 0, transform: 'scale(.6)' }, { offset: 0.54, opacity: 1, transform: 'scale(1.05)' },
+    { offset: 0.6, opacity: 1, transform: 'scale(1)' }, { offset: 0.7, opacity: 1, transform: 'scale(1)' }, { offset: 0.76, opacity: 1, transform: 'scale(1.1)' },
+    { offset: 0.82, opacity: 1, transform: 'scale(1)' }, { offset: 0.9, opacity: 1, transform: 'scale(1)' }, { offset: 1, opacity: 0, transform: 'scale(.92)' },
+  ], { duration: T, fill: 'forwards' }));
+  later(T * 0.7, () => sfx.drop());
+  later(T + 50, stopEarned);
+}
+
+/* ---------- a gate for grown-ups: a sum a child of 5 can't do, and a parent does in a few seconds ----------
+   grownUpGate({ note, within, pass, closed }) shows a card that asks a sum, such as 14 + 7, typed on a keypad: over
+   the whole screen, or over the element `within` (which must be positioned, as a game's stage is). note ({ en, pt })
+   says what it opens. A wrong answer shakes and asks another sum. The right one calls pass({ card, title, body, close })
+   with the card's title and body emptied, to fill with what the gate keeps. The close button, Escape, a tap beside the
+   card and a change of address close it, and closed() runs. Returns { el, close }. */
+const GATE = {
+  title: { en: 'For grown-ups', pt: 'Para adultos' },
+  sum: { en: 'What is {a} + {b}?', pt: 'Quanto é {a} + {b}?' },
+  close: { en: 'Close', pt: 'Fechar' },
+  del: { en: 'Delete', pt: 'Apagar' },
+  ok: { en: 'Done', pt: 'Feito' },
+};
+let gate = null;  // the gate that is open
+function grownUpGate({ note, within, pass, closed } = {}) {
+  closeGate();
+  const el = document.createElement('div');
+  el.className = 'gate' + (within ? ' within' : '');
+  el.innerHTML = `<div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gate-title" tabindex="-1">
+    <button class="btn icon gate-close" type="button">${ICON.close}</button><h3 id="gate-title"></h3><div class="gate-body"></div></div>`;
+  const card = el.querySelector('.gate-card'), title = card.querySelector('h3'), body = card.querySelector('.gate-body');
+  const Q = gate = { el, closed, back: document.activeElement, passed: false, sum: null };
+  const close = () => { if (gate === Q) closeGate(); };
+  const newSum = () => { Q.sum = { a: 11 + Math.floor(Math.random() * 9), b: 4 + Math.floor(Math.random() * 6), typed: '' }; };
+  newSum();
+  card.querySelector('.gate-close').setAttribute('aria-label', tr(GATE.close));
+  title.textContent = tr(GATE.title);
+  body.innerHTML = `<p class="gate-note"></p><div class="gate-q"></div><div class="gate-typed" aria-live="polite"></div><div class="gate-keys">
+    ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="btn" type="button" data-k="${d}">${d}</button>`).join('')}
+    <button class="btn" type="button" data-k="del" aria-label="${tr(GATE.del)}">⌫</button><button class="btn" type="button" data-k="0">0</button>
+    <button class="btn primary" type="button" data-k="ok" aria-label="${tr(GATE.ok)}">${ICON.check}</button></div>`;
+  const noteEl = body.querySelector('.gate-note'), q = body.querySelector('.gate-q'), typed = body.querySelector('.gate-typed');
+  if (note) noteEl.textContent = tr(note); else noteEl.remove();
+  q.textContent = tr(GATE.sum, Q.sum);
+  Q.key = (k) => {
+    const S = Q.sum;
+    if (Q.passed) return;
+    if (k === 'ok') {
+      if (S.typed && +S.typed === S.a + S.b) {
+        Q.passed = true;
+        title.textContent = '';
+        body.textContent = '';
+        if (pass) pass({ card, title, body, close });
+        return;
+      }
+      sfx.oops();
+      typed.classList.remove('no');
+      void typed.offsetWidth;
+      typed.classList.add('no');
+      newSum();
+      q.textContent = tr(GATE.sum, Q.sum);
+    } else if (k === 'del') S.typed = S.typed.slice(0, -1);
+    else if (S.typed.length < 3) S.typed += k;
+    typed.textContent = Q.sum.typed;
+  };
+  body.querySelector('.gate-keys').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) Q.key(b.dataset.k); });
+  card.querySelector('.gate-close').addEventListener('click', close);
+  el.addEventListener('click', (e) => { if (e.target === el) close(); });
+  el.addEventListener('pointerdown', (e) => e.stopPropagation());  // the game under it doesn't see these
+  (within || document.body).append(el);
+  card.focus({ preventScroll: true });
+  return { el, close };
+}
+function closeGate() {
+  const Q = gate;
+  if (!Q) return;
+  gate = null;
+  Q.el.remove();
+  if (Q.back && Q.back !== document.body && Q.back.isConnected && Q.back.focus) Q.back.focus({ preventScroll: true });
+  if (Q.closed) { try { Q.closed(); } catch (e) { console.warn(e); } }
+}
+// Keys for the gate: digits, Backspace and Enter type the answer, Escape closes it.
+document.addEventListener('keydown', (e) => {
+  if (!gate) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeGate(); return; }
+  if (gate.passed || e.target.closest?.('input, textarea, button')) {
+    if (!gate.passed && /^[0-9]$|^Backspace$/.test(e.key)) { e.preventDefault(); gate.key(e.key === 'Backspace' ? 'del' : e.key); }
+    return;
+  }
+  if (/^[0-9]$/.test(e.key)) gate.key(e.key);
+  else if (e.key === 'Backspace') gate.key('del');
+  else if (e.key === 'Enter') gate.key('ok');
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- the grown-ups' corner, behind the gate: everything saved, in one file to keep, and put back from one ---------- */
+const BACKED_UP = 'paintpots:v2:backed-up';  // when a backup was last saved: left out of backups, and kept by a restore
+const VOICES_DB = 'paintpots-story-stage';     // Story Stage keeps the recordings of her voice here (games/story-stage.js)
+const VOICES_MAX = 30e6;                       // bytes of recordings a backup carries at most; Story Stage keeps far less
+const FILE_MAX = 60e6;                         // a file bigger than this is no backup of ours
+const CW = {
+  note: { en: 'Answer to open the grown-ups\' corner.', pt: 'Responde para abrir o canto dos adultos.' },
+  corner: { en: 'Grown-ups\' corner', pt: 'Canto dos adultos' },
+  backup: { en: 'Backup', pt: 'Cópia de segurança' },
+  backupNote: { en: 'Everything made in the games, in one file: paintings, stickers, the garden, stories and their voices.',
+    pt: 'Tudo o que foi feito nos jogos, num só ficheiro: pinturas, autocolantes, o jardim, as histórias e as vozes.' },
+  getting: { en: 'Getting it ready…', pt: 'A preparar…' },
+  save: { en: 'Save a backup', pt: 'Guardar uma cópia' },
+  download: { en: 'Download the backup', pt: 'Descarregar a cópia' },
+  cantMake: { en: 'The backup couldn\'t be made.', pt: 'Não foi possível fazer a cópia.' },
+  noShare: { en: 'Sharing didn\'t work. Download it instead.', pt: 'Não deu para partilhar. Descarrega-a.' },
+  saved: { en: 'Saved.', pt: 'Guardada.' },
+  bigVoices: { en: 'The voice recordings are too big to go in it.', pt: 'As gravações de voz são grandes demais para irem na cópia.' },
+  last: { en: 'Last backup: {date}', pt: 'Última cópia: {date}' },
+  never: { en: 'No backup saved yet.', pt: 'Ainda não guardaste nenhuma cópia.' },
+  restore: { en: 'Restore', pt: 'Repor' },
+  restoreNote: { en: 'Put a backup back. It replaces everything on this device.', pt: 'Repõe uma cópia. Substitui tudo o que está neste aparelho.' },
+  choose: { en: 'Choose a backup file', pt: 'Escolher uma cópia' },
+  reading: { en: 'Reading the file…', pt: 'A ler o ficheiro…' },
+  cantRead: { en: 'The file couldn\'t be read.', pt: 'Não foi possível ler o ficheiro.' },
+  tooBig: { en: 'This file is too big to be a backup.', pt: 'Este ficheiro é grande demais para ser uma cópia.' },
+  notBackup: { en: 'This file isn\'t a Paint Pot Pictures backup.', pt: 'Este ficheiro não é uma cópia do Paint Pot Pictures.' },
+  newer: { en: 'This backup is from a newer version. Get the newest version first, with ↻ on the games screen.',
+    pt: 'Esta cópia é de uma versão mais nova. Vai primeiro buscar a versão mais nova, com ↻ no ecrã dos jogos.' },
+  inFile: { en: 'In the file', pt: 'No ficheiro' },
+  onDevice: { en: 'On this device', pt: 'Neste aparelho' },
+  when: { en: 'Saved', pt: 'Guardada' },
+  pics: { en: 'Pictures painted', pt: 'Desenhos pintados' },
+  stickers: { en: 'Stickers in the book', pt: 'Autocolantes na caderneta' },
+  games: { en: 'Games with saved play', pt: 'Jogos com coisas guardadas' },
+  voices: { en: 'Voice recordings', pt: 'Gravações de voz' },
+  notIn: { en: 'not in it', pt: 'não vêm' },
+  sure: { en: 'Replace everything on this device with this backup?', pt: 'Substituir tudo o que está neste aparelho por esta cópia?' },
+  replace: { en: 'Replace', pt: 'Substituir' },
+  cancel: { en: 'Cancel', pt: 'Cancelar' },
+  restoring: { en: 'Putting it back…', pt: 'A repor…' },
+  failed: { en: 'It couldn\'t all be written, so nothing was changed.', pt: 'Não foi possível guardar tudo, por isso nada mudou.' },
+  noVoices: { en: 'Restored, but the voice recordings couldn\'t be put back.', pt: 'Reposta, mas não foi possível repor as gravações de voz.' },
+  ok: { en: 'OK', pt: 'OK' },
+  keep: { en: 'Storage', pt: 'Armazenamento' },
+  kept: { en: 'This browser has promised to keep the games\' storage.', pt: 'Este navegador prometeu guardar o armazenamento dos jogos.' },
+  mayClear: { en: 'The browser may clear the games\' storage when space runs low, so keep a backup.',
+    pt: 'O navegador pode apagar o armazenamento dos jogos se faltar espaço, por isso guarda uma cópia.' },
+  private: { en: 'Nothing leaves this device unless you share it.', pt: 'Nada sai deste aparelho a não ser que o partilhes.' },
+};
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const longDate = (d) => {
+  try { return d.toLocaleString(lang === 'pt' ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
+};
+// Everything the app keeps in this browser's storage, by key (but when the last backup was saved).
+function appStorage() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('paintpots:v2:') && k !== BACKED_UP) out[k] = localStorage.getItem(k);
+    }
+  } catch (e) { /* storage blocked */ }
+  return out;
+}
+// Story Stage's database. To read: { db }, or { none: true } when there's none (and none is made). To write: { db },
+// made if it's missing. null when IndexedDB can't be used.
+function voicesDb(write) {
+  return new Promise((res) => {
+    if (!window.indexedDB) { res(null); return; }
+    let none = false;
+    const open = (v, tries) => {
+      let r;
+      try { r = v ? indexedDB.open(VOICES_DB, v) : indexedDB.open(VOICES_DB); } catch (e) { res(null); return; }
+      r.onupgradeneeded = (e) => {
+        if (!write && e.oldVersion === 0) { none = true; r.transaction.abort(); return; }
+        try { if (!r.result.objectStoreNames.contains('voices')) r.result.createObjectStore('voices'); } catch (err) { /* made already */ }
+      };
+      r.onsuccess = () => {
+        const db = r.result;
+        if (db.objectStoreNames.contains('voices')) { db.onversionchange = () => db.close(); res({ db }); return; }
+        const next = db.version + 1;
+        db.close();
+        if (!write) res({ none: true });
+        else if (tries > 0) open(next, tries - 1);
+        else res(null);
+      };
+      r.onerror = (e) => { e.preventDefault(); res(none ? { none: true } : null); };
+      r.onblocked = () => res(null);
+    };
+    open(0, 2);
+  });
+}
+// Her recordings, as [{ key, type, blob }]: [] when there are none, null when they can't be read.
+async function readVoices() {
+  const got = await voicesDb(false);
+  if (!got || got.none) return got ? [] : null;
+  return new Promise((res) => {
+    const out = [], db = got.db, end = (v) => { db.close(); res(v); };
+    try {
+      const tx = db.transaction('voices'), cur = tx.objectStore('voices').openCursor();
+      cur.onsuccess = () => {
+        const c = cur.result;
+        if (!c) return;
+        if (typeof c.key === 'string' && c.value instanceof Blob) out.push({ key: c.key, type: c.value.type || '', blob: c.value });
+        c.continue();
+      };
+      tx.oncomplete = () => end(out);
+      tx.onerror = tx.onabort = (e) => { if (e && e.preventDefault) e.preventDefault(); end(null); };
+    } catch (e) { end(null); }
+  });
+}
+// The recordings from a backup, in place of the ones here. Resolves whether it worked.
+async function writeVoices(list) {
+  const got = await voicesDb(true);
+  if (!got || !got.db) return false;
+  return new Promise((res) => {
+    const db = got.db, end = (v) => { db.close(); res(v); };
+    try {
+      const tx = db.transaction('voices', 'readwrite'), st = tx.objectStore('voices');
+      st.clear();
+      list.forEach((v) => st.put(v.blob, v.key));
+      tx.oncomplete = () => end(true);
+      tx.onerror = tx.onabort = (e) => { if (e && e.preventDefault) e.preventDefault(); end(false); };
+    } catch (e) { end(false); }
+  });
+}
+const toBase64 = (blob) => new Promise((res, no) => {
+  const r = new FileReader();
+  r.onload = () => { const s = String(r.result); res(s.slice(s.indexOf(',') + 1)); };
+  r.onerror = () => no(r.error);
+  r.readAsDataURL(blob);
+});
+// A backup: one JSON file, named with the day, of every saved thing, and her recordings unless they're too big.
+async function makeBackup() {
+  const storage = appStorage(), now = new Date();
+  let voices = await readVoices(), big = false;
+  if (voices && voices.reduce((n, v) => n + v.blob.size, 0) > VOICES_MAX) { voices = null; big = true; }
+  try {
+    voices = voices && await Promise.all(voices.map(async (v) => ({ key: v.key, type: v.type, data: await toBase64(v.blob) })));
+  } catch (e) { voices = null; }
+  const text = JSON.stringify({ app: 'paint-pot-pictures', backup: 1, saved: now.toISOString(), storage, voices });
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const name = `paint-pot-pictures-${day}.json`, blob = new Blob([text], { type: 'application/json' });
+  let file = null;
+  try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { /* no File here: it can only be downloaded */ }
+  return { name, blob, file, voices: voices ? voices.length : null, big };
+}
+// A backup file, read back. It comes from outside, so all of it is checked: { storage, voices, saved }, or { why }.
+function checkBackup(text) {
+  const no = { why: 'notBackup' }, plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+  const odd = (s, max) => typeof s !== 'string' || !s.length || s.length > max || /[\u0000-\u001f\u007f]/.test(s);
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return no; }
+  if (!plain(d) || d.app !== 'paint-pot-pictures' || !Number.isInteger(d.backup) || d.backup < 1) return no;
+  if (d.backup > 1) return { why: 'newer' };
+  const saved = typeof d.saved === 'string' ? new Date(d.saved) : null;
+  if (!saved || !Number.isFinite(saved.getTime()) || !plain(d.storage)) return no;
+  const storage = {};
+  let size = 0, n = 0;
+  for (const [k, v] of Object.entries(d.storage)) {
+    if (odd(k, 300) || !k.startsWith('paintpots:v2:') || typeof v !== 'string') return no;
+    if (++n > 20000 || (size += k.length + v.length) > 12e6) return no;
+    if (k !== BACKED_UP) storage[k] = v;
+  }
+  let voices = null, bytes = 0;
+  if (d.voices != null) {
+    if (!Array.isArray(d.voices) || d.voices.length > 1000) return no;
+    voices = [];
+    const keys = new Set();
+    for (const v of d.voices) {
+      if (!plain(v) || odd(v.key, 200) || keys.has(v.key) || typeof v.type !== 'string' || !/^(audio\/[\w.+-]+(;[\w\s=.,+"-]*)?)?$/i.test(v.type) || v.type.length > 100) return no;
+      if (typeof v.data !== 'string' || v.data.length % 4 || (bytes += v.data.length * 0.75) > VOICES_MAX * 1.05 || !/^[A-Za-z0-9+/]*={0,2}$/.test(v.data)) return no;
+      let raw;
+      try { raw = atob(v.data); } catch (e) { return no; }
+      const u = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+      keys.add(v.key);
+      voices.push({ key: v.key, blob: new Blob([u], { type: v.type }) });
+    }
+  }
+  return { storage, voices, saved };
+}
+// What some saved things hold, for a grown-up to compare: pictures painted, stickers, games with saved play, recordings.
+function tally(storage, voices) {
+  const pics = PICS.filter((p) => /1/.test(storage[KEY(p.id)] || '')).length;
+  let stickers = 0;
+  try { const v = JSON.parse(storage[BOOK]); if (Array.isArray(v)) stickers = new Set(v.filter((x) => x && STICKS.has(x.id)).map((x) => x.id)).size; } catch (e) { /* none */ }
+  const games = new Set();
+  Object.keys(storage).forEach((k) => {
+    const m = /^paintpots:v2:(?:game:([\w-]+):|(stickers|dressup|dots)\b)/.exec(k);
+    if (m) games.add(m[1] || m[2]);
+  });
+  games.delete('sticker-book');  // only the page she was on
+  return { pics, stickers, games: games.size, voices: voices ? voices.length : null };
+}
+// Put a checked backup back: all of this device's saved things replaced at once (or, if they can't all be written,
+// left as they were), then her recordings. After that nothing is saved until the page starts again. { ok, voices }
+async function restoreBackup(B) {
+  const before = appStorage(), clear = () => Object.keys(appStorage()).forEach((k) => localStorage.removeItem(k));
+  try {
+    clear();
+    Object.entries(B.storage).forEach(([k, v]) => localStorage.setItem(k, v));
+  } catch (e) {
+    try { clear(); Object.entries(before).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e2) { /* as much as fits */ }
+    return { ok: false };
+  }
+  frozen = true;
+  return { ok: true, voices: B.voices ? await writeVoices(B.voices) : true };
+}
+
+let corner = null;  // the corner while it's open: { body, backup, url }
+function openCorner() {
+  grownUpGate({ note: CW.note, pass: renderCorner, closed: () => { if (corner && corner.url) URL.revokeObjectURL(corner.url); corner = null; } });
+}
+function renderCorner({ card, title, body }) {
+  const C = corner = { body, backup: null, url: '' };
+  card.classList.add('wide');
+  title.textContent = tr(CW.corner);
+  body.innerHTML = `<section class="corner-sec"><h4>${escHtml(tr(CW.backup))}</h4><p>${escHtml(tr(CW.backupNote))}</p>
+      <div class="corner-acts corner-save"><button class="btn primary" type="button" disabled>${ICON.save}<span>${escHtml(tr(CW.getting))}</span></button></div>
+      <p class="corner-say" hidden></p><p class="corner-last"></p></section>
+    <section class="corner-sec"><h4>${escHtml(tr(CW.restore))}</h4><p>${escHtml(tr(CW.restoreNote))}</p>
+      <div class="corner-acts"><button class="btn corner-pick" type="button">${ICON.open}<span>${escHtml(tr(CW.choose))}</span></button><input class="corner-file" type="file" hidden></div>
+      <div class="corner-check"></div></section>
+    <section class="corner-sec corner-keep" hidden><h4>${escHtml(tr(CW.keep))}</h4><p></p></section>
+    <p class="corner-foot">${escHtml(tr(CW.private))}</p>`;
+  lastBackup(C);
+  const pick = body.querySelector('.corner-pick'), input = body.querySelector('.corner-file');
+  pick.addEventListener('click', () => { input.value = ''; input.click(); });
+  input.addEventListener('change', () => { const f = input.files && input.files[0]; if (f) readBackup(C, f); });
+  try {
+    navigator.storage.persisted().then((kept) => {
+      if (corner !== C) return;
+      const sec = body.querySelector('.corner-keep');
+      sec.querySelector('p').textContent = tr(kept ? CW.kept : CW.mayClear);
+      sec.dataset.kept = kept;
+      sec.hidden = false;
+    }, () => {});
+  } catch (e) { /* not offered: the line stays hidden */ }
+  makeBackup().then((bk) => { if (corner === C) { C.backup = bk; saveButton(C, false); } }, () => { if (corner === C) saveButton(C, false); });
+}
+function lastBackup(C) {
+  const at = new Date(store.get(BACKED_UP) || ''), el = C.body.querySelector('.corner-last');
+  el.textContent = Number.isFinite(at.getTime()) ? tr(CW.last, { date: longDate(at) }) : tr(CW.never);
+}
+function cornerSay(C, words, bad) {
+  const el = C.body.querySelector('.corner-say');
+  el.textContent = words ? tr(words) : '';
+  el.classList.toggle('bad', !!bad);
+  el.hidden = !words;
+}
+// The save button: the share sheet where the iPad offers it for files ("Save to Files", AirDrop), else a download link.
+function saveButton(C, shareFailed) {
+  const box = C.body.querySelector('.corner-save'), bk = C.backup;
+  const saved = () => { store.set(BACKED_UP, new Date().toISOString()); lastBackup(C); cornerSay(C, CW.saved); };
+  if (!bk) { box.innerHTML = ''; cornerSay(C, CW.cantMake, true); return; }
+  let share = false;
+  try { share = !shareFailed && !!bk.file && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [bk.file] }); } catch (e) { share = false; }
+  if (share) {
+    box.innerHTML = `<button class="btn primary" type="button">${ICON.save}<span>${escHtml(tr(CW.save))}</span></button>`;
+    box.firstChild.addEventListener('click', () => {
+      navigator.share({ files: [bk.file] }).then(() => { if (corner === C) saved(); }, (e) => {
+        if (corner !== C || (e && e.name === 'AbortError')) return;
+        saveButton(C, true);
+        cornerSay(C, CW.noShare, true);
+      });
+    });
+  } else {
+    if (!C.url) C.url = URL.createObjectURL(bk.blob);
+    box.innerHTML = `<a class="btn primary" download="${escHtml(bk.name)}" href="${C.url}">${ICON.save}<span>${escHtml(tr(shareFailed ? CW.download : CW.save))}</span></a>`;
+    box.firstChild.addEventListener('click', () => setTimeout(() => { if (corner === C) saved(); }, 0));
+  }
+  box.dataset.via = share ? 'share' : 'download';
+  if (bk.big) box.insertAdjacentHTML('beforeend', `<span class="corner-big">${escHtml(tr(CW.bigVoices))}</span>`);
+}
+// A file picked to restore: read, checked, and shown beside what's here, to confirm.
+async function readBackup(C, f) {
+  const box = C.body.querySelector('.corner-check');
+  const tell = (words, bad) => { box.innerHTML = `<p class="corner-say${bad ? ' bad' : ''}">${escHtml(tr(words))}</p>`; box.dataset.state = bad ? 'bad' : ''; };
+  if (f.size > FILE_MAX) { tell(CW.tooBig, true); return; }
+  tell(CW.reading);
+  let text;
+  try {
+    text = await (f.text ? f.text() : new Promise((res, no) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => no(r.error); r.readAsText(f); }));
+  } catch (e) { if (corner === C) tell(CW.cantRead, true); return; }
+  if (corner !== C) return;
+  const B = checkBackup(text);
+  if (B.why) { tell(CW[B.why], true); return; }
+  const here = tally(appStorage(), await readVoices()), there = tally(B.storage, B.voices);
+  if (corner !== C) return;
+  const row = (words, a, b) => `<tr><td>${escHtml(tr(words))}</td><td>${escHtml(a)}</td><td>${escHtml(b)}</td></tr>`;
+  const n = (v) => (v == null ? tr(CW.notIn) : String(v));
+  box.innerHTML = `<table class="corner-table"><thead><tr><th></th><th>${escHtml(tr(CW.inFile))}</th><th>${escHtml(tr(CW.onDevice))}</th></tr></thead><tbody>
+    ${row(CW.when, longDate(B.saved), '–')}${row(CW.pics, there.pics, here.pics)}${row(CW.stickers, there.stickers, here.stickers)}
+    ${row(CW.games, there.games, here.games)}${row(CW.voices, n(there.voices), n(here.voices))}</tbody></table>
+    <p class="corner-say">${escHtml(tr(CW.sure))}</p>
+    <div class="corner-acts"><button class="btn warn corner-yes" type="button">${ICON.check}<span>${escHtml(tr(CW.replace))}</span></button>
+      <button class="btn corner-no" type="button">${escHtml(tr(CW.cancel))}</button></div>`;
+  box.dataset.state = 'ask';
+  box.querySelector('.corner-no').addEventListener('click', () => { box.textContent = ''; box.dataset.state = ''; });
+  box.querySelector('.corner-yes').addEventListener('click', async () => {
+    tell(CW.restoring);
+    const r = await restoreBackup(B);
+    if (!r.ok) { tell(CW.failed, true); return; }
+    if (r.voices) { location.reload(); return; }
+    tell(CW.noVoices, true);
+    box.insertAdjacentHTML('beforeend', `<div class="corner-acts"><button class="btn primary" type="button">${escHtml(tr(CW.ok))}</button></div>`);
+    box.querySelector('.btn').addEventListener('click', () => location.reload());
+  });
+}
+$('#corner').addEventListener('click', openCorner);
 
 /*GAMES*/
 /* games/arrow-trail.js */
@@ -39667,6 +40252,235 @@ addGame({
   layout() { relayout(false); },
 });
 })();
+/* games/sticker-book.js */
+(() => {
+// games/sticker-book.js: the Sticker Book. Each round she finishes, in any game, earns her a sticker (earnSticker in
+// index.html), and here they all are: pages of eight, in full colour, each in a place of its own. Tapped, a sticker
+// wiggles and says its name. The ones still to come wait in their places as soft shapes: no locks, and no count.
+// New ones land on their page, with stars, the next time the book opens.
+const store = gameStore('sticker-book');
+const PER = 8;                                                      // stickers on a page
+const PAGES = Math.ceil(ART_DATA.stickers.length / PER);
+const PAPERS = ['#FFF6DC', '#E6F3FF', '#FFECF2', '#E9F7E0', '#F0EBFF'];   // each page its own paper
+const WAITING = 'rgba(42, 51, 80, .11)';                            // the soft shape of a sticker still to come
+let G = null;   // the book: its screen, its slots, and what she has; G.on while it's open
+
+const WORDS = {
+  empty: { en: 'Finish a game, and a sticker comes for your book!', pt: 'Acaba um jogo, e vem um autocolante para a tua caderneta!' },
+  toCome: { en: 'A sticker still to come', pt: 'Um autocolante ainda por vir' },
+  page: { en: 'Page {n}', pt: 'Página {n}' },
+  prev: { en: 'Page before', pt: 'Página anterior' },
+  next: { en: 'Next page', pt: 'Página seguinte' },
+};
+// A sticker's name in her language ("bunny", "coelhinho"), and its resting tilt on the page, the same every time.
+const stickerName = (a) => ptOr('stickers', a.id, a.name);
+const tilt = (id) => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997; return (h % 15) - 7; };
+const pageOf = (id) => Math.floor(ART_DATA.stickers.findIndex((a) => a.id === id) / PER);
+
+function later(ms, f) {
+  const t = setTimeout(() => { G.timers.delete(t); if (G.on) f(); }, ms);
+  G.timers.add(t);
+}
+
+/* ---------- a page: its eight places, each a sticker or the shape of one to come ---------- */
+function fill() {
+  const list = ART_DATA.stickers.slice(G.page * PER, G.page * PER + PER);
+  G.pageEl.style.setProperty('--pp', PAPERS[G.page % PAPERS.length]);
+  G.slots.forEach((s, i) => {
+    const a = list[i];
+    s.el.hidden = !a;
+    s.id = a ? a.id : null;
+    s.got = !!a && G.have.has(a.id);
+    s.el.classList.toggle('got', s.got);
+    s.el.dataset.id = s.id || '';
+    s.el.dataset.got = s.got ? '1' : '';
+    s.el.style.rotate = s.got ? tilt(a.id) + 'deg' : '';
+    s.cv.getAnimations().forEach((x) => x.cancel());
+    s.cv.style.opacity = s.got && G.fresh.has(a.id) ? '0' : '';   // it lands in a moment
+    if (a) draw(s);
+  });
+  G.el.stage.dataset.page = G.page;
+  G.el.stage.dataset.got = G.have.size;
+  G.prev.hidden = G.page === 0;
+  G.next.hidden = G.page === PAGES - 1;
+  G.dots.forEach((d, i) => d.setAttribute('aria-selected', String(i === G.page)));
+  words();
+}
+function draw(s) {
+  if (!G.cell || !s.id) return;
+  const a = STICKS.get(s.id), d = stickerDims(a), L = Math.round(G.cell * 0.8);
+  paintSticker(s.cv, a, d.w >= d.h ? L : Math.round((L * d.w) / d.h), d.h >= d.w ? L : Math.round((L * d.h) / d.w), false);
+  if (s.got) return;
+  const c = s.cv.getContext('2d');
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = WAITING;
+  c.fillRect(0, 0, s.cv.width, s.cv.height);
+  c.restore();
+}
+function words() {
+  G.slots.forEach((s) => { if (s.id) s.el.setAttribute('aria-label', s.got ? stickerName(STICKS.get(s.id)) : tr(WORDS.toCome)); });
+  G.dots.forEach((d, i) => d.setAttribute('aria-label', tr(WORDS.page, { n: i + 1 })));
+  G.prev.setAttribute('aria-label', tr(WORDS.prev));
+  G.next.setAttribute('aria-label', tr(WORDS.next));
+}
+
+// Stickers earned since the book was last open land on the page, one by one, with stars.
+function landNew() {
+  const turns = G.turns;
+  G.slots.filter((s) => s.got && G.fresh.has(s.id)).forEach((s, k) => later(k * 380, () => {
+    if (G.turns !== turns) return;   // the page turned meanwhile: they land when it's back
+    G.fresh.delete(s.id);
+    G.seen.add(s.id);
+    store.set('seen', [...G.seen]);
+    s.cv.style.opacity = '';
+    sfx.sbLand(k);
+    if (REDUCED) return;
+    s.cv.animate([{ transform: 'scale(1.8) rotate(-18deg)', opacity: 0 }, { transform: 'scale(.92) rotate(4deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }],
+      { duration: 480, easing: 'ease-out' });
+    later(260, () => sparkle(...mid(s.el), SPARKS, 9, G.cell * 0.55));
+  }));
+}
+
+function turn(to) {
+  to = Math.max(0, Math.min(PAGES - 1, to));
+  if (to === G.page) return;
+  const dir = to > G.page ? 1 : -1;
+  G.page = to;
+  G.turns++;
+  store.set('page', to);
+  sfx.flip(true);
+  fill();
+  if (!REDUCED) G.pageEl.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  if (G.slots.some((s) => s.got && G.fresh.has(s.id))) later(320, landNew);
+}
+
+// Tapped: a sticker she has wiggles and says its name; a place still waiting gives a small shake, and no sound.
+function tapSlot(s, i) {
+  if (!s.id || performance.now() < G.noTap) return;
+  if (!s.got) {
+    if (!REDUCED) s.cv.animate([0, -5, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'ease-in-out' });
+    return;
+  }
+  const a = STICKS.get(s.id);
+  sfx.pick(G.page * 3 + i);
+  say(stickerName(a));
+  if (!REDUCED) s.cv.animate([0, -12, 10, -7, 4, 0].map((r) => ({ transform: `rotate(${r}deg) scale(${r ? 1.08 : 1})` })), { duration: 620, easing: 'ease-in-out' });
+}
+
+function layout() {
+  if (!G || !G.on) return;
+  const W = G.el.stage.clientWidth, H = G.el.stage.clientHeight;
+  if (W < 160 || H < 160) return;
+  const A = W < 560 ? 56 : 64, side = A + (W < 560 ? 8 : 18), cols = W > H * 1.1 ? 4 : 2, rows = PER / cols;
+  const pad = Math.round(Math.min(W, H) * 0.03) + 8, gap = Math.round(Math.min(W, H) * 0.015) + 6;
+  const cell = Math.floor(Math.min((W - 2 * side - 2 * pad - (cols - 1) * gap) / cols, (H - 20 - 2 * pad - (rows - 1) * gap) / rows, 250));
+  const pw = cols * cell + (cols - 1) * gap + 2 * pad, ph = rows * cell + (rows - 1) * gap + 2 * pad;
+  const x = Math.round((W - pw) / 2), y = Math.round((H - ph) / 2);
+  Object.entries({ '--cols': cols, '--cell': cell + 'px', '--gap': gap + 'px', '--pad': pad + 'px' }).forEach(([k, v]) => G.pageEl.style.setProperty(k, v));
+  G.pageEl.style.translate = `${x}px ${y}px`;
+  G.el.stage.style.setProperty('--arrow', A + 'px');
+  G.prev.style.translate = `${Math.max(4, x - A - 12)}px ${Math.round(H / 2 - A / 2)}px`;
+  G.next.style.translate = `${Math.min(W - A - 4, x + pw + 12)}px ${Math.round(H / 2 - A / 2)}px`;
+  if (cell !== G.cell) { G.cell = cell; G.slots.forEach(draw); }
+}
+
+const P = '#game-sticker-book';
+addGame({
+  id: 'sticker-book',
+  name: { en: 'Sticker Book', pt: 'Caderneta' },
+  tile: { color: '#DCEEFF', art: BOOK_ART },
+  css: `
+    ${P} .sb-page { position: absolute; left: 0; top: 0; box-sizing: border-box; display: grid; grid-template-columns: repeat(var(--cols), var(--cell));
+      grid-auto-rows: var(--cell); gap: var(--gap); padding: var(--pad); border-radius: 26px; background: var(--pp);
+      box-shadow: inset 0 0 0 3px rgba(42, 51, 80, .07), 0 0 0 5px var(--card), var(--shadow); }
+    ${P} .sb-slot { appearance: none; position: relative; margin: 0; padding: 0; border: 0; border-radius: 22px; background: none; cursor: pointer;
+      display: grid; place-items: center; touch-action: manipulation; color: inherit; }
+    ${P} .sb-slot::before { content: ""; position: absolute; inset: 4%; border-radius: 20px; border: 3px dashed rgba(42, 51, 80, .12); pointer-events: none; }
+    ${P} .sb-slot.got::before { display: none; }
+    ${P} .sb-slot canvas { display: block; pointer-events: none; }
+    ${P} .sb-slot.got canvas { filter: drop-shadow(0 3px 3px rgba(30, 41, 68, .28)); }
+    ${P} .sb-slot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    ${P} .sb-turn { position: absolute; left: 0; top: 0; width: var(--arrow, 64px); height: var(--arrow, 64px); border-radius: 50%; z-index: 2; }
+    ${P} .sb-turn svg { width: 30px; height: 30px; }
+    ${P} .sb-dots { display: flex; justify-content: center; }
+    ${P} .sb-dot { appearance: none; border: 0; margin: 0; padding: 0; width: 56px; height: 52px; background: none; cursor: pointer;
+      display: grid; place-items: center; touch-action: manipulation; }
+    ${P} .sb-dot i { width: 16px; height: 16px; border-radius: 50%; background: var(--track); box-shadow: inset 0 0 0 2px var(--edge); transition: transform .2s ease; }
+    ${P} .sb-dot[aria-selected="true"] i { background: var(--sun); transform: scale(1.3); }
+  `,
+  sounds: {
+    // a new sticker landing on its page: a soft pat and a twinkle, a little higher for each one
+    sbLand: (m, t0, k) => {
+      blip(m, t0, { f: 300, to: 170, vol: 0.16, dur: 0.09, rise: 0.002 });
+      bell(m, t0 + 0.05, penta(7 + k * 2), 0.06, 0.8);
+      bell(m, t0 + 0.13, penta(9 + k * 2), 0.04, 0.8);
+    },
+  },
+  build(el) {
+    G = { el, on: false, timers: new Set(), page: 0, turns: 0, cell: 0, have: new Set(), seen: new Set(), fresh: new Set(), swipe: null, noTap: 0 };
+    el.stage.innerHTML = `<div class="sb-page">${Array.from({ length: PER }, () => '<button class="sb-slot" type="button"><canvas></canvas></button>').join('')}</div>
+      <button class="btn icon sb-turn sb-prev" type="button">${ICON.back}</button><button class="btn icon sb-turn sb-next" type="button">${ICON.arrow}</button>`;
+    el.tray.innerHTML = `<div class="sb-dots" role="group">${Array.from({ length: PAGES }, (_, i) => `<button class="sb-dot" type="button" data-p="${i}"><i></i></button>`).join('')}</div>`;
+    G.pageEl = el.stage.querySelector('.sb-page');
+    G.slots = [...el.stage.querySelectorAll('.sb-slot')].map((b) => ({ el: b, cv: b.querySelector('canvas'), id: null, got: false }));
+    G.prev = el.stage.querySelector('.sb-prev');
+    G.next = el.stage.querySelector('.sb-next');
+    G.dots = [...el.tray.querySelectorAll('.sb-dot')];
+    G.slots.forEach((s, i) => s.el.addEventListener('click', () => tapSlot(s, i)));
+    G.prev.addEventListener('click', () => turn(G.page - 1));
+    G.next.addEventListener('click', () => turn(G.page + 1));
+    G.dots.forEach((d, i) => d.addEventListener('click', () => turn(i)));
+    onLang(() => { if (G.on) words(); });
+    // a swipe across the page turns it
+    el.stage.addEventListener('pointerdown', (e) => {
+      if (!G.on || !e.isPrimary || e.target.closest('.sb-turn')) return;
+      G.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    document.addEventListener('pointerup', (e) => {
+      const S = G.swipe;
+      if (!G.on || !S || S.id !== e.pointerId) return;
+      G.swipe = null;
+      const dx = e.clientX - S.x, dy = e.clientY - S.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      G.noTap = performance.now() + 400;   // the lift ends on a sticker: that's no tap
+      turn(G.page + (dx < 0 ? 1 : -1));
+    });
+    document.addEventListener('pointercancel', (e) => { if (G.swipe && G.swipe.id === e.pointerId) G.swipe = null; });
+    document.addEventListener('keydown', (e) => {
+      if (!G.on || G.el.screen.hidden || e.target.closest?.('input, textarea')) return;
+      if (e.key === 'ArrowLeft') turn(G.page - 1);
+      else if (e.key === 'ArrowRight') turn(G.page + 1);
+    });
+  },
+  show() {
+    G.on = true;
+    const earned = stickersEarned();
+    G.have = new Set(earned.map((x) => x.id));
+    const seen = store.get('seen', []);
+    G.seen = new Set((Array.isArray(seen) ? seen : []).filter((id) => G.have.has(id)));
+    G.fresh = new Set([...G.have].filter((id) => !G.seen.has(id)));
+    const newest = [...earned].reverse().find((x) => G.fresh.has(x.id)), at = +store.get('page', 0);
+    G.page = newest ? pageOf(newest.id) : Number.isInteger(at) && at >= 0 && at < PAGES ? at : 0;
+    G.swipe = null;
+    G.turns++;
+    fill();
+    layout();
+    if (newest) later(450, landNew);
+    else if (!earned.length) later(700, () => say(WORDS.empty));
+  },
+  hide() {
+    if (!G) return;
+    G.on = false;
+    G.swipe = null;
+    G.timers.forEach(clearTimeout);
+    G.timers.clear();
+    G.slots.forEach((s) => s.cv.getAnimations().forEach((x) => x.cancel()));
+  },
+  layout() { layout(); },
+});
+})();
 /* games/sticker-seek.js */
 (() => {
 // games/sticker-seek.js: Sticker Seek, I-spy. One of the sticker scenes, scattered with 15 to 26 stickers, and a card of
@@ -47126,6 +47940,8 @@ addGame({
 /* ---------- routing: the games at #, the painting shelf at #paint, #fish paints the fish,
    #puzzles and #puzzle/fish for puzzles, #memory, #dots and #dots/fish, #stickers, #dressup ---------- */
 function route() {
+  closeGate();
+  stopEarned();
   const id = address();
   const p = PICS.find((q) => q.id === id);
   const puzzle = id.startsWith('puzzle/') && PICS.find((q) => q.id === id.slice(7));
@@ -47165,6 +47981,9 @@ addEventListener('hashchange', route);
 /* ---------- start ---------- */
 function start(data) {
   if (data && data.progress) Object.assign(pending, data.progress);
+  // Ask the browser to keep the app's storage when space runs low, as Safari otherwise may not. Safari and Chrome
+  // decide by themselves, without asking anyone.
+  try { const s = navigator.storage; if (s && s.persist && s.persisted) s.persisted().then((kept) => kept || s.persist()).catch(() => {}); } catch (e) { /* not offered */ }
   renderHub();
   applyLang();
   route();
