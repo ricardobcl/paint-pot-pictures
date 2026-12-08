@@ -1,14 +1,24 @@
 // Snail Parade: whole games played by touch at each level, one player with the friendly snail and two players,
-// tapping each hop, choosing which snail goes, leaving and coming back mid-move, reloading, turning, broken saves.
+// tapping each hop, choosing which snail goes, leaving and coming back mid-move, reloading, turning, broken saves;
+// the hundred board's two rounds, to the picnic at 50 and on to the party; and the bar fitting its name upright.
 const S = '#game-snail-parade';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const K = (k) => `paintpots:v2:game:snail-parade:${k}`;
-const st = (b) => b.ev(`(() => { const d = document.querySelector('${S} .play-stage')?.dataset || {}; return { pos: (d.pos || '0,0').split(',').map(Number), turn: +d.turn, phase: d.phase || '', players: +d.players }; })()`);
+const st = (b) => b.ev(`(() => { const d = document.querySelector('${S} .play-stage')?.dataset || {}; return { pos: (d.pos || '0,0').split(',').map(Number), turn: +d.turn, phase: d.phase || '', players: +d.players, goal: +d.goal, square: d.square }; })()`);
 const doneShown = (b) => b.ev(`!document.querySelector('${S} .done').hidden`);
+const restShown = (b) => b.ev(`!document.querySelector('${S} .sp-rest').hidden`);
+const level = (b) => b.ev(`document.querySelector('${S} .size[aria-checked="true"]')?.dataset.n`);
+// The middle of square k on the hundred board, on the screen.
+const square = (b, k) => b.ev(`(() => { const s = document.querySelector('${S} .play-stage'), [x, y, cw, rh] = s.dataset.grid.split(',').map(Number), r = s.getBoundingClientRect();
+  return { x: r.left + x + cw * ((${k} - 1) % 10), y: r.top + y + rh * Math.floor((${k} - 1) / 10) }; })()`);
+// The snails and the dice are all on the stage, and every square is at least 56 px each way.
+const fits = (b) => b.ev(`(() => { const s = document.querySelector('${S} .play-stage'), a = s.getBoundingClientRect(), [w, h] = s.dataset.square.split('x').map(Number);
+  return w >= 56 && h >= 56 && [...document.querySelectorAll('${S} .sp-snail, ${S} .sp-die')].filter((e) => e.getClientRects().length).every((e) => { const r = e.getBoundingClientRect(); return r.left >= a.left - 2 && r.right <= a.right + 2 && r.top >= a.top - 2 && r.bottom <= a.bottom + 2; }); })()`);
 
-async function start(b, { level = 10, players = 1, game = null } = {}) {
+async function start(b, { level = 10, players = 1, game = null, lang = 'en' } = {}) {
   await b.open('');
   await b.ev(`localStorage.clear(); localStorage.setItem('${K('level')}', '${level}'); localStorage.setItem('${K('players')}', '${players}');
+    localStorage.setItem('paintpots:v2:settings', JSON.stringify({ lang: '${lang}' }));
     ${game ? `localStorage.setItem('${K('game')}', ${JSON.stringify(JSON.stringify(game))});` : ''}`);
   await b.open(`?t=${Math.random()}#snail-parade`);
   return b.until(`document.querySelector('${S} .play-stage')?.dataset.phase === 'roll'`, 8000);
@@ -28,11 +38,11 @@ async function move(b, pick = 1) {
   }
   return '';
 }
-// Play until both snails are at the party (or ms runs out).
-async function playOut(b, ms, pick) {
+// Play until both snails are at the party, or at the picnic (or ms runs out).
+async function playOut(b, ms, pick, until = doneShown) {
   const end = Date.now() + ms;
-  while (Date.now() < end && !(await doneShown(b))) { await move(b, pick); await sleep(150); }
-  return doneShown(b);
+  while (Date.now() < end && !(await until(b))) { await move(b, pick); await sleep(150); }
+  return until(b);
 }
 
 export default {
@@ -42,7 +52,7 @@ export default {
     async run(b) {
       await b.ipad();
       b.check('it opens on the pink snail\'s turn, both at the start', await start(b) >= 0 && JSON.stringify((await st(b)).pos) === '[0,0]');
-      b.check('ten squares and a die of 1 to 3', (await b.ev(`document.querySelectorAll('${S} .size[aria-checked="true"]')[1].dataset.n`)) === '10');
+      b.check('ten squares and a die of 1 to 3', (await level(b)) === '10');
       const d = await b.at(`${S} .sp-die`);
       await b.tap(d.x, d.y);
       await b.until(`document.querySelector('${S} .play-stage').dataset.phase !== 'rolling' && document.querySelector('${S} .play-stage').dataset.phase !== 'roll'`, 3000);
@@ -108,13 +118,13 @@ export default {
     },
   },
   'snail-dice': {
-    about: 'Snail Parade, age 6+: two dice added up, she picks which snail goes, rows of ten to 50, and broken saved games',
+    about: 'Snail Parade, age 6+: two dice added up, she picks which snail goes, a hundred board, broken saved games, and the players button',
     quick: true,
     async run(b) {
       await b.ipad();
-      await start(b, { level: 50, players: 2, game: { level: 50, pos: [3, 12], turn: 0, specials: { 5: 'flower', 20: 'puddle' }, over: false } });
+      await start(b, { level: 100, players: 2, game: { level: 100, pos: [3, 12], turn: 0, specials: { 5: 'flower', 20: 'puddle' }, goal: 50, over: false } });
       b.check('a saved game opens where it was', JSON.stringify((await st(b)).pos) === '[3,12]');
-      b.check('fifty squares, in rows of ten', (await b.ev(`document.querySelectorAll('${S} .size[aria-checked="true"]')[1].dataset.n`)) === '50');
+      b.check('a hundred squares', (await level(b)) === '100');
       const d = await b.at(`${S} .sp-die`);
       await b.tap(d.x, d.y);
       b.check('two dice: she chooses which snail goes', await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'choose'`, 5000) >= 0);
@@ -130,16 +140,114 @@ export default {
         await b.open('');
         await b.ev(`localStorage.clear(); localStorage.setItem('${K('game')}', ${JSON.stringify(junk)}); localStorage.setItem('${K('level')}', ${JSON.stringify(junk)}); localStorage.setItem('${K('players')}', ${JSON.stringify(junk)});`);
         await b.open(`?junk=${Math.random()}#snail-parade`);
-        const ok = await b.until(`document.querySelector('${S} .play-stage')?.dataset.pos === '0,0' && document.querySelectorAll('${S} .size[aria-checked="true"]')[1]?.dataset.n === '10'`, 5000) >= 0;
+        const ok = await b.until(`document.querySelector('${S} .play-stage')?.dataset.pos === '0,0' && document.querySelector('${S} .size[aria-checked="true"]')?.dataset.n === '10'`, 5000) >= 0;
         b.check(`saved game ${junk} starts a fresh one`, ok);
       }
-      // the end of a game at 50, with the friendly snail: both reach the party
-      await start(b, { level: 50, players: 1, game: { level: 50, pos: [36, 40], turn: 0, specials: { 44: 'flower', 47: 'puddle' }, over: false } });
-      b.check('the last rows to 50 with the friendly snail, to the party', await playOut(b, 70000, 0), JSON.stringify(await st(b)));
-      // the players button: one player, the blue snail plays by itself
-      const two = await b.at(`${S} .size[data-n="2"]`);
-      await b.tap(two.x, two.y);
-      b.check('the players button switches to two, and is remembered', (await b.ev(`localStorage.getItem('${K('players')}')`)) === '2');
+      // the hundred board's saves that don't add up start a fresh one too
+      for (const junk of [{ pos: [3, 12], goal: 60 }, { pos: [55, 12], goal: 50 }, { pos: [101, 101], goal: 101 }, { pos: [3, 12], goal: 'x' }]) {
+        await start(b, { level: 100, players: 2, game: { level: 100, turn: 0, specials: {}, over: false, ...junk } });
+        b.check(`saved game ${JSON.stringify(junk)} starts a fresh one`, (await st(b)).pos.join() === '0,0' && (await st(b)).goal === 50, JSON.stringify(await st(b)));
+      }
+      // the players button: one player and the friendly snail, or two; tapping it switches, and it is remembered
+      await start(b, { level: 10, players: 1 });
+      b.check('one player: the button shows one person, and the blue snail plays by itself', (await b.ev(`document.querySelector('${S} .sp-who').dataset.n`)) === '1' &&
+        (await b.ev(`document.querySelectorAll('${S} .sp-face')[1].classList.contains('auto')`)));
+      const who = await b.at(`${S} .sp-who`);
+      await b.tap(who.x, who.y);
+      b.check('the players button switches to two, and is remembered', (await b.ev(`localStorage.getItem('${K('players')}')`)) === '2' &&
+        (await b.ev(`document.querySelector('${S} .sp-who').getAttribute('aria-pressed')`)) === 'true' && !(await b.ev(`document.querySelectorAll('${S} .sp-face')[1].classList.contains('auto')`)));
+    },
+  },
+  'snail-hundred': {
+    about: 'Snail Parade, the hundred board: a wrong square, turning and leaving mid-round, the picnic at 50 ending the first round, carrying on after a reload, the party at 100, and a game saved on the old track to 50',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await start(b, { level: 100, players: 2, game: { level: 100, pos: [41, 44], turn: 0, specials: { 45: 'flower', 47: 'puddle' }, goal: 50, over: false } });
+      let s = await st(b);
+      b.check('a round to the picnic at 50, where it was', s.pos.join() === '41,44' && s.goal === 50, JSON.stringify(s));
+      b.check('upright, every square is at least 56 px and everything is on the stage', await fits(b), s.square);
+      // two dice; a tap on a square that isn't where either snail would land moves nobody, and the two places glow
+      const d = await b.at(`${S} .sp-die`);
+      await b.tap(d.x, d.y);
+      b.check('two dice: she chooses which snail goes', await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'choose'`, 5000) >= 0);
+      const sum = (await b.ev(`[...document.querySelectorAll('${S} .sp-die')].map((e) => +e.dataset.v)`)).reduce((a, c) => a + c, 0);
+      const wrong = await square(b, 2);
+      await b.tap(wrong.x, wrong.y);
+      await sleep(200);
+      s = await st(b);
+      b.check('a wrong square: nobody moves, and the two landing places glow', s.phase === 'choose' && s.pos.join() === '41,44' &&
+        (await b.ev(`document.querySelectorAll('${S} .sp-ghost.nudge').length`)) === 2, JSON.stringify(s));
+      b.check('no snail goes past the picnic: the landing places stop at 50', (await b.ev(`(() => { const [x, y, cw, rh] = document.querySelector('${S} .play-stage').dataset.grid.split(',').map(Number);
+        return [...document.querySelectorAll('${S} .sp-ghost')].map((g) => { const r = g.offsetLeft + g.offsetWidth / 2, t = g.offsetTop + g.offsetHeight / 2; return Math.round((t - y) / rh) * 10 + Math.round((r - x) / cw) + 1; }).join(); })()`)) ===
+        [41, 44].map((p) => Math.min(50, p + sum)).join());
+      // the pink snail goes, and the iPad turns and she leaves and comes back while it hops
+      const g = await b.at(`${S} .sp-ghost`, 0);
+      await b.tap(g.x, g.y);
+      await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'moving'`, 3000);
+      await b.rotate();
+      await sleep(500);
+      b.check('turned sideways mid-hop: the dice stand at the side, every square is at least 56 px, and everything is on the stage',
+        (await b.ev(`document.querySelector('${S} .sp-strip').classList.contains('side')`)) && await fits(b), (await st(b)).square);
+      await b.ev(`location.hash = ''`);
+      await sleep(600);
+      await b.ev(`location.hash = 'snail-parade'`);
+      await b.until(`!document.getElementById('game-snail-parade').hidden`, 3000);
+      const to = Math.min(50, 41 + sum);
+      b.check('back mid-hop: the pink snail carries on to where the dice said', await b.until(`document.querySelector('${S} .play-stage').dataset.pos.split(',')[0] === '${to}'`, 12000) >= 0, JSON.stringify(await st(b)));
+      // both reach the picnic: the round ends there
+      b.check('both snails reach the picnic, and the first round ends with a well done', await playOut(b, 60000, 1, restShown), JSON.stringify(await st(b)));
+      s = await st(b);
+      b.check('both at 50, resting', s.pos.join() === '50,50' && s.phase === 'rest', JSON.stringify(s));
+      b.check('the picnic is saved', (await b.ev(`JSON.parse(localStorage.getItem('${K('game')}')).goal`)) === 50);
+      // carry on, turn back upright, reload: the second round goes on from 50
+      const on = await b.at(`${S} .sp-rest .btn`);
+      await b.tap(on.x, on.y);
+      s = await st(b);
+      b.check('carry on: the next round goes on from 50 to the party', s.goal === 101 && s.phase === 'roll' && s.turn === 0 && await b.ev(`document.querySelector('${S} .sp-rest').hidden`), JSON.stringify(s));
+      await b.rotate();
+      await b.reload();
+      await b.until(`document.querySelector('${S} .play-stage')?.dataset.phase === 'roll'`, 6000);
+      s = await st(b);
+      b.check('a reload keeps the second round', s.pos.join() === '50,50' && s.goal === 101, JSON.stringify(s));
+      // a reload at the picnic itself carries on too
+      await start(b, { level: 100, players: 1, game: { level: 100, pos: [50, 50], turn: 1, specials: {}, goal: 50, over: false } });
+      s = await st(b);
+      b.check('a game saved at the picnic opens on the next round', s.pos.join() === '50,50' && s.goal === 101, JSON.stringify(s));
+      // the end: the last rows, with the friendly snail, to the party after 100
+      await start(b, { level: 100, players: 1, game: { level: 100, pos: [86, 92], turn: 0, specials: { 94: 'flower', 97: 'puddle' }, goal: 101, over: false } });
+      b.check('the last rows to 100 with the friendly snail, to the party', await playOut(b, 70000, 0), JSON.stringify(await st(b)));
+      s = await st(b);
+      b.check('both snails are at the party, wearing hats', s.pos.join() === '101,101' && (await b.ev(`[...document.querySelectorAll('${S} .play-stage > .sp-hat')].filter((h) => !h.hidden).length`)) === 2, JSON.stringify(s));
+      const again = await b.at(`${S} .done .btn`);
+      await b.tap(again.x, again.y);
+      s = await st(b);
+      b.check('play again: back at the start, heading for the picnic', s.pos.join() === '0,0' && s.goal === 50, JSON.stringify(s));
+      // a game saved on the track to 50, before the hundred board: its first round
+      await start(b, { level: 50, players: 1, game: { level: 50, pos: [12, 51], turn: 0, specials: { 15: 'flower' }, over: false } });
+      s = await st(b);
+      b.check('a game on the old track to 50 carries on as the first round to 100', (await level(b)) === '100' && s.pos.join() === '12,50' && s.goal === 50 &&
+        (await b.ev(`localStorage.getItem('${K('level')}')`)) === '100', JSON.stringify(s));
+    },
+  },
+  'snail-bar': {
+    about: 'Snail Parade upright: the bar fits the game\'s name, its players button and its three tracks, in English and Portuguese, on an iPad Air and an iPad mini',
+    quick: true,
+    async run(b) {
+      for (const [width, height] of [[820, 1180], [744, 1133]]) {
+        await b.ipad({ width, height });
+        for (const lang of ['en', 'pt']) {
+          await start(b, { lang });
+          const r = await b.ev(`(() => { const s = document.getElementById('game-snail-parade'), bar = s.querySelector('.bar'), h = s.querySelector('h2'), box = (e) => e.getBoundingClientRect();
+            const last = [...bar.querySelectorAll('.btn, .size')].reduce((m, e) => Math.max(m, box(e).right), 0), c = document.createElement('canvas').getContext('2d');
+            c.font = getComputedStyle(h).font;
+            // the tests don't load the app's own font, which runs about 5 px wider here: room to spare for it
+            const spare = Math.floor(h.clientWidth - c.measureText(h.textContent).width);
+            return { title: h.textContent, cut: h.scrollWidth > h.clientWidth || spare < 10, spare, over: bar.scrollWidth > bar.clientWidth || last > box(bar).right + 1,
+              clash: box(h).right > box(s.querySelector('.game-tools')).left, small: [...bar.querySelectorAll('.game-tools .btn, .game-tools .size')].some((e) => box(e).height < 44) }; })()`);
+          b.check(`${width}x${height} in ${lang}: "${r.title}" shows whole, and the buttons fit beside it`, !r.cut && !r.over && !r.clash && !r.small, JSON.stringify(r));
+        }
+      }
     },
   },
 };

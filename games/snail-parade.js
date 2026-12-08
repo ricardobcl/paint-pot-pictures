@@ -1,17 +1,20 @@
-// games/snail-parade.js: Snail Parade, a board game to play together. Two snails hop along a straight number track,
-// in rows of ten, to a party at its end: a big die to tap, and every hop counted aloud with its square's number.
-// A flower means roll again; a puddle just splashes. Nobody loses: each snail is cheered in, and both reach the
-// party. Two players side by side, or one with a friendly snail that plays by itself. Levels: 1 to 10 with a die of
-// 1 to 3; 1 to 20, tapping each hop; 1 to 50 with two dice to add and a choice of which snail goes.
+// games/snail-parade.js: Snail Parade, a board game to play together. Two snails hop along a number track to a party
+// at its end: a big die to tap, and every hop counted aloud with its square's number. A flower means roll again; a
+// puddle just splashes. Nobody loses: each snail is cheered in, and both reach the party. Two players side by side,
+// or one with a friendly snail that plays by itself. Levels: 1 to 10 in one straight line, with a die of 1 to 3;
+// 1 to 20, tapping each hop; and 1 to 100 on a hundred board, with two dice to add and a choice of which snail goes,
+// played as two rounds: to a picnic at 50, then on to the party.
 const saved = gameStore('snail-parade');
 const SART = {};
 ((ART_DATA.games || {})['snail-parade'] || []).forEach((a) => { SART[a.id] = a; });
 const LINE_C = '#2A3350';
 
+// stops: where a round ends on the way, everyone resting there before the next round goes on. The hundred board's
+// first round is the track to 50 it replaced, so a game saved on that track carries on as its first round.
 const LEVELS = [
-  { n: 10, shown: '10', dice: 1, faces: 3, label: { en: '1 to 10, a die of 1 to 3', pt: '1 a 10, um dado de 1 a 3' } },
-  { n: 20, shown: '20', dice: 1, faces: 6, label: { en: '1 to 20, tap each hop', pt: '1 a 20, toca em cada salto' } },
-  { n: 50, shown: '50', dice: 2, faces: 6, label: { en: '1 to 50, two dice', pt: '1 a 50, dois dados' } },
+  { n: 10, shown: '10', dice: 1, faces: 3, stops: [], label: { en: '1 to 10, a die of 1 to 3', pt: '1 a 10, um dado de 1 a 3' } },
+  { n: 20, shown: '20', dice: 1, faces: 6, stops: [], label: { en: '1 to 20, tap each hop', pt: '1 a 20, toca em cada salto' } },
+  { n: 100, shown: '100', dice: 2, faces: 6, stops: [50], label: { en: '1 to 100, two dice, a picnic at 50', pt: '1 a 100, dois dados, um piquenique no 50' } },
 ];
 const PLAYERS = [
   { n: 1, shown: '1', label: { en: 'One player, with a friendly snail', pt: 'Um jogador, com um caracol amigo' } },
@@ -21,8 +24,10 @@ const SNAILS = [
   { name: { en: 'pink', pt: 'cor-de-rosa' }, shell: ['#FF8FBF', '#FFC9E1'], ring: '#EF3E5C' },
   { name: { en: 'blue', pt: 'azul' }, shell: ['#64B5F0', '#C2E3FB'], ring: '#2F7FD6' },
 ];
-const ROWS = ['#FFD6E6', '#FFF0B3', '#D2F0FF', '#D9F5CF', '#E8DCFF'];   // each row of ten its own colour
-const ROWS2 = ['#FFC2D8', '#FFE68A', '#B8E4FB', '#C2ECB4', '#D8C7FF'];
+// each ten its own colour, its squares light and deeper in turn, and the square that ends it deeper still
+const ROWS = ['#FFD6E6', '#FFF0B3', '#D2F0FF', '#D9F5CF', '#E8DCFF', '#FFE2C7', '#CFF3EA', '#FFD7D2', '#EBF5C4', '#DDE4FF'];
+const ROWS2 = ['#FFC2D8', '#FFE68A', '#B8E4FB', '#C2ECB4', '#D8C7FF', '#FFD0A8', '#B2EADD', '#FFC1B9', '#DDEDA2', '#C8D3FF'];
+const TENS = ['#FF9EC2', '#FFD54F', '#86CDF5', '#97DB82', '#BFA4FF', '#FFB27A', '#7FD9C4', '#FF9E92', '#C5E070', '#A5B6FF'];
 
 const SAY = {
   turn: { en: 'The {s} snail!', pt: 'O caracol {s}!' },
@@ -36,6 +41,8 @@ const SAY = {
   arrived: { en: 'Hooray! The {s} snail is at the party!', pt: 'Viva! O caracol {s} chegou à festa!' },
   help: { en: "Let's help the {s} snail get there!", pt: 'Vamos ajudar o caracol {s} a chegar!' },
   all: { en: 'Everyone is at the party!', pt: 'Chegaram todos à festa!' },
+  rest: { en: 'The {s} snail is at the picnic!', pt: 'O caracol {s} chegou ao piquenique!' },
+  picnic: { en: 'Picnic time! Halfway there!', pt: 'Piquenique! Já vamos a meio!' },
 };
 
 /* ---------- numbers in words, for the voice ---------- */
@@ -66,7 +73,7 @@ let G = null;   // the game while it is open
 let E = null;   // the screen's parts
 
 const levelOf = (n) => LEVELS.find((x) => x.n === n) || LEVELS[0];
-function savedLevel() { const n = saved.get('level', 10); return LEVELS.some((x) => x.n === n) ? n : 10; }
+function savedLevel() { const n = saved.get('level', 10); return n === 50 ? 100 : LEVELS.some((x) => x.n === n) ? n : 10; }
 function savedPlayers() { const n = saved.get('players', 1); return n === 2 ? 2 : 1; }
 
 /* ---------- drawing ---------- */
@@ -120,40 +127,74 @@ const HAND = `<svg viewBox="0 0 70 92" aria-hidden="true"><g transform="rotate(-
 const HAT = `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3L6 40h28z" fill="#FFD447" stroke="${LINE_C}" stroke-width="3" stroke-linejoin="round"/>
   <path d="M13 22l14 0M10 31l20 0" stroke="#EF3E5C" stroke-width="4"/><circle cx="20" cy="4" r="4.5" fill="#EF3E5C" stroke="${LINE_C}" stroke-width="2.5"/></svg>`;
 
-/* ---------- the board: rows of ten, back and forth, from the start leaf to the party ---------- */
+/* ---------- the board ---------- */
 function measure() {
   const W = E.stage.clientWidth, H = E.stage.clientHeight;
   if (W < 160 || H < 220) return null;
+  return G.n > 50 ? gridGeo(W, H) : rowsGeo(W, H);
+}
+// Ten and twenty: rows of ten, back and forth, from the start leaf to the party, with the dice under them. Ten squares
+// in one straight line can't be wider upright, so there they grow taller, and so do the snails and the numbers.
+function rowsGeo(W, H) {
   const R = G.n / 10, strip = Math.round(clamp(H * 0.17, 104, 160));
-  const box = { x: 6, y: 4, w: W - 12, h: H - strip - 10 };
+  const garden = { x: 6, y: 4, w: W - 12, h: H - 8 }, box = { x: 6, y: 4, w: W - 12, h: H - strip - 10 }, up = box.h > box.w;
   // ten squares across, with a margin each side for the start, the party and the turns between rows
-  const cw = box.w / 11.9;
+  const cw = box.w / (up ? 11.6 : 11.9);
   let rh = box.h / R;
-  const sw = Math.min(cw * 0.92, rh * 0.62), sh = Math.min(sw * (R === 1 ? 1.45 : 1.3), rh * 0.5);
-  const snail = Math.min(sw * 1.4, rh * 0.58);
+  const sw = Math.min(cw * (up ? 0.94 : 0.92), rh * 0.62), sh = Math.min(sw * (R === 1 ? 1.45 : 1.3) * (up ? 1.4 : 1), rh * 0.5);
+  const snail = Math.min(sw * (up ? 1.6 : 1.4), rh * 0.58);
   // rows no further apart than they need to be; the garden fills the rest, above and below
   rh = Math.min(rh, (sh + snail) * 1.45 + 24);
   const y0 = box.y + (box.h - rh * R) / 2;
   // each row: the squares sit low in their band, with room above for a snail
   const rowY = (r) => y0 + rh * r + rh * 0.5 + sh * 0.3;
-  const colX = (c) => box.x + cw * (1.45 + c);
+  const colX = (c) => box.x + cw * ((up ? 1.3 : 1.45) + c);
   const dir = (r) => (r % 2 ? -1 : 1);
   const cell = (k) => {   // square k, 1..n
     const r = ((k - 1) / 10) | 0, i = (k - 1) % 10, c = dir(r) > 0 ? i : 9 - i;
     return { k, r, x: colX(c), y: rowY(r), w: sw, h: sh, dir: dir(r) };
   };
-  const endR = R - 1, end = dir(endR);
-  const start = { x: box.x + cw * 0.66, y: rowY(0), dir: 1 };
-  const party = { x: end > 0 ? box.x + box.w - cw * 0.55 : box.x + cw * 0.55, y: rowY(endR), dir: end };
-  return { W, H, R, box, strip, cw, rh, sw, sh, snail, cell, start, party, rowY, colX, dir };
+  const endR = R - 1, end = dir(endR), pm = cw * (up ? 0.45 : 0.55);
+  const start = { x: box.x + cw * (up ? 0.55 : 0.66), y: rowY(0), dir: 1 };
+  const party = { x: end > 0 ? box.x + box.w - pm : box.x + pm, y: rowY(endR), dir: end };
+  // the garden left free: bands above, between and below the rows
+  const top = (r) => rowY(r) - sh / 2 - snail * 0.95, bottom = (r) => rowY(r) + sh / 2 + 6, band = (y0, y1) => ({ x0: box.x + cw * 1.3, x1: box.x + box.w - cw * 1.3, y0, y1 });
+  const free = [band(box.y + 4, top(0))];
+  for (let r = 0; r + 1 < R; r++) free.push(band(bottom(r), top(r + 1)));
+  free.push(band(bottom(R - 1), H - strip - 8));
+  return { W, H, R, garden, box, strip, side: false, grid: false, cw, rh, sw, sh, snail, fs: numSize(sw, sh, 0.62), road: up ? Math.min(sh, sw) * 0.62 : sh * 0.62,
+    turn: cw * (up ? 0.95 : 1.05), mat: cw * (up ? 0.42 : 0.48), cell, start, party, rowY, colX, dir, free };
 }
+// A hundred: a hundred board, ten rows of ten, each read left to right like a line in a book. Each row is one ten, in
+// its own colour, the tens line up in columns, and a dotted road runs back under each row to the start of the next.
+// Sideways the dice stand at the right and the start and the party either side of the board, so it has all the
+// height; upright the dice are under it, and the start and the party above and below it, so it has all the width.
+function gridGeo(W, H) {
+  const side = W > H * 1.1, strip = side ? Math.round(clamp(W * 0.13, 116, 170)) : Math.round(clamp(H * 0.14, 104, 150));
+  const garden = { x: 6, y: 4, w: W - 12, h: H - 8 };
+  const box = side ? { x: 6, y: 4, w: W - strip - 14, h: H - 8 } : { x: 6, y: 4, w: W - 12, h: H - strip - 10 };
+  const cw = box.w / (side ? 12 : 10.3), rh = box.h / (side ? 10.05 : 12.25);
+  const sw = cw * 0.92, sh = Math.min(rh * 0.88, sw * 1.15), snail = Math.min(sw * 0.88, sh * 0.95);
+  const x0 = box.x + (side ? cw * 1.05 : (box.w - cw * 10) / 2) + cw / 2, y0 = box.y + (side ? (box.h - rh * 10) / 2 : rh * 1.15) + rh / 2;
+  const colX = (c) => x0 + cw * c, rowY = (r) => y0 + rh * r, dir = () => 1;
+  const cell = (k) => { const r = ((k - 1) / 10) | 0; return { k, r, x: colX((k - 1) % 10), y: rowY(r), w: sw, h: sh, dir: 1 }; };
+  const start = side ? { x: box.x + cw * 0.55, y: rowY(0), dir: 1 } : { x: colX(0) + cw * 0.2, y: box.y + rh * 0.95, dir: 1 };
+  const party = side ? { x: colX(9) + cw * 0.98, y: rowY(9), dir: 1 } : { x: colX(9) - cw * 0.2, y: rowY(9) + rh * 1.05, dir: 1 };
+  // the garden left free: the margins sideways, and beside the start and the party upright
+  const free = side ? [{ x0: box.x + 4, x1: box.x + cw * 1.05, y0: rowY(1) - rh * 0.3, y1: box.y + box.h }, { x0: colX(9) + cw * 0.5, x1: box.x + box.w, y0: box.y, y1: rowY(7) + rh * 0.2 }]
+    : [{ x0: colX(2), x1: box.x + box.w, y0: box.y + 2, y1: rowY(0) - sh / 2 - 4 }, { x0: box.x + 4, x1: colX(6), y0: rowY(9) + sh / 2 + 4, y1: H - strip - 8 }];
+  return { W, H, R: 10, garden, box, strip, side, grid: true, cw, rh, sw, sh, snail, fs: numSize(sw, sh, 0.4), road: sh * 0.5, mat: cw * (side ? 0.46 : 0.6),
+    cell, start, party, rowY, colX, dir, free };
+}
+// The squares' numbers: as big as the square allows, for two digits across it (wide 0.62) or three (0.4).
+const numSize = (sw, sh, wide) => Math.round(clamp(Math.min(sh * 0.36, sw * wide), 13, 38));
 function roundRect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 function drawBoard(g) {
-  const c = fitCanvas(E.board, g.W, g.H), B = g.box;
+  const c = fitCanvas(E.board, g.W, g.H), B = g.garden;
   c.clearRect(0, 0, g.W, g.H);
   // the garden
   c.save();
-  roundRect(c, B.x, B.y, B.w, g.H - B.y - 4, 22);
+  roundRect(c, B.x, B.y, B.w, B.h, 22);
   c.clip();
   const sky = c.createLinearGradient(0, B.y, 0, g.H);
   sky.addColorStop(0, '#DFF4D4');
@@ -169,32 +210,38 @@ function drawBoard(g) {
   decorate(c, g);
   c.lineWidth = 3;
   c.strokeStyle = LINE_C;
-  roundRect(c, B.x, B.y, B.w, g.H - B.y - 4, 22);
+  roundRect(c, B.x, B.y, B.w, B.h, 22);
   c.stroke();
-  // the road: one line through every square, turning at the ends of the rows
-  const pts = [g.start, ...Array.from({ length: G.n }, (_, i) => g.cell(i + 1)), g.party];
-  const road = new Path2D();
-  road.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    if (Math.abs(a.y - b.y) < 1) road.lineTo(b.x, b.y);
-    else {   // down to the next row, round the end
-      const ex = a.x + a.dir * g.cw * 1.05;
-      road.bezierCurveTo(ex, a.y, ex, b.y, b.x, b.y);
-    }
-  }
   c.lineCap = c.lineJoin = 'round';
-  c.strokeStyle = LINE_C;
-  c.lineWidth = g.sh * 0.62 + 6;
-  c.stroke(road);
-  c.strokeStyle = '#F3E2C0';
-  c.lineWidth = g.sh * 0.62;
-  c.stroke(road);
-  c.setLineDash([2, g.sw * 0.34]);
-  c.strokeStyle = 'rgba(176,122,74,.35)';
-  c.lineWidth = 4;
-  c.stroke(road);
-  c.setLineDash([]);
+  const sand = (road) => {
+    c.strokeStyle = LINE_C;
+    c.lineWidth = g.road + 6;
+    c.stroke(road);
+    c.strokeStyle = '#F3E2C0';
+    c.lineWidth = g.road;
+    c.stroke(road);
+    c.setLineDash([2, g.sw * 0.34]);
+    c.strokeStyle = 'rgba(176,122,74,.35)';
+    c.lineWidth = 4;
+    c.stroke(road);
+    c.setLineDash([]);
+  };
+  if (g.grid) gridRoad(c, g, sand);
+  else {
+    // the road: one line through every square, turning at the ends of the rows
+    const pts = [g.start, ...Array.from({ length: G.n }, (_, i) => g.cell(i + 1)), g.party];
+    const road = new Path2D();
+    road.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (Math.abs(a.y - b.y) < 1) road.lineTo(b.x, b.y);
+      else {   // down to the next row, round the end
+        const ex = a.x + a.dir * g.turn;
+        road.bezierCurveTo(ex, a.y, ex, b.y, b.x, b.y);
+      }
+    }
+    sand(road);
+  }
   // the start: a big leaf
   const lf = Math.min(g.cw * 0.58, g.snail * 0.7);
   c.save();
@@ -209,19 +256,26 @@ function drawBoard(g) {
   c.beginPath(); c.moveTo(-lf * 0.8, 0); c.lineTo(lf * 0.8, 0); c.stroke();
   c.restore();
   // the squares, numbered, a colour for each ten
-  const fs = Math.round(clamp(g.sh * 0.36, 13, 34));
+  const fs = g.fs;
+  c.font = `800 ${fs}px ${getComputedStyle(E.stage).getPropertyValue('--font-display') || 'sans-serif'}`;
   for (let k = 1; k <= G.n; k++) {
-    const q = g.cell(k), r = q.r % ROWS.length;
-    c.fillStyle = k % 2 ? ROWS[r] : ROWS2[r];
+    const q = g.cell(k), r = q.r % ROWS.length, ten = k % 10 === 0, rad = Math.min(14, q.w * 0.22);
+    c.fillStyle = ten ? TENS[r] : k % 2 ? ROWS[r] : ROWS2[r];
     c.strokeStyle = LINE_C;
-    c.lineWidth = 2.5;
-    roundRect(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, Math.min(14, q.w * 0.22));
+    c.lineWidth = ten ? 3.5 : 2.5;
+    roundRect(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, rad);
     c.fill();
+    if (G.stops.includes(k)) picnicCloth(c, q, rad);
     c.stroke();
     const sp = G.specials[k];
-    if (sp === 'flower') artAt(c, STICKS.get('flower'), q.x, q.y - q.h * 0.12, Math.min(q.w, q.h) * 0.8, true);
-    if (sp === 'puddle') artAt(c, SART.puddle, q.x, q.y - q.h * 0.05, q.w * 0.92);
-    c.font = `800 ${fs}px ${getComputedStyle(E.stage).getPropertyValue('--font-display') || 'sans-serif'}`;
+    if (g.grid) {   // small squares: the flower or the puddle in the room above the number
+      const top = q.y - q.h / 2 + 3, room = q.y + q.h / 2 - fs * 1.02 - top;
+      if (sp === 'flower') artAt(c, STICKS.get('flower'), q.x, top + room / 2, Math.min(q.w * 0.8, room), true);
+      if (sp === 'puddle') artAt(c, SART.puddle, q.x, top + room / 2, Math.min(q.w * 0.9, room * 1.9));
+    } else {
+      if (sp === 'flower') artAt(c, STICKS.get('flower'), q.x, q.y - q.h * 0.12, Math.min(q.w, q.h) * 0.8, true);
+      if (sp === 'puddle') artAt(c, SART.puddle, q.x, q.y - q.h * 0.05, q.w * 0.92);
+    }
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.lineWidth = 4;
@@ -236,27 +290,80 @@ function drawBoard(g) {
   c.fillStyle = '#FFF6D6';
   c.strokeStyle = LINE_C;
   c.lineWidth = 2.5;
-  c.beginPath(); c.ellipse(P.x, P.y + g.sh * 0.08, g.cw * 0.48, Math.max(g.sh * 0.42, 18), 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(P.x, P.y + g.sh * 0.08, g.mat, Math.max(g.sh * 0.42, 18), 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  if (g.grid && !g.side) {   // under the last row: the balloons and the cake beside the mat
+    const bx = P.x - g.mat - ps * 0.5, by = P.y + g.sh * 0.08;
+    artAt(c, STICKS.get('balloon'), bx - ps * 0.2, by - ps * 0.22, ps * 0.5, true);
+    artAt(c, STICKS.get('balloon'), bx + ps * 0.12, by - ps * 0.3, ps * 0.44, true);
+    artAt(c, STICKS.get('cupcake'), bx + ps * 0.02, by + ps * 0.06, ps * 0.38, true);
+    return;
+  }
   artAt(c, STICKS.get('balloon'), P.x - ps * 0.2, P.y - g.snail * 0.75 - ps * 0.3, ps * 0.5, true);
   artAt(c, STICKS.get('balloon'), P.x + ps * 0.2, P.y - g.snail * 0.75 - ps * 0.42, ps * 0.44, true);
   artAt(c, STICKS.get('cupcake'), P.x, P.y - g.snail * 0.62, ps * 0.4, true);
 }
+// The hundred board's roads: each row a straight road, and from its end a dotted road back under it, to the start of
+// the next row. The start leaf joins the first square and the last square the party.
+function gridRoad(c, g, sand) {
+  const road = new Path2D(), a = g.cell(1), z = g.cell(G.n);
+  road.moveTo(g.start.x, g.start.y);
+  if (g.side) road.lineTo(a.x, a.y); else road.bezierCurveTo(g.start.x, a.y, g.start.x, a.y, a.x, a.y);
+  for (let r = 0; r < 10; r++) { road.moveTo(g.colX(0), g.rowY(r)); road.lineTo(g.colX(9), g.rowY(r)); }
+  road.moveTo(z.x, z.y);
+  if (g.side) road.lineTo(g.party.x, g.party.y); else road.bezierCurveTo(z.x, g.party.y, z.x, g.party.y, g.party.x, g.party.y);
+  sand(road);
+  const room = Math.min(g.box.x + g.box.w - g.colX(9) - g.sw / 2, g.colX(0) - g.sw / 2 - g.box.x) - 5;
+  const back = new Path2D(), d = clamp(room / 1.1, 3, Math.min(g.cw * 0.3, 16));
+  for (let r = 0; r < 9; r++) {
+    const y = g.rowY(r), m = y + g.rh / 2, y2 = g.rowY(r + 1), xr = g.colX(9) + g.sw / 2, xl = g.colX(0) - g.sw / 2;
+    back.moveTo(xr - 4, y);
+    back.bezierCurveTo(xr + d * 1.4, y, xr + d * 1.4, m, xr - 4, m);
+    back.lineTo(xl + 4, m);
+    back.bezierCurveTo(xl - d * 1.4, m, xl - d * 1.4, y2, xl + 4, y2);
+  }
+  c.strokeStyle = '#B07A4A';
+  c.lineWidth = 3;
+  c.setLineDash([1, 8]);
+  c.stroke(back);
+  c.setLineDash([]);
+}
+// A stop on the way: a red and white picnic cloth, and a doughnut for the snails.
+function picnicCloth(c, q, rad) {
+  c.save();
+  roundRect(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, rad);
+  c.clip();
+  c.fillStyle = '#FFFFFF';
+  c.fillRect(q.x - q.w / 2, q.y - q.h / 2, q.w, q.h);
+  c.fillStyle = 'rgba(239,62,92,.42)';
+  const n = 5, sx = q.w / n, sy = q.h / n;
+  for (let i = 0; i < n; i += 2) {
+    c.fillRect(q.x - q.w / 2 + i * sx, q.y - q.h / 2, sx, q.h);
+    c.fillRect(q.x - q.w / 2, q.y - q.h / 2 + i * sy, q.w, sy);
+  }
+  c.restore();
+  artAt(c, STICKS.get('donut'), q.x, q.y - q.h * 0.18, Math.min(q.w, q.h) * 0.48, true);
+}
 
-// Flowers, trees, bugs and the sun, in the bands of garden the track leaves free. The same garden each time.
+// Flowers, trees, bugs and the sun, in the garden the track leaves free. The same garden each time.
 function decorate(c, g) {
-  const B = g.box, bands = [], top = (r) => g.rowY(r) - g.sh / 2 - g.snail * 0.95, bottom = (r) => g.rowY(r) + g.sh / 2 + 6;
-  bands.push([B.y + 4, top(0)]);
-  for (let r = 0; r + 1 < g.R; r++) bands.push([bottom(r), top(r + 1)]);
-  bands.push([bottom(g.R - 1), g.H - g.strip - 8]);
   let seed = G.n * 7 + 3;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const kinds = ['flower', 'tree', 'flower', 'butterfly', 'ladybug', 'flower', 'bee', 'tree', 'flower', 'bird'];
-  bands.forEach(([y0, y1], b) => {
+  g.free.forEach(({ x0, x1, y0, y1 }, b) => {
+    if (x1 - x0 < y1 - y0) {   // a column, down a margin
+      const size = Math.min((x1 - x0) * 0.86, 140), n = Math.floor((y1 - y0) / (size * 1.4));
+      if (size < 40) return;
+      for (let k = 0; k < n; k++) {
+        const kind = kinds[(k * 3 + b * 5 + G.n) % kinds.length], sz = size * (kind === 'tree' ? 1 : 0.6 + rnd() * 0.25);
+        artAt(c, STICKS.get(kind), (x0 + x1) / 2, y0 + ((y1 - y0) * (k + 0.5)) / n, sz, true);
+      }
+      return;
+    }
     const H0 = y1 - y0, lines = H0 > 300 ? 2 : 1;
     for (let ln = 0; ln < lines; ln++) {
       const ya = y0 + (H0 * ln) / lines, yb = y0 + (H0 * (ln + 1)) / lines, h = yb - ya;
       if (h < 46) return;
-      const size = Math.min(h * 0.86, 140), x0 = B.x + g.cw * 1.3, x1 = B.x + B.w - g.cw * 1.3;
+      const size = Math.min(h * 0.86, 140);
       const n = Math.max(1, Math.floor((x1 - x0) / (size * 1.25)));
       for (let k = 0; k < n; k++) {
         let kind = kinds[(k * 3 + b * 5 + ln * 7 + G.n) % kinds.length];
@@ -279,8 +386,11 @@ function spotRaw(g, i) {
   const p = G.pos[i];
   if (p <= 0) return { x: g.start.x + (i ? g.cw * 0.08 : -g.cw * 0.05), y: g.start.y - g.snail * (i ? 0.02 : 0.3), dir: 1 };
   // at the party they're a little smaller, side by side on its mat
-  if (p > G.n) return { x: g.party.x + (i ? 1 : -1) * g.cw * 0.16, y: g.party.y + g.sh * 0.12 - (i ? 0 : g.snail * 0.3), dir: i ? -1 : 1, k: 0.74 };
+  if (p > G.n) return { x: g.party.x + (i ? 1 : -1) * g.cw * (g.grid ? 0.3 : 0.16), y: g.party.y + g.sh * 0.12 - (i || g.grid ? 0 : g.snail * 0.3), dir: i ? -1 : 1, k: g.grid ? 0.9 : 0.74 };
   const q = g.cell(p), both = G.pos[0] === G.pos[1];
+  // on the hundred board a snail stands on its square, and two on one square share it, side by side
+  // (its foot just clear of the number: the drawing reaches 0.1 of a snail below the point it stands on)
+  if (g.grid) return { x: q.x + (both ? (i ? 1 : -1) * q.w * 0.28 : 0), y: q.y + q.h / 2 - g.fs * 1.02 - 2 - g.snail * 0.106, dir: both && i ? -1 : 1, k: both ? 0.84 : 1 };
   return { x: q.x + (both ? (i ? 1 : -1) * q.w * 0.18 : 0), y: q.y - q.h * 0.12 - (both && !i ? g.snail * 0.16 : 0), dir: q.dir };
 }
 const snailT = (x, y, s) => `translate(${(x - s / 2).toFixed(1)}px, ${(y - s * 0.78).toFixed(1)}px)`;
@@ -296,9 +406,16 @@ function placeSnail(i, fly) {
   S.x = p.x;
   S.y = p.y;
   if (fly && from && from !== to && !REDUCED) {
-    const lift = g.snail * 0.45;
-    S.el.animate([{ transform: from }, { transform: `${to} translateY(${-lift}px) scale(1.05, .95)`, offset: 0.5 }, { transform: to }],
-      { duration: 360, easing: 'ease-in-out' });
+    const at = G.pos[i], lift = g.snail * 0.45;
+    if (g.grid && at > 10 && at <= G.n && at % 10 === 1) {
+      // to the next row of the hundred board: back along the dotted road under the row, like a typewriter's return
+      const m = g.rowY((at - 2) / 10 | 0) + g.rh / 2, xr = g.colX(9) + g.sw / 2, xl = g.colX(0) - g.sw / 2;
+      S.el.animate([{ transform: from }, { transform: snailT(xr, m, s), offset: 0.22 }, { transform: snailT(xl, m, s), offset: 0.78 }, { transform: to }],
+        { duration: 620, easing: 'ease-in-out' });
+    } else {
+      S.el.animate([{ transform: from }, { transform: `${to} translateY(${-lift}px) scale(1.05, .95)`, offset: 0.5 }, { transform: to }],
+        { duration: 360, easing: 'ease-in-out' });
+    }
   }
   // the hat sits on the top of the shell (the box's middle is 0.28 of a size above the foot)
   const h = E.hats[i], hw = s * 0.34 * k, sx = p.x + (p.dir < 0 ? 0.08 : -0.08) * s * k, sy = p.y - 0.28 * s - 0.23 * s * k;
@@ -310,15 +427,18 @@ function placeSnail(i, fly) {
 const hopIn = (el, base) => { if (!REDUCED) el.animate([{ transform: base }, { transform: `${base} translateY(-22%)`, offset: 0.4 }, { transform: base }], { duration: 440, easing: 'ease-out' }); };
 
 /* ---------- the strip: both snails' pictures, and the die ---------- */
+// Under the board, or, beside the hundred board sideways, down its right side.
 function layoutStrip(g) {
-  const S = E.strip, h = g.strip, y = g.H - h - 2;
-  S.style.top = y + 'px';
-  S.style.height = h + 'px';
+  const S = E.strip, h = g.strip;
+  S.classList.toggle('side', g.side);
+  Object.assign(S.style, g.side ? { left: g.W - h - 6 + 'px', top: '0px', width: h + 'px', height: g.H + 'px' }
+    : { left: '0px', top: g.H - h - 2 + 'px', width: g.W + 'px', height: h + 'px' });
   // two dice have their sum above them: room for it
-  const sumFont = Math.round(clamp(h * 0.2, 16, 30)), die = Math.round(clamp(G.dice > 1 ? Math.min(h * 0.78, h - sumFont * 1.5 - 18) : h * 0.78, 56, 128));
+  const sumFont = Math.round(clamp(h * (g.side ? 0.14 : 0.2), 16, 30)), ps = Math.round(clamp(h * (g.side ? 0.62 : 0.7), 64, 116));
+  const die = Math.round(clamp(g.side ? Math.min(h * 0.66, (g.H - ps * 2 - sumFont * 1.5 - 70) / 2.2)
+    : G.dice > 1 ? Math.min(h * 0.78, h - sumFont * 1.5 - 18) : h * 0.78, 56, 128));
   E.dice.forEach((d) => { d.style.width = d.style.height = die + 'px'; });
   E.dice[1].hidden = G.dice < 2;
-  const ps = Math.round(clamp(h * 0.7, 64, 116));
   E.faces.forEach((f, i) => {
     f.style.width = f.style.height = ps + 'px';
     drawSnail(f.querySelector('canvas'), i, Math.round(ps * 0.86));
@@ -328,10 +448,13 @@ function layoutStrip(g) {
 function markTurn() {
   const who = G.mover ?? moverFor(G.turn);
   // where things stand, for anyone looking at the page
-  Object.assign(E.stage.dataset, { pos: G.pos.join(), turn: G.turn, phase: G.phase, players: G.players,
-    flowers: Object.keys(G.specials).filter((k) => G.specials[k] === 'flower').join() });
+  Object.assign(E.stage.dataset, { pos: G.pos.join(), turn: G.turn, phase: G.phase, players: G.players, goal: G.goal,
+    flowers: Object.keys(G.specials).filter((k) => G.specials[k] === 'flower').join(),
+    square: G.geo ? `${Math.round(G.geo.sw)}x${Math.round(G.geo.sh)}` : '',
+    // the hundred board's first square, and the steps to the next column and row
+    grid: G.geo && G.geo.grid ? [G.geo.colX(0), G.geo.rowY(0), G.geo.cw, G.geo.rh].map((v) => v.toFixed(1)).join() : '' });
   E.faces.forEach((f, i) => {
-    f.classList.toggle('on', i === who && G.phase !== 'done');
+    f.classList.toggle('on', i === who && G.phase !== 'done' && G.phase !== 'rest');
     f.classList.toggle('home', G.pos[i] > G.n);
     f.classList.toggle('auto', i === 1 && G.players === 1);
   });
@@ -353,17 +476,24 @@ function showDice(vals, used = 0) {
 
 /* ---------- turns ---------- */
 function setPhase(p) { G.phase = p; E.stage.dataset.phase = p; }
-// The snail a turn moves: the player's own, or, once it is at the party, the other one.
-function moverFor(turn) { return G.pos[turn] > G.n ? 1 - turn : turn; }
+// Where this round ends: the party, or a stop on the way. A snail there waits for the other.
+const home = (i) => G.pos[i] >= G.goal;
+const goalAfter = (L, at) => L.stops.find((k) => k > at) || L.n + 1;
+// The snail a turn moves: the player's own, or, once it is home, the other one.
+function moverFor(turn) { return home(turn) ? 1 - turn : turn; }
 // The friendly snail plays its own turns, while both snails are still on the way.
-const isAuto = () => G.players === 1 && G.turn === 1 && G.pos[0] <= G.n && G.pos[1] <= G.n;
+const isAuto = () => G.players === 1 && G.turn === 1 && !home(0) && !home(1);
 function newGame(level, players) {
-  stopAll();
   const L = levelOf(level);
-  G = { level, n: L.n, dice: L.dice, faces: L.faces, players, pos: [0, 0], turn: 0, specials: makeSpecials(L.n), phase: 'roll', roll: [], left: 0, used: 0,
+  begin(L, players, [0, 0], 0, makeSpecials(L.n), goalAfter(L, 0));
+  save();
+}
+function begin(L, players, pos, turn, specials, goal) {
+  stopAll();
+  G = { level: L.n, n: L.n, dice: L.dice, faces: L.faces, stops: L.stops, players, pos, turn, specials, goal, phase: 'roll', roll: [], left: 0, used: 0,
     mover: null, timers: new Set(), hintT: 0, hints: 0, away: false, said: -1, geo: null };
   E.done.hide();
-  save();
+  E.rest.hide();
   renderTools();
   relayout(false);
   showDice([1, 1]);
@@ -389,30 +519,33 @@ function save() {
   if (!G) return;
   saved.set('level', G.level);
   saved.set('players', G.players);
-  saved.set('game', { level: G.level, pos: G.pos, turn: G.turn, specials: G.specials, over: G.phase === 'done' });
+  saved.set('game', { level: G.level, pos: G.pos, turn: G.turn, specials: G.specials, goal: G.goal, over: G.phase === 'done' });
 }
-// A game saved before: its positions, whose turn, and its flowers and puddles, if they all make sense.
+// A game saved before: its positions, whose turn, where its round ends, and its flowers and puddles, if they all make
+// sense. A round that ended at a stop carries on from there. A game on the old track to 50 is the hundred board's
+// first round.
 function restore(level, players) {
-  const s = saved.get('game', null), n = levelOf(level).n;
-  if (!s || typeof s !== 'object' || s.over || s.level !== level || !Array.isArray(s.pos) || s.pos.length !== 2) return false;
-  if (!s.pos.every((p) => Number.isInteger(p) && p >= 0 && p <= n + 1) || (s.turn !== 0 && s.turn !== 1)) return false;
-  if (s.pos[0] > n && s.pos[1] > n) return false;
+  const s = saved.get('game', null), L = levelOf(level), n = L.n;
+  if (!s || typeof s !== 'object' || s.over || !Array.isArray(s.pos) || s.pos.length !== 2) return false;
+  const old = s.level === 50 && level === 100;
+  if (s.level !== level && !old) return false;
+  if (!s.pos.every((p) => Number.isInteger(p) && p >= 0 && p <= (old ? 51 : n + 1)) || (s.turn !== 0 && s.turn !== 1)) return false;
+  const pos = s.pos.map((p) => (old ? Math.min(p, 50) : p));
+  let goal = old ? 50 : s.goal === undefined ? goalAfter(L, 0) : s.goal;
+  if (goal !== n + 1 && !L.stops.includes(goal)) return false;
+  if (pos.some((p) => p > goal) || pos.every((p) => p >= goal && goal > n)) return false;
+  let turn = s.turn;
+  if (pos.every((p) => p >= goal)) { goal = goalAfter(L, goal); turn = 0; }
   const sp = {};
-  if (s.specials && typeof s.specials === 'object') Object.entries(s.specials).forEach(([k, v]) => { const q = +k; if (Number.isInteger(q) && q > 1 && q < n && (v === 'flower' || v === 'puddle')) sp[q] = v; });
-  stopAll();
-  const L = levelOf(level);
-  G = { level, n, dice: L.dice, faces: L.faces, players, pos: s.pos.slice(), turn: s.turn, specials: sp, phase: 'roll', roll: [], left: 0, used: 0,
-    mover: null, timers: new Set(), hintT: 0, hints: 0, away: false, said: -1, geo: null };
-  E.done.hide();
-  renderTools();
-  relayout(false);
-  showDice([1, 1]);
-  beginTurn(true);
+  if (s.specials && typeof s.specials === 'object') Object.entries(s.specials).forEach(([k, v]) => { const q = +k; if (Number.isInteger(q) && q > 1 && q < n && !L.stops.includes(q) && (v === 'flower' || v === 'puddle')) sp[q] = v; });
+  if (old) Object.entries(makeSpecials(n)).forEach(([k, v]) => { if (+k > 50) sp[k] = v; });
+  begin(L, players, pos, turn, sp, goal);
+  if (old) save();
   return true;
 }
 function beginTurn(first) {
   if (!G) return;
-  if (G.pos[0] > G.n && G.pos[1] > G.n) { allHome(); return; }
+  if (home(0) && home(1)) { if (G.goal > G.n) allHome(); else rested(); return; }
   setPhase('roll');
   G.mover = null;
   G.used = 0;
@@ -453,8 +586,7 @@ function rolled(vals) {
     say(words(SAY.sum, { a: vals[0], b: vals[1], c: total }));
   } else say(num(total));
   G.total = total;
-  const both = G.pos[0] <= G.n && G.pos[1] <= G.n;
-  if (G.dice > 1 && both && G.pos[0] !== G.pos[1]) {
+  if (G.dice > 1 && !home(0) && !home(1) && G.pos[0] !== G.pos[1]) {
     later(() => choose(), vals.length > 1 ? 1500 : 800);
     return;
   }
@@ -468,8 +600,7 @@ function choose() {
   placeGhosts();
   if (isAuto()) {
     // the friendly snail chooses: a flower if it can reach one, else whoever is behind
-    const land = (i) => Math.min(G.n + 1, G.pos[i] + G.total);
-    let pick = [0, 1].find((i) => G.specials[land(i)] === 'flower');
+    let pick = [0, 1].find((i) => G.specials[landing(i)] === 'flower');
     if (pick === undefined) pick = G.pos[0] <= G.pos[1] ? 0 : 1;
     later(() => { if (G.phase === 'choose' && isAuto()) go(pick); }, 1300);
     return;
@@ -477,9 +608,11 @@ function choose() {
   say(SAY.choose);
   armHint();
 }
+// Where snail i would land with this roll: no further than the end of the round.
+const landing = (i) => Math.min(G.goal, G.pos[i] + G.total);
 function placeGhosts() {
   [0, 1].forEach((i) => {
-    const to = Math.min(G.n + 1, G.pos[i] + G.total), g = G.geo;
+    const to = landing(i), g = G.geo;
     const p = to > G.n ? g.party : g.cell(to), el = E.ghosts[i];
     el.style.setProperty('--ring', SNAILS[i].ring);
     el.style.left = Math.round(p.x - g.sw * 0.55) + 'px';
@@ -490,7 +623,11 @@ function placeGhosts() {
     E.snails[i].el.classList.add('pick');
   });
 }
-function clearGhosts() { E.ghosts.forEach((el) => { el.hidden = true; }); E.snails.forEach((s) => s.el.classList.remove('pick')); }
+function clearGhosts() { E.ghosts.forEach((el) => { el.hidden = true; el.classList.remove('nudge'); }); E.snails.forEach((s) => s.el.classList.remove('pick')); }
+function nudgeGhosts() {
+  E.ghosts.forEach((el) => { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); });
+  later(() => E.ghosts.forEach((el) => el.classList.remove('nudge')), 900);
+}
 function go(i) {
   if (!G) return;
   clearGhosts();
@@ -533,8 +670,16 @@ function step() {
   sfx.snailHop((to - 1) % 10);
   say(num(to));
   popNumber(to);
+  if (to >= G.goal) {   // a stop: the rest of the hops wait for the next round
+    G.left = 0;
+    hideNext();
+    setPhase('moving');
+    later(() => atStop(i), 700);
+    return;
+  }
   if (G.left > 0) {
-    if (G.phase === 'hop') { showNext(); armHint(); } else later(step, hopMs());
+    // (back to the start of the next row on the hundred board takes the snail a little longer)
+    if (G.phase === 'hop') { showNext(); armHint(); } else later(step, hopMs() + (G.n > 50 && to % 10 === 1 ? 260 : 0));
     return;
   }
   hideNext();
@@ -582,6 +727,45 @@ function arrived(i) {
   later(() => say(words(SAY.help, { s: 1 - i })), 2200);
   later(nextTurn, 2400);
 }
+// A snail at a stop on the way: a cheer, and the same help for the other as at the party.
+function atStop(i) {
+  if (!G) return;
+  save();
+  sfx.snailCheer();
+  const [x, y] = screenAt(E.snails[i].x, E.snails[i].y);
+  sparkle(x, y - 20, SPARKS, 10, 60);
+  hopIn(E.snails[i].el, E.snails[i].at);
+  say(words(SAY.rest, { s: i }));
+  if (home(1 - i)) { later(rested, 1600); return; }
+  later(() => say(words(SAY.help, { s: 1 - i })), 2200);
+  later(nextTurn, 2400);
+}
+// Both snails at the stop: this round ends with a picnic, and the next goes on from here.
+function rested() {
+  if (!G || G.phase === 'rest') return;
+  setPhase('rest');
+  clearTimeout(G.hintT);
+  hideHand();
+  hideNext();
+  save();
+  markTurn();
+  E.rest.show(SAY.picnic);
+  sfx.fanfare();
+  confetti(['#EF3E5C', '#FFFFFF', '#FFD447', '#FF8FBF', '#64B5F0']);
+  later(() => say(SAY.picnic), 300);
+  [0, 1].forEach((k) => later(() => hopIn(E.snails[k].el, E.snails[k].at), 400 + k * 200));
+}
+function carryOn() {
+  if (!G || G.phase !== 'rest') return;
+  hush();
+  E.rest.hide();
+  G.goal = goalAfter(levelOf(G.level), G.goal);
+  G.turn = 0;
+  G.roll = [];
+  G.said = -1;
+  save();
+  beginTurn(true);
+}
 function allHome() {
   if (!G || G.phase === 'done') return;
   setPhase('done');
@@ -621,6 +805,11 @@ function onDown(e) {
       const S = E.snails[i], gh = E.ghosts[i], r = gh.getBoundingClientRect(), b = E.stage.getBoundingClientRect();
       const onGhost = pt.x > r.left - b.left - 10 && pt.x < r.right - b.left + 10 && pt.y > r.top - b.top - 10 && pt.y < r.bottom - b.top + 10;
       if (onGhost || Math.hypot(pt.x - S.x, pt.y - (S.y - g.snail * 0.3)) < Math.max(g.snail * 0.6, 44)) { e.preventDefault(); sfx.pick(i * 3 + 2); go(i); return; }
+    }
+    // another square: the snails go where the dice say, so the two places they could land glow
+    for (let k = 1; k <= G.n; k++) {
+      const c = g.cell(k);
+      if (Math.abs(pt.x - c.x) < c.w / 2 && Math.abs(pt.y - c.y) < c.h / 2) { e.preventDefault(); sfx.oops(); nudgeGhosts(); return; }
     }
   }
 }
@@ -680,8 +869,7 @@ function hint() {
     showHand(q.x, q.y);
     if (G.hints <= 1) say(SAY.hop);
   } else if (G.phase === 'choose') {
-    const land = (i) => Math.min(G.n + 1, G.pos[i] + G.total);
-    let i = [0, 1].find((k) => G.specials[land(k)] === 'flower');
+    let i = [0, 1].find((k) => G.specials[landing(k)] === 'flower');
     if (i === undefined) i = G.pos[0] <= G.pos[1] ? 0 : 1;
     E.snails.forEach((s) => hopIn(s.el, s.at));
     showHand(E.snails[i].x, E.snails[i].y - g.snail * 0.3);
@@ -735,18 +923,25 @@ function relayout(fly) {
   if (G.phase === 'choose') placeGhosts();
   markTurn();
 }
+// The bar: one button for one player or two, showing which it is now, and a picture button for each track. They
+// are small enough upright for the game's name to fit beside them, in both languages.
 function renderTools() {
   if (!E) return;
   const lvl = G ? G.level : savedLevel(), pl = G ? G.players : savedPlayers();
   renderSizes(E.levels, LEVELS, lvl, (x) => `<svg viewBox="0 0 40 40" aria-hidden="true">${x.dice > 1
-    ? `<g transform="translate(1 8) scale(.24)">${dieSVG(x.n === 50 ? 3 : 2).replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(17 12) scale(.24)">${dieSVG(4).replace(/<\/?svg[^>]*>/g, '')}</g>`
+    ? `<g transform="translate(1 8) scale(.24)">${dieSVG(3).replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(17 12) scale(.24)">${dieSVG(4).replace(/<\/?svg[^>]*>/g, '')}</g>`
     : `<g transform="translate(4 4) scale(.32)">${dieSVG(x.faces).replace(/<\/?svg[^>]*>/g, '')}</g>`}</svg>`,
   (x) => tr(x.label), (n) => { hush(); saved.set('level', n); newGame(n, G ? G.players : savedPlayers()); });
-  renderSizes(E.players, PLAYERS, pl, (x) => playersIcon(x.n), (x) => tr(x.label), (n) => {
-    saved.set('players', n);
-    if (G) { G.players = n; save(); renderTools(); markTurn(); if (G.phase === 'roll') { clearTimeout(G.hintT); beginTurn(false); } }
-    else renderTools();
-  });
+  E.who.innerHTML = playersIcon(pl);
+  E.who.dataset.n = pl;
+  E.who.setAttribute('aria-pressed', String(pl === 2));
+  E.who.setAttribute('aria-label', tr(PLAYERS[1].label));
+  E.who.title = tr(PLAYERS[pl - 1].label);
+}
+function setPlayers(n) {
+  saved.set('players', n);
+  if (G) { G.players = n; save(); renderTools(); markTurn(); if (G.phase === 'roll') { clearTimeout(G.hintT); beginTurn(false); } }
+  else renderTools();
 }
 
 addGame({
@@ -781,14 +976,17 @@ addGame({
     #game-snail-parade .sp-ghost { position: absolute; z-index: 4; pointer-events: none; border-radius: 16px; box-sizing: border-box;
       border: 5px dashed var(--ring); box-shadow: 0 0 0 3px #FFFFFF, inset 0 0 0 3px #FFFFFF; animation: sp-glow 1.2s ease-in-out infinite; }
     @keyframes sp-glow { 50% { box-shadow: 0 0 0 6px #FFFFFF, inset 0 0 0 3px #FFFFFF, 0 0 18px 6px var(--ring); } }
+    #game-snail-parade .sp-ghost.nudge { border-color: #FFC83D; animation-duration: .4s; }
     #game-snail-parade .sp-next { position: absolute; z-index: 4; pointer-events: none; border-radius: 50%; box-sizing: border-box;
       border: 5px solid var(--ring); animation: sp-ping 1.2s ease-out infinite; }
     #game-snail-parade .sp-next.nudge { border-color: #FFC83D; animation-duration: .4s; }
     @keyframes sp-ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
     #game-snail-parade .sp-pop { position: absolute; z-index: 8; pointer-events: none; padding: .05em .35em; border-radius: .6em; background: #FFFFFF;
       color: #2A3350; box-shadow: 0 0 0 3px #2A3350; font: 800 24px/1.1 var(--font-display); transform: translate(-50%, 0); }
-    #game-snail-parade .sp-strip { position: absolute; left: 0; right: 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 4%;
+    #game-snail-parade .sp-strip { position: absolute; left: 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 4%;
       pointer-events: none; }
+    #game-snail-parade .sp-strip.side, #game-snail-parade .sp-strip.side .sp-dice-row { flex-direction: column; }
+    #game-snail-parade .sp-strip.side { gap: 3%; }
     #game-snail-parade .sp-face { position: relative; display: grid; place-items: center; border-radius: 50%; background: #FFFFFF; box-sizing: border-box;
       box-shadow: 0 0 0 3px #2A3350; opacity: .55; transition: opacity .3s ease, transform .3s ease; }
     #game-snail-parade .sp-face.on { opacity: 1; transform: scale(1.12); box-shadow: 0 0 0 3px #2A3350, 0 0 0 9px #FFC83D; }
@@ -810,7 +1008,11 @@ addGame({
     #game-snail-parade .sp-sum b { color: #EF3E5C; }
     #game-snail-parade .sp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
     #game-snail-parade .sp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    @media (max-width: 700px) { #game-snail-parade .game-tools .sizes { gap: 6px; } #game-snail-parade .tools .size { padding: 4px 8px 4px 4px; } }
+    #game-snail-parade .game-tools .sizes { gap: 6px; flex-wrap: nowrap; }
+    #game-snail-parade .tools .size { padding: 4px 9px 4px 4px; gap: 4px; }
+    #game-snail-parade .tools .size svg { width: 28px; height: 28px; }
+    #game-snail-parade .sp-who svg { width: 32px; height: 32px; }
+    @media (max-width: 560px) { #game-snail-parade .tools .size span { display: none; } #game-snail-parade .tools .size { padding: 4px 8px; } }
   `,
   sounds: {
     // the die tumbling: a few quick knocks
@@ -875,17 +1077,19 @@ addGame({
     E.hand.hidden = true;
     E.hand.innerHTML = HAND;
     el.stage.append(E.hand);
-    E.players = document.createElement('div');
-    E.players.className = 'sizes';
-    E.players.setAttribute('role', 'radiogroup');
+    E.who = document.createElement('button');
+    E.who.type = 'button';
+    E.who.className = 'btn icon sp-who';
+    E.who.addEventListener('click', () => setPlayers((G ? G.players : savedPlayers()) === 2 ? 1 : 2));
     E.levels = document.createElement('div');
     E.levels.className = 'sizes';
     E.levels.setAttribute('role', 'radiogroup');
-    el.tools.append(E.players, E.levels);
+    el.tools.append(E.who, E.levels);
     E.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => { if (G) newGame(G.level, G.players); } }]);
+    E.rest = donePanel(el.tray, [{ label: { en: 'Carry on', pt: 'Continuar' }, icon: 'arrow', primary: true, onClick: carryOn }]);
+    E.rest.el.classList.add('sp-rest');
     const labels = () => {
       renderTools();
-      E.players.setAttribute('aria-label', tr({ en: 'Players', pt: 'Jogadores' }));
       E.levels.setAttribute('aria-label', tr({ en: 'Track', pt: 'Percurso' }));
       E.dice.forEach((d) => d.setAttribute('aria-label', tr({ en: 'Roll the die', pt: 'Lançar o dado' })));
     };
@@ -904,6 +1108,7 @@ addGame({
       renderTools();
       relayout(false);
       if (G.phase === 'done') E.done.show(SAY.all, false);
+      if (G.phase === 'rest') E.rest.show(SAY.picnic, false);
       waiting.forEach((fn) => { const t = { fn: () => { if (G) G.timers.delete(t); fn(); }, id: 0 }; t.id = setTimeout(t.fn, 300); G.timers.add(t); });
       armHint();
       return;
