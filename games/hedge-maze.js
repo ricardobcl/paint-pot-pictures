@@ -176,6 +176,52 @@ function makeMaze(lv, i) {
   return null;
 }
 function mazeFor(lv, i) { return makeMaze(lv, i) || makeMaze(lv, i + 1000) || makeMaze(lv, 0); }
+// A side way off `way` (a list of cells) that ends in a dead end with nothing in it: where it leaves the way, and its
+// cells from there to its end. For the tests.
+function spurOf(m, way) {
+  const onWay = new Set(way), busy = new Set([m.goal, m.key, ...m.errands]);
+  for (let k = 1; k < way.length - 1; k++) {
+    for (let d = 0; d < 4; d++) {
+      const c = way[k], n = stepOf(m, c, d);
+      if (n < 0 || !(m.open[c] & DIRS[d][2]) || onWay.has(n) || gateAt(m, c, n)) continue;
+      const cells = [n], seen = new Set([c, n]);
+      for (let ok = true; ok && cells.length < 8;) {
+        const at = cells[cells.length - 1], on = [0, 1, 2, 3].map((e) => (m.open[at] & DIRS[e][2] ? stepOf(m, at, e) : -1)).filter((x) => x >= 0 && !seen.has(x));
+        if (busy.has(at) || on.some((x) => onWay.has(x))) ok = false;
+        else if (!on.length) return { k, cells };
+        else { cells.push(on[0]); seen.add(on[0]); }
+      }
+    }
+  }
+  return null;
+}
+// A way round a loop in the maze from a cell of `way` back to it, with nothing in it and off the way before that cell:
+// where it starts on the way, and its cells (the last is the cell it started from). For the tests.
+function loopOf(m, way) {
+  const busy = new Set([m.goal, m.key, ...m.errands]);
+  for (let k = 1; k < way.length - 1; k++) {
+    const c = way[k], before = new Set(way.slice(0, k));
+    for (let d = 0; d < 4; d++) {
+      const n = stepOf(m, c, d);
+      if (n < 0 || !(m.open[c] & DIRS[d][2]) || before.has(n) || busy.has(n) || gateAt(m, c, n)) continue;
+      const from = new Map([[n, -1]]), q = [n];
+      while (q.length && !from.has(c)) {
+        const at = q.shift();
+        for (let e = 0; e < 4; e++) {
+          const t = stepOf(m, at, e);
+          if (t < 0 || !(m.open[at] & DIRS[e][2]) || from.has(t) || before.has(t) || busy.has(t) || gateAt(m, at, t) || (at === n && t === c)) continue;
+          from.set(t, at);
+          q.push(t);
+        }
+      }
+      if (!from.has(c)) continue;
+      const cells = [c];
+      while (cells[0] !== n) cells.unshift(from.get(cells[0]));
+      if (cells.length <= 12) return { k, cells };
+    }
+  }
+  return null;
+}
 
 // ---------- art ----------
 const fresh = (cv, w, h = w) => { const c = fitCanvas(cv, w, h); c.clearRect(0, 0, w, h); return c; };
@@ -374,25 +420,22 @@ function push(to, d, quiet) {
   }
   return r;
 }
-function pop() {
-  G.path.pop();
-  G.states.pop();
-  G.pins.delete(G.path.length);
-  sfx.mazeBack(G.path.length);
-}
 function truncate(n) {
   while (G.path.length > n) { G.path.pop(); G.states.pop(); G.pins.delete(G.path.length); }
 }
-// Move the end of the path one cell to `to`: back along the path rubs it out (but never past something picked up),
-// forward draws it on.
+// Move the end of the path one cell to `to`. Back onto the path rubs out everything after that cell, so the line only
+// ever shows the way from the princess to the finger: backing out of a dead end rubs it out, and coming round a loop
+// onto the line cuts the loop off. But never past something picked up: fetching the key from a dead end and coming
+// back out draws the way back, beside the way in.
 function reach(to) {
   const P = G.path, n = P.length, last = P[n - 1];
   if (to === last) return 'same';
-  if (n >= 2 && to === P[n - 2] && !G.pins.has(n - 1)) { pop(); return 'ok'; }
   const d = dirTo(G.m, last, to);
   if (d < 0) return 'far';
   const st = G.states[n - 1], r = canStep(G.m, st, last, d);
   if (!r.ok) return r.why;
+  const j = P.lastIndexOf(to);
+  if (j >= 0 && ![...G.pins].some((k) => k > j)) { truncate(j + 1); sfx.mazeBack(G.path.length); return 'ok'; }
   push(to, d);
   return 'ok';
 }
@@ -476,6 +519,11 @@ function layout() {
   E.stage.dataset.hedge = hk < 0 ? '' : `${hk}|${fr(stepOf(m, way[hk], hd))}`;
   const direct = route(m, m.start, { key: true, done: m.errands.length });
   E.stage.dataset.direct = direct ? [m.start, ...direct].map(fr).join(';') : '';
+  // and for backing out of a dead end: a side way off the way to the party with nothing in it (where it leaves the
+  // way, and its cells to its end); and a way round a loop back onto the way
+  const spur = spurOf(m, way), loop = loopOf(m, way);
+  E.stage.dataset.spur = spur ? `${spur.k}|${spur.cells.map(fr).join(';')}` : '';
+  E.stage.dataset.loop = loop ? `${loop.k}|${loop.cells.map(fr).join(';')}` : '';
   E.stage.dataset.cell = cs;
   E.stage.dataset.len = G.path.length;
 }
@@ -669,18 +717,67 @@ function renderGoals() {
     E.goals.append(cell);
   });
 }
-// The path: a pink ribbon through the middle of the paths, from the princess to where the finger is.
+// Which side of the path each step of it runs on: 0 down the middle; 1 or -1 to the right or the left of the way it
+// goes, for the steps into a dead end and back out (to fetch the key or an errand), so the way in and the way back
+// run side by side. pts are the cells' middles on screen.
+function lanesOf(P, pts) {
+  const n = P.length, lane = new Array(Math.max(0, n - 1)).fill(0);
+  const dir = (a, b) => [Math.sign(pts[b][0] - pts[a][0]), Math.sign(pts[b][1] - pts[a][1])];
+  for (let k = 1; k < n - 1; k++) {
+    if (P[k - 1] !== P[k + 1] || lane[k]) continue;
+    // back the way it came at k: how far back the way in and the way out stay together
+    let T = 1;
+    while (k - T - 1 >= 0 && k + T + 1 < n && P[k - T - 1] === P[k + T + 1]) T++;
+    // where they part: the way in keeps to the side the path came from, so the two never cross
+    const m0 = k - T, [hx, hy] = dir(m0, m0 + 1);
+    const side = (q) => { if (q < 0 || q >= n) return 0; const [ax, ay] = dir(m0, q); return ax * -hy + ay * hx; };
+    const s = side(m0 - 1) || -side(k + T + 1) || 1;
+    for (let i = m0; i < k + T; i++) lane[i] = s;
+  }
+  // anything else gone over twice (only an old saved path could): to the right
+  const edge = (i) => Math.min(P[i], P[i + 1]) + ',' + Math.max(P[i], P[i + 1]), count = new Map();
+  lane.forEach((_, i) => count.set(edge(i), (count.get(edge(i)) || 0) + 1));
+  lane.forEach((v, i) => { if (!v && count.get(edge(i)) > 1) lane[i] = 1; });
+  return lane;
+}
+// The ribbon's middle line through pts, each step moved o to its side: a corner where it turns, a little bend where it
+// moves over to a side, and a round end where it doubles back.
+function ribbonLine(pts, lane, o) {
+  const n = pts.length, out = [];
+  const step = (i) => { const dx = Math.sign(pts[i + 1][0] - pts[i][0]), dy = Math.sign(pts[i + 1][1] - pts[i][1]), off = lane[i] * o; return { dx, dy, nx: -dy * off, ny: dx * off }; };
+  let a = step(0);
+  out.push([pts[0][0] + a.nx, pts[0][1] + a.ny]);
+  for (let i = 1; i < n - 1; i++) {
+    const b = step(i), [cx, cy] = pts[i];
+    if (a.dx === b.dx && a.dy === b.dy) {
+      if (a.nx !== b.nx || a.ny !== b.ny) out.push([cx - a.dx * o + a.nx, cy - a.dy * o + a.ny], [cx + b.dx * o + b.nx, cy + b.dy * o + b.ny]);
+    } else if (a.dx === -b.dx && a.dy === -b.dy) {
+      // half a circle from the way in to the way back, round the far side of the cell
+      const sx = cx + a.nx, sy = cy + a.ny, ex = cx + b.nx, ey = cy + b.ny, mx = (sx + ex) / 2, my = (sy + ey) / 2, r = Math.hypot(ex - sx, ey - sy) / 2;
+      if (r < 0.5) out.push([cx, cy]);
+      else for (let q = 0; q <= 10; q++) { const t = (q / 10) * Math.PI, u = Math.cos(t), v = Math.sin(t); out.push([mx + ((sx - mx) * u) + a.dx * r * v, my + ((sy - my) * u) + a.dy * r * v]); }
+    } else out.push([cx + a.nx + b.nx, cy + a.ny + b.ny]);
+    a = b;
+  }
+  out.push([pts[n - 1][0] + a.nx, pts[n - 1][1] + a.ny]);
+  return out;
+}
+// The path: a pink ribbon through the middle of the paths, from the princess to where the finger is. Into a dead end
+// and back out, it goes up one side and comes back down the other, round the end, so the way back can be seen.
 function drawPath() {
   const L = G.L, c = fresh(E.pathCv, L.bw, L.bh), P = G.path, cs = L.cs;
+  E.stage.dataset.lanes = 0;
   if (P.length < 2) return;
-  const pt = (cell) => { const [x, y] = view(cell); return [L.pad + (x + 0.5) * cs, L.pad + (y + 0.5) * cs]; };
-  const line = path2((p) => { p.moveTo(...pt(P[0])); P.slice(1).forEach((cell) => p.lineTo(...pt(cell))); });
+  const pts = P.map((cell) => { const [x, y] = view(cell); return [L.pad + (x + 0.5) * cs, L.pad + (y + 0.5) * cs]; });
+  const lanes = lanesOf(P, pts), w = cs * 0.22;
+  const line = path2((p) => ribbonLine(pts, lanes, cs * 0.17).forEach(([x, y], i) => p[i ? 'lineTo' : 'moveTo'](x, y)));
+  E.stage.dataset.lanes = lanes.filter((v) => v).length;
   c.lineJoin = c.lineCap = 'round';
   c.strokeStyle = LINE_C;
-  c.lineWidth = cs * 0.24 + 4;
+  c.lineWidth = w + 4;
   c.stroke(line);
   c.strokeStyle = '#FF6F9C';
-  c.lineWidth = cs * 0.24;
+  c.lineWidth = w;
   c.stroke(line);
   c.strokeStyle = 'rgba(255,255,255,.85)';
   c.lineWidth = cs * 0.06;

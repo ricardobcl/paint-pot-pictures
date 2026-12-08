@@ -1,6 +1,8 @@
 // Hedge Maze Party, played with a wobbly finger on an iPad: a hedge in the way, a small maze at 4, the key and its
 // gate at 5, errands in order at 6+, and the game surviving a reload, a turn, leaving mid-walk, lost touches and broken
-// saved data.
+// saved data; and a path that backs out of a dead end, fetches a key from one, or comes round a loop.
+import { fileURLToPath } from 'node:url';
+
 const ST = '#game-hedge-maze .play-stage';
 const KEY = 'paintpots:v2:game:hedge-maze:';
 const ready = (b) => b.until(`!!document.querySelector('${ST} .hm-princess') && document.querySelector('${ST} .hm-board').width > 0 && !document.getElementById('game-hedge-maze').hidden`, 10000);
@@ -19,6 +21,28 @@ async function tap(b, sel) {
 }
 const level = (b, n) => tap(b, `#game-hedge-maze .tools .size[data-n="${n}"]`);
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// screen points for a list of cells given as "k|cells" in the stage's data: k, and the points
+async function side(b, which) {
+  const d = await b.ev(`document.querySelector('${ST}').dataset['${which}']`);
+  if (!d) return null;
+  const [k, cells] = d.split('|');
+  return { k: +k, pts: await b.ev(`(() => { const r = document.querySelector('${ST} .hm-board').getBoundingClientRect();
+    return ${JSON.stringify(cells)}.split(';').map((p) => { const [x, y] = p.split(',').map(Number); return [r.left + x * r.width, r.top + y * r.height]; }); })()`) };
+}
+// How opaque the drawn path is at screen points (0 to 255)
+const inked = (b, list) => b.ev(`(() => { const cv = document.querySelector('${ST} .hm-path'), r = cv.getBoundingClientRect(), x = cv.getContext('2d'), k = cv.width / r.width;
+  return ${JSON.stringify(list)}.map(([px, py]) => x.getImageData(Math.round((px - r.left) * k), Math.round((py - r.top) * k), 1, 1).data[3]); })()`);
+// Open level n on the first maze that has what `which` names in the stage's data
+async function mazeWith(b, n, which) {
+  for (let i = 0; i < 12; i++) {
+    await b.ev(`localStorage.setItem('${KEY}level', '${n}'); localStorage.setItem('${KEY}p${n}', '{"i":${i},"path":[]}')`);
+    await b.open(`?with=${which}${n}-${i}#hedge-maze`);
+    await ready(b);
+    if (await b.ev(`!!document.querySelector('${ST}').dataset['${which}']`)) return i;
+  }
+  return -1;
+}
+const SHOTS = new URL('../out/', import.meta.url);
 
 export default {
   'hedge-maze': {
@@ -132,6 +156,57 @@ export default {
         if (!ok || errs.length) bad.push(`${v}: ${errs[0] || 'did not open'}`);
       }
       b.check(`broken saved data (${broken.length} kinds) still opens every level`, !bad.length, bad.join('; '));
+    },
+  },
+  'hedge-maze-back': {
+    about: 'Hedge Maze rubs out a path backed out of a dead end, so only the live way is drawn; a trip into a dead end for the key is drawn there and back, side by side; coming round a loop onto the line cuts the loop off',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      // age 4: into a dead end with nothing in it, and back out
+      const i1 = await mazeWith(b, 1, 'spur');
+      b.check('there is a level-1 maze with a dead end off the way', i1 >= 0);
+      if (i1 >= 0) {
+        const way = await pts(b), spur = await side(b, 'spur'), end = spur.pts[spur.pts.length - 1];
+        await b.swipe([...way.slice(0, spur.k + 1), ...spur.pts], 4);
+        const deep = await len(b);
+        await b.swipe([end, ...spur.pts.slice(0, -1).reverse(), way[spur.k]], 4);
+        await b.shot(fileURLToPath(new URL('hedge-maze-dead-end.png', SHOTS)));
+        const left = await len(b), ink = await inked(b, [end, spur.pts[0], way[spur.k], way[1]]);
+        b.check(`drawn ${spur.pts.length} cells into a dead end and back out, the path is only the way from the princess`, deep === spur.k + 1 + spur.pts.length && left === spur.k + 1,
+          `${deep} cells in, then ${left}; the way to the dead end is ${spur.k + 1}`);
+        b.check('the dead end is rubbed out, and the live way still drawn', ink[0] === 0 && ink[1] === 0 && ink[2] > 200 && ink[3] > 200, `ink ${ink.join(', ')}`);
+        await b.swipe(way.slice(spur.k), 4);
+        b.check('from there, she goes on to the party', await won(b) >= 0);
+      }
+      // age 5: the key is at the end of a dead end, so the way goes there and back: both are drawn, side by side
+      await level(b, 2);
+      await b.until(`document.querySelector('${ST}').dataset.level === '2'`, 3000);
+      await ready(b);
+      const cells = (await b.ev(`document.querySelector('${ST}').dataset.route`)).split(';'), way = await pts(b), cs = await b.ev(`+document.querySelector('${ST}').dataset.cell`);
+      const turn = cells.findIndex((c, k) => k > 0 && cells[k - 1] === cells[k + 1]);
+      let T = 1;
+      while (turn - T - 1 >= 0 && cells[turn - T - 1] === cells[turn + T + 1]) T++;
+      await b.swipe(way.slice(0, turn + T + 2), 4);
+      await b.shot(fileURLToPath(new URL('hedge-maze-key.png', SHOTS)));
+      // the last step to the key: the way in and the way back pass either side of the middle of the path
+      const [x0, y0] = way[turn - 1], [x1, y1] = way[turn], h = Math.hypot(x1 - x0, y1 - y0), nx = (-(y1 - y0) / h) * cs * 0.17, ny = ((x1 - x0) / h) * cs * 0.17;
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ink = await inked(b, [[mx, my], [mx + nx, my + ny], [mx - nx, my - ny]]), lanes = await b.ev(`+document.querySelector('${ST}').dataset.lanes`);
+      b.check(`to the key ${T} cells down a dead end and back, the way back is drawn beside the way in`, turn > 0 && T >= 2 && lanes === 2 * T && ink[0] === 0 && ink[1] > 200 && ink[2] > 200,
+        `turns back at ${turn} of ${cells.length}, ${T} cells deep, ${lanes} steps to a side, ink ${ink.join(', ')}`);
+      await b.swipe(way.slice(turn + T + 1), 4);
+      b.check('and the princess walks it to the party', await won(b, 30000) >= 0);
+      // age 6+: round a loop and back onto the line
+      const i3 = await mazeWith(b, 3, 'loop');
+      b.check('there is a level-3 maze with a loop', i3 >= 0);
+      if (i3 >= 0) {
+        const way3 = await pts(b), loop = await side(b, 'loop');
+        await b.swipe([...way3.slice(0, loop.k + 1), ...loop.pts], 4);
+        await b.shot(fileURLToPath(new URL('hedge-maze-loop.png', SHOTS)));
+        const ink3 = await inked(b, [loop.pts[Math.floor(loop.pts.length / 2)]]), n = await len(b);
+        b.check(`round a loop of ${loop.pts.length} cells and back onto the line, the loop is cut off`, n === loop.k + 1 && ink3[0] === 0, `${n} cells, want ${loop.k + 1}; ink ${ink3[0]}`);
+      }
     },
   },
 };
