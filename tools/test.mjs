@@ -246,11 +246,12 @@ const TESTS = {
     const name = PICS.find((p) => p.id === pic).name;
     const found = await b.until(`(() => { const c = document.querySelector('#dots-shelf .card[data-pic="${pic}"]'); return !!c && !!c.querySelector('.badge') && c.textContent.includes(${JSON.stringify(name)}); })()`, 20000) >= 0;
     b.check('a finished dot to dot stays found, with its name and star', joined === 10 && found, `${joined} dots joined`);
-    // stickers: scene i gets i + 1 of them; their places, as parts of the scene, are compared after the reload
+    // stickers: scene i gets i + 1 of them; their places, as parts of the scene, are compared after the reload, from the
+    // bottom of the pile to the top (sorted by place instead, two stickers a hair apart could swap)
     await b.ev(`location.hash = 'stickers'`);
     await b.showing('stickers', 10000);
     const scenes = await b.ev(`[...document.querySelectorAll('.scene-btn')].map((e) => e.dataset.id)`);
-    const places = `(() => { const s = document.getElementById('scene-cv').getBoundingClientRect(); return [...document.querySelectorAll('.placed')].map((e) => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2 - s.left) / s.width, (r.top + r.height / 2 - s.top) / s.height, r.width / s.width]; }).sort(); })()`;
+    const places = `(() => { const s = document.getElementById('scene-cv').getBoundingClientRect(); return [...document.querySelectorAll('.placed')].map((e) => { const r = e.getBoundingClientRect(); return [(r.left + r.width / 2 - s.left) / s.width, (r.top + r.height / 2 - s.top) / s.height, r.width / s.width]; }); })()`;
     const before = [];
     for (const [i, s] of scenes.entries()) {
       await b.ev(`document.querySelector('.scene-btn[data-id="${s}"]').click()`);
@@ -266,7 +267,9 @@ const TESTS = {
       await b.ev(`document.querySelector('.scene-btn[data-id="${s}"]').click()`);
       await b.settle(places);
       const now = await b.ev(places);
-      if (now.length !== before[i].length || now.some((q, j) => q.some((v, k) => Math.abs(v - before[i][j][k]) > 0.005))) off.push(`${s}: ${before[i].length} -> ${now.length}`);
+      const moved = now.findIndex((q, j) => q.some((v, k) => Math.abs(v - before[i][j][k]) > 0.005));
+      if (now.length !== before[i].length) off.push(`${s}: ${before[i].length} -> ${now.length} stickers`);
+      else if (moved >= 0) off.push(`${s}: sticker ${moved + 1} at ${before[i][moved].map((v) => v.toFixed(3))} -> ${now[moved].map((v) => v.toFixed(3))}`);
     }
     b.check(`the stickers on all ${scenes.length} scenes stay where they were put, and the last scene stays open`, !off.length && last === scenes.at(-1), off.join(', ') || `opens on ${last}`);
     // the outfit: in every tab, the second style and the third color
@@ -553,9 +556,20 @@ const TESTS = {
     c = await b.at('.tray-sticker', 3);
     await b.tap(c.x, c.y);
     const two = await b.until(`document.querySelectorAll('.placed').length === 2`, 1000) >= 0;
-    await b.ev(`document.querySelector('.placed').id = 'held-sticker'`);  // picked up, it moves to the top of the pile
+    // A finger on the sticker the lost touch was on (or, if it's hidden, the new one), away from the buttons over the new
+    // one: a tapped sticker lands anywhere, so the new one or its buttons may cover the first. The sticker on top there
+    // is picked up; it then moves to the top of the pile, so it's marked first.
+    await b.settle(`[...document.querySelectorAll('.placed, #sticker-tools')].map((e) => e.getBoundingClientRect().top)`);
+    const at = await b.ev(`(() => {
+      const all = [...document.querySelectorAll('.placed')], box = all.map((e) => e.getBoundingClientRect());
+      for (const r of box) for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]]) {
+        const x = r.left + r.width * fx, y = r.top + r.height * fy;
+        if (document.elementFromPoint(x, y).closest('#sticker-tools')) continue;
+        all[box.findLastIndex((q) => x > q.left && x < q.right && y > q.top && y < q.bottom)].id = 'held-sticker';
+        return [x, y];
+      } })()`);
     const s0 = await b.at('#held-sticker');
-    await b.swipe([[s0.x, s0.y], [s0.x - 80, s0.y + 40]]);
+    await b.swipe([at, [at[0] - 80, at[1] + 40]]);
     const s1 = await b.at('#held-sticker');
     b.check('after a lost touch on a sticker, stickers still come off the tray and move', two && Math.hypot(s1.x - s0.x + 80, s1.y - s0.y - 40) < 4, `${two ? 2 : 1} stickers, moved ${Math.round(s1.x - s0.x)},${Math.round(s1.y - s0.y)}`);
     await b.open('?fresh#stickers');  // a new page, with the stickers from before
@@ -930,7 +944,9 @@ async function monkey(b, moves, seconds) {
     await b.frames();
     await sleep(400);  // a second tap in the same spot right after a screen switch counts as a double tap, and is dropped
   }
-  const tile = await b.at('#go-paint');
+  // the drags may have scrolled the games screen: Paint's tile is scrolled back into view, as she would find it
+  await b.ev(`document.getElementById('go-paint')?.scrollIntoView({ block: 'center' })`);
+  const tile = await b.settle(`(() => { const e = document.getElementById('go-paint'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   if (tile) await b.tap(tile.x, tile.y);
   const answers = await b.showing('shelf', 5000) >= 0;
   b.check('it still answers: back to the games, and into Paint', answers, answers ? '' : last());
@@ -1099,10 +1115,14 @@ async function browser(base, name) {
 //   worker, audio, listeners: count workers, sound contexts and listeners on lasting targets
 //   pointers: (now always there) __pe sends a made-up pointer event, to the board unless an element is given
 //   seed: Math.random follows the seed
+// Always: a link to another site (the grown-ups' "why these games") opens nothing. A new window would hide the page,
+// and a hidden page draws no frames, so the next touch, which waits for one, would wait until the test times out.
 // ?storage=blocked in the address makes localStorage throw, as in private mode; ?storage=full makes saving throw.
 function spies(spy) {
   return `{ const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.addEventListener('error', (e) => __error('worker: ' + (e.message || 'it failed to start') + (e.lineno ? ' at line ' + e.lineno : ''))); } }; }
     window.__pe = (type, id, x, y, primary, el) => (el || document.getElementById('cv')).dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: primary, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    document.addEventListener('click', (e) => { if (e.target.closest?.('a[target="_blank"]')) e.preventDefault(); }, true);
+    window.open = () => null;
     if (/[?&]storage=blocked/.test(location.search)) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } });
     if (/[?&]storage=full/.test(location.search)) Storage.prototype.setItem = function () { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); };
     ${spy.seed !== undefined ? `Math.random = (${rng})(${spy.seed});` : ''}

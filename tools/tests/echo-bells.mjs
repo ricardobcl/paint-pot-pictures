@@ -38,6 +38,9 @@ const bells = (b) => b.ev(`document.querySelectorAll('#game-echo-bells .ebl-bell
 const INSIDE = `(() => { const s = ${STAGE}.getBoundingClientRect();
   return [...document.querySelectorAll('#game-echo-bells .ebl-bell, #game-echo-bells .ebl-dot, #game-echo-bells .ebl-again, #game-echo-bells .ebl-star')].every((e) => {
     const r = e.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1; }); })()`;
+// Where the play area and everything in it are: a turn lays them out again a frame or two later, so tests wait for
+// this to hold still before looking.
+const PLACES = `[${STAGE}, ...document.querySelectorAll('#game-echo-bells .ebl-bell, #game-echo-bells .ebl-dot, #game-echo-bells .ebl-again, #game-echo-bells .ebl-star')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); }).join(' ')`;
 
 // A seeded flurry of small hands on one game: taps on its own targets, slides, several fingers at once, level changes,
 // turning, leaving and coming back, reloading. Returns the moves made and the seed (--seed n replays it).
@@ -226,6 +229,7 @@ export default {
       b.check(`${log.length} wild moves without an error (seed ${seed}; replay with: node tools/test.mjs ${b.name} --seed ${seed})`, !b.errors.length, log.slice(-8).join(', '));
       await b.ev(`location.hash = 'echo-bells'`);
       const one = await b.until(`[...document.querySelectorAll('.screen')].filter((x) => !x.hidden).map((x) => x.id).join() === 'game-echo-bells'`, 5000) >= 0;
+      await b.settle(PLACES);   // the last move may have been a turn
       b.check('then only the bells are showing, laid out inside their play area', one && await b.ev(INSIDE));
       if (await phase(b) === 'done') { const p = await b.at('#game-echo-bells .done .btn.primary'); await b.tap(p.x, p.y); }
       const again = await b.at('#game-echo-bells .ebl-again');

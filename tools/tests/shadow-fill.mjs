@@ -357,17 +357,17 @@ export default {
       const wait = list.find((p) => !p.placed && !p.ok);
       await b.swipe([[wait.x, wait.y], [wait.tx, wait.ty]], 8);
       await b.settle(PIECES);
-      // one turned in the tray
+      // one turned in the tray, and later one in her hand: the two in the tray farthest apart, as a piece turned where it
+      // lies can stick out over the one beside it, and the turn buttons sit beside it too
       list = await b.ev(PIECES);
-      const tray = list.find((p) => !p.placed && p.i !== wait.i);
+      const loose = list.filter((p) => !p.placed && p.i !== wait.i), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+      const [tray, other] = loose.flatMap((p) => loose.map((q) => [p, q])).sort(([p, q], [r, s]) => far(r, s) - far(p, q))[0];
       await b.tap(tray.x, tray.y);
       await b.settle(PIECES);
       const t = await b.ev(TOOL('turn'));
       if (t) await b.tap(t.x, t.y);
       await b.settle(PIECES);
-      // and one in her hand
-      list = await b.ev(PIECES);
-      const hand = list.find((p) => !p.placed && p.i !== wait.i && p.i !== tray.i);
+      const hand = (await b.ev(PIECES)).find((p) => p.i === other.i);
       const TURNS = `Object.fromEntries([...document.querySelectorAll('${SF} .sf-piece')].map((e) => [e.dataset.slot, e.dataset.turn]))`;
       const STAGE = `(() => { const r = document.querySelector('${SF} .play-stage').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`;
       const HELD = `(() => { const e = document.querySelector('${SF} .sf-piece.held'); return e ? +e.dataset.slot : -1; })()`;

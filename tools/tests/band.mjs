@@ -39,6 +39,9 @@ const stars = (b) => b.ev(`document.querySelectorAll('#game-band .bnd-star.on').
 const INSIDE = `(() => { const s = ${STAGE}.getBoundingClientRect();
   return [...document.querySelectorAll('#game-band .bnd-cell, #game-band .bnd-char, #game-band .bnd-play, #game-band .bnd-clear, #game-band .bnd-card')].filter((e) => e.getClientRects().length).every((e) => {
     const r = e.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1; }); })()`;
+// Where the play area and everything in it are: a turn lays them out again a frame or two later, so tests wait for
+// this to hold still before looking.
+const PLACES = `[${STAGE}, ...document.querySelectorAll('#game-band .bnd-cell, #game-band .bnd-char, #game-band .bnd-play, #game-band .bnd-clear, #game-band .bnd-card')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); }).join(' ')`;
 // Steps visited one after another, round and round: at least n of them, none skipped.
 const inTurn = (seen, steps, n) => seen.length >= n && seen.every((k, i) => !i || k === (seen[i - 1] + 1) % steps);
 // The step the playhead is on, sampled for a while: which steps it visited, in order.
@@ -259,6 +262,7 @@ export default {
       b.check(`${log.length} wild moves without an error (seed ${seed}; replay with: node tools/test.mjs ${b.name} --seed ${seed})`, !b.errors.length, log.slice(-8).join(', '));
       await b.ev(`location.hash = 'band'`);
       const one = await b.until(`[...document.querySelectorAll('.screen')].filter((x) => !x.hidden).map((x) => x.id).join() === 'game-band'`, 5000) >= 0;
+      await b.settle(PLACES);   // the last move may have been a turn
       b.check('then only the band is showing, laid out inside its play area', one && await b.ev(INSIDE));
       // a card's song or an echo ends by itself; her own loop plays until she stops it
       if (await b.until(`!${STAGE}.classList.contains('playing')`, 6000) < 0) await tapSel(b, '#game-band .bnd-play');
