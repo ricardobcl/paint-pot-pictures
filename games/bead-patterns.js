@@ -326,8 +326,6 @@ const CSS = `
 #game-bead-patterns .bp-piece[aria-pressed="true"] { background: var(--sun); box-shadow: 0 0 0 3px ${OUT}, var(--shadow); }
 #game-bead-patterns .bp-empty { grid-column: 1 / -1; margin: 18px 6px; color: #FFFFFF; font: 700 18px/1.3 var(--font-display); text-align: center; }
 #game-bead-patterns .bp-ghost { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: none; filter: drop-shadow(0 10px 8px rgba(30,41,68,.35)); }
-#game-bead-patterns .bp-hand { position: absolute; left: 0; top: 0; width: 64px; height: 72px; z-index: 12; pointer-events: none; opacity: 0; }
-#game-bead-patterns .bp-hand svg { width: 100%; height: 100%; display: block; }
 #game-bead-patterns .bp-tools { display: flex; gap: 8px; }
 `;
 
@@ -370,10 +368,7 @@ function build(el) {
   E.ghost = document.createElement('canvas');
   E.ghost.className = 'bp-ghost';
   E.ghost.hidden = true;
-  E.hand = document.createElement('div');
-  E.hand.className = 'bp-hand';
-  E.hand.innerHTML = HAND;
-  stage.append(E.felt, E.cv, E.rings, E.her, E.tray, E.choice, E.box, E.ghost, E.hand);
+  stage.append(E.felt, E.cv, E.rings, E.her, E.tray, E.choice, E.box, E.ghost);
   E.done = donePanel(el.tray, [
     { label: { en: 'Make another', pt: 'Fazer outro' }, icon: 'reset', primary: true, onClick: () => { if (G) begin(newRound(G.R.mode), true); } },
     { label: { en: 'Jewellery box', pt: 'Caixa de joias' }, icon: 'arrow', onClick: () => go('bead-patterns/box') },
@@ -447,7 +442,8 @@ function stopAll() {
   moving.forEach((a) => { try { a.cancel(); } catch (e) { /* gone already */ } });
   moving.clear();
   if (G) { clearTimeout(G.hint); G.sing = -1; G.busy = 0; }
-  if (E) { E.hand.style.opacity = '0'; E.ghost.hidden = true; }
+  if (E) E.ghost.hidden = true;
+  hideHand();
 }
 
 /* ---------- a round ---------- */
@@ -718,7 +714,6 @@ function down(e) {
   e.preventDefault();
   try { E.stage.setPointerCapture(e.pointerId); } catch (err) { /* the drag works without it */ }
   poke();
-  stopDemo();
   const o = (G.R.mode === FREE ? COLORS.map((_, i) => [i, G.R.tab]) : G.R.opts)[+d.dataset.i], pt = stagePt(e);
   const s = Math.round(G.r * 2.7);
   drawBead(fitCanvas(E.ghost, s, s), s / 2, s / 2, G.r * 1.05, o);
@@ -878,30 +873,17 @@ function wear(k) {
 }
 
 /* ---------- showing her how ---------- */
-function stopDemo() {
-  if (!E) return;
-  E.hand.getAnimations().forEach((a) => a.cancel());
-  E.hand.style.opacity = '0';
-  if (!G || !G.drag) { E.ghost.getAnimations().forEach((a) => a.cancel()); E.ghost.hidden = true; }
-}
 // The hand takes the right bead from the tray to the next place on the string.
 function demo() {
-  if (!G || G.drag || G.view !== 'play' || G.R.phase !== 'play' || E.screen.hidden || REDUCED) return;
+  if (!G || G.drag || G.view !== 'play' || G.R.phase !== 'play' || E.screen.hidden) return;
   const R = G.R, i = nextSlot(R);
   if (i < 0) return;
   const want = R.mode === FREE ? null : R.beads[i].join(',');
   const opts = [...E.tray.querySelectorAll('.bp-opt')], d = want ? opts.find((x) => x.dataset.bead === want) : opts[0];
   if (!d) return;
-  const s = E.stage.getBoundingClientRect(), r = d.getBoundingClientRect(), fx = r.left - s.left + r.width / 2, fy = r.top - s.top + r.height / 2;
-  const [tx, ty] = G.slots[i], size = Math.round(G.r * 2.7), o = d.dataset.bead.split(',').map(Number);
-  drawBead(fitCanvas(E.ghost, size, size), size / 2, size / 2, G.r * 1.05, o);
-  E.ghost.hidden = false;
-  const at = (x, y, k) => `translate(${x - size / 2}px, ${y - size / 2}px) scale(${k})`, hand = (x, y) => `translate(${x - 27}px, ${y - 3}px)`;
-  const opts2 = { duration: 2000, easing: 'ease-in-out' };
-  const a = anim(E.ghost, [{ transform: at(fx, fy, 0.6), opacity: 0 }, { transform: at(fx, fy, 0.8), opacity: 0.75, offset: 0.2 }, { transform: at(tx, ty, 1), opacity: 0.75, offset: 0.75 }, { transform: at(tx, ty, 1), opacity: 0 }], opts2);
-  anim(E.hand, [{ transform: hand(fx + 30, fy + 40), opacity: 0 }, { transform: hand(fx, fy), opacity: 1, offset: 0.2 }, { transform: hand(tx, ty), opacity: 1, offset: 0.75 }, { transform: hand(tx + 20, ty + 30), opacity: 0 }], opts2);
-  const hide = () => { if (G && !G.drag) E.ghost.hidden = true; };
-  if (a) a.addEventListener('finish', hide); else hide();
+  const size = Math.round(G.r * 2.7), o = d.dataset.bead.split(',').map(Number), carry = document.createElement('canvas');
+  drawBead(fitCanvas(carry, size, size), size / 2, size / 2, G.r * 1.05, o);
+  showHand({ drag: [d, G.slots[i]], carry, on: E.stage });
 }
 function armHint() {
   if (!G) return;

@@ -80,7 +80,6 @@ function levelIcon(n) {
   if (n === 5) return SV(frame(2, 13, 11, 14, '#FFE3EC') + frame(14.5, 13, 11, 14, '#BFE6FF') + frame(27, 13, 11, 14, '#E2F5D5'));
   return SV(frame(2, 15, 11, 14, '#FFE3EC') + frame(14.5, 15, 11, 14, '#C9CFDD') + frame(27, 15, 11, 14, '#E2F5D5') + `<path d="M20 3l1.6 3.6 3.9.6-2.9 2.6.8 3.8L20 11.7l-3.4 1.9.8-3.8-2.9-2.6 3.9-.6z" fill="#FFD447" stroke="#2A3350" stroke-width="1.4" stroke-linejoin="round"/>`);
 }
-const HAND = `<svg viewBox="0 0 64 76" aria-hidden="true"><path d="M22 4c3.6 0 6.4 2.8 6.4 6.4V30l2.4-1.2c3.2-1.4 6.8 0 8 3.2l.4 1.2 1.8-.6c3.2-1 6.6.6 7.6 3.8l.4 1.2c3-.6 6 1.2 6.8 4.2 2.2 8 1 16.4-3.6 23L50 74H22L9.6 57c-2.2-3-1.6-7 1.2-9.2 2.8-2.4 7-2 9.4.8l-4.6-2.2V10.4C15.6 6.8 18.4 4 22 4z" fill="#fff" stroke="#2A3350" stroke-width="3.2" stroke-linejoin="round"/><path d="M28.4 30v12M39.6 35v8M49.4 40v6" fill="none" stroke="#2A3350" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
 /* ---------- stories: made, checked when read back, kept ---------- */
 const sceneIds = () => ART_DATA.scenes.map((s) => s.id);
@@ -407,7 +406,6 @@ addGame({
     #game-story-stage .ss-card canvas { display: block; border-radius: 12px; pointer-events: none; }
     #game-story-stage .ss-card.in { cursor: default; box-shadow: 0 0 0 3px #57C15A, var(--shadow); z-index: 1; }
     #game-story-stage .ss-card.up { z-index: 5; box-shadow: 0 0 0 3px #2A3350, 0 14px 22px -8px rgba(30, 41, 68, .5); }
-    #game-story-stage .ss-hand { position: absolute; left: 0; top: 0; width: 64px; height: 76px; pointer-events: none; z-index: 50; opacity: 0; filter: drop-shadow(0 4px 4px rgba(30,41,68,.3)); }
     #game-story-stage .ss-pulse { animation: ss-pulse .9s ease-in-out 3; }
     @keyframes ss-pulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
     #game-story-stage .tray { padding-block: 2px 12px; }
@@ -479,8 +477,6 @@ function build(el) {
     <p></p><div class="row"><button type="button" class="ok">${ICONS.yes}</button><button type="button" class="nope">${ICONS.no}</button></div></div>`;
   S.ask.querySelector('.ok').addEventListener('click', () => { S.asked = true; closeAsk(); startRec(); });
   S.ask.querySelector('.nope').addEventListener('click', () => { S.micOff = true; closeAsk(); sfx.tap(); renderRail(); });
-  S.hand = mk('div', 'ss-hand');
-  S.hand.innerHTML = HAND;
   // the bar: how many pictures, and the stories she kept
   S.levelEl = document.createElement('div');
   S.levelEl.className = 'sizes';
@@ -570,7 +566,7 @@ function hide() {
   closeAsk();
   S.timers.forEach(clearTimeout);
   S.timers.clear();
-  S.hand.getAnimations().forEach((a) => a.cancel());
+  hideHand();
   selectItem(null);
   S.open = false;
   sprites.forEach((c) => { c.width = c.height = 0; });
@@ -1448,18 +1444,14 @@ function pulse(e) {
   e.classList.add('ss-pulse');
   e.addEventListener('animationend', () => e.classList.remove('ss-pulse'), { once: true });
 }
+// The hand brings the princess up from the tray onto the picture.
 function handHint() {
-  if (REDUCED || !S.L || S.show || S.pz || S.gallery || S.drag) return;
-  const pb = S.tray.querySelector('.princess'), st = S.el.stage.getBoundingClientRect();
+  if (!S.L || S.show || S.pz || S.gallery || S.drag) return;
+  const pb = S.tray.querySelector('.princess');
   if (!pb || S.tray.hidden) return;
   pb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  const a = mid(pb), L = S.L, hw = S.hand.offsetWidth, hh = S.hand.offsetHeight;
-  const at = (x, y) => `translate(${x - st.left - hw * 0.34}px, ${y - st.top - hh * 0.05}px)`;
-  const bx = st.left + L.px + L.pw / 2, by = st.top + L.py + L.ph * 0.6;
-  S.hand.animate([
-    { transform: at(a[0], a[1]), opacity: 0 }, { transform: at(a[0], a[1]), opacity: 1, offset: 0.15 },
-    { transform: at(bx, by), opacity: 1, offset: 0.7 }, { transform: at(bx, by), opacity: 0 },
-  ], { duration: 1600, iterations: 2, easing: 'ease-in-out' });
+  const L = S.L;
+  showHand({ drag: [pb, [L.px + L.pw / 2, L.py + L.ph * 0.6]], on: S.el.stage, times: 2 });
   pulse(pb);
 }
 function armHint() {
@@ -1540,9 +1532,6 @@ function layout() {
   placePicker();
   placeAsk();
   placeTools();
-  const hs = 60;
-  S.hand.style.width = hs + 'px';
-  S.hand.style.height = hs * 1.19 + 'px';
   if (S.show) layoutShow();
   if (S.pz) layoutPuzzle();
 }

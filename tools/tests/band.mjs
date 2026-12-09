@@ -96,7 +96,7 @@ export default {
     async run(b) {
       await start(b);
       b.check('the easiest level by default: 2 instruments, 4 steps', (await b.ev(`document.querySelectorAll('#game-band .bnd-char').length`)) === 2 && (await b.ev(`document.querySelectorAll('#game-band .bnd-cell').length`)) === 8);
-      b.check('a hand shows where to tap', await b.until(`!document.querySelector('#game-band .bnd-hand').hidden`, 3000) >= 0);
+      b.check('a hand shows where to tap', await b.until(`!!document.querySelector('.hand')`, 3000) >= 0);
       await tapCell(b, 0, 0);
       b.check('a tap fills a pot', await isOn(b, 0, 0));
       b.check('the play button invites her once a pot is full', await b.ev(`document.querySelector('#game-band .bnd-play').classList.contains('invite')`));

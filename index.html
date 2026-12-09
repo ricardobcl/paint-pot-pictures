@@ -453,6 +453,11 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .earned canvas { display: block; filter: drop-shadow(0 6px 8px rgba(30, 41, 68, .35)); }
 .earned-book { width: 74%; aspect-ratio: 1; opacity: 0; translate: 0 18%; }
 .earned-book svg { display: block; width: 100%; height: 100%; }
+/* the hand that shows her what to do (showHand), and what it carries */
+.hand { position: fixed; left: 0; top: 0; z-index: 58; pointer-events: none; }
+.hand svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
+.hand-carry { position: fixed; left: 0; top: 0; z-index: 57; pointer-events: none; opacity: 0; }
+.hand-carry > svg { display: block; width: 100%; height: 100%; }
 
 /* ---------- For grown-ups: the gate (a sum on a keypad), and the corner behind it ---------- */
 .gate {
@@ -26430,6 +26435,82 @@ function leaveGame() {
   if (g && g.hide) { try { g.hide(); } catch (e) { console.error(e); } }
 }
 
+/* ---------- a hand that shows her what to do: it glides in and taps, or drags one thing to another ---------- */
+// Its fingertip is at (30, 3) of 60 x 72.
+const HAND_ART = `<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M24 7c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3v23.5c1.2-2.4 3.6-3.6 6-3 2.6.6 4.2 2.8 4.3 5.4 1.3-1.8 3.6-2.6 5.8-2 2.4.7 3.9 3 3.9 5.5v14.3C56 64 47.6 71 38.4 71H33c-6.4 0-11.3-3-14.5-8.5L7.6 44.2c-1.7-3-.8-6.6 2-8.2 2.8-1.6 6.3-.7 8 2L24 46z" fill="#fff" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/><path d="M36 30v10M46.3 33v8" fill="none" stroke="#2A3350" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+let hand = null;  // the hand showing now: { el, carry, anims, timers }
+// showHand(how): a hand shows her what to do, over the game, then goes. how is one of:
+//   { tap: place, from }: it glides in (from the place `from`, else from just below) and taps the place twice;
+//   { drag: [a, b, ...], carry }: it presses on a, slides through the places to the last one and lets go there.
+//     carry, an element of its own such as a canvas just drawn with fitCanvas, goes along under the fingertip.
+// A place is an element (its middle) or a point, [x, y] or { x, y }: on the screen, or on the element `on` (such as
+// el.stage) if given. size is the hand's width in px, and times how often it shows it. With no room below a place it
+// points down from above. Under REDUCED it doesn't move: it stands at each end in turn.
+// It goes once it has shown it, and as soon as she touches the screen, the address changes, the window changes size,
+// another hand starts or hideHand() is called.
+function showHand({ tap, drag, from, carry, on, size = 60, times = 1 } = {}) {
+  hideHand();
+  const o = on ? on.getBoundingClientRect() : { left: 0, top: 0 };
+  const pt = (p) => (p instanceof Element ? mid(p) : Array.isArray(p) ? [o.left + p[0], o.top + p[1]] : [o.left + p.x, o.top + p.y]);
+  const pts = (tap ? [tap] : drag || []).filter(Boolean).map(pt);
+  if (!pts.length || pts.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) { if (carry) carry.remove(); return; }
+  const el = document.createElement('div'), H = hand = { el, carry: null, anims: [], timers: [] };
+  el.className = 'hand';
+  el.dataset.kind = tap ? 'tap' : 'drag';
+  el.innerHTML = HAND_ART;
+  const w = Math.round(size), h = w * 1.2, tx = w * 0.5, ty = h * (3 / 72), low = pts.some(([, y]) => y + h > innerHeight - 8);
+  el.style.width = w + 'px';
+  el.style.transformOrigin = `${tx}px ${ty}px`;
+  document.body.append(el);
+  const at = ([x, y], s = 1) => `translate(${(x - tx).toFixed(1)}px, ${(y - ty).toFixed(1)}px)${low ? ' rotate(180deg)' : ''} scale(${s})`;
+  let cat = null;
+  if (carry && !tap) {
+    carry.classList.add('hand-carry');
+    document.body.append(carry);
+    H.carry = carry;
+    const r = carry.getBoundingClientRect();
+    cat = ([x, y]) => `translate(${(x - r.width / 2).toFixed(1)}px, ${(y - r.height / 2).toFixed(1)}px)`;
+  } else if (carry) carry.remove();
+  const done = () => { if (hand === H) hideHand(); };
+  if (REDUCED) {
+    const stand = (p) => { el.style.transform = at(p); if (cat) { carry.style.transform = cat(p); carry.style.opacity = '.75'; } };
+    stand(pts[0]);
+    if (pts.length > 1) H.timers.push(setTimeout(() => stand(pts[pts.length - 1]), 1300));
+    H.timers.push(setTimeout(done, pts.length > 1 ? 2600 : 2000));
+    return;
+  }
+  const opts = { duration: 2400, iterations: Math.max(1, times), easing: 'ease-in-out' };
+  let kf, ck = null;
+  if (tap) {
+    const p = pts[0], f = from ? pt(from) : [p[0] + 30, p[1] + (low ? -50 : 50)];
+    kf = [{ transform: at(f), opacity: 0 }, { transform: at(f), opacity: 1, offset: 0.12 }, { transform: at(p), opacity: 1, offset: 0.4 },
+      { transform: at(p, 0.86), offset: 0.5 }, { transform: at(p), offset: 0.6 }, { transform: at(p, 0.86), offset: 0.7 }, { transform: at(p), opacity: 1, offset: 0.82 },
+      { transform: at(p), opacity: 0 }];
+  } else {
+    const n = pts.length, way = (f, a) => pts.slice(1).map((p, i) => ({ transform: f(p), opacity: a, offset: 0.22 + (0.56 * (i + 1)) / (n - 1) }));
+    kf = [{ transform: at(pts[0]), opacity: 0 }, { transform: at(pts[0]), opacity: 1, offset: 0.12 }, { transform: at(pts[0], 0.88), opacity: 1, offset: 0.22 },
+      ...(n > 1 ? way((p) => at(p, 0.88), 1) : []), { transform: at(pts[n - 1]), opacity: 1, offset: 0.88 }, { transform: at(pts[n - 1]), opacity: 0 }];
+    if (cat) ck = [{ transform: cat(pts[0]), opacity: 0 }, { transform: cat(pts[0]), opacity: 0, offset: 0.12 }, { transform: cat(pts[0]), opacity: 0.75, offset: 0.22 },
+      ...(n > 1 ? way(cat, 0.75) : []), { transform: cat(pts[n - 1]), opacity: 0.75, offset: 0.84 }, { transform: cat(pts[n - 1]), opacity: 0 }];
+  }
+  const a = el.animate(kf, opts);
+  a.onfinish = done;
+  H.anims.push(a);
+  if (ck) H.anims.push(carry.animate(ck, opts));
+}
+function hideHand() {
+  const H = hand;
+  if (!H) return;
+  hand = null;
+  H.timers.forEach(clearTimeout);
+  H.anims.forEach((a) => { a.onfinish = null; a.cancel(); });
+  H.el.remove();
+  if (H.carry) H.carry.remove();
+}
+// She's doing something herself, or the screen changed under it: the hand makes way.
+document.addEventListener('pointerdown', hideHand, true);
+addEventListener('resize', hideHand);
+
 /* ---------- the sticker book: each round she finishes earns a sticker, a new one each time, until she has all 40 ---------- */
 const BOOK = 'paintpots:v2:sticker-book';
 let book = null;  // what she has: [{ id, from, at }], first earned first (from: a game's id; at: when, in ms)
@@ -27436,8 +27517,6 @@ const badgeSvg = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx=
 const GO_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#57C15A" stroke="${LINE_C}" stroke-width="5"/>` +
   `<path d="M22 30A32 32 0 0 1 50 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".4"/>` +
   `<path d="M40 29L73 50L40 71Z" fill="#fff" stroke="${LINE_C}" stroke-width="5" stroke-linejoin="round"/></svg>`;
-const HAND_SVG = `<svg viewBox="0 0 64 80" aria-hidden="true"><path d="M23 9c0-6 10-6 10 0v24c1-5 10-5 10 1v2c1-5 10-5 10 1v2c1-5 9-4 9 2v15c0 12-9 21-21 21h-5c-8 0-12-3-16-10L8 52c-3-5 3-10 8-6l7 7z" fill="#FFFFFF" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round"/>` +
-  `<path d="M33 34v10M43 37v8M53 40v7" stroke="${LINE_C}" stroke-width="2.5" stroke-linecap="round" opacity=".45"/></svg>`;
 
 // ---------- the tile ----------
 const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
@@ -27460,7 +27539,7 @@ const levelIcon = (lv) => {
 function renderLevels() {
   renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
-    hideHand();
+    stopHint();
     openLevel(n);
     renderLevels();
   });
@@ -28006,7 +28085,7 @@ function expand(prog) {
 }
 function runProgram() {
   if (G.running || G.won || G.moving) return;
-  hideHand();
+  stopHint();
   if (!G.prog.length) {
     sfx.oops();
     const open = E.strip.querySelector('.at-open');
@@ -28071,7 +28150,7 @@ function backToStart(slow, short) {
 function stopRun() {
   if (!G) return;
   clearTimers();
-  hideHand();
+  stopHint();
   cancelDrag();
   const was = G.running || G.moving, pending = G.pending;
   G.running = G.moving = false;
@@ -28132,10 +28211,10 @@ function armHint(ms) {
   clearTimeout(G.hintT);
   G.hintT = setTimeout(() => { if (G && E && !E.screen.hidden) hint(); }, ms);
 }
-function hideHand() {
+// The hand goes, and so do the lights on what it showed.
+function stopHint() {
+  hideHand();
   if (!E) return;
-  E.hand.getAnimations().forEach((a) => a.cancel());
-  E.hand.hidden = true;
   E.ghost.hidden = !(G && G.drag && G.drag.ghost);
   E.stage.querySelectorAll('.at-hint').forEach((el) => el.classList.remove('at-hint'));
 }
@@ -28193,46 +28272,23 @@ function hint() {
   armHint(15000);
   const h = nextMove();
   if (!h) return;
-  const at = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const goal = G.spr.goal;
   if (goal) { goal.classList.add('at-hint'); later(() => goal.classList.remove('at-hint'), 3200); }
-  const hand = E.hand, hw = Math.round(G.L.c * 0.8);
-  hand.style.width = hw + 'px';
-  hand.hidden = false;
-  // the fingertip is a little right of the hand's left edge, at its top; near the bottom of the screen the hand
-  // comes from above instead, pointing down
-  const low = (y) => y + hw * 1.3 > innerHeight;
-  const tip = (x, y, extra = '') => (low(h.kind === 'drag' && h.to ? at(h.to)[1] : y)
-    ? `translate(${(x + hw * 0.44).toFixed(1)}px, ${(y + hw * 0.06).toFixed(1)}px) rotate(180deg) ${extra}`
-    : `translate(${(x - hw * 0.4).toFixed(1)}px, ${(y - hw * 0.06).toFixed(1)}px) ${extra}`);
+  const size = Math.round(G.L.c * 0.8);
   if (h.kind === 'tap' && h.el) {
-    const [x, y] = at(h.el);
     h.el.classList.add('at-hint');
     later(() => h.el.classList.remove('at-hint'), 3200);
     if (h.bad != null) { G.marks.add(h.bad); h.el.classList.add('at-bad'); }
-    const a = hand.animate([
-      { transform: tip(x + 30, y + (low(y) ? -50 : 50)), opacity: 0 },
-      { transform: tip(x, y), opacity: 1, offset: 0.3 },
-      { transform: tip(x, y, 'scale(.86)'), offset: 0.42 },
-      { transform: tip(x, y), offset: 0.54 },
-      { transform: tip(x, y, 'scale(.86)'), offset: 0.66 },
-      { transform: tip(x, y), opacity: 1, offset: 0.8 },
-      { transform: tip(x + 20, y + (low(y) ? -30 : 30)), opacity: 0 },
-    ], { duration: REDUCED ? 1 : 2200, easing: 'ease-in-out' });
-    a.onfinish = () => { hand.hidden = true; };
+    showHand({ tap: h.el, size });
   } else if (h.kind === 'drag' && h.from && h.to) {
-    const [x0, y0] = at(h.from), [x1, y1] = at(h.to), gh = E.demo;
-    gh.innerHTML = h.from.innerHTML;
-    gh.style.width = gh.style.height = h.from.getBoundingClientRect().width + 'px';
-    gh.hidden = false;
+    // a see-through copy of the card goes along under the finger
+    const carry = document.createElement('div'), w = h.from.getBoundingClientRect().width;
+    carry.innerHTML = h.from.innerHTML;
+    carry.style.width = carry.style.height = w + 'px';
     h.from.classList.add('at-hint');
     later(() => h.from.classList.remove('at-hint'), 3200);
-    const gw = h.from.getBoundingClientRect().width, gpos = (x, y) => `translate(${(x - gw / 2).toFixed(1)}px, ${(y - gw / 2).toFixed(1)}px)`;
-    const kf = [[x0, y0, 0], [x0, y0, 1, 0.2], [x0, y0, 1, 0.3], [x1, y1, 1, 0.75], [x1, y1, 1, 0.85], [x1, y1, 0, 1]];
-    const a = hand.animate(kf.map(([x, y, o, off]) => ({ transform: tip(x, y), opacity: o, ...(off != null ? { offset: off } : {}) })), { duration: REDUCED ? 1 : 2600, easing: 'ease-in-out' });
-    gh.animate(kf.map(([x, y, o, off], i) => ({ transform: gpos(x, y), opacity: i < 2 || i > 4 ? 0 : 0.75, ...(off != null ? { offset: off } : {}) })), { duration: REDUCED ? 1 : 2600, easing: 'ease-in-out' });
-    a.onfinish = () => { hand.hidden = true; gh.hidden = true; };
-  } else hand.hidden = true;
+    showHand({ drag: [h.from, h.to], carry, size });
+  }
 }
 
 // ---------- pointers: tap a card to add it, drag it to a place, tap a card in the row to take it away ----------
@@ -28244,7 +28300,7 @@ function onDown(e) {
   armHint(G.tutor ? 8000 : 12000);
   const t = e.target.closest('.at-arrow, .at-rep, .at-card, .at-go');
   if (!t) return;
-  hideHand();
+  stopHint();
   if (t.disabled || G.won || (G.running && !G.lv.drive)) return;
   e.preventDefault();
   try { E.stage.setPointerCapture(e.pointerId); } catch (err) { /* taps work without it */ }
@@ -28337,7 +28393,7 @@ function onKey(e) {
   const d = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   if (d && !G.won && !G.drag) {
     e.preventDefault();
-    hideHand();
+    stopHint();
     if (G.lv.drive) drive(d); else if (!G.running) addCard(d);
   } else if (e.key === 'Backspace' && !G.lv.drive && !G.running && !G.won && G.prog.length) { e.preventDefault(); removeCard(G.prog.length - 1); }
 }
@@ -28410,11 +28466,8 @@ addGame({
 #game-arrow-trail .at-drive.at-busy .at-arrow { opacity: 1; }
 #game-arrow-trail button:disabled { cursor: default; }
 #game-arrow-trail .at-ghost { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; }
-#game-arrow-trail .at-demo { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 40; }
-#game-arrow-trail .at-ghost svg, #game-arrow-trail .at-demo svg { display: block; width: 100%; height: 100%; }
-#game-arrow-trail .at-ghost .at-badge, #game-arrow-trail .at-demo .at-badge { position: absolute; }
-#game-arrow-trail .at-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-#game-arrow-trail .at-hand svg { display: block; width: 100%; height: auto; }
+#game-arrow-trail .at-ghost svg { display: block; width: 100%; height: 100%; }
+#game-arrow-trail .at-ghost .at-badge { position: absolute; }
 #game-arrow-trail .tools .size { padding: 4px 8px; }
 `,
   sounds: {
@@ -28480,11 +28533,6 @@ addGame({
     E.go.innerHTML = GO_SVG;
     E.ghost = mk('div', 'at-ghost');
     E.ghost.hidden = true;
-    E.demo = mk('div', 'at-demo', el.screen);
-    E.demo.hidden = true;
-    E.hand = mk('div', 'at-hand', el.screen);
-    E.hand.innerHTML = HAND_SVG;
-    E.hand.hidden = true;
     E.done = donePanel(el.tray, [
       { label: W.next, icon: 'arrow', primary: true, onClick: nextBoard },
       { label: W.again, icon: 'reset', onClick: againBoard },
@@ -28520,7 +28568,7 @@ addGame({
     if (!G) return;
     stopRun();
     clearTimeout(G.hintT);
-    hideHand();
+    stopHint();
     // the moves and wiggles made here; the screen's own CSS animations stop with it
     E.stage.querySelectorAll('*').forEach((el) => el.getAnimations().forEach((a) => {
       if (!(typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) && !(typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)) a.cancel();
@@ -29037,9 +29085,6 @@ const SOUNDS_BK = {
   bkNod: (m, t0) => { mallet(m, t0, 783.99, 0.1, 0.25); mallet(m, t0 + 0.1, 1046.5, 0.1, 0.35); },
 };
 
-/* ---------- the hint hand ---------- */
-const HAND = `<svg viewBox="0 0 64 76" aria-hidden="true"><path d="M22 4c3.6 0 6.4 2.8 6.4 6.4V30l2.4-1.2c3.2-1.4 6.8 0 8 3.2l.4 1.2 1.8-.6c3.2-1 6.6.6 7.6 3.8l.4 1.2c3-.6 6 1.2 6.8 4.2 2.2 8 1 16.4-3.6 23L50 74H22L9.6 57c-2.2-3-1.6-7 1.2-9.2 2.8-2.4 7-2 9.4.8l-4.6-2.2V10.4C15.6 6.8 18.4 4 22 4z" fill="#fff" stroke="#2A3350" stroke-width="3.2" stroke-linejoin="round"/><path d="M28.4 30v12M39.6 35v8M49.4 40v6" fill="none" stroke="#2A3350" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-
 /* ---------- the game ---------- */
 addGame({
   id: 'bakery',
@@ -29086,7 +29131,6 @@ addGame({
       background: radial-gradient(ellipse at 50% 70%, rgba(255, 196, 80, .95), rgba(255, 120, 40, .65) 55%, rgba(255, 90, 30, .2)); mix-blend-mode: screen; }
     #game-bakery .bk-glow.on { animation: bk-glow 0.9s ease-in-out infinite alternate; }
     @keyframes bk-glow { from { opacity: .55; } to { opacity: .9; } }
-    #game-bakery .bk-hand { position: absolute; left: 0; top: 0; width: 64px; height: 76px; pointer-events: none; z-index: 30; opacity: 0; filter: drop-shadow(0 4px 4px rgba(30,41,68,.3)); }
     #game-bakery .bk-coin { position: absolute; left: 0; top: 0; appearance: none; padding: 0; margin: 0; border-radius: 50%; border: 2.5px solid #2A3350;
       background: radial-gradient(circle at 35% 30%, #FFF3B0 0 18%, #FFD447 19% 58%, #F2B800 59%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); z-index: 12; }
     #game-bakery button.bk-coin { cursor: pointer; touch-action: none; }
@@ -29164,8 +29208,6 @@ function build(el) {
     b.addEventListener('click', () => tapCustomer(i));
     return b;
   });
-  G.hand = mk('div', 'bk-hand');
-  G.hand.innerHTML = HAND;
   // the bar: free or customers, and how hard the orders are
   G.modeEl = document.createElement('div');
   G.modeEl.className = 'sizes';
@@ -29274,7 +29316,7 @@ function pause() {
   G.el.stage.querySelectorAll('.bk-coin, .bk-steam').forEach((e) => e.remove());
   G.tag.hidden = true;
   G.glow.classList.remove('on');
-  G.hand.style.opacity = 0;
+  hideHand();
   disarm();
   clearPulses();
 }
@@ -29664,7 +29706,7 @@ function bake() {
   disarm();
   G.phase = 'baking';
   renderKit();
-  G.hand.getAnimations().forEach((a) => a.cancel());
+  hideHand();
   sfx.whoosh();
   stopCakeAnims();
   // into the oven: it stays there while it bakes, wherever layout() puts the oven
@@ -29995,9 +30037,7 @@ function layout() {
   drawBubble();
   placePrice();
   looseCoins().forEach((b) => placeCoin(b, +b.dataset.i));
-  const hs = Math.max(48, 64 * s);
-  G.hand.style.width = hs + 'px';
-  G.hand.style.height = hs * 1.19 + 'px';
+  G.handW = Math.max(48, 64 * s);
 }
 function placeBubble() {
   const P = G.P;
@@ -30166,15 +30206,8 @@ function pulse(e, keep) {
   e.classList.add('bk-pulse');
   if (!keep) e.addEventListener('animationend', () => e.classList.remove('bk-pulse'), { once: true });
 }
-function showHand(from, to) {
-  if (REDUCED) return;
-  const st = G.el.stage.getBoundingClientRect(), hw = G.hand.offsetWidth, hh = G.hand.offsetHeight;
-  const tip = (p) => `translate(${p[0] - st.left - hw * 0.34}px, ${p[1] - st.top - hh * 0.05}px)`;
-  anim(G.hand, [
-    { transform: tip(from), opacity: 0 }, { transform: tip(from), opacity: 1, offset: 0.15 },
-    { transform: tip(to), opacity: 1, offset: 0.7 }, { transform: tip(to), opacity: 0 },
-  ], { duration: 1500, iterations: 2, easing: 'ease-in-out' });
-}
+// The hand shows a drag from one place on the screen to another, twice.
+const showHow = (from, to) => showHand({ drag: [from, to], size: G.handW, times: 2 });
 const midOf = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 function armHint() {
   clearTimeout(G.hint);
@@ -30189,26 +30222,26 @@ function hint() {
   const cakeAt = [st.left + P.cake.cx, st.top + P.cake.y - P.cake.W * 0.2];
   if (G.phase === 'change') {
     const b = looseCoins()[0];
-    if (b) { pulse(b); showHand(midOf(b), G.paid < G.price ? midOf(G.jar) : midOf(G.whoEl[0])); }
+    if (b) { pulse(b); showHow(midOf(b), G.paid < G.price ? midOf(G.jar) : midOf(G.whoEl[0])); }
     return;
   }
   if (G.phase !== 'build') return;
   const goTab = (id, opt) => {
     if (G.tab !== id) { pulse(G.tabsEl.querySelector(`[data-tab="${id}"]`)); return; }
     const b = opt == null ? null : G.optsEl.querySelector(`[data-opt="${opt}"], [data-top="${opt}"]`);
-    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHand(midOf(b), cakeAt); }
+    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHow(midOf(b), cakeAt); }
   };
   if (G.mode === 'free') {
     if (c.frost < 0) goTab('frost', 0);
     else if (!c.tops.length) goTab('tops', 'strawberry');
-    else { pulse(G.ovenBtn); showHand(cakeAt, midOf(G.ovenBtn)); }
+    else { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); }
     return;
   }
   const q = G.queue[0];
   if (!q) return;
   if (G.level === 6 && G.bubble.classList.contains('closed')) { hop(0, 0.6); }
   const o = q.order, s = checkOrder(c, o, G.level);
-  if (s.all) { pulse(G.ovenBtn); showHand(cakeAt, midOf(G.ovenBtn)); return; }
+  if (s.all) { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); return; }
   if (s.shape === false) return goTab('shape', o.shape);
   if (s.tiers === false) return goTab('tiers', o.tiers);
   if (s.frost === false) return goTab('frost', o.frost);
@@ -30218,7 +30251,7 @@ function hint() {
     else {
       // one too many: show taking one off the cake
       const t = c.tops.find((x) => x.k === k);
-      if (t) showHand([st.left + P.cake.cx + t.u * P.cake.W, st.top + P.cake.y + t.v * P.cake.W], [st.left + P.cake.cx + P.cake.W * 0.9, st.top + P.cake.y - P.cake.W * 0.5]);
+      if (t) showHow([st.left + P.cake.cx + t.u * P.cake.W, st.top + P.cake.y + t.v * P.cake.W], [st.left + P.cake.cx + P.cake.W * 0.9, st.top + P.cake.y - P.cake.W * 0.5]);
     }
   }
 }
@@ -30526,12 +30559,6 @@ const POT = (c) => `<svg viewBox="13 12 74 84" aria-hidden="true">
   <ellipse class="bnd-paint" cx="42" cy="33.5" rx="9" ry="2.2" fill="#fff" opacity=".55"/>
   <path d="M29 48Q29.5 66 32 80" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
 </svg>`;
-const HAND = `<svg viewBox="0 0 64 80" aria-hidden="true"><g stroke="${OUT}" stroke-width="3" stroke-linejoin="round">
-  <rect x="20" y="66" width="30" height="12" rx="4" fill="#4BA6E6"/>
-  <rect x="24" y="27" width="11" height="18" rx="5.5" fill="#fff"/><rect x="34" y="29" width="11" height="17" rx="5.5" fill="#fff"/><rect x="43" y="32" width="10" height="15" rx="5" fill="#fff"/>
-  <path d="M12 44c-4-4-9-1-7 4l10 16c3 4 6 6 12 6h14c9 0 14-6 14-15V40H12z" fill="#fff"/>
-  <rect x="12" y="3" width="12" height="44" rx="6" fill="#fff"/>
-  </g><path d="M27 40v8M37 41v7M46 42v6" stroke="${OUT}" stroke-width="2.4" stroke-linecap="round" opacity=".35"/></svg>`;
 const PLAY_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path class="bnd-tri" d="M17 11.5v25a2 2 0 0 0 3 1.7l19.5-12.5a2 2 0 0 0 0-3.4L20 9.8a2 2 0 0 0-3 1.7z" fill="currentColor"/><rect class="bnd-sq" x="13" y="13" width="22" height="22" rx="4" fill="currentColor"/></svg>`;
 const EAR_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 14A17 17 0 1 0 41 27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
   <path d="M41 5v11H30" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -30617,8 +30644,6 @@ const CSS = `
 #game-band .bnd-star svg { display: block; width: 100%; height: 100%; }
 #game-band .bnd-star.on { color: #FFC83D; opacity: 1; animation: bnd-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes bnd-pop { from { transform: scale(0) rotate(-40deg); } }
-#game-band .bnd-hand { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(30, 41, 68, .3)); }
-#game-band .bnd-hand svg { display: block; width: 100%; height: 100%; }
 `;
 
 /* ---------- the grid: rows of instruments by steps, true where a pot is full ---------- */
@@ -31079,21 +31104,11 @@ function hint() {
   if (!count(G.grid)) { pointAt(G.cells[0][0]); say(WORDS.tapPot); }
   else if (!G.played) { pointAt(G.playBtn); G.playBtn.classList.add('invite'); say(WORDS.pressPlay); }
 }
+// The hand taps a pot or a button, a little below its middle.
 function pointAt(el) {
-  const h = G.hand, s = Math.max(56, Math.min(96, G.cell * 0.62)), r = el.getBoundingClientRect(), st = G.stage.getBoundingClientRect();
-  const x = r.left - st.left + r.width * 0.5, y = r.top - st.top + r.height * 0.62;
-  h.style.width = s + 'px';
-  h.style.height = s * 1.25 + 'px';
-  const base = `translate(${x - s * 0.28}px, ${y}px)`;
-  h.hidden = false;
-  h.style.transform = base;
-  h.getAnimations().forEach((a) => a.cancel());
-  if (!REDUCED) h.animate([{ transform: `${base} translateY(30%)`, opacity: 0 }, { transform: base, opacity: 1, offset: 0.25 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.45 },
-    { transform: base, offset: 0.6 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.78 }, { transform: base, opacity: 1, offset: 0.9 }, { transform: base, opacity: 0 }],
-  { duration: 2600, easing: 'ease-in-out' }).onfinish = () => { h.hidden = true; };
-  else wait(2600, () => { h.hidden = true; });
+  const r = el.getBoundingClientRect();
+  showHand({ tap: [r.left + r.width * 0.5, r.top + r.height * 0.62], size: Math.max(56, Math.min(96, G.cell * 0.62)) });
 }
-function hideHand() { if (G.hand && !G.hand.hidden) { G.hand.getAnimations().forEach((a) => a.cancel()); G.hand.hidden = true; } }
 function welcome() {
   if (level().cards) {
     if (G.round && G.round.won && !G.finished) nextCard();   // she left while the band played her finished song
@@ -31161,8 +31176,7 @@ addGame({
         <button class="bnd-card" type="button" data-act="card"></button>
         <button class="bnd-play" type="button" data-act="play">${PLAY_ICON}</button>
         <button class="btn icon bnd-clear" type="button" data-act="clear">${ICON.trash}<span class="lbl"></span></button>
-      </div>
-      <div class="bnd-hand" hidden>${HAND}</div>`;
+      </div>`;
     const sizes = document.createElement('div');
     sizes.className = 'sizes';
     sizes.setAttribute('role', 'radiogroup');
@@ -31172,7 +31186,7 @@ addGame({
       el, stage, sizes, n: LEVELS.some((l) => l.n === saved) ? saved : 2,
       layer: stage.querySelector('.bnd-layer'), bar: stage.querySelector('.bnd-bar'), stars: stage.querySelector('.bnd-stars'),
       cardEl: stage.querySelector('.bnd-card'), playBtn: stage.querySelector('.bnd-play'), clearBtn: stage.querySelector('.bnd-clear'),
-      clearLbl: stage.querySelector('.bnd-clear .lbl'), hand: stage.querySelector('.bnd-hand'),
+      clearLbl: stage.querySelector('.bnd-clear .lbl'),
       timers: new Set(), play: null, grid: [], cells: null, chars: [], lamps: [], lanes: [], round: null, cell: 80, colX: [],
     };
     G.starEls = ROUND.map(() => { const s = document.createElement('span'); s.className = 'bnd-star'; s.innerHTML = STAR; G.stars.append(s); return s; });
@@ -31571,8 +31585,6 @@ const CSS = `
 #game-bead-patterns .bp-piece[aria-pressed="true"] { background: var(--sun); box-shadow: 0 0 0 3px ${OUT}, var(--shadow); }
 #game-bead-patterns .bp-empty { grid-column: 1 / -1; margin: 18px 6px; color: #FFFFFF; font: 700 18px/1.3 var(--font-display); text-align: center; }
 #game-bead-patterns .bp-ghost { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: none; filter: drop-shadow(0 10px 8px rgba(30,41,68,.35)); }
-#game-bead-patterns .bp-hand { position: absolute; left: 0; top: 0; width: 64px; height: 72px; z-index: 12; pointer-events: none; opacity: 0; }
-#game-bead-patterns .bp-hand svg { width: 100%; height: 100%; display: block; }
 #game-bead-patterns .bp-tools { display: flex; gap: 8px; }
 `;
 
@@ -31615,10 +31627,7 @@ function build(el) {
   E.ghost = document.createElement('canvas');
   E.ghost.className = 'bp-ghost';
   E.ghost.hidden = true;
-  E.hand = document.createElement('div');
-  E.hand.className = 'bp-hand';
-  E.hand.innerHTML = HAND;
-  stage.append(E.felt, E.cv, E.rings, E.her, E.tray, E.choice, E.box, E.ghost, E.hand);
+  stage.append(E.felt, E.cv, E.rings, E.her, E.tray, E.choice, E.box, E.ghost);
   E.done = donePanel(el.tray, [
     { label: { en: 'Make another', pt: 'Fazer outro' }, icon: 'reset', primary: true, onClick: () => { if (G) begin(newRound(G.R.mode), true); } },
     { label: { en: 'Jewellery box', pt: 'Caixa de joias' }, icon: 'arrow', onClick: () => go('bead-patterns/box') },
@@ -31692,7 +31701,8 @@ function stopAll() {
   moving.forEach((a) => { try { a.cancel(); } catch (e) { /* gone already */ } });
   moving.clear();
   if (G) { clearTimeout(G.hint); G.sing = -1; G.busy = 0; }
-  if (E) { E.hand.style.opacity = '0'; E.ghost.hidden = true; }
+  if (E) E.ghost.hidden = true;
+  hideHand();
 }
 
 /* ---------- a round ---------- */
@@ -31963,7 +31973,6 @@ function down(e) {
   e.preventDefault();
   try { E.stage.setPointerCapture(e.pointerId); } catch (err) { /* the drag works without it */ }
   poke();
-  stopDemo();
   const o = (G.R.mode === FREE ? COLORS.map((_, i) => [i, G.R.tab]) : G.R.opts)[+d.dataset.i], pt = stagePt(e);
   const s = Math.round(G.r * 2.7);
   drawBead(fitCanvas(E.ghost, s, s), s / 2, s / 2, G.r * 1.05, o);
@@ -32123,30 +32132,17 @@ function wear(k) {
 }
 
 /* ---------- showing her how ---------- */
-function stopDemo() {
-  if (!E) return;
-  E.hand.getAnimations().forEach((a) => a.cancel());
-  E.hand.style.opacity = '0';
-  if (!G || !G.drag) { E.ghost.getAnimations().forEach((a) => a.cancel()); E.ghost.hidden = true; }
-}
 // The hand takes the right bead from the tray to the next place on the string.
 function demo() {
-  if (!G || G.drag || G.view !== 'play' || G.R.phase !== 'play' || E.screen.hidden || REDUCED) return;
+  if (!G || G.drag || G.view !== 'play' || G.R.phase !== 'play' || E.screen.hidden) return;
   const R = G.R, i = nextSlot(R);
   if (i < 0) return;
   const want = R.mode === FREE ? null : R.beads[i].join(',');
   const opts = [...E.tray.querySelectorAll('.bp-opt')], d = want ? opts.find((x) => x.dataset.bead === want) : opts[0];
   if (!d) return;
-  const s = E.stage.getBoundingClientRect(), r = d.getBoundingClientRect(), fx = r.left - s.left + r.width / 2, fy = r.top - s.top + r.height / 2;
-  const [tx, ty] = G.slots[i], size = Math.round(G.r * 2.7), o = d.dataset.bead.split(',').map(Number);
-  drawBead(fitCanvas(E.ghost, size, size), size / 2, size / 2, G.r * 1.05, o);
-  E.ghost.hidden = false;
-  const at = (x, y, k) => `translate(${x - size / 2}px, ${y - size / 2}px) scale(${k})`, hand = (x, y) => `translate(${x - 27}px, ${y - 3}px)`;
-  const opts2 = { duration: 2000, easing: 'ease-in-out' };
-  const a = anim(E.ghost, [{ transform: at(fx, fy, 0.6), opacity: 0 }, { transform: at(fx, fy, 0.8), opacity: 0.75, offset: 0.2 }, { transform: at(tx, ty, 1), opacity: 0.75, offset: 0.75 }, { transform: at(tx, ty, 1), opacity: 0 }], opts2);
-  anim(E.hand, [{ transform: hand(fx + 30, fy + 40), opacity: 0 }, { transform: hand(fx, fy), opacity: 1, offset: 0.2 }, { transform: hand(tx, ty), opacity: 1, offset: 0.75 }, { transform: hand(tx + 20, ty + 30), opacity: 0 }], opts2);
-  const hide = () => { if (G && !G.drag) E.ghost.hidden = true; };
-  if (a) a.addEventListener('finish', hide); else hide();
+  const size = Math.round(G.r * 2.7), o = d.dataset.bead.split(',').map(Number), carry = document.createElement('canvas');
+  drawBead(fitCanvas(carry, size, size), size / 2, size / 2, G.r * 1.05, o);
+  showHand({ drag: [d, G.slots[i]], carry, on: E.stage });
 }
 function armHint() {
   if (!G) return;
@@ -32321,12 +32317,6 @@ function bellsIcon(n) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${set.map(([p], i) => miniBell(pos[i][0], pos[i][1], n === 3 ? 0.62 : 0.55, PAINT[p].c)).join('')}</svg>`;
 }
 const NOTE = (c) => `<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M11 28V6l15-4v20" fill="none" stroke="${OUT}" stroke-width="3.2" stroke-linejoin="round"/><ellipse cx="7" cy="28" rx="6.5" ry="5" fill="${c}" stroke="${OUT}" stroke-width="2.6"/><ellipse cx="22" cy="23" rx="6.5" ry="5" fill="${c}" stroke="${OUT}" stroke-width="2.6"/></svg>`;
-const HAND = `<svg viewBox="0 0 64 80" aria-hidden="true"><g stroke="${OUT}" stroke-width="3" stroke-linejoin="round">
-  <rect x="20" y="66" width="30" height="12" rx="4" fill="#4BA6E6"/>
-  <rect x="24" y="27" width="11" height="18" rx="5.5" fill="#fff"/><rect x="34" y="29" width="11" height="17" rx="5.5" fill="#fff"/><rect x="43" y="32" width="10" height="15" rx="5" fill="#fff"/>
-  <path d="M12 44c-4-4-9-1-7 4l10 16c3 4 6 6 12 6h14c9 0 14-6 14-15V40H12z" fill="#fff"/>
-  <rect x="12" y="3" width="12" height="44" rx="6" fill="#fff"/>
-  </g><path d="M27 40v8M37 41v7M46 42v6" stroke="${OUT}" stroke-width="2.4" stroke-linecap="round" opacity=".35"/></svg>`;
 const REPLAY = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 14A17 17 0 1 0 41 27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
   <path d="M41 5v11H30" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M21 31V15l9-2.5v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><ellipse cx="18" cy="31" rx="4.2" ry="3.3" fill="currentColor"/><ellipse cx="27" cy="27" rx="4.2" ry="3.3" fill="currentColor"/></svg>`;
@@ -32408,8 +32398,6 @@ const CSS = `
 #game-echo-bells .ebl-bell.oops .ebl-smile { display: none; }
 #game-echo-bells .ebl-note { position: absolute; left: 0; top: 0; pointer-events: none; }
 #game-echo-bells .ebl-note svg { display: block; width: 100%; height: 100%; }
-#game-echo-bells .ebl-hand { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; filter: drop-shadow(0 4px 6px rgba(30, 41, 68, .3)); }
-#game-echo-bells .ebl-hand svg { display: block; width: 100%; height: 100%; }
 #game-echo-bells .ebl-light { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease;
   background: radial-gradient(ellipse 60% 55% at 50% 58%, rgba(255, 214, 102, .38), rgba(255, 214, 102, 0) 70%); }
 #game-echo-bells .concert .ebl-light { opacity: 1; }
@@ -32561,7 +32549,7 @@ function yourTurn() {
   markNext();
   G.hints = 0;
   armHint();
-  if (!G.toldTurn) { G.toldTurn = true; say(WORDS.turn); showHand(null); }
+  if (!G.toldTurn) { G.toldTurn = true; say(WORDS.turn); pointAt(null); }
 }
 function markNext() { G.dots.forEach((d, k) => d.classList.toggle('next', G.phase === 'turn' && k === G.step)); }
 
@@ -32572,7 +32560,7 @@ function armHint() {
     if (!G || G.phase !== 'turn' || G.el.screen.hidden) return;
     G.hints++;
     const b = G.bells[G.tune[G.step]];
-    showHand(b);
+    pointAt(b);
     wiggle(b, 0.5);
     say(WORDS.hint);
     armHint();
@@ -32763,23 +32751,11 @@ function finish(fresh) {
 }
 
 /* ---------- the hand that shows what to do ---------- */
-function showHand(b) {
+// It taps a bell, a little below its face (or between the bells, to say "tap them").
+function pointAt(b) {
   if (!G.slots.length) return;   // not laid out yet
-  const h = G.hand, s = Math.max(56, G.bw * 0.5);
-  h.style.width = s + 'px';
-  h.style.height = s * 1.25 + 'px';
-  // the fingertip, a little below the bell's face (or between the bells, to say "tap them")
-  const x = b ? b.x : G.W / 2, y = b ? b.y + b.w * 1.05 : G.slots[0].y + G.bw * 1.1;
-  h.hidden = false;
-  const base = `translate(${x - s * 0.28}px, ${y}px)`;
-  h.style.transform = base;
-  h.getAnimations().forEach((a) => a.cancel());
-  if (!REDUCED) h.animate([{ transform: `${base} translateY(30%)`, opacity: 0 }, { transform: base, opacity: 1, offset: 0.25 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.45 },
-    { transform: base, offset: 0.6 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.78 }, { transform: base, opacity: 1, offset: 0.9 }, { transform: base, opacity: 0 }],
-  { duration: 2600, easing: 'ease-in-out' }).onfinish = () => { h.hidden = true; };
-  else wait(2600, () => { h.hidden = true; });
+  showHand({ tap: b ? [b.x, b.y + b.w * 1.05] : [G.W / 2, G.slots[0].y + G.bw * 1.1], on: G.stage, size: Math.max(56, G.bw * 0.5) });
 }
-function hideHand() { if (!G.hand.hidden) { G.hand.getAnimations().forEach((a) => a.cancel()); G.hand.hidden = true; } }
 
 /* ---------- laying out: one row of bells, or two when that makes them bigger ---------- */
 function layout() {
@@ -32882,8 +32858,7 @@ addGame({
   build(el) {
     const stage = el.stage;
     stage.innerHTML = `<div class="ebl-light"></div><svg class="ebl-frame" aria-hidden="true"></svg><div class="ebl-bells"></div>
-      <div class="ebl-top"><div class="ebl-meter" aria-hidden="true"></div><div class="ebl-track"><button class="ebl-again" type="button" data-act="again">${REPLAY}</button><div class="ebl-dots" aria-hidden="true"></div></div></div>
-      <div class="ebl-hand" hidden>${HAND}</div>`;
+      <div class="ebl-top"><div class="ebl-meter" aria-hidden="true"></div><div class="ebl-track"><button class="ebl-again" type="button" data-act="again">${REPLAY}</button><div class="ebl-dots" aria-hidden="true"></div></div></div>`;
     const sizes = document.createElement('div');
     sizes.className = 'sizes';
     sizes.setAttribute('role', 'radiogroup');
@@ -32892,7 +32867,7 @@ addGame({
     G = {
       el, stage, sizes, n: LEVELS.some((l) => l.n === saved) ? saved : 3,
       top: stage.querySelector('.ebl-top'), frame: stage.querySelector('.ebl-frame'), bellLayer: stage.querySelector('.ebl-bells'),
-      dotRow: stage.querySelector('.ebl-dots'), again: stage.querySelector('.ebl-again'), hand: stage.querySelector('.ebl-hand'),
+      dotRow: stage.querySelector('.ebl-dots'), again: stage.querySelector('.ebl-again'),
       bells: [], dots: [], at: [], slots: [], timers: new Set(), gen: 0, notes: 0, phase: 'idle', done: [], tune: [], slips: 0, step: 0, W: 0, H: 0, bw: 100,
     };
     const meter = stage.querySelector('.ebl-meter');
@@ -34251,8 +34226,6 @@ function drawParty(c, S, ink, cake) {
     c.fill(ellP(S * (x - 0.025), S * (y - 0.035), S * 0.02, S * 0.03, -0.4));
   });
 }
-const HAND_SVG = `<svg viewBox="0 0 64 80" aria-hidden="true"><path d="M23 9c0-6 10-6 10 0v24c1-5 10-5 10 1v2c1-5 10-5 10 1v2c1-5 9-4 9 2v15c0 12-9 21-21 21h-5c-8 0-12-3-16-10L8 52c-3-5 3-10 8-6l7 7z" fill="#FFFFFF" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round"/>` +
-  `<path d="M33 34v10M43 37v8M53 40v7" stroke="${LINE_C}" stroke-width="2.5" stroke-linecap="round" opacity=".45"/></svg>`;
 const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <rect x="10" y="10" width="100" height="100" rx="18" fill="#3FA34A" ${INKLINE}/>
   <path d="M30 30H90V58H50V88H90" fill="none" stroke="#2A3350" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34817,31 +34790,18 @@ function armHint(ms) {
   clearTimeout(G.hintT);
   G.hintT = setTimeout(() => { if (G && E && !E.screen.hidden) hint(); }, ms);
 }
-function hideHand() {
-  if (!E) return;
-  E.hand.getAnimations().forEach((a) => a.cancel());
-  E.hand.hidden = true;
-}
 function hint() {
   if (!G || E.screen.hidden || G.won || G.walking) return;
   if (G.drag || !G.L) { armHint(6000); return; }
   armHint(15000);
   const last = G.path[G.path.length - 1], way = route(G.m, last, G.states[G.states.length - 1]);
   if (!way) return;
-  const pts = [last, ...way.slice(0, 3)].map(centre), r = E.stage.getBoundingClientRect(), hw = Math.round(Math.max(48, Math.min(80, G.L.cs * 0.75)));
+  const pts = [last, ...way.slice(0, 3)].map(centre);
   E.end.classList.add('hm-hint');
   later(() => E.end.classList.remove('hm-hint'), 3000);
   const next = G.m.key >= 0 && !G.states[G.states.length - 1].key ? G.spr.key : G.spr['errand' + G.states[G.states.length - 1].done] || G.spr.party;
   if (next) { next.classList.add('hm-hint'); later(() => next.classList.remove('hm-hint'), 3000); }
-  const hand = E.hand;
-  hand.style.width = hw + 'px';
-  hand.hidden = false;
-  const tip = (x, y) => `translate(${(r.left + x - hw * 0.4).toFixed(1)}px, ${(r.top + y - hw * 0.06).toFixed(1)}px)`;
-  const kf = [{ transform: tip(pts[0][0] + 20, pts[0][1] + 40), opacity: 0 }, { transform: tip(...pts[0]), opacity: 1, offset: 0.15 }];
-  pts.slice(1).forEach((p, k) => kf.push({ transform: tip(...p), opacity: 1, offset: 0.25 + (0.55 * (k + 1)) / (pts.length - 1) }));
-  kf.push({ transform: tip(...pts[pts.length - 1]), opacity: 0 });
-  const a = hand.animate(kf, { duration: REDUCED ? 1 : 2800, easing: 'ease-in-out' });
-  a.onfinish = () => { hand.hidden = true; };
+  showHand({ drag: pts, on: E.stage, size: Math.max(48, Math.min(80, G.L.cs * 0.75)) });
 }
 
 // ---------- the finger ----------
@@ -34930,8 +34890,6 @@ addGame({
   background: #57C15A; color: #fff; box-shadow: 0 0 0 2px var(--card); }
 #game-hedge-maze .hm-tick svg { width: 17px; height: 17px; stroke-width: 3.4; }
 #game-hedge-maze .hm-then { width: 0; height: 0; border-left: 10px solid var(--ink-soft); border-block: 8px solid transparent; opacity: .5; }
-#game-hedge-maze .hm-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-#game-hedge-maze .hm-hand svg { display: block; width: 100%; height: auto; }
 #game-hedge-maze .tools .size { padding: 4px 8px; }
 `,
   sounds: {
@@ -34964,9 +34922,6 @@ addGame({
     E.end = mk('span', 'hm-end');
     E.end.hidden = true;
     E.goals = mk('div', 'hm-goals');
-    E.hand = mk('div', 'hm-hand', el.screen);
-    E.hand.innerHTML = HAND_SVG;
-    E.hand.hidden = true;
     E.done = donePanel(el.tray, [
       { label: W.next, icon: 'arrow', primary: true, onClick: nextMaze },
       { label: W.again, icon: 'reset', onClick: againMaze },
@@ -35103,7 +35058,6 @@ const POT_SVG = (k) => `<svg viewBox="0 0 100 112" aria-hidden="true"><g stroke=
 const DROP_SVG = '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2C9 9 3 14 3 20a9 9 0 0 0 18 0c0-6-6-11-9-18z" fill="currentColor" stroke="#2A3350" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 const EMPTY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(38 10 9)"><path d="M2 7h15a7.5 6.5 0 0 1-15 0z" fill="#E3E9F3"/></g>
   <path d="M19 14c-1 1.5-1.6 2.5-1.6 3.3a1.6 1.6 0 0 0 3.2 0c0-.8-.6-1.8-1.6-3.3z" fill="#FF8C1A"/><path d="M15 18.5c-.7 1-1.1 1.7-1.1 2.2a1.1 1.1 0 0 0 2.2 0c0-.5-.4-1.2-1.1-2.2z" fill="#FF8C1A"/></svg>`;
-const HAND = `<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M22 66c-6-6-15-16-17-22-2-5 3-8 7-5l6 6V10c0-4 6-4 6 0v20c0-4 6-4 6 0v3c0-4 6-4 6 0v3c0-4 6-4 6 0v14c0 8-3 13-6 16z" fill="#FFE0C2" stroke="${INK_LINE}" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const LEVEL_ICON = (a, b, out) => `<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="${INK_LINE}" stroke-width="1.8" stroke-linejoin="round">
   ${a.map((c, i) => `<path transform="translate(${(i - (a.length - 1) / 2) * 11 + 15} 2) scale(.42)" d="M12 2C9 9 3 14 3 20a9 9 0 0 0 18 0c0-6-6-11-9-18z" fill="${c}"/>`).join('')}
   <path d="M6 22h28a14 10 0 0 1-28 0z" fill="#fff"/><ellipse cx="20" cy="22" rx="12" ry="3" fill="${out}"/></g>${b}</svg>`;
@@ -35200,7 +35154,7 @@ function startTarget(first) {
   saveState();
   armHint();
   later(() => say(prompt(t)), first ? 600 : 300);
-  if (first && !G.palette.length && !G.demoed && G.lvl === 1) { G.demoed = true; later(() => showHand('pot', used(t.mix)[0]), 1600); }
+  if (first && !G.palette.length && !G.demoed && G.lvl === 1) { G.demoed = true; later(() => showHow('pot', used(t.mix)[0]), 1600); }
 }
 
 // What to say for a colour: "Let's make orange!", and on the hardest level, which paints?
@@ -35574,7 +35528,7 @@ function mixed() {
   B.blobs = [];
   B.p = 0;
   clearTimeout(G.stirT);
-  G.el.hand.hidden = true;
+  hideHand();
   drawBowl();
   saveState();
   const t = target(), c = paint(B.done);
@@ -35679,12 +35633,12 @@ function guessed() {
 function armHint() { clearTimeout(G.hintT); G.hintT = setTimeout(() => { if (G.on) showHint(); }, 12000); }
 function stirHint() {
   wiggle(G.el.bowlCv);
-  if (!G.stirSaid) { G.stirSaid = true; say(WORDS.stir); showHand('stir'); }
+  if (!G.stirSaid) { G.stirSaid = true; say(WORDS.stir); showHow('stir'); }
 }
 function showHint() {
   if (!G.round || G.round.done || G.busy || G.press) { armHint(); return; }
   armHint();
-  if (drops(G.bowl.wait)) { showHand('stir'); return; }
+  if (drops(G.bowl.wait)) { showHow('stir'); return; }
   const t = target(), want = used(t.mix);
   if (G.guess && G.guess.picking) { want.forEach((k, i) => later(() => wiggle(potEl(k)), i * 250)); return; }
   // the recipe, as drops beside the picture
@@ -35694,7 +35648,7 @@ function showHint() {
   placeRecipe();
   if (!REDUCED) R.animate([{ transform: `${R.style.transform} scale(.3)`, opacity: 0 }, { transform: R.style.transform, opacity: 1 }], { duration: 300, easing: 'ease-out' });
   later(() => { R.hidden = true; }, 6500);
-  if (drops(G.bowl.done)) later(nudge, 600); else later(() => showHand('pot', want[0]), 500);
+  if (drops(G.bowl.done)) later(nudge, 600); else later(() => showHow('pot', want[0]), 500);
 }
 function placeRecipe() {
   const R = G.el.recipe, card = G.el.cards[G.round.cur];
@@ -35707,24 +35661,18 @@ function placeRecipe() {
   R.style.transform = `translate(${Math.round(rx)}px, ${Math.round(ry)}px)`;
 }
 // A hand shows what to do: tap a pot, or stir round the bowl.
-function showHand(kind, k) {
-  const H = G.el.hand, A = G.bowlAt;
-  if (REDUCED || !A || G.press) return;
-  H.getAnimations().forEach((a) => a.cancel());
-  H.hidden = false;
-  const at = (x, y, s = 1) => `translate(${(x - 27).toFixed(1)}px, ${(y - 10).toFixed(1)}px) scale(${s})`;
-  let run;
+function showHow(kind, k) {
+  const A = G.bowlAt;
+  if (!A || G.press) return;
   if (kind === 'pot' && k && potEl(k)) {
-    const h = G.potHome[k], ps = potEl(k).offsetWidth, x = h.x + ps / 2, y = h.y + ps * 0.7;
-    run = H.animate([{ transform: at(x, y + 60), opacity: 0 }, { transform: at(x, y), opacity: 1, offset: 0.3 }, { transform: at(x, y, 0.85), offset: 0.45 }, { transform: at(x, y), offset: 0.6 },
-      { transform: at(x, y, 0.85), offset: 0.72 }, { transform: at(x, y), offset: 0.85 }, { transform: at(x, y + 40), opacity: 0 }], { duration: 2200, easing: 'ease-in-out', fill: 'both' });
+    const h = G.potHome[k], ps = potEl(k).offsetWidth;
+    showHand({ tap: [h.x + ps / 2, h.y + ps * 0.7], on: G.el.stage });
     wiggle(potEl(k));
-  } else {
-    const pts = [];
-    for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 4; pts.push({ transform: at(A.cx + Math.cos(a) * A.rx * 0.55, A.cy + A.ry * 0.2 + Math.sin(a) * A.ry * 0.6), opacity: i === 0 || i === 16 ? 0 : 1 }); }
-    run = H.animate(pts, { duration: 2400, easing: 'linear', fill: 'both' });
+    return;
   }
-  run.onfinish = () => { H.hidden = true; };
+  const way = [];
+  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 4; way.push([A.cx + Math.cos(a) * A.rx * 0.55, A.cy + A.ry * 0.2 + Math.sin(a) * A.ry * 0.6]); }
+  showHand({ drag: way, on: G.el.stage });
 }
 
 // ---------- fingers ----------
@@ -35743,7 +35691,6 @@ function onDown(e) {
   } else return;
   e.preventDefault();
   try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* it works without */ }
-  G.el.hand.hidden = true;
   armHint();
 }
 function onMove(e) {
@@ -35871,7 +35818,6 @@ addGame({
     }
     #game-mix-a-color .mx-rc { display: flex; gap: 2px; }
     #game-mix-a-color .mx-rc svg { width: 26px; height: 32px; }
-    #game-mix-a-color .mx-hand { position: absolute; left: 0; top: 0; z-index: 70; width: 76px; height: 89px; pointer-events: none; transform-origin: 27px 10px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
     @media (max-width: 600px) { #game-mix-a-color .mx-palette i { width: 20px; height: 20px; } #game-mix-a-color .mx-palette { gap: 4px; padding: 6px 10px; } }
   `,
   sounds: {
@@ -35910,15 +35856,11 @@ addGame({
     const recipe = document.createElement('div');
     recipe.className = 'mx-recipe';
     recipe.hidden = true;
-    const hand = document.createElement('div');
-    hand.className = 'mx-hand';
-    hand.innerHTML = HAND;
-    hand.hidden = true;
-    el.stage.append(bowlCv, empty, go, palette, recipe, hand);
+    el.stage.append(bowlCv, empty, go, palette, recipe);
     const done = donePanel(el.tray, [{ label: WORDS.next, icon: 'arrow', primary: true, onClick: () => { if (G && G.round) { sfx.whoosh(); newRound(); } } }]);
     const st = loadState();
     G = {
-      el: { ...el, sizes, bowlCv, empty, go, palette, recipe, hand, done, pots: [], cards: [] },
+      el: { ...el, sizes, bowlCv, empty, go, palette, recipe, done, pots: [], cards: [] },
       lvl: st.lvl, palette: st.palette, round: st.round, bowl0: st.bowl, bowl: freshBowl(), guess: null, press: null, busy: false,
       on: false, timers: new Set(), hintT: 0, stirT: 0, raf: 0, misses: 0, demoed: false, stirSaid: false, reveal: null,
     };
@@ -35951,11 +35893,10 @@ addGame({
     clearTimers();
     cancelAnimationFrame(G.raf);
     G.raf = 0;
-    G.el.hand.hidden = true;
     G.el.recipe.hidden = true;
     G.el.stage.querySelectorAll('.mx-drop, .mx-fly').forEach((d) => { d.getAnimations().forEach((a) => { a.onfinish = a.oncancel = null; a.cancel(); }); d.remove(); });
     // the script's own animations (the cards' gentle bob is CSS, and stays)
-    [G.el.bowlCv, G.el.empty, G.el.hand, G.el.recipe, ...G.el.pots, ...G.el.cards, ...G.el.cards.map((c) => c.querySelector('.mx-swatch'))]
+    [G.el.bowlCv, G.el.empty, G.el.recipe, ...G.el.pots, ...G.el.cards, ...G.el.cards.map((c) => c.querySelector('.mx-swatch'))]
       .forEach((x) => x.getAnimations().forEach((a) => { if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel(); }));
     const B = G.bowl;
     if (B.auto || B.p > 0) { B.auto = null; }
@@ -36599,8 +36540,7 @@ function build(el) {
   el.stage.classList.add('pd-stage');
   el.stage.innerHTML = `<canvas class="pd-board"></canvas><div class="pd-taps"></div><div class="pd-ghosts"></div>
     <div class="pd-tray" role="group"></div><div class="pd-card"><canvas class="pd-pic"></canvas><canvas class="pd-wash"></canvas></div>
-    <canvas class="pd-float" hidden></canvas><canvas class="pd-carry" hidden></canvas>
-    <svg class="pd-hand" viewBox="0 0 60 60" hidden aria-hidden="true"><path d="M22 56c-6-6-12-14-14-20-1-4 3-6 6-3l6 6V10a4 4 0 0 1 8 0v18a4 4 0 0 1 8 0v3a4 4 0 0 1 8 0v3a4 4 0 0 1 8 0v10c0 6-3 10-6 12Z" fill="#FFE0C2" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/></svg>`;
+    <canvas class="pd-float" hidden></canvas>`;
   G.cv = el.stage.querySelector('.pd-board');
   G.tapsEl = el.stage.querySelector('.pd-taps');
   G.ghostsEl = el.stage.querySelector('.pd-ghosts');
@@ -36609,8 +36549,6 @@ function build(el) {
   G.picCv = el.stage.querySelector('.pd-pic');
   G.washCv = el.stage.querySelector('.pd-wash');
   G.floatCv = el.stage.querySelector('.pd-float');
-  G.hand = el.stage.querySelector('.pd-hand');
-  G.carry = el.stage.querySelector('.pd-carry');
   G.sizes = document.createElement('div');
   G.sizes.className = 'sizes pd-sizes';
   G.clearBtn = document.createElement('button');
@@ -37308,42 +37246,20 @@ function slotMid(id) {
 }
 // The hand picks a part up at a and carries it to z, the part faded in its fingers.
 function handMove(a, z, part) {
-  if (REDUCED) return;
-  const h = G.hand, S = Math.max(48, G.cell * 0.7), C = G.cell;
-  h.style.width = h.style.height = `${S}px`;
-  h.removeAttribute('hidden');  // an svg has no .hidden
-  const at = (p, s) => `translate(${(p.x - S * 0.35).toFixed(1)}px, ${(p.y - S * 0.12).toFixed(1)}px) scale(${s})`;
-  const frames = (f) => [
-    { transform: f(a, 1), opacity: 0 }, { transform: f(a, 1), opacity: 1, offset: 0.12 }, { transform: f(a, 0.88), offset: 0.22 },
-    { transform: f(z, 0.88), offset: 0.7 }, { transform: f(z, 1), opacity: 1, offset: 0.82 }, { transform: f(z, 1), opacity: 0 },
-  ];
-  const opts = { duration: 2200, easing: 'ease-in-out', iterations: 2 };
-  const run = h.animate(frames(at), opts);
-  run.onfinish = run.oncancel = () => h.setAttribute('hidden', '');
+  const C = G.cell;
+  let carry = null;
   if (part) {
-    const c = fitCanvas(G.carry, C);
-    c.clearRect(0, 0, C, C);
+    carry = document.createElement('canvas');
+    const c = fitCanvas(carry, C);
     c.scale(C, C);
-    c.globalAlpha = 0.75;
     drawPart(c, part, 2.4 / C);
-    G.carry.removeAttribute('hidden');
-    const carried = G.carry.animate(frames((p, s) => `translate(${(p.x - C / 2).toFixed(1)}px, ${(p.y - C / 2).toFixed(1)}px) scale(${s})`), opts);
-    carried.onfinish = carried.oncancel = () => G.carry.setAttribute('hidden', '');
   }
+  showHand({ drag: [a, z], carry, on: G.el.stage, size: Math.max(48, C * 0.7), times: 2 });
 }
+// The taps glow, and the hand taps at p.
 function handTap(p) {
   G.tapsEl.querySelectorAll('.pd-tap').forEach((b) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); });
-  if (REDUCED) return;
-  const h = G.hand, S = Math.max(48, G.cell * 0.7);
-  h.style.width = h.style.height = `${S}px`;
-  h.removeAttribute('hidden');  // an svg has no .hidden
-  const at = (s, dy) => `translate(${(p.x - S * 0.35).toFixed(1)}px, ${(p.y - S * 0.12 + dy).toFixed(1)}px) scale(${s})`;
-  const run = h.animate([{ transform: at(1, 30), opacity: 0 }, { transform: at(1, 10), opacity: 1, offset: 0.3 }, { transform: at(0.85, 0), offset: 0.5 }, { transform: at(1, 10), opacity: 1, offset: 0.7 }, { transform: at(1, 30), opacity: 0 }],
-    { duration: 1400, iterations: 2 });
-  run.onfinish = run.oncancel = () => h.setAttribute('hidden', '');
-}
-function hideHand() {
-  [G.hand, G.carry].forEach((e) => { e.getAnimations().forEach((a) => a.cancel()); e.setAttribute('hidden', ''); });
+  showHand({ tap: p, on: G.el.stage, size: Math.max(48, G.cell * 0.7), times: 2 });
 }
 function startWords() {
   if (!G) return;
@@ -37410,8 +37326,6 @@ addGame({
     #game-paint-drop .pd-wash { position: absolute; left: 8px; top: 8px; animation: pd-glow 2.2s ease-in-out infinite; pointer-events: none; }
     @keyframes pd-glow { 0%, 100% { opacity: 0; } 50% { opacity: .85; } }
     #game-paint-drop .pd-float { pointer-events: none; z-index: 5; filter: drop-shadow(0 8px 8px rgba(30, 41, 68, .35)); }
-    #game-paint-drop .pd-carry { pointer-events: none; z-index: 5; }
-    #game-paint-drop .pd-hand { pointer-events: none; z-index: 6; overflow: visible; filter: drop-shadow(0 3px 3px rgba(30, 41, 68, .3)); }
     #game-paint-drop .pd-blob { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: 0 0 0 3px #2A3350; z-index: 7; pointer-events: none; }
     #game-paint-drop .pd-sizes .size { padding: 4px 8px; }
     @media (max-width: 600px) { #game-paint-drop .pd-sizes { gap: 4px; flex-wrap: nowrap; } #game-paint-drop .pd-sizes .size { padding: 3px 5px; } }
@@ -39637,11 +39551,6 @@ function dieSVG(v, used = 0, color = LINE_C) {
 }
 const PERSON = (x, c) => `<circle cx="${x}" cy="13" r="7" fill="${c}" stroke="${LINE_C}" stroke-width="2.5"/><path d="M${x - 10} 36c0-8 4-13 10-13s10 5 10 13z" fill="${c}" stroke="${LINE_C}" stroke-width="2.5" stroke-linejoin="round"/>`;
 const playersIcon = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${n === 1 ? PERSON(20, '#FF8FBF') : PERSON(11, '#FF8FBF') + PERSON(29, '#64B5F0')}</svg>`;
-const HAND = `<svg viewBox="0 0 70 92" aria-hidden="true"><g transform="rotate(-16 24 4)" fill="#FFD3B0" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round">
-  <rect x="16" y="3" width="16" height="48" rx="8"/>
-  <path d="M14 44c0-6 4-8 8-8h28c6 0 10 4 10 10v14c0 15-10 26-24 26h-2c-12 0-20-9-20-21z"/>
-  <path d="M33 37c0-5 3-7 6-7s6 2 6 7M44 39c0-5 3-7 6-7s6 2 6 7" fill="none"/>
-  <path d="M15 62c-6-2-9-8-6-13s9-4 13 0l12 10c3 3 2 8-2 9z"/></g></svg>`;
 const HAT = `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3L6 40h28z" fill="#FFD447" stroke="${LINE_C}" stroke-width="3" stroke-linejoin="round"/>
   <path d="M13 22l14 0M10 31l20 0" stroke="#EF3E5C" stroke-width="4"/><circle cx="20" cy="4" r="4.5" fill="#EF3E5C" stroke="${LINE_C}" stroke-width="2.5"/></svg>`;
 
@@ -40363,34 +40272,24 @@ function popNumber(k) {
 }
 
 /* ---------- hints: the hand shows what to tap ---------- */
-function showHand(x, y) {
-  const h = E.hand, p = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  h.getAnimations().forEach((a) => a.cancel());
-  h.hidden = false;
-  if (REDUCED) { h.style.transform = p; h.style.opacity = '1'; later(() => { h.hidden = true; }, 1600); return; }
-  const a = h.animate([{ transform: `${p} scale(1.1)`, opacity: 0 }, { transform: `${p} scale(1.1)`, opacity: 1, offset: 0.25 }, { transform: `${p} scale(.9)`, opacity: 1, offset: 0.45 },
-    { transform: `${p} scale(1.1)`, opacity: 1, offset: 0.65 }, { transform: `${p} scale(.9)`, opacity: 1, offset: 0.8 }, { transform: `${p} scale(1.1)`, opacity: 0 }], { duration: 1500, easing: 'ease-in-out' });
-  a.onfinish = () => { h.hidden = true; };
-}
-function hideHand() { if (!E) return; E.hand.getAnimations().forEach((a) => a.cancel()); E.hand.hidden = true; }
 function hint() {
   if (!G || !G.geo || G.away) return;
-  const g = G.geo, b = E.stage.getBoundingClientRect();
+  const g = G.geo;
   if (G.phase === 'roll' && !isAuto()) {
     const r = E.dice[0].getBoundingClientRect();
     if (!REDUCED) E.dice.forEach((d, k) => { if (k < G.dice) d.animate([0, -12, 10, -6, 3, 0].map((v) => ({ transform: `rotate(${v}deg)` })), { duration: 700 }); });
-    showHand(r.left - b.left + r.width * 0.55, r.top - b.top + r.height * 0.55);
+    showHand({ tap: [r.left + r.width * 0.55, r.top + r.height * 0.55] });
     say(SAY.tapDie);
   } else if (G.phase === 'hop') {
     const i = G.mover, next = G.pos[i] + 1, q = next > G.n ? g.party : g.cell(next);
     nudgeNext();
-    showHand(q.x, q.y);
+    showHand({ tap: [q.x, q.y], on: E.stage });
     if (G.hints <= 1) say(SAY.hop);
   } else if (G.phase === 'choose') {
     let i = [0, 1].find((k) => G.specials[landing(k)] === 'flower');
     if (i === undefined) i = G.pos[0] <= G.pos[1] ? 0 : 1;
     E.snails.forEach((s) => hopIn(s.el, s.at));
-    showHand(E.snails[i].x, E.snails[i].y - g.snail * 0.3);
+    showHand({ tap: [E.snails[i].x, E.snails[i].y - g.snail * 0.3], on: E.stage });
     if (G.hints <= 1) say(SAY.choose);
   }
 }
@@ -40524,8 +40423,6 @@ addGame({
     #game-snail-parade .sp-sum { display: flex; gap: .3em; padding: .1em .5em; border-radius: .6em; background: #FFFFFF; color: #2A3350;
       box-shadow: 0 0 0 3px #2A3350; font: 800 24px/1.1 var(--font-display); }
     #game-snail-parade .sp-sum b { color: #EF3E5C; }
-    #game-snail-parade .sp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
-    #game-snail-parade .sp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
     #game-snail-parade .game-tools .sizes { gap: 6px; flex-wrap: nowrap; }
     #game-snail-parade .tools .size { padding: 4px 9px 4px 4px; gap: 4px; }
     #game-snail-parade .tools .size svg { width: 28px; height: 28px; }
@@ -40590,11 +40487,6 @@ addGame({
     dice.append(E.sum, row);
     E.strip.append(E.faces[0], dice, E.faces[1]);
     el.stage.append(E.strip);
-    E.hand = document.createElement('div');
-    E.hand.className = 'sp-hand';
-    E.hand.hidden = true;
-    E.hand.innerHTML = HAND;
-    el.stage.append(E.hand);
     E.who = document.createElement('button');
     E.who.type = 'button';
     E.who.className = 'btn icon sp-who';
@@ -41397,30 +41289,14 @@ function demo() {
   if (!G.shown || !R || R.done || store.get('taught', false) || R.slots.some((s) => s.got >= 0)) return;
   const it = matchFor(R.slots[0]);
   if (!it) return;
-  const sb = G.el.stage.getBoundingClientRect(), b = G.slots[0].getBoundingClientRect();
-  const fx = b.left - sb.left + b.width / 2, fy = b.top - sb.top + b.height / 2;
-  const at = (x, y, s = 1) => `translate(${(x - 30).toFixed(1)}px, ${(y - 3).toFixed(1)}px) scale(${s})`;
-  G.hand.hidden = false;
   pulse(0);
-  if (REDUCED) { G.hand.style.transform = at(it.cx, it.cy); ping(it); G.handOff = setTimeout(stopHand, 2600); return; }
-  G.handAnim = G.hand.animate([
-    { transform: at(fx, fy), opacity: 0 },
-    { transform: at(fx, fy), opacity: 1, offset: 0.12 },
-    { transform: at(it.cx, it.cy), opacity: 1, offset: 0.5 },
-    { transform: at(it.cx, it.cy, 0.86), opacity: 1, offset: 0.6 },
-    { transform: at(it.cx, it.cy), opacity: 1, offset: 0.7 },
-    { transform: at(it.cx, it.cy, 0.86), opacity: 1, offset: 0.78 },
-    { transform: at(it.cx, it.cy), opacity: 1, offset: 0.86 },
-    { transform: at(it.cx, it.cy), opacity: 0 },
-  ], { duration: 2800, easing: 'ease-in-out', fill: 'both' });
-  G.handAnim.onfinish = stopHand;
-  G.handOff = setTimeout(() => ping(it), 1500);
+  showHand({ tap: [it.cx, it.cy], from: G.slots[0], on: G.el.stage });
+  G.handOff = setTimeout(() => ping(it), REDUCED ? 0 : 1500);
 }
 function stopHand() {
   if (!G) return;
   clearTimeout(G.handOff);
-  if (G.handAnim) { G.handAnim.onfinish = null; G.handAnim.cancel(); G.handAnim = null; }
-  G.hand.hidden = true;
+  hideHand();
 }
 
 /* ---------- rounds ---------- */
@@ -41506,7 +41382,6 @@ const LEVEL_ICONS = {
   5: STAR_FACE(9.5, 24, 8.4) + STAR_FACE(20, 15, 8.4) + STAR_FACE(30.5, 24, 8.4),
   6: `<path d="${BLOB}" transform="translate(2 18) scale(.17)" fill="#FF7FB0" stroke="#2A3350" stroke-width="12"/><path d="${BLOB}" transform="translate(13 5) scale(.27)" fill="#4BA6E6" stroke="#2A3350" stroke-width="8"/>`,
 };
-const HAND = `<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M24 7c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3v23.5c1.2-2.4 3.6-3.6 6-3 2.6.6 4.2 2.8 4.3 5.4 1.3-1.8 3.6-2.6 5.8-2 2.4.7 3.9 3 3.9 5.5v14.3C56 64 47.6 71 38.4 71H33c-6.4 0-11.3-3-14.5-8.5L7.6 44.2c-1.7-3-.8-6.6 2-8.2 2.8-1.6 6.3-.7 8 2L24 46z" fill="#fff" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/><path d="M36 30v10M46.3 33v8" fill="none" stroke="#2A3350" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 
 const P = '#game-sticker-seek';
 addGame({
@@ -41552,8 +41427,6 @@ addGame({
       box-shadow: 0 0 0 3px rgba(255, 255, 255, .75), 0 0 22px 4px rgba(255, 200, 61, .85); animation: ss-pulse 1.1s ease-in-out 3 both; }
     @keyframes ss-pulse { 0%, 100% { transform: scale(.85); opacity: 0; } 50% { transform: scale(1.05); opacity: 1; } }
     @media (max-width: 520px) { ${P} .bar-title h2 { visibility: hidden; } }
-    ${P} .ss-hand { position: absolute; left: 0; top: 0; width: 60px; height: 72px; pointer-events: none; z-index: 30; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    ${P} .ss-hand svg { width: 100%; height: 100%; }
   `,
   sounds: {
     // a sticker picked off the scene: a pop and a bell, a little higher for each one on the card
@@ -41568,12 +41441,11 @@ addGame({
     el.stage.innerHTML = `<canvas class="ss-scene"></canvas><div class="ss-items"></div>
       <div class="ss-card" role="group"><span class="ss-glass">${GLASS}</span>
         ${[0, 1, 2].map((i) => `<button class="ss-slot" type="button" data-i="${i}"><span class="ss-want"></span><canvas class="ss-got"></canvas><span class="ss-tick">${STAR}</span></button>`).join('')}
-      </div><div class="ss-hand" hidden>${HAND}</div>`;
+      </div>`;
     G.scene = el.stage.querySelector('.ss-scene');
     G.items = el.stage.querySelector('.ss-items');
     G.card = el.stage.querySelector('.ss-card');
     G.slots = [...el.stage.querySelectorAll('.ss-slot')];
-    G.hand = el.stage.querySelector('.ss-hand');
     G.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => startRound(makeRound(level(), null)) }]);
     G.sizes = document.createElement('div');
     G.sizes.className = 'sizes';
@@ -41703,7 +41575,6 @@ function levelIcon(n) {
   if (n === 5) return SV(frame(2, 13, 11, 14, '#FFE3EC') + frame(14.5, 13, 11, 14, '#BFE6FF') + frame(27, 13, 11, 14, '#E2F5D5'));
   return SV(frame(2, 15, 11, 14, '#FFE3EC') + frame(14.5, 15, 11, 14, '#C9CFDD') + frame(27, 15, 11, 14, '#E2F5D5') + `<path d="M20 3l1.6 3.6 3.9.6-2.9 2.6.8 3.8L20 11.7l-3.4 1.9.8-3.8-2.9-2.6 3.9-.6z" fill="#FFD447" stroke="#2A3350" stroke-width="1.4" stroke-linejoin="round"/>`);
 }
-const HAND = `<svg viewBox="0 0 64 76" aria-hidden="true"><path d="M22 4c3.6 0 6.4 2.8 6.4 6.4V30l2.4-1.2c3.2-1.4 6.8 0 8 3.2l.4 1.2 1.8-.6c3.2-1 6.6.6 7.6 3.8l.4 1.2c3-.6 6 1.2 6.8 4.2 2.2 8 1 16.4-3.6 23L50 74H22L9.6 57c-2.2-3-1.6-7 1.2-9.2 2.8-2.4 7-2 9.4.8l-4.6-2.2V10.4C15.6 6.8 18.4 4 22 4z" fill="#fff" stroke="#2A3350" stroke-width="3.2" stroke-linejoin="round"/><path d="M28.4 30v12M39.6 35v8M49.4 40v6" fill="none" stroke="#2A3350" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
 /* ---------- stories: made, checked when read back, kept ---------- */
 const sceneIds = () => ART_DATA.scenes.map((s) => s.id);
@@ -42030,7 +41901,6 @@ addGame({
     #game-story-stage .ss-card canvas { display: block; border-radius: 12px; pointer-events: none; }
     #game-story-stage .ss-card.in { cursor: default; box-shadow: 0 0 0 3px #57C15A, var(--shadow); z-index: 1; }
     #game-story-stage .ss-card.up { z-index: 5; box-shadow: 0 0 0 3px #2A3350, 0 14px 22px -8px rgba(30, 41, 68, .5); }
-    #game-story-stage .ss-hand { position: absolute; left: 0; top: 0; width: 64px; height: 76px; pointer-events: none; z-index: 50; opacity: 0; filter: drop-shadow(0 4px 4px rgba(30,41,68,.3)); }
     #game-story-stage .ss-pulse { animation: ss-pulse .9s ease-in-out 3; }
     @keyframes ss-pulse { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
     #game-story-stage .tray { padding-block: 2px 12px; }
@@ -42102,8 +41972,6 @@ function build(el) {
     <p></p><div class="row"><button type="button" class="ok">${ICONS.yes}</button><button type="button" class="nope">${ICONS.no}</button></div></div>`;
   S.ask.querySelector('.ok').addEventListener('click', () => { S.asked = true; closeAsk(); startRec(); });
   S.ask.querySelector('.nope').addEventListener('click', () => { S.micOff = true; closeAsk(); sfx.tap(); renderRail(); });
-  S.hand = mk('div', 'ss-hand');
-  S.hand.innerHTML = HAND;
   // the bar: how many pictures, and the stories she kept
   S.levelEl = document.createElement('div');
   S.levelEl.className = 'sizes';
@@ -42193,7 +42061,7 @@ function hide() {
   closeAsk();
   S.timers.forEach(clearTimeout);
   S.timers.clear();
-  S.hand.getAnimations().forEach((a) => a.cancel());
+  hideHand();
   selectItem(null);
   S.open = false;
   sprites.forEach((c) => { c.width = c.height = 0; });
@@ -43071,18 +42939,14 @@ function pulse(e) {
   e.classList.add('ss-pulse');
   e.addEventListener('animationend', () => e.classList.remove('ss-pulse'), { once: true });
 }
+// The hand brings the princess up from the tray onto the picture.
 function handHint() {
-  if (REDUCED || !S.L || S.show || S.pz || S.gallery || S.drag) return;
-  const pb = S.tray.querySelector('.princess'), st = S.el.stage.getBoundingClientRect();
+  if (!S.L || S.show || S.pz || S.gallery || S.drag) return;
+  const pb = S.tray.querySelector('.princess');
   if (!pb || S.tray.hidden) return;
   pb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  const a = mid(pb), L = S.L, hw = S.hand.offsetWidth, hh = S.hand.offsetHeight;
-  const at = (x, y) => `translate(${x - st.left - hw * 0.34}px, ${y - st.top - hh * 0.05}px)`;
-  const bx = st.left + L.px + L.pw / 2, by = st.top + L.py + L.ph * 0.6;
-  S.hand.animate([
-    { transform: at(a[0], a[1]), opacity: 0 }, { transform: at(a[0], a[1]), opacity: 1, offset: 0.15 },
-    { transform: at(bx, by), opacity: 1, offset: 0.7 }, { transform: at(bx, by), opacity: 0 },
-  ], { duration: 1600, iterations: 2, easing: 'ease-in-out' });
+  const L = S.L;
+  showHand({ drag: [pb, [L.px + L.pw / 2, L.py + L.ph * 0.6]], on: S.el.stage, times: 2 });
   pulse(pb);
 }
 function armHint() {
@@ -43163,9 +43027,6 @@ function layout() {
   placePicker();
   placeAsk();
   placeTools();
-  const hs = 60;
-  S.hand.style.width = hs + 'px';
-  S.hand.style.height = hs * 1.19 + 'px';
   if (S.show) layoutShow();
   if (S.pz) layoutPuzzle();
 }
@@ -43430,11 +43291,6 @@ function frameSVG(n, cap, colors) {
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${out}</svg>`;
 }
 const capOf = (n) => (n <= 5 ? 5 : n <= 10 ? 10 : 20);
-const HAND = `<svg viewBox="0 0 70 92" aria-hidden="true"><g transform="rotate(-16 24 4)" fill="#FFD3B0" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round">
-  <rect x="16" y="3" width="16" height="48" rx="8"/>
-  <path d="M14 44c0-6 4-8 8-8h28c6 0 10 4 10 10v14c0 15-10 26-24 26h-2c-12 0-20-9-20-21z"/>
-  <path d="M33 37c0-5 3-7 6-7s6 2 6 7M44 39c0-5 3-7 6-7s6 2 6 7" fill="none"/>
-  <path d="M15 62c-6-2-9-8-6-13s9-4 13 0l12 10c3 3 2 8-2 9z"/></g></svg>`;
 const BUBBLE = (more) => {
   const cake = (x, y) => `<path d="M${x - 7} ${y}h14l-2.5 9h-9z" fill="#7FC3F0" stroke="${LINE_C}" stroke-width="2"/><circle cx="${x}" cy="${y - 2}" r="7.5" fill="#FF8FBF" stroke="${LINE_C}" stroke-width="2"/>`;
   const pile = more ? [[34, 52], [50, 52], [66, 52], [42, 38], [58, 38], [50, 24]] : [[50, 50]];
@@ -43918,7 +43774,7 @@ TASKS.cups = {
     const i = T.saucers.indexOf(null), it = T.cups.find((c) => c.seat === undefined);
     if (i < 0 || !it) return;
     ring(T.seats[i].x, T.seats[i].py, T.seats[i].size * 0.5);
-    showHand({ x: it.x, y: it.y }, { x: T.seats[i].x, y: T.seats[i].py }, it);
+    showHow({ x: it.x, y: it.y }, { x: T.seats[i].x, y: T.seats[i].py }, it);
   },
 };
 
@@ -43954,7 +43810,7 @@ TASKS.count = {
       later(() => { T.cakes.forEach((c, i) => later(() => hop(c.el, c.el.style.transform), i * 40)); finish(T, words(SAY.countDone, { n: T.n }), mid(E.badge)); }, 700);
     }
   },
-  hint(T) { const it = T.cakes.find((c) => !c.counted); if (it) { ring(it.x, it.y, it.size * 0.6); showHand({ x: it.x, y: it.y }); } },
+  hint(T) { const it = T.cakes.find((c) => !c.counted); if (it) { ring(it.x, it.y, it.size * 0.6); showHow({ x: it.x, y: it.y }); } },
 };
 
 // How many? Cakes on a plate, and three cards: dots (age 4), fingers (age 4), or numbers (with dots at 5).
@@ -44161,7 +44017,7 @@ TASKS.tray = {
     if (k < 0 || !it) return;
     const p = T.tray.cells[k];
     ring(p.x, p.y, T.tray.cell * 0.55);
-    showHand({ x: it.x, y: it.y }, p, it);
+    showHow({ x: it.x, y: it.y }, p, it);
   },
   begin(T) { say(words({ en: '{n} cakes. ' + SAY.tray.en, pt: '{n} bolos. ' + SAY.tray.pt }, { n: T.pre })); },
 };
@@ -44207,7 +44063,7 @@ TASKS.make5 = {
     const k = T.cells.indexOf(null), it = [...T.pink, ...T.yellow].find((c) => c.cell === undefined);
     if (k < 0 || !it) return;
     ring(T.tray.cells[k].x, T.tray.cells[k].y, T.tray.cell * 0.55);
-    showHand({ x: it.x, y: it.y }, T.tray.cells[k], it);
+    showHow({ x: it.x, y: it.y }, T.tray.cells[k], it);
   },
 };
 function showSum(T, box) {
@@ -44364,7 +44220,7 @@ TASKS.share = {
     const lo = counts.indexOf(Math.min(...counts)), hi = counts.indexOf(Math.max(...counts));
     const from = left || T.cakes.find((c) => c.at === hi), p = T.small[lo];
     if (!from || (!left && lo === hi)) return;
-    showHand({ x: from.x, y: from.y }, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, from);
+    showHow({ x: from.x, y: from.y }, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, from);
   },
 };
 function shareLabels(T) {
@@ -44393,28 +44249,11 @@ function ring(x, y, r) {
   if (G.task) (G.task.rings ||= []).push(el);
 }
 // The hand: a tap at from, or a drag from from to to, carrying a see-through copy of a thing.
-function showHand(from, to, thing) {
-  const h = E.hand;
-  h.getAnimations().forEach((a) => a.cancel());
-  const ghost = h.querySelector('canvas');
-  if (thing && to) {
-    drawThing(ghost, thing.kind, thing.look, thing.size);
-    ghost.style.left = -thing.size / 2 + 'px';
-    ghost.style.top = -thing.size / 2 + 'px';
-    ghost.hidden = false;
-  } else ghost.hidden = true;
-  const p = (q) => `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
-  h.hidden = false;
-  if (REDUCED) { h.style.transform = p(to || from); h.style.opacity = '1'; later(() => { h.hidden = true; }, 1600); return; }
-  const frames = to
-    ? [{ transform: `${p(from)} scale(1.1)`, opacity: 0 }, { transform: `${p(from)} scale(1.1)`, opacity: 1, offset: 0.15 }, { transform: `${p(from)} scale(.95)`, opacity: 1, offset: 0.25 },
-      { transform: `${p(to)} scale(.95)`, opacity: 1, offset: 0.75 }, { transform: `${p(to)} scale(1.1)`, opacity: 1, offset: 0.85 }, { transform: `${p(to)} scale(1.1)`, opacity: 0 }]
-    : [{ transform: `${p(from)} scale(1.1)`, opacity: 0 }, { transform: `${p(from)} scale(1.1)`, opacity: 1, offset: 0.25 }, { transform: `${p(from)} scale(.9)`, opacity: 1, offset: 0.45 },
-      { transform: `${p(from)} scale(1.1)`, opacity: 1, offset: 0.65 }, { transform: `${p(from)} scale(.9)`, opacity: 1, offset: 0.8 }, { transform: `${p(from)} scale(1.1)`, opacity: 0 }];
-  const a = h.animate(frames, { duration: to ? 2000 : 1500, easing: 'ease-in-out' });
-  a.onfinish = () => { h.hidden = true; };
+function showHow(from, to, thing) {
+  let carry = null;
+  if (thing && to) { carry = document.createElement('canvas'); drawThing(carry, thing.kind, thing.look, thing.size); }
+  showHand(to ? { drag: [from, to], carry, on: E.stage } : { tap: from, on: E.stage });
 }
-function hideHand() { E.hand.getAnimations().forEach((a) => a.cancel()); E.hand.hidden = true; }
 // Nothing done for a while: a hint, then a longer wait before the next one, and no more than three.
 function armHint() {
   if (!G) return;
@@ -44725,9 +44564,6 @@ addGame({
     #game-tea-count .tp-bubble::before { width: 14px; height: 14px; left: 4px; bottom: -14px; }
     #game-tea-count .tp-bubble::after { width: 8px; height: 8px; left: -6px; bottom: -26px; }
     #game-tea-count .tp-bubble svg { display: block; width: 100%; height: auto; }
-    #game-tea-count .tp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
-    #game-tea-count .tp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    #game-tea-count .tp-hand canvas { position: absolute; opacity: .55; }
     @media (max-width: 600px) { #game-tea-count .tools .size { padding: 4px 8px 4px 4px; } }
   `,
   sounds: {
@@ -44757,11 +44593,7 @@ addGame({
     E.bubble = document.createElement('div');
     E.bubble.className = 'tp-bubble';
     E.bubble.hidden = true;
-    E.hand = document.createElement('div');
-    E.hand.className = 'tp-hand';
-    E.hand.hidden = true;
-    E.hand.innerHTML = `<canvas></canvas>${HAND}`;
-    el.stage.append(E.back, E.flags, E.front, E.badge, E.sum, E.bubble, E.hand);
+    el.stage.append(E.back, E.flags, E.front, E.badge, E.sum, E.bubble);
     E.levels = document.createElement('div');
     E.levels.className = 'sizes';
     E.levels.setAttribute('role', 'radiogroup');
@@ -45200,9 +45032,6 @@ const TOYBOX = `<svg viewBox="0 0 200 170" aria-hidden="true">
   <path d="${starD(100, 120, 27, 12)}" fill="#FFD447" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>
   <circle cx="46" cy="140" r="7" fill="#4BA6E6" stroke="${OUT}" stroke-width="3.5"/><circle cx="154" cy="140" r="7" fill="#57C15A" stroke="${OUT}" stroke-width="3.5"/>
   <path d="M40 106l5 -7 5 7M150 104l5 -7 5 7" fill="none" stroke="#FFD447" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-// A pointing hand: the hint that shows what to do. Its fingertip is at (27, 3) of 64 x 72.
-const HAND = `<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M22 34V9a5 5 0 0 1 10 0v21a4.6 4.6 0 0 1 9 .5a4.6 4.6 0 0 1 9 1.5a4.2 4.2 0 0 1 8 2.5V50c0 11-7 18-18 18H34c-8 0-12-4-16-10L8 44c-2.2-3.4 1.6-7.6 5.2-5.2L22 45Z"
-  fill="#FFFFFF" stroke="${OUT}" stroke-width="3.2" stroke-linejoin="round"/><path d="M32 30v8M41 31v7M50 33v6" fill="none" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <g transform="rotate(-14 38 40)"><path d="${starD(38, 40, 21, 9.5)}" fill="#FFD447" ${INKLINE}/></g>
   <circle cx="82" cy="40" r="17" fill="#4BA6E6" ${INKLINE}/><path d="M68 36q14 9 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
@@ -45255,9 +45084,6 @@ const CSS = `
   filter: drop-shadow(0 4px 3px rgba(30,41,68,.25)); }
 #game-tidy-up .tu-item.tu-in { z-index: 2; filter: none; }
 #game-tidy-up .tu-item.tu-up { z-index: 10; filter: drop-shadow(0 14px 10px rgba(30,41,68,.35)); }
-#game-tidy-up .tu-hand { position: absolute; left: 0; top: 0; width: 64px; height: 72px; z-index: 20; pointer-events: none; opacity: 0; }
-#game-tidy-up .tu-hand svg { width: 100%; height: 100%; display: block; }
-#game-tidy-up .tu-ghost { position: absolute; left: 0; top: 0; z-index: 19; pointer-events: none; opacity: 0; }
 #game-tidy-up .tu-odd { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 #game-tidy-up .tu-shelf { position: absolute; left: 0; top: 0; border-radius: 12px; background: #C98B4E;
   box-shadow: 0 0 0 4px ${OUT}, inset 0 -8px 0 #A86F3A, 0 14px 0 -4px rgba(30,41,68,.15); }
@@ -45304,12 +45130,7 @@ function build(el) {
     E.odd.append(b);
     return { el: b, cv: b.firstChild, painted: '' };
   });
-  E.ghost = document.createElement('canvas');
-  E.ghost.className = 'tu-ghost';
-  E.hand = document.createElement('div');
-  E.hand.className = 'tu-hand';
-  E.hand.innerHTML = HAND;
-  stage.append(E.odd, E.ghost, E.hand);
+  stage.append(E.odd);
   E.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => { if (G) begin(newRound(G.R.level), true); } }]);
   stage.addEventListener('pointerdown', down);
   stage.addEventListener('pointermove', move);
@@ -45355,7 +45176,8 @@ function stopAll() {
   timers.clear();
   moving.forEach((a) => { try { a.cancel(); } catch (e) { /* gone already */ } });
   moving.clear();
-  if (E) { E.hand.style.opacity = '0'; E.ghost.style.opacity = '0'; E.box.classList.remove('open'); }
+  if (E) E.box.classList.remove('open');
+  hideHand();
 }
 
 /* ---------- a round ---------- */
@@ -45523,7 +45345,6 @@ function down(e) {
   if (!it) { const j = basketAt(pt.x, pt.y, 0); if (j >= 0) tapBasket(j); return; }
   e.preventDefault();
   try { E.stage.setPointerCapture(e.pointerId); } catch (err) { /* the drag works without it */ }
-  stopDemo();
   it.el.getAnimations().forEach((a) => a.cancel());
   G.drag = { it, id: e.pointerId, dx: it.x - pt.x, dy: it.y - pt.y, sx: pt.x, sy: pt.y, moved: false };
   it.el.classList.add('tu-up');
@@ -45791,26 +45612,16 @@ function celebrate() {
 }
 
 /* ---------- showing her how ---------- */
-function stopDemo() {
-  if (!E) return;
-  [E.hand, E.ghost].forEach((el) => { el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = '0'; });
-}
 // The hand picks up a toy and carries a ghost of it to its basket.
 function demo() {
   if (!G || G.drag || G.R.phase !== 'sort' || E.screen.hidden) return;
   const it = curItems().find((x) => x.rec.b < 0 && !x.el.hidden);
-  if (!it || REDUCED) return;
+  if (!it) return;
   const j = rightBasket(curHalf(), it.a), g = G.bk[j];
   if (!g) return;
-  const tx = g.x + g.w / 2, ty = g.y + g.h * 0.05;
-  const gc = fitCanvas(E.ghost, it.w, it.h);
-  gc.clearRect(0, 0, it.w, it.h);
+  const carry = document.createElement('canvas'), gc = fitCanvas(carry, it.w, it.h);
   try { gc.drawImage(it.el, 0, 0, it.w, it.h); } catch (e) { /* not drawn yet */ }
-  const at = (x, y, s) => transformOf(it, x, y, s, 0);
-  const hand = (x, y, s = 1) => `translate(${x - 27}px, ${y - 3}px) scale(${s})`;
-  const opts = { duration: 2000, easing: 'ease-in-out' };
-  anim(E.ghost, [{ transform: at(it.x, it.y, 1), opacity: 0 }, { transform: at(it.x, it.y, 1.1), opacity: 0.75, offset: 0.2 }, { transform: at(tx, ty, 0.9), opacity: 0.75, offset: 0.75 }, { transform: at(tx, ty, 0.5), opacity: 0 }], opts);
-  anim(E.hand, [{ transform: hand(it.x + 30, it.y + 40), opacity: 0 }, { transform: hand(it.x, it.y, 0.92), opacity: 1, offset: 0.2 }, { transform: hand(tx, ty, 0.92), opacity: 1, offset: 0.75 }, { transform: hand(tx + 20, ty + 30), opacity: 0 }], opts);
+  showHand({ drag: [it, [g.x + g.w / 2, g.y + g.h * 0.05]], carry, on: E.stage });
 }
 function armHint() {
   if (!G) return;
@@ -46438,7 +46249,7 @@ function layout() {
   }
   const W = st.clientWidth, H = st.clientHeight;
   if (W < 80 || H < 80) return;
-  stopHand();
+  hideHand();
   const m = 10, pad = Math.round(clamp(Math.min(W, H) * 0.014, 6, 12)), gap = Math.round(clamp(Math.min(W, H) * 0.03, 12, 28));
   const sgap = beside ? 14 : gap, fd = memo ? 104 : 84, btn = memo ? 96 : 84, room = beside ? 2 * 62 : 0;
   const side = Math.min((W - 2 * m - gap) / 2, H - 2 * m) - 2 * pad;
@@ -46526,7 +46337,7 @@ function hidePainting() {
   if (!store.get('taughtReady', false)) store.set('taughtReady', true);
   clearTimeout(G.timer);
   clearTimeout(G.demoTimer);
-  stopHand();
+  hideHand();
   clearHints();
   hush();
   G.readyBtn.classList.remove('nudge');
@@ -46632,7 +46443,7 @@ function found(i) {
   R.found.add(i);
   if (!store.get('taught', false)) store.set('taught', true);
   save();
-  stopHand();
+  hideHand();
   clearHints();
   G.sheets.forEach((sh) => {
     const ring = sh.marks.querySelector(`[data-i="${i}"]`);
@@ -46726,34 +46537,12 @@ function demo() {
   showHint(d.x, d.y, Math.min(d.rx, d.ry) * 0.6 + Math.max(d.rx, d.ry) * 0.5 + 2, false);
   handTo(null, b.left + (d.x / 100) * b.width, b.top + (d.y / 100) * b.height);
 }
-// A hand glides to a button (or a point on the screen) and taps it twice.
+// A hand glides in from below to a button (or a point on the screen) and taps it twice.
 function handTo(el, cx, cy) {
   if (!G.shown) return;
-  stopHand();
-  const stB = G.el.stage.getBoundingClientRect();
-  if (el) { const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
-  const tx = cx - stB.left, ty = cy - stB.top;
-  const hand = G.hand, at = (x, y, s = 1) => `translate(${(x - 30).toFixed(1)}px, ${(y - 3).toFixed(1)}px) scale(${s})`;
-  hand.hidden = false;
-  if (REDUCED) { hand.style.transform = at(tx, ty); G.handOff = setTimeout(stopHand, 2600); return; }
-  const fx = tx + (tx + 120 < G.el.stage.clientWidth ? 90 : -90), fy = Math.min(G.el.stage.clientHeight - 40, ty + 150);
-  G.handAnim = hand.animate([
-    { transform: at(fx, fy), opacity: 0 },
-    { transform: at(fx, fy), opacity: 1, offset: 0.12 },
-    { transform: at(tx, ty), opacity: 1, offset: 0.5 },
-    { transform: at(tx, ty, 0.86), opacity: 1, offset: 0.6 },
-    { transform: at(tx, ty), opacity: 1, offset: 0.7 },
-    { transform: at(tx, ty, 0.86), opacity: 1, offset: 0.78 },
-    { transform: at(tx, ty), opacity: 1, offset: 0.86 },
-    { transform: at(tx, ty), opacity: 0 },
-  ], { duration: 2600, easing: 'ease-in-out', fill: 'both' });
-  G.handAnim.onfinish = stopHand;
-}
-function stopHand() {
-  if (!G) return;
-  clearTimeout(G.handOff);
-  if (G.handAnim) { G.handAnim.onfinish = null; G.handAnim.cancel(); G.handAnim = null; }
-  G.hand.hidden = true;
+  const st = G.el.stage.getBoundingClientRect();
+  if (el) [cx, cy] = mid(el);
+  showHand({ tap: [cx, cy], from: [cx + (cx + 120 < st.right ? 90 : -90), Math.min(st.bottom - 40, cy + 150)] });
 }
 
 /* ---------- rounds ---------- */
@@ -46869,7 +46658,7 @@ function stopRound() {
   clearTimeout(G.demoTimer);
   stopTurn();
   clearHints();
-  stopHand();
+  hideHand();
 }
 // A new level or mode: a new round, on the same picture if it suits (or she asked for it), else on one that does.
 function restart(lvl, md) {
@@ -46902,7 +46691,6 @@ function renderBar() {
   });
 }
 
-const HAND = `<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M24 7c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3v23.5c1.2-2.4 3.6-3.6 6-3 2.6.6 4.2 2.8 4.3 5.4 1.3-1.8 3.6-2.6 5.8-2 2.4.7 3.9 3 3.9 5.5v14.3C56 64 47.6 71 38.4 71H33c-6.4 0-11.3-3-14.5-8.5L7.6 44.2c-1.7-3-.8-6.6 2-8.2 2.8-1.6 6.3-.7 8 2L24 46z" fill="#fff" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/><path d="M36 30v10M46.3 33v8" fill="none" stroke="#2A3350" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const FLIP = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="21" height="25" rx="4" fill="#fff" stroke="#2A3350" stroke-width="2.6"/><circle cx="15.5" cy="21.5" r="5" fill="#FF7FB0"/>` +
   `<rect x="22" y="15" width="21" height="25" rx="4" fill="#fff" stroke="#2A3350" stroke-width="2.6"/><circle cx="32.5" cy="27.5" r="5" fill="#4BA6E6"/>` +
   `<path d="M14 40c2 4 7 5.5 11 4.5M10 37l4 3.3 3.4-4" fill="none" stroke="#2A3350" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -46990,8 +46778,6 @@ addGame({
     ${P} .tp-dots { position: absolute; bottom: 9px; display: flex; gap: 6px; }
     ${P} .tp-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(30, 41, 68, .25); }
     ${P} .tp-dots i.on { background: #2A3350; }
-    ${P} .tp-hand { position: absolute; left: 0; top: 0; width: 60px; height: 72px; pointer-events: none; z-index: 5; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    ${P} .tp-hand svg { width: 100%; height: 100%; }
     ${P} .tp-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding-top: 8px; }
     ${P} .tp-pips.beside { position: absolute; left: 0; top: 0; flex-direction: column; flex-wrap: nowrap; padding: 0; transform: translate(-50%, -50%); pointer-events: none; }
     ${P} .tp-pip { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink-soft); box-shadow: var(--shadow); }
@@ -47019,12 +46805,10 @@ addGame({
     el.stage.innerHTML = `${sheet}${sheet}
       <button class="tp-flip" type="button" hidden>${FLIP}<span class="tp-dots"><i></i><i></i></span></button>
       <button class="tp-ready" type="button" hidden><svg viewBox="0 0 64 64" aria-hidden="true">${EYE_OPEN}${EYE_SHUT}</svg></button>
-      <div class="tp-hand" hidden>${HAND}</div>
       <p class="loading" hidden></p>`;
     G.sheets = [...el.stage.querySelectorAll('.tp-sheet')].map((w) => ({ w, cv: w.querySelector('canvas'), marks: w.querySelector('svg'), glow: w.querySelector('.tp-glow'), back: w.querySelector('.tp-back') }));
     G.flip = el.stage.querySelector('.tp-flip');
     G.readyBtn = el.stage.querySelector('.tp-ready');
-    G.hand = el.stage.querySelector('.tp-hand');
     G.loading = el.stage.querySelector('.loading');
     G.pips = document.createElement('div');
     G.pips.className = 'tp-pips';
@@ -48886,6 +48670,7 @@ addGame({
 function route() {
   closeGate();
   stopEarned();
+  hideHand();
   const id = address();
   const p = PICS.find((q) => q.id === id);
   const puzzle = id.startsWith('puzzle/') && PICS.find((q) => q.id === id.slice(7));

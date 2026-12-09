@@ -119,11 +119,6 @@ function dieSVG(v, used = 0, color = LINE_C) {
 }
 const PERSON = (x, c) => `<circle cx="${x}" cy="13" r="7" fill="${c}" stroke="${LINE_C}" stroke-width="2.5"/><path d="M${x - 10} 36c0-8 4-13 10-13s10 5 10 13z" fill="${c}" stroke="${LINE_C}" stroke-width="2.5" stroke-linejoin="round"/>`;
 const playersIcon = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${n === 1 ? PERSON(20, '#FF8FBF') : PERSON(11, '#FF8FBF') + PERSON(29, '#64B5F0')}</svg>`;
-const HAND = `<svg viewBox="0 0 70 92" aria-hidden="true"><g transform="rotate(-16 24 4)" fill="#FFD3B0" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round">
-  <rect x="16" y="3" width="16" height="48" rx="8"/>
-  <path d="M14 44c0-6 4-8 8-8h28c6 0 10 4 10 10v14c0 15-10 26-24 26h-2c-12 0-20-9-20-21z"/>
-  <path d="M33 37c0-5 3-7 6-7s6 2 6 7M44 39c0-5 3-7 6-7s6 2 6 7" fill="none"/>
-  <path d="M15 62c-6-2-9-8-6-13s9-4 13 0l12 10c3 3 2 8-2 9z"/></g></svg>`;
 const HAT = `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3L6 40h28z" fill="#FFD447" stroke="${LINE_C}" stroke-width="3" stroke-linejoin="round"/>
   <path d="M13 22l14 0M10 31l20 0" stroke="#EF3E5C" stroke-width="4"/><circle cx="20" cy="4" r="4.5" fill="#EF3E5C" stroke="${LINE_C}" stroke-width="2.5"/></svg>`;
 
@@ -845,34 +840,24 @@ function popNumber(k) {
 }
 
 /* ---------- hints: the hand shows what to tap ---------- */
-function showHand(x, y) {
-  const h = E.hand, p = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  h.getAnimations().forEach((a) => a.cancel());
-  h.hidden = false;
-  if (REDUCED) { h.style.transform = p; h.style.opacity = '1'; later(() => { h.hidden = true; }, 1600); return; }
-  const a = h.animate([{ transform: `${p} scale(1.1)`, opacity: 0 }, { transform: `${p} scale(1.1)`, opacity: 1, offset: 0.25 }, { transform: `${p} scale(.9)`, opacity: 1, offset: 0.45 },
-    { transform: `${p} scale(1.1)`, opacity: 1, offset: 0.65 }, { transform: `${p} scale(.9)`, opacity: 1, offset: 0.8 }, { transform: `${p} scale(1.1)`, opacity: 0 }], { duration: 1500, easing: 'ease-in-out' });
-  a.onfinish = () => { h.hidden = true; };
-}
-function hideHand() { if (!E) return; E.hand.getAnimations().forEach((a) => a.cancel()); E.hand.hidden = true; }
 function hint() {
   if (!G || !G.geo || G.away) return;
-  const g = G.geo, b = E.stage.getBoundingClientRect();
+  const g = G.geo;
   if (G.phase === 'roll' && !isAuto()) {
     const r = E.dice[0].getBoundingClientRect();
     if (!REDUCED) E.dice.forEach((d, k) => { if (k < G.dice) d.animate([0, -12, 10, -6, 3, 0].map((v) => ({ transform: `rotate(${v}deg)` })), { duration: 700 }); });
-    showHand(r.left - b.left + r.width * 0.55, r.top - b.top + r.height * 0.55);
+    showHand({ tap: [r.left + r.width * 0.55, r.top + r.height * 0.55] });
     say(SAY.tapDie);
   } else if (G.phase === 'hop') {
     const i = G.mover, next = G.pos[i] + 1, q = next > G.n ? g.party : g.cell(next);
     nudgeNext();
-    showHand(q.x, q.y);
+    showHand({ tap: [q.x, q.y], on: E.stage });
     if (G.hints <= 1) say(SAY.hop);
   } else if (G.phase === 'choose') {
     let i = [0, 1].find((k) => G.specials[landing(k)] === 'flower');
     if (i === undefined) i = G.pos[0] <= G.pos[1] ? 0 : 1;
     E.snails.forEach((s) => hopIn(s.el, s.at));
-    showHand(E.snails[i].x, E.snails[i].y - g.snail * 0.3);
+    showHand({ tap: [E.snails[i].x, E.snails[i].y - g.snail * 0.3], on: E.stage });
     if (G.hints <= 1) say(SAY.choose);
   }
 }
@@ -1006,8 +991,6 @@ addGame({
     #game-snail-parade .sp-sum { display: flex; gap: .3em; padding: .1em .5em; border-radius: .6em; background: #FFFFFF; color: #2A3350;
       box-shadow: 0 0 0 3px #2A3350; font: 800 24px/1.1 var(--font-display); }
     #game-snail-parade .sp-sum b { color: #EF3E5C; }
-    #game-snail-parade .sp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
-    #game-snail-parade .sp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
     #game-snail-parade .game-tools .sizes { gap: 6px; flex-wrap: nowrap; }
     #game-snail-parade .tools .size { padding: 4px 9px 4px 4px; gap: 4px; }
     #game-snail-parade .tools .size svg { width: 28px; height: 28px; }
@@ -1072,11 +1055,6 @@ addGame({
     dice.append(E.sum, row);
     E.strip.append(E.faces[0], dice, E.faces[1]);
     el.stage.append(E.strip);
-    E.hand = document.createElement('div');
-    E.hand.className = 'sp-hand';
-    E.hand.hidden = true;
-    E.hand.innerHTML = HAND;
-    el.stage.append(E.hand);
     E.who = document.createElement('button');
     E.who.type = 'button';
     E.who.className = 'btn icon sp-who';

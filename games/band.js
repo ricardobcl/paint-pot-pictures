@@ -164,12 +164,6 @@ const POT = (c) => `<svg viewBox="13 12 74 84" aria-hidden="true">
   <ellipse class="bnd-paint" cx="42" cy="33.5" rx="9" ry="2.2" fill="#fff" opacity=".55"/>
   <path d="M29 48Q29.5 66 32 80" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
 </svg>`;
-const HAND = `<svg viewBox="0 0 64 80" aria-hidden="true"><g stroke="${OUT}" stroke-width="3" stroke-linejoin="round">
-  <rect x="20" y="66" width="30" height="12" rx="4" fill="#4BA6E6"/>
-  <rect x="24" y="27" width="11" height="18" rx="5.5" fill="#fff"/><rect x="34" y="29" width="11" height="17" rx="5.5" fill="#fff"/><rect x="43" y="32" width="10" height="15" rx="5" fill="#fff"/>
-  <path d="M12 44c-4-4-9-1-7 4l10 16c3 4 6 6 12 6h14c9 0 14-6 14-15V40H12z" fill="#fff"/>
-  <rect x="12" y="3" width="12" height="44" rx="6" fill="#fff"/>
-  </g><path d="M27 40v8M37 41v7M46 42v6" stroke="${OUT}" stroke-width="2.4" stroke-linecap="round" opacity=".35"/></svg>`;
 const PLAY_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path class="bnd-tri" d="M17 11.5v25a2 2 0 0 0 3 1.7l19.5-12.5a2 2 0 0 0 0-3.4L20 9.8a2 2 0 0 0-3 1.7z" fill="currentColor"/><rect class="bnd-sq" x="13" y="13" width="22" height="22" rx="4" fill="currentColor"/></svg>`;
 const EAR_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 14A17 17 0 1 0 41 27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
   <path d="M41 5v11H30" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -255,8 +249,6 @@ const CSS = `
 #game-band .bnd-star svg { display: block; width: 100%; height: 100%; }
 #game-band .bnd-star.on { color: #FFC83D; opacity: 1; animation: bnd-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes bnd-pop { from { transform: scale(0) rotate(-40deg); } }
-#game-band .bnd-hand { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(30, 41, 68, .3)); }
-#game-band .bnd-hand svg { display: block; width: 100%; height: 100%; }
 `;
 
 /* ---------- the grid: rows of instruments by steps, true where a pot is full ---------- */
@@ -717,21 +709,11 @@ function hint() {
   if (!count(G.grid)) { pointAt(G.cells[0][0]); say(WORDS.tapPot); }
   else if (!G.played) { pointAt(G.playBtn); G.playBtn.classList.add('invite'); say(WORDS.pressPlay); }
 }
+// The hand taps a pot or a button, a little below its middle.
 function pointAt(el) {
-  const h = G.hand, s = Math.max(56, Math.min(96, G.cell * 0.62)), r = el.getBoundingClientRect(), st = G.stage.getBoundingClientRect();
-  const x = r.left - st.left + r.width * 0.5, y = r.top - st.top + r.height * 0.62;
-  h.style.width = s + 'px';
-  h.style.height = s * 1.25 + 'px';
-  const base = `translate(${x - s * 0.28}px, ${y}px)`;
-  h.hidden = false;
-  h.style.transform = base;
-  h.getAnimations().forEach((a) => a.cancel());
-  if (!REDUCED) h.animate([{ transform: `${base} translateY(30%)`, opacity: 0 }, { transform: base, opacity: 1, offset: 0.25 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.45 },
-    { transform: base, offset: 0.6 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.78 }, { transform: base, opacity: 1, offset: 0.9 }, { transform: base, opacity: 0 }],
-  { duration: 2600, easing: 'ease-in-out' }).onfinish = () => { h.hidden = true; };
-  else wait(2600, () => { h.hidden = true; });
+  const r = el.getBoundingClientRect();
+  showHand({ tap: [r.left + r.width * 0.5, r.top + r.height * 0.62], size: Math.max(56, Math.min(96, G.cell * 0.62)) });
 }
-function hideHand() { if (G.hand && !G.hand.hidden) { G.hand.getAnimations().forEach((a) => a.cancel()); G.hand.hidden = true; } }
 function welcome() {
   if (level().cards) {
     if (G.round && G.round.won && !G.finished) nextCard();   // she left while the band played her finished song
@@ -799,8 +781,7 @@ addGame({
         <button class="bnd-card" type="button" data-act="card"></button>
         <button class="bnd-play" type="button" data-act="play">${PLAY_ICON}</button>
         <button class="btn icon bnd-clear" type="button" data-act="clear">${ICON.trash}<span class="lbl"></span></button>
-      </div>
-      <div class="bnd-hand" hidden>${HAND}</div>`;
+      </div>`;
     const sizes = document.createElement('div');
     sizes.className = 'sizes';
     sizes.setAttribute('role', 'radiogroup');
@@ -810,7 +791,7 @@ addGame({
       el, stage, sizes, n: LEVELS.some((l) => l.n === saved) ? saved : 2,
       layer: stage.querySelector('.bnd-layer'), bar: stage.querySelector('.bnd-bar'), stars: stage.querySelector('.bnd-stars'),
       cardEl: stage.querySelector('.bnd-card'), playBtn: stage.querySelector('.bnd-play'), clearBtn: stage.querySelector('.bnd-clear'),
-      clearLbl: stage.querySelector('.bnd-clear .lbl'), hand: stage.querySelector('.bnd-hand'),
+      clearLbl: stage.querySelector('.bnd-clear .lbl'),
       timers: new Set(), play: null, grid: [], cells: null, chars: [], lamps: [], lanes: [], round: null, cell: 80, colX: [],
     };
     G.starEls = ROUND.map(() => { const s = document.createElement('span'); s.className = 'bnd-star'; s.innerHTML = STAR; G.stars.append(s); return s; });

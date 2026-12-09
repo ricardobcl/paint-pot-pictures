@@ -105,7 +105,6 @@ const POT_SVG = (k) => `<svg viewBox="0 0 100 112" aria-hidden="true"><g stroke=
 const DROP_SVG = '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2C9 9 3 14 3 20a9 9 0 0 0 18 0c0-6-6-11-9-18z" fill="currentColor" stroke="#2A3350" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 const EMPTY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(38 10 9)"><path d="M2 7h15a7.5 6.5 0 0 1-15 0z" fill="#E3E9F3"/></g>
   <path d="M19 14c-1 1.5-1.6 2.5-1.6 3.3a1.6 1.6 0 0 0 3.2 0c0-.8-.6-1.8-1.6-3.3z" fill="#FF8C1A"/><path d="M15 18.5c-.7 1-1.1 1.7-1.1 2.2a1.1 1.1 0 0 0 2.2 0c0-.5-.4-1.2-1.1-2.2z" fill="#FF8C1A"/></svg>`;
-const HAND = `<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M22 66c-6-6-15-16-17-22-2-5 3-8 7-5l6 6V10c0-4 6-4 6 0v20c0-4 6-4 6 0v3c0-4 6-4 6 0v3c0-4 6-4 6 0v14c0 8-3 13-6 16z" fill="#FFE0C2" stroke="${INK_LINE}" stroke-width="3" stroke-linejoin="round"/></svg>`;
 const LEVEL_ICON = (a, b, out) => `<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="${INK_LINE}" stroke-width="1.8" stroke-linejoin="round">
   ${a.map((c, i) => `<path transform="translate(${(i - (a.length - 1) / 2) * 11 + 15} 2) scale(.42)" d="M12 2C9 9 3 14 3 20a9 9 0 0 0 18 0c0-6-6-11-9-18z" fill="${c}"/>`).join('')}
   <path d="M6 22h28a14 10 0 0 1-28 0z" fill="#fff"/><ellipse cx="20" cy="22" rx="12" ry="3" fill="${out}"/></g>${b}</svg>`;
@@ -202,7 +201,7 @@ function startTarget(first) {
   saveState();
   armHint();
   later(() => say(prompt(t)), first ? 600 : 300);
-  if (first && !G.palette.length && !G.demoed && G.lvl === 1) { G.demoed = true; later(() => showHand('pot', used(t.mix)[0]), 1600); }
+  if (first && !G.palette.length && !G.demoed && G.lvl === 1) { G.demoed = true; later(() => showHow('pot', used(t.mix)[0]), 1600); }
 }
 
 // What to say for a colour: "Let's make orange!", and on the hardest level, which paints?
@@ -576,7 +575,7 @@ function mixed() {
   B.blobs = [];
   B.p = 0;
   clearTimeout(G.stirT);
-  G.el.hand.hidden = true;
+  hideHand();
   drawBowl();
   saveState();
   const t = target(), c = paint(B.done);
@@ -681,12 +680,12 @@ function guessed() {
 function armHint() { clearTimeout(G.hintT); G.hintT = setTimeout(() => { if (G.on) showHint(); }, 12000); }
 function stirHint() {
   wiggle(G.el.bowlCv);
-  if (!G.stirSaid) { G.stirSaid = true; say(WORDS.stir); showHand('stir'); }
+  if (!G.stirSaid) { G.stirSaid = true; say(WORDS.stir); showHow('stir'); }
 }
 function showHint() {
   if (!G.round || G.round.done || G.busy || G.press) { armHint(); return; }
   armHint();
-  if (drops(G.bowl.wait)) { showHand('stir'); return; }
+  if (drops(G.bowl.wait)) { showHow('stir'); return; }
   const t = target(), want = used(t.mix);
   if (G.guess && G.guess.picking) { want.forEach((k, i) => later(() => wiggle(potEl(k)), i * 250)); return; }
   // the recipe, as drops beside the picture
@@ -696,7 +695,7 @@ function showHint() {
   placeRecipe();
   if (!REDUCED) R.animate([{ transform: `${R.style.transform} scale(.3)`, opacity: 0 }, { transform: R.style.transform, opacity: 1 }], { duration: 300, easing: 'ease-out' });
   later(() => { R.hidden = true; }, 6500);
-  if (drops(G.bowl.done)) later(nudge, 600); else later(() => showHand('pot', want[0]), 500);
+  if (drops(G.bowl.done)) later(nudge, 600); else later(() => showHow('pot', want[0]), 500);
 }
 function placeRecipe() {
   const R = G.el.recipe, card = G.el.cards[G.round.cur];
@@ -709,24 +708,18 @@ function placeRecipe() {
   R.style.transform = `translate(${Math.round(rx)}px, ${Math.round(ry)}px)`;
 }
 // A hand shows what to do: tap a pot, or stir round the bowl.
-function showHand(kind, k) {
-  const H = G.el.hand, A = G.bowlAt;
-  if (REDUCED || !A || G.press) return;
-  H.getAnimations().forEach((a) => a.cancel());
-  H.hidden = false;
-  const at = (x, y, s = 1) => `translate(${(x - 27).toFixed(1)}px, ${(y - 10).toFixed(1)}px) scale(${s})`;
-  let run;
+function showHow(kind, k) {
+  const A = G.bowlAt;
+  if (!A || G.press) return;
   if (kind === 'pot' && k && potEl(k)) {
-    const h = G.potHome[k], ps = potEl(k).offsetWidth, x = h.x + ps / 2, y = h.y + ps * 0.7;
-    run = H.animate([{ transform: at(x, y + 60), opacity: 0 }, { transform: at(x, y), opacity: 1, offset: 0.3 }, { transform: at(x, y, 0.85), offset: 0.45 }, { transform: at(x, y), offset: 0.6 },
-      { transform: at(x, y, 0.85), offset: 0.72 }, { transform: at(x, y), offset: 0.85 }, { transform: at(x, y + 40), opacity: 0 }], { duration: 2200, easing: 'ease-in-out', fill: 'both' });
+    const h = G.potHome[k], ps = potEl(k).offsetWidth;
+    showHand({ tap: [h.x + ps / 2, h.y + ps * 0.7], on: G.el.stage });
     wiggle(potEl(k));
-  } else {
-    const pts = [];
-    for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 4; pts.push({ transform: at(A.cx + Math.cos(a) * A.rx * 0.55, A.cy + A.ry * 0.2 + Math.sin(a) * A.ry * 0.6), opacity: i === 0 || i === 16 ? 0 : 1 }); }
-    run = H.animate(pts, { duration: 2400, easing: 'linear', fill: 'both' });
+    return;
   }
-  run.onfinish = () => { H.hidden = true; };
+  const way = [];
+  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 4; way.push([A.cx + Math.cos(a) * A.rx * 0.55, A.cy + A.ry * 0.2 + Math.sin(a) * A.ry * 0.6]); }
+  showHand({ drag: way, on: G.el.stage });
 }
 
 // ---------- fingers ----------
@@ -745,7 +738,6 @@ function onDown(e) {
   } else return;
   e.preventDefault();
   try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* it works without */ }
-  G.el.hand.hidden = true;
   armHint();
 }
 function onMove(e) {
@@ -873,7 +865,6 @@ addGame({
     }
     #game-mix-a-color .mx-rc { display: flex; gap: 2px; }
     #game-mix-a-color .mx-rc svg { width: 26px; height: 32px; }
-    #game-mix-a-color .mx-hand { position: absolute; left: 0; top: 0; z-index: 70; width: 76px; height: 89px; pointer-events: none; transform-origin: 27px 10px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
     @media (max-width: 600px) { #game-mix-a-color .mx-palette i { width: 20px; height: 20px; } #game-mix-a-color .mx-palette { gap: 4px; padding: 6px 10px; } }
   `,
   sounds: {
@@ -912,15 +903,11 @@ addGame({
     const recipe = document.createElement('div');
     recipe.className = 'mx-recipe';
     recipe.hidden = true;
-    const hand = document.createElement('div');
-    hand.className = 'mx-hand';
-    hand.innerHTML = HAND;
-    hand.hidden = true;
-    el.stage.append(bowlCv, empty, go, palette, recipe, hand);
+    el.stage.append(bowlCv, empty, go, palette, recipe);
     const done = donePanel(el.tray, [{ label: WORDS.next, icon: 'arrow', primary: true, onClick: () => { if (G && G.round) { sfx.whoosh(); newRound(); } } }]);
     const st = loadState();
     G = {
-      el: { ...el, sizes, bowlCv, empty, go, palette, recipe, hand, done, pots: [], cards: [] },
+      el: { ...el, sizes, bowlCv, empty, go, palette, recipe, done, pots: [], cards: [] },
       lvl: st.lvl, palette: st.palette, round: st.round, bowl0: st.bowl, bowl: freshBowl(), guess: null, press: null, busy: false,
       on: false, timers: new Set(), hintT: 0, stirT: 0, raf: 0, misses: 0, demoed: false, stirSaid: false, reveal: null,
     };
@@ -953,11 +940,10 @@ addGame({
     clearTimers();
     cancelAnimationFrame(G.raf);
     G.raf = 0;
-    G.el.hand.hidden = true;
     G.el.recipe.hidden = true;
     G.el.stage.querySelectorAll('.mx-drop, .mx-fly').forEach((d) => { d.getAnimations().forEach((a) => { a.onfinish = a.oncancel = null; a.cancel(); }); d.remove(); });
     // the script's own animations (the cards' gentle bob is CSS, and stays)
-    [G.el.bowlCv, G.el.empty, G.el.hand, G.el.recipe, ...G.el.pots, ...G.el.cards, ...G.el.cards.map((c) => c.querySelector('.mx-swatch'))]
+    [G.el.bowlCv, G.el.empty, G.el.recipe, ...G.el.pots, ...G.el.cards, ...G.el.cards.map((c) => c.querySelector('.mx-swatch'))]
       .forEach((x) => x.getAnimations().forEach((a) => { if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel(); }));
     const B = G.bowl;
     if (B.auto || B.p > 0) { B.auto = null; }

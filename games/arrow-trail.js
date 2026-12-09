@@ -487,8 +487,6 @@ const badgeSvg = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx=
 const GO_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#57C15A" stroke="${LINE_C}" stroke-width="5"/>` +
   `<path d="M22 30A32 32 0 0 1 50 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".4"/>` +
   `<path d="M40 29L73 50L40 71Z" fill="#fff" stroke="${LINE_C}" stroke-width="5" stroke-linejoin="round"/></svg>`;
-const HAND_SVG = `<svg viewBox="0 0 64 80" aria-hidden="true"><path d="M23 9c0-6 10-6 10 0v24c1-5 10-5 10 1v2c1-5 10-5 10 1v2c1-5 9-4 9 2v15c0 12-9 21-21 21h-5c-8 0-12-3-16-10L8 52c-3-5 3-10 8-6l7 7z" fill="#FFFFFF" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round"/>` +
-  `<path d="M33 34v10M43 37v8M53 40v7" stroke="${LINE_C}" stroke-width="2.5" stroke-linecap="round" opacity=".45"/></svg>`;
 
 // ---------- the tile ----------
 const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
@@ -511,7 +509,7 @@ const levelIcon = (lv) => {
 function renderLevels() {
   renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
-    hideHand();
+    stopHint();
     openLevel(n);
     renderLevels();
   });
@@ -1057,7 +1055,7 @@ function expand(prog) {
 }
 function runProgram() {
   if (G.running || G.won || G.moving) return;
-  hideHand();
+  stopHint();
   if (!G.prog.length) {
     sfx.oops();
     const open = E.strip.querySelector('.at-open');
@@ -1122,7 +1120,7 @@ function backToStart(slow, short) {
 function stopRun() {
   if (!G) return;
   clearTimers();
-  hideHand();
+  stopHint();
   cancelDrag();
   const was = G.running || G.moving, pending = G.pending;
   G.running = G.moving = false;
@@ -1183,10 +1181,10 @@ function armHint(ms) {
   clearTimeout(G.hintT);
   G.hintT = setTimeout(() => { if (G && E && !E.screen.hidden) hint(); }, ms);
 }
-function hideHand() {
+// The hand goes, and so do the lights on what it showed.
+function stopHint() {
+  hideHand();
   if (!E) return;
-  E.hand.getAnimations().forEach((a) => a.cancel());
-  E.hand.hidden = true;
   E.ghost.hidden = !(G && G.drag && G.drag.ghost);
   E.stage.querySelectorAll('.at-hint').forEach((el) => el.classList.remove('at-hint'));
 }
@@ -1244,46 +1242,23 @@ function hint() {
   armHint(15000);
   const h = nextMove();
   if (!h) return;
-  const at = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const goal = G.spr.goal;
   if (goal) { goal.classList.add('at-hint'); later(() => goal.classList.remove('at-hint'), 3200); }
-  const hand = E.hand, hw = Math.round(G.L.c * 0.8);
-  hand.style.width = hw + 'px';
-  hand.hidden = false;
-  // the fingertip is a little right of the hand's left edge, at its top; near the bottom of the screen the hand
-  // comes from above instead, pointing down
-  const low = (y) => y + hw * 1.3 > innerHeight;
-  const tip = (x, y, extra = '') => (low(h.kind === 'drag' && h.to ? at(h.to)[1] : y)
-    ? `translate(${(x + hw * 0.44).toFixed(1)}px, ${(y + hw * 0.06).toFixed(1)}px) rotate(180deg) ${extra}`
-    : `translate(${(x - hw * 0.4).toFixed(1)}px, ${(y - hw * 0.06).toFixed(1)}px) ${extra}`);
+  const size = Math.round(G.L.c * 0.8);
   if (h.kind === 'tap' && h.el) {
-    const [x, y] = at(h.el);
     h.el.classList.add('at-hint');
     later(() => h.el.classList.remove('at-hint'), 3200);
     if (h.bad != null) { G.marks.add(h.bad); h.el.classList.add('at-bad'); }
-    const a = hand.animate([
-      { transform: tip(x + 30, y + (low(y) ? -50 : 50)), opacity: 0 },
-      { transform: tip(x, y), opacity: 1, offset: 0.3 },
-      { transform: tip(x, y, 'scale(.86)'), offset: 0.42 },
-      { transform: tip(x, y), offset: 0.54 },
-      { transform: tip(x, y, 'scale(.86)'), offset: 0.66 },
-      { transform: tip(x, y), opacity: 1, offset: 0.8 },
-      { transform: tip(x + 20, y + (low(y) ? -30 : 30)), opacity: 0 },
-    ], { duration: REDUCED ? 1 : 2200, easing: 'ease-in-out' });
-    a.onfinish = () => { hand.hidden = true; };
+    showHand({ tap: h.el, size });
   } else if (h.kind === 'drag' && h.from && h.to) {
-    const [x0, y0] = at(h.from), [x1, y1] = at(h.to), gh = E.demo;
-    gh.innerHTML = h.from.innerHTML;
-    gh.style.width = gh.style.height = h.from.getBoundingClientRect().width + 'px';
-    gh.hidden = false;
+    // a see-through copy of the card goes along under the finger
+    const carry = document.createElement('div'), w = h.from.getBoundingClientRect().width;
+    carry.innerHTML = h.from.innerHTML;
+    carry.style.width = carry.style.height = w + 'px';
     h.from.classList.add('at-hint');
     later(() => h.from.classList.remove('at-hint'), 3200);
-    const gw = h.from.getBoundingClientRect().width, gpos = (x, y) => `translate(${(x - gw / 2).toFixed(1)}px, ${(y - gw / 2).toFixed(1)}px)`;
-    const kf = [[x0, y0, 0], [x0, y0, 1, 0.2], [x0, y0, 1, 0.3], [x1, y1, 1, 0.75], [x1, y1, 1, 0.85], [x1, y1, 0, 1]];
-    const a = hand.animate(kf.map(([x, y, o, off]) => ({ transform: tip(x, y), opacity: o, ...(off != null ? { offset: off } : {}) })), { duration: REDUCED ? 1 : 2600, easing: 'ease-in-out' });
-    gh.animate(kf.map(([x, y, o, off], i) => ({ transform: gpos(x, y), opacity: i < 2 || i > 4 ? 0 : 0.75, ...(off != null ? { offset: off } : {}) })), { duration: REDUCED ? 1 : 2600, easing: 'ease-in-out' });
-    a.onfinish = () => { hand.hidden = true; gh.hidden = true; };
-  } else hand.hidden = true;
+    showHand({ drag: [h.from, h.to], carry, size });
+  }
 }
 
 // ---------- pointers: tap a card to add it, drag it to a place, tap a card in the row to take it away ----------
@@ -1295,7 +1270,7 @@ function onDown(e) {
   armHint(G.tutor ? 8000 : 12000);
   const t = e.target.closest('.at-arrow, .at-rep, .at-card, .at-go');
   if (!t) return;
-  hideHand();
+  stopHint();
   if (t.disabled || G.won || (G.running && !G.lv.drive)) return;
   e.preventDefault();
   try { E.stage.setPointerCapture(e.pointerId); } catch (err) { /* taps work without it */ }
@@ -1388,7 +1363,7 @@ function onKey(e) {
   const d = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   if (d && !G.won && !G.drag) {
     e.preventDefault();
-    hideHand();
+    stopHint();
     if (G.lv.drive) drive(d); else if (!G.running) addCard(d);
   } else if (e.key === 'Backspace' && !G.lv.drive && !G.running && !G.won && G.prog.length) { e.preventDefault(); removeCard(G.prog.length - 1); }
 }
@@ -1461,11 +1436,8 @@ addGame({
 #game-arrow-trail .at-drive.at-busy .at-arrow { opacity: 1; }
 #game-arrow-trail button:disabled { cursor: default; }
 #game-arrow-trail .at-ghost { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; }
-#game-arrow-trail .at-demo { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 40; }
-#game-arrow-trail .at-ghost svg, #game-arrow-trail .at-demo svg { display: block; width: 100%; height: 100%; }
-#game-arrow-trail .at-ghost .at-badge, #game-arrow-trail .at-demo .at-badge { position: absolute; }
-#game-arrow-trail .at-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-#game-arrow-trail .at-hand svg { display: block; width: 100%; height: auto; }
+#game-arrow-trail .at-ghost svg { display: block; width: 100%; height: 100%; }
+#game-arrow-trail .at-ghost .at-badge { position: absolute; }
 #game-arrow-trail .tools .size { padding: 4px 8px; }
 `,
   sounds: {
@@ -1531,11 +1503,6 @@ addGame({
     E.go.innerHTML = GO_SVG;
     E.ghost = mk('div', 'at-ghost');
     E.ghost.hidden = true;
-    E.demo = mk('div', 'at-demo', el.screen);
-    E.demo.hidden = true;
-    E.hand = mk('div', 'at-hand', el.screen);
-    E.hand.innerHTML = HAND_SVG;
-    E.hand.hidden = true;
     E.done = donePanel(el.tray, [
       { label: W.next, icon: 'arrow', primary: true, onClick: nextBoard },
       { label: W.again, icon: 'reset', onClick: againBoard },
@@ -1571,7 +1538,7 @@ addGame({
     if (!G) return;
     stopRun();
     clearTimeout(G.hintT);
-    hideHand();
+    stopHint();
     // the moves and wiggles made here; the screen's own CSS animations stop with it
     E.stage.querySelectorAll('*').forEach((el) => el.getAnimations().forEach((a) => {
       if (!(typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) && !(typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)) a.cancel();

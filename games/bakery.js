@@ -504,9 +504,6 @@ const SOUNDS_BK = {
   bkNod: (m, t0) => { mallet(m, t0, 783.99, 0.1, 0.25); mallet(m, t0 + 0.1, 1046.5, 0.1, 0.35); },
 };
 
-/* ---------- the hint hand ---------- */
-const HAND = `<svg viewBox="0 0 64 76" aria-hidden="true"><path d="M22 4c3.6 0 6.4 2.8 6.4 6.4V30l2.4-1.2c3.2-1.4 6.8 0 8 3.2l.4 1.2 1.8-.6c3.2-1 6.6.6 7.6 3.8l.4 1.2c3-.6 6 1.2 6.8 4.2 2.2 8 1 16.4-3.6 23L50 74H22L9.6 57c-2.2-3-1.6-7 1.2-9.2 2.8-2.4 7-2 9.4.8l-4.6-2.2V10.4C15.6 6.8 18.4 4 22 4z" fill="#fff" stroke="#2A3350" stroke-width="3.2" stroke-linejoin="round"/><path d="M28.4 30v12M39.6 35v8M49.4 40v6" fill="none" stroke="#2A3350" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-
 /* ---------- the game ---------- */
 addGame({
   id: 'bakery',
@@ -553,7 +550,6 @@ addGame({
       background: radial-gradient(ellipse at 50% 70%, rgba(255, 196, 80, .95), rgba(255, 120, 40, .65) 55%, rgba(255, 90, 30, .2)); mix-blend-mode: screen; }
     #game-bakery .bk-glow.on { animation: bk-glow 0.9s ease-in-out infinite alternate; }
     @keyframes bk-glow { from { opacity: .55; } to { opacity: .9; } }
-    #game-bakery .bk-hand { position: absolute; left: 0; top: 0; width: 64px; height: 76px; pointer-events: none; z-index: 30; opacity: 0; filter: drop-shadow(0 4px 4px rgba(30,41,68,.3)); }
     #game-bakery .bk-coin { position: absolute; left: 0; top: 0; appearance: none; padding: 0; margin: 0; border-radius: 50%; border: 2.5px solid #2A3350;
       background: radial-gradient(circle at 35% 30%, #FFF3B0 0 18%, #FFD447 19% 58%, #F2B800 59%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); z-index: 12; }
     #game-bakery button.bk-coin { cursor: pointer; touch-action: none; }
@@ -631,8 +627,6 @@ function build(el) {
     b.addEventListener('click', () => tapCustomer(i));
     return b;
   });
-  G.hand = mk('div', 'bk-hand');
-  G.hand.innerHTML = HAND;
   // the bar: free or customers, and how hard the orders are
   G.modeEl = document.createElement('div');
   G.modeEl.className = 'sizes';
@@ -741,7 +735,7 @@ function pause() {
   G.el.stage.querySelectorAll('.bk-coin, .bk-steam').forEach((e) => e.remove());
   G.tag.hidden = true;
   G.glow.classList.remove('on');
-  G.hand.style.opacity = 0;
+  hideHand();
   disarm();
   clearPulses();
 }
@@ -1131,7 +1125,7 @@ function bake() {
   disarm();
   G.phase = 'baking';
   renderKit();
-  G.hand.getAnimations().forEach((a) => a.cancel());
+  hideHand();
   sfx.whoosh();
   stopCakeAnims();
   // into the oven: it stays there while it bakes, wherever layout() puts the oven
@@ -1462,9 +1456,7 @@ function layout() {
   drawBubble();
   placePrice();
   looseCoins().forEach((b) => placeCoin(b, +b.dataset.i));
-  const hs = Math.max(48, 64 * s);
-  G.hand.style.width = hs + 'px';
-  G.hand.style.height = hs * 1.19 + 'px';
+  G.handW = Math.max(48, 64 * s);
 }
 function placeBubble() {
   const P = G.P;
@@ -1633,15 +1625,8 @@ function pulse(e, keep) {
   e.classList.add('bk-pulse');
   if (!keep) e.addEventListener('animationend', () => e.classList.remove('bk-pulse'), { once: true });
 }
-function showHand(from, to) {
-  if (REDUCED) return;
-  const st = G.el.stage.getBoundingClientRect(), hw = G.hand.offsetWidth, hh = G.hand.offsetHeight;
-  const tip = (p) => `translate(${p[0] - st.left - hw * 0.34}px, ${p[1] - st.top - hh * 0.05}px)`;
-  anim(G.hand, [
-    { transform: tip(from), opacity: 0 }, { transform: tip(from), opacity: 1, offset: 0.15 },
-    { transform: tip(to), opacity: 1, offset: 0.7 }, { transform: tip(to), opacity: 0 },
-  ], { duration: 1500, iterations: 2, easing: 'ease-in-out' });
-}
+// The hand shows a drag from one place on the screen to another, twice.
+const showHow = (from, to) => showHand({ drag: [from, to], size: G.handW, times: 2 });
 const midOf = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 function armHint() {
   clearTimeout(G.hint);
@@ -1656,26 +1641,26 @@ function hint() {
   const cakeAt = [st.left + P.cake.cx, st.top + P.cake.y - P.cake.W * 0.2];
   if (G.phase === 'change') {
     const b = looseCoins()[0];
-    if (b) { pulse(b); showHand(midOf(b), G.paid < G.price ? midOf(G.jar) : midOf(G.whoEl[0])); }
+    if (b) { pulse(b); showHow(midOf(b), G.paid < G.price ? midOf(G.jar) : midOf(G.whoEl[0])); }
     return;
   }
   if (G.phase !== 'build') return;
   const goTab = (id, opt) => {
     if (G.tab !== id) { pulse(G.tabsEl.querySelector(`[data-tab="${id}"]`)); return; }
     const b = opt == null ? null : G.optsEl.querySelector(`[data-opt="${opt}"], [data-top="${opt}"]`);
-    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHand(midOf(b), cakeAt); }
+    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHow(midOf(b), cakeAt); }
   };
   if (G.mode === 'free') {
     if (c.frost < 0) goTab('frost', 0);
     else if (!c.tops.length) goTab('tops', 'strawberry');
-    else { pulse(G.ovenBtn); showHand(cakeAt, midOf(G.ovenBtn)); }
+    else { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); }
     return;
   }
   const q = G.queue[0];
   if (!q) return;
   if (G.level === 6 && G.bubble.classList.contains('closed')) { hop(0, 0.6); }
   const o = q.order, s = checkOrder(c, o, G.level);
-  if (s.all) { pulse(G.ovenBtn); showHand(cakeAt, midOf(G.ovenBtn)); return; }
+  if (s.all) { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); return; }
   if (s.shape === false) return goTab('shape', o.shape);
   if (s.tiers === false) return goTab('tiers', o.tiers);
   if (s.frost === false) return goTab('frost', o.frost);
@@ -1685,7 +1670,7 @@ function hint() {
     else {
       // one too many: show taking one off the cake
       const t = c.tops.find((x) => x.k === k);
-      if (t) showHand([st.left + P.cake.cx + t.u * P.cake.W, st.top + P.cake.y + t.v * P.cake.W], [st.left + P.cake.cx + P.cake.W * 0.9, st.top + P.cake.y - P.cake.W * 0.5]);
+      if (t) showHow([st.left + P.cake.cx + t.u * P.cake.W, st.top + P.cake.y + t.v * P.cake.W], [st.left + P.cake.cx + P.cake.W * 0.9, st.top + P.cake.y - P.cake.W * 0.5]);
     }
   }
 }

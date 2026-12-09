@@ -101,12 +101,6 @@ function bellsIcon(n) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${set.map(([p], i) => miniBell(pos[i][0], pos[i][1], n === 3 ? 0.62 : 0.55, PAINT[p].c)).join('')}</svg>`;
 }
 const NOTE = (c) => `<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M11 28V6l15-4v20" fill="none" stroke="${OUT}" stroke-width="3.2" stroke-linejoin="round"/><ellipse cx="7" cy="28" rx="6.5" ry="5" fill="${c}" stroke="${OUT}" stroke-width="2.6"/><ellipse cx="22" cy="23" rx="6.5" ry="5" fill="${c}" stroke="${OUT}" stroke-width="2.6"/></svg>`;
-const HAND = `<svg viewBox="0 0 64 80" aria-hidden="true"><g stroke="${OUT}" stroke-width="3" stroke-linejoin="round">
-  <rect x="20" y="66" width="30" height="12" rx="4" fill="#4BA6E6"/>
-  <rect x="24" y="27" width="11" height="18" rx="5.5" fill="#fff"/><rect x="34" y="29" width="11" height="17" rx="5.5" fill="#fff"/><rect x="43" y="32" width="10" height="15" rx="5" fill="#fff"/>
-  <path d="M12 44c-4-4-9-1-7 4l10 16c3 4 6 6 12 6h14c9 0 14-6 14-15V40H12z" fill="#fff"/>
-  <rect x="12" y="3" width="12" height="44" rx="6" fill="#fff"/>
-  </g><path d="M27 40v8M37 41v7M46 42v6" stroke="${OUT}" stroke-width="2.4" stroke-linecap="round" opacity=".35"/></svg>`;
 const REPLAY = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 14A17 17 0 1 0 41 27" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
   <path d="M41 5v11H30" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M21 31V15l9-2.5v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><ellipse cx="18" cy="31" rx="4.2" ry="3.3" fill="currentColor"/><ellipse cx="27" cy="27" rx="4.2" ry="3.3" fill="currentColor"/></svg>`;
@@ -188,8 +182,6 @@ const CSS = `
 #game-echo-bells .ebl-bell.oops .ebl-smile { display: none; }
 #game-echo-bells .ebl-note { position: absolute; left: 0; top: 0; pointer-events: none; }
 #game-echo-bells .ebl-note svg { display: block; width: 100%; height: 100%; }
-#game-echo-bells .ebl-hand { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; filter: drop-shadow(0 4px 6px rgba(30, 41, 68, .3)); }
-#game-echo-bells .ebl-hand svg { display: block; width: 100%; height: 100%; }
 #game-echo-bells .ebl-light { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease;
   background: radial-gradient(ellipse 60% 55% at 50% 58%, rgba(255, 214, 102, .38), rgba(255, 214, 102, 0) 70%); }
 #game-echo-bells .concert .ebl-light { opacity: 1; }
@@ -341,7 +333,7 @@ function yourTurn() {
   markNext();
   G.hints = 0;
   armHint();
-  if (!G.toldTurn) { G.toldTurn = true; say(WORDS.turn); showHand(null); }
+  if (!G.toldTurn) { G.toldTurn = true; say(WORDS.turn); pointAt(null); }
 }
 function markNext() { G.dots.forEach((d, k) => d.classList.toggle('next', G.phase === 'turn' && k === G.step)); }
 
@@ -352,7 +344,7 @@ function armHint() {
     if (!G || G.phase !== 'turn' || G.el.screen.hidden) return;
     G.hints++;
     const b = G.bells[G.tune[G.step]];
-    showHand(b);
+    pointAt(b);
     wiggle(b, 0.5);
     say(WORDS.hint);
     armHint();
@@ -543,23 +535,11 @@ function finish(fresh) {
 }
 
 /* ---------- the hand that shows what to do ---------- */
-function showHand(b) {
+// It taps a bell, a little below its face (or between the bells, to say "tap them").
+function pointAt(b) {
   if (!G.slots.length) return;   // not laid out yet
-  const h = G.hand, s = Math.max(56, G.bw * 0.5);
-  h.style.width = s + 'px';
-  h.style.height = s * 1.25 + 'px';
-  // the fingertip, a little below the bell's face (or between the bells, to say "tap them")
-  const x = b ? b.x : G.W / 2, y = b ? b.y + b.w * 1.05 : G.slots[0].y + G.bw * 1.1;
-  h.hidden = false;
-  const base = `translate(${x - s * 0.28}px, ${y}px)`;
-  h.style.transform = base;
-  h.getAnimations().forEach((a) => a.cancel());
-  if (!REDUCED) h.animate([{ transform: `${base} translateY(30%)`, opacity: 0 }, { transform: base, opacity: 1, offset: 0.25 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.45 },
-    { transform: base, offset: 0.6 }, { transform: `${base} translateY(-12%) scale(.92)`, offset: 0.78 }, { transform: base, opacity: 1, offset: 0.9 }, { transform: base, opacity: 0 }],
-  { duration: 2600, easing: 'ease-in-out' }).onfinish = () => { h.hidden = true; };
-  else wait(2600, () => { h.hidden = true; });
+  showHand({ tap: b ? [b.x, b.y + b.w * 1.05] : [G.W / 2, G.slots[0].y + G.bw * 1.1], on: G.stage, size: Math.max(56, G.bw * 0.5) });
 }
-function hideHand() { if (!G.hand.hidden) { G.hand.getAnimations().forEach((a) => a.cancel()); G.hand.hidden = true; } }
 
 /* ---------- laying out: one row of bells, or two when that makes them bigger ---------- */
 function layout() {
@@ -662,8 +642,7 @@ addGame({
   build(el) {
     const stage = el.stage;
     stage.innerHTML = `<div class="ebl-light"></div><svg class="ebl-frame" aria-hidden="true"></svg><div class="ebl-bells"></div>
-      <div class="ebl-top"><div class="ebl-meter" aria-hidden="true"></div><div class="ebl-track"><button class="ebl-again" type="button" data-act="again">${REPLAY}</button><div class="ebl-dots" aria-hidden="true"></div></div></div>
-      <div class="ebl-hand" hidden>${HAND}</div>`;
+      <div class="ebl-top"><div class="ebl-meter" aria-hidden="true"></div><div class="ebl-track"><button class="ebl-again" type="button" data-act="again">${REPLAY}</button><div class="ebl-dots" aria-hidden="true"></div></div></div>`;
     const sizes = document.createElement('div');
     sizes.className = 'sizes';
     sizes.setAttribute('role', 'radiogroup');
@@ -672,7 +651,7 @@ addGame({
     G = {
       el, stage, sizes, n: LEVELS.some((l) => l.n === saved) ? saved : 3,
       top: stage.querySelector('.ebl-top'), frame: stage.querySelector('.ebl-frame'), bellLayer: stage.querySelector('.ebl-bells'),
-      dotRow: stage.querySelector('.ebl-dots'), again: stage.querySelector('.ebl-again'), hand: stage.querySelector('.ebl-hand'),
+      dotRow: stage.querySelector('.ebl-dots'), again: stage.querySelector('.ebl-again'),
       bells: [], dots: [], at: [], slots: [], timers: new Set(), gen: 0, notes: 0, phase: 'idle', done: [], tune: [], slips: 0, step: 0, W: 0, H: 0, bw: 100,
     };
     const meter = stage.querySelector('.ebl-meter');

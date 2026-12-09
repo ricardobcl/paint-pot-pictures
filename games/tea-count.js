@@ -172,11 +172,6 @@ function frameSVG(n, cap, colors) {
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${out}</svg>`;
 }
 const capOf = (n) => (n <= 5 ? 5 : n <= 10 ? 10 : 20);
-const HAND = `<svg viewBox="0 0 70 92" aria-hidden="true"><g transform="rotate(-16 24 4)" fill="#FFD3B0" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round">
-  <rect x="16" y="3" width="16" height="48" rx="8"/>
-  <path d="M14 44c0-6 4-8 8-8h28c6 0 10 4 10 10v14c0 15-10 26-24 26h-2c-12 0-20-9-20-21z"/>
-  <path d="M33 37c0-5 3-7 6-7s6 2 6 7M44 39c0-5 3-7 6-7s6 2 6 7" fill="none"/>
-  <path d="M15 62c-6-2-9-8-6-13s9-4 13 0l12 10c3 3 2 8-2 9z"/></g></svg>`;
 const BUBBLE = (more) => {
   const cake = (x, y) => `<path d="M${x - 7} ${y}h14l-2.5 9h-9z" fill="#7FC3F0" stroke="${LINE_C}" stroke-width="2"/><circle cx="${x}" cy="${y - 2}" r="7.5" fill="#FF8FBF" stroke="${LINE_C}" stroke-width="2"/>`;
   const pile = more ? [[34, 52], [50, 52], [66, 52], [42, 38], [58, 38], [50, 24]] : [[50, 50]];
@@ -660,7 +655,7 @@ TASKS.cups = {
     const i = T.saucers.indexOf(null), it = T.cups.find((c) => c.seat === undefined);
     if (i < 0 || !it) return;
     ring(T.seats[i].x, T.seats[i].py, T.seats[i].size * 0.5);
-    showHand({ x: it.x, y: it.y }, { x: T.seats[i].x, y: T.seats[i].py }, it);
+    showHow({ x: it.x, y: it.y }, { x: T.seats[i].x, y: T.seats[i].py }, it);
   },
 };
 
@@ -696,7 +691,7 @@ TASKS.count = {
       later(() => { T.cakes.forEach((c, i) => later(() => hop(c.el, c.el.style.transform), i * 40)); finish(T, words(SAY.countDone, { n: T.n }), mid(E.badge)); }, 700);
     }
   },
-  hint(T) { const it = T.cakes.find((c) => !c.counted); if (it) { ring(it.x, it.y, it.size * 0.6); showHand({ x: it.x, y: it.y }); } },
+  hint(T) { const it = T.cakes.find((c) => !c.counted); if (it) { ring(it.x, it.y, it.size * 0.6); showHow({ x: it.x, y: it.y }); } },
 };
 
 // How many? Cakes on a plate, and three cards: dots (age 4), fingers (age 4), or numbers (with dots at 5).
@@ -903,7 +898,7 @@ TASKS.tray = {
     if (k < 0 || !it) return;
     const p = T.tray.cells[k];
     ring(p.x, p.y, T.tray.cell * 0.55);
-    showHand({ x: it.x, y: it.y }, p, it);
+    showHow({ x: it.x, y: it.y }, p, it);
   },
   begin(T) { say(words({ en: '{n} cakes. ' + SAY.tray.en, pt: '{n} bolos. ' + SAY.tray.pt }, { n: T.pre })); },
 };
@@ -949,7 +944,7 @@ TASKS.make5 = {
     const k = T.cells.indexOf(null), it = [...T.pink, ...T.yellow].find((c) => c.cell === undefined);
     if (k < 0 || !it) return;
     ring(T.tray.cells[k].x, T.tray.cells[k].y, T.tray.cell * 0.55);
-    showHand({ x: it.x, y: it.y }, T.tray.cells[k], it);
+    showHow({ x: it.x, y: it.y }, T.tray.cells[k], it);
   },
 };
 function showSum(T, box) {
@@ -1106,7 +1101,7 @@ TASKS.share = {
     const lo = counts.indexOf(Math.min(...counts)), hi = counts.indexOf(Math.max(...counts));
     const from = left || T.cakes.find((c) => c.at === hi), p = T.small[lo];
     if (!from || (!left && lo === hi)) return;
-    showHand({ x: from.x, y: from.y }, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, from);
+    showHow({ x: from.x, y: from.y }, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, from);
   },
 };
 function shareLabels(T) {
@@ -1135,28 +1130,11 @@ function ring(x, y, r) {
   if (G.task) (G.task.rings ||= []).push(el);
 }
 // The hand: a tap at from, or a drag from from to to, carrying a see-through copy of a thing.
-function showHand(from, to, thing) {
-  const h = E.hand;
-  h.getAnimations().forEach((a) => a.cancel());
-  const ghost = h.querySelector('canvas');
-  if (thing && to) {
-    drawThing(ghost, thing.kind, thing.look, thing.size);
-    ghost.style.left = -thing.size / 2 + 'px';
-    ghost.style.top = -thing.size / 2 + 'px';
-    ghost.hidden = false;
-  } else ghost.hidden = true;
-  const p = (q) => `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
-  h.hidden = false;
-  if (REDUCED) { h.style.transform = p(to || from); h.style.opacity = '1'; later(() => { h.hidden = true; }, 1600); return; }
-  const frames = to
-    ? [{ transform: `${p(from)} scale(1.1)`, opacity: 0 }, { transform: `${p(from)} scale(1.1)`, opacity: 1, offset: 0.15 }, { transform: `${p(from)} scale(.95)`, opacity: 1, offset: 0.25 },
-      { transform: `${p(to)} scale(.95)`, opacity: 1, offset: 0.75 }, { transform: `${p(to)} scale(1.1)`, opacity: 1, offset: 0.85 }, { transform: `${p(to)} scale(1.1)`, opacity: 0 }]
-    : [{ transform: `${p(from)} scale(1.1)`, opacity: 0 }, { transform: `${p(from)} scale(1.1)`, opacity: 1, offset: 0.25 }, { transform: `${p(from)} scale(.9)`, opacity: 1, offset: 0.45 },
-      { transform: `${p(from)} scale(1.1)`, opacity: 1, offset: 0.65 }, { transform: `${p(from)} scale(.9)`, opacity: 1, offset: 0.8 }, { transform: `${p(from)} scale(1.1)`, opacity: 0 }];
-  const a = h.animate(frames, { duration: to ? 2000 : 1500, easing: 'ease-in-out' });
-  a.onfinish = () => { h.hidden = true; };
+function showHow(from, to, thing) {
+  let carry = null;
+  if (thing && to) { carry = document.createElement('canvas'); drawThing(carry, thing.kind, thing.look, thing.size); }
+  showHand(to ? { drag: [from, to], carry, on: E.stage } : { tap: from, on: E.stage });
 }
-function hideHand() { E.hand.getAnimations().forEach((a) => a.cancel()); E.hand.hidden = true; }
 // Nothing done for a while: a hint, then a longer wait before the next one, and no more than three.
 function armHint() {
   if (!G) return;
@@ -1467,9 +1445,6 @@ addGame({
     #game-tea-count .tp-bubble::before { width: 14px; height: 14px; left: 4px; bottom: -14px; }
     #game-tea-count .tp-bubble::after { width: 8px; height: 8px; left: -6px; bottom: -26px; }
     #game-tea-count .tp-bubble svg { display: block; width: 100%; height: auto; }
-    #game-tea-count .tp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
-    #game-tea-count .tp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    #game-tea-count .tp-hand canvas { position: absolute; opacity: .55; }
     @media (max-width: 600px) { #game-tea-count .tools .size { padding: 4px 8px 4px 4px; } }
   `,
   sounds: {
@@ -1499,11 +1474,7 @@ addGame({
     E.bubble = document.createElement('div');
     E.bubble.className = 'tp-bubble';
     E.bubble.hidden = true;
-    E.hand = document.createElement('div');
-    E.hand.className = 'tp-hand';
-    E.hand.hidden = true;
-    E.hand.innerHTML = `<canvas></canvas>${HAND}`;
-    el.stage.append(E.back, E.flags, E.front, E.badge, E.sum, E.bubble, E.hand);
+    el.stage.append(E.back, E.flags, E.front, E.badge, E.sum, E.bubble);
     E.levels = document.createElement('div');
     E.levels.className = 'sizes';
     E.levels.setAttribute('role', 'radiogroup');

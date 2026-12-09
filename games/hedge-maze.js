@@ -316,8 +316,6 @@ function drawParty(c, S, ink, cake) {
     c.fill(ellP(S * (x - 0.025), S * (y - 0.035), S * 0.02, S * 0.03, -0.4));
   });
 }
-const HAND_SVG = `<svg viewBox="0 0 64 80" aria-hidden="true"><path d="M23 9c0-6 10-6 10 0v24c1-5 10-5 10 1v2c1-5 10-5 10 1v2c1-5 9-4 9 2v15c0 12-9 21-21 21h-5c-8 0-12-3-16-10L8 52c-3-5 3-10 8-6l7 7z" fill="#FFFFFF" stroke="${LINE_C}" stroke-width="3.5" stroke-linejoin="round"/>` +
-  `<path d="M33 34v10M43 37v8M53 40v7" stroke="${LINE_C}" stroke-width="2.5" stroke-linecap="round" opacity=".45"/></svg>`;
 const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <rect x="10" y="10" width="100" height="100" rx="18" fill="#3FA34A" ${INKLINE}/>
   <path d="M30 30H90V58H50V88H90" fill="none" stroke="#2A3350" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
@@ -882,31 +880,18 @@ function armHint(ms) {
   clearTimeout(G.hintT);
   G.hintT = setTimeout(() => { if (G && E && !E.screen.hidden) hint(); }, ms);
 }
-function hideHand() {
-  if (!E) return;
-  E.hand.getAnimations().forEach((a) => a.cancel());
-  E.hand.hidden = true;
-}
 function hint() {
   if (!G || E.screen.hidden || G.won || G.walking) return;
   if (G.drag || !G.L) { armHint(6000); return; }
   armHint(15000);
   const last = G.path[G.path.length - 1], way = route(G.m, last, G.states[G.states.length - 1]);
   if (!way) return;
-  const pts = [last, ...way.slice(0, 3)].map(centre), r = E.stage.getBoundingClientRect(), hw = Math.round(Math.max(48, Math.min(80, G.L.cs * 0.75)));
+  const pts = [last, ...way.slice(0, 3)].map(centre);
   E.end.classList.add('hm-hint');
   later(() => E.end.classList.remove('hm-hint'), 3000);
   const next = G.m.key >= 0 && !G.states[G.states.length - 1].key ? G.spr.key : G.spr['errand' + G.states[G.states.length - 1].done] || G.spr.party;
   if (next) { next.classList.add('hm-hint'); later(() => next.classList.remove('hm-hint'), 3000); }
-  const hand = E.hand;
-  hand.style.width = hw + 'px';
-  hand.hidden = false;
-  const tip = (x, y) => `translate(${(r.left + x - hw * 0.4).toFixed(1)}px, ${(r.top + y - hw * 0.06).toFixed(1)}px)`;
-  const kf = [{ transform: tip(pts[0][0] + 20, pts[0][1] + 40), opacity: 0 }, { transform: tip(...pts[0]), opacity: 1, offset: 0.15 }];
-  pts.slice(1).forEach((p, k) => kf.push({ transform: tip(...p), opacity: 1, offset: 0.25 + (0.55 * (k + 1)) / (pts.length - 1) }));
-  kf.push({ transform: tip(...pts[pts.length - 1]), opacity: 0 });
-  const a = hand.animate(kf, { duration: REDUCED ? 1 : 2800, easing: 'ease-in-out' });
-  a.onfinish = () => { hand.hidden = true; };
+  showHand({ drag: pts, on: E.stage, size: Math.max(48, Math.min(80, G.L.cs * 0.75)) });
 }
 
 // ---------- the finger ----------
@@ -995,8 +980,6 @@ addGame({
   background: #57C15A; color: #fff; box-shadow: 0 0 0 2px var(--card); }
 #game-hedge-maze .hm-tick svg { width: 17px; height: 17px; stroke-width: 3.4; }
 #game-hedge-maze .hm-then { width: 0; height: 0; border-left: 10px solid var(--ink-soft); border-block: 8px solid transparent; opacity: .5; }
-#game-hedge-maze .hm-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-#game-hedge-maze .hm-hand svg { display: block; width: 100%; height: auto; }
 #game-hedge-maze .tools .size { padding: 4px 8px; }
 `,
   sounds: {
@@ -1029,9 +1012,6 @@ addGame({
     E.end = mk('span', 'hm-end');
     E.end.hidden = true;
     E.goals = mk('div', 'hm-goals');
-    E.hand = mk('div', 'hm-hand', el.screen);
-    E.hand.innerHTML = HAND_SVG;
-    E.hand.hidden = true;
     E.done = donePanel(el.tray, [
       { label: W.next, icon: 'arrow', primary: true, onClick: nextMaze },
       { label: W.again, icon: 'reset', onClick: againMaze },

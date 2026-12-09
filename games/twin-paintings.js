@@ -562,7 +562,7 @@ function layout() {
   }
   const W = st.clientWidth, H = st.clientHeight;
   if (W < 80 || H < 80) return;
-  stopHand();
+  hideHand();
   const m = 10, pad = Math.round(clamp(Math.min(W, H) * 0.014, 6, 12)), gap = Math.round(clamp(Math.min(W, H) * 0.03, 12, 28));
   const sgap = beside ? 14 : gap, fd = memo ? 104 : 84, btn = memo ? 96 : 84, room = beside ? 2 * 62 : 0;
   const side = Math.min((W - 2 * m - gap) / 2, H - 2 * m) - 2 * pad;
@@ -650,7 +650,7 @@ function hidePainting() {
   if (!store.get('taughtReady', false)) store.set('taughtReady', true);
   clearTimeout(G.timer);
   clearTimeout(G.demoTimer);
-  stopHand();
+  hideHand();
   clearHints();
   hush();
   G.readyBtn.classList.remove('nudge');
@@ -756,7 +756,7 @@ function found(i) {
   R.found.add(i);
   if (!store.get('taught', false)) store.set('taught', true);
   save();
-  stopHand();
+  hideHand();
   clearHints();
   G.sheets.forEach((sh) => {
     const ring = sh.marks.querySelector(`[data-i="${i}"]`);
@@ -850,34 +850,12 @@ function demo() {
   showHint(d.x, d.y, Math.min(d.rx, d.ry) * 0.6 + Math.max(d.rx, d.ry) * 0.5 + 2, false);
   handTo(null, b.left + (d.x / 100) * b.width, b.top + (d.y / 100) * b.height);
 }
-// A hand glides to a button (or a point on the screen) and taps it twice.
+// A hand glides in from below to a button (or a point on the screen) and taps it twice.
 function handTo(el, cx, cy) {
   if (!G.shown) return;
-  stopHand();
-  const stB = G.el.stage.getBoundingClientRect();
-  if (el) { const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
-  const tx = cx - stB.left, ty = cy - stB.top;
-  const hand = G.hand, at = (x, y, s = 1) => `translate(${(x - 30).toFixed(1)}px, ${(y - 3).toFixed(1)}px) scale(${s})`;
-  hand.hidden = false;
-  if (REDUCED) { hand.style.transform = at(tx, ty); G.handOff = setTimeout(stopHand, 2600); return; }
-  const fx = tx + (tx + 120 < G.el.stage.clientWidth ? 90 : -90), fy = Math.min(G.el.stage.clientHeight - 40, ty + 150);
-  G.handAnim = hand.animate([
-    { transform: at(fx, fy), opacity: 0 },
-    { transform: at(fx, fy), opacity: 1, offset: 0.12 },
-    { transform: at(tx, ty), opacity: 1, offset: 0.5 },
-    { transform: at(tx, ty, 0.86), opacity: 1, offset: 0.6 },
-    { transform: at(tx, ty), opacity: 1, offset: 0.7 },
-    { transform: at(tx, ty, 0.86), opacity: 1, offset: 0.78 },
-    { transform: at(tx, ty), opacity: 1, offset: 0.86 },
-    { transform: at(tx, ty), opacity: 0 },
-  ], { duration: 2600, easing: 'ease-in-out', fill: 'both' });
-  G.handAnim.onfinish = stopHand;
-}
-function stopHand() {
-  if (!G) return;
-  clearTimeout(G.handOff);
-  if (G.handAnim) { G.handAnim.onfinish = null; G.handAnim.cancel(); G.handAnim = null; }
-  G.hand.hidden = true;
+  const st = G.el.stage.getBoundingClientRect();
+  if (el) [cx, cy] = mid(el);
+  showHand({ tap: [cx, cy], from: [cx + (cx + 120 < st.right ? 90 : -90), Math.min(st.bottom - 40, cy + 150)] });
 }
 
 /* ---------- rounds ---------- */
@@ -993,7 +971,7 @@ function stopRound() {
   clearTimeout(G.demoTimer);
   stopTurn();
   clearHints();
-  stopHand();
+  hideHand();
 }
 // A new level or mode: a new round, on the same picture if it suits (or she asked for it), else on one that does.
 function restart(lvl, md) {
@@ -1026,7 +1004,6 @@ function renderBar() {
   });
 }
 
-const HAND = `<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M24 7c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3v23.5c1.2-2.4 3.6-3.6 6-3 2.6.6 4.2 2.8 4.3 5.4 1.3-1.8 3.6-2.6 5.8-2 2.4.7 3.9 3 3.9 5.5v14.3C56 64 47.6 71 38.4 71H33c-6.4 0-11.3-3-14.5-8.5L7.6 44.2c-1.7-3-.8-6.6 2-8.2 2.8-1.6 6.3-.7 8 2L24 46z" fill="#fff" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/><path d="M36 30v10M46.3 33v8" fill="none" stroke="#2A3350" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const FLIP = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="21" height="25" rx="4" fill="#fff" stroke="#2A3350" stroke-width="2.6"/><circle cx="15.5" cy="21.5" r="5" fill="#FF7FB0"/>` +
   `<rect x="22" y="15" width="21" height="25" rx="4" fill="#fff" stroke="#2A3350" stroke-width="2.6"/><circle cx="32.5" cy="27.5" r="5" fill="#4BA6E6"/>` +
   `<path d="M14 40c2 4 7 5.5 11 4.5M10 37l4 3.3 3.4-4" fill="none" stroke="#2A3350" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -1114,8 +1091,6 @@ addGame({
     ${P} .tp-dots { position: absolute; bottom: 9px; display: flex; gap: 6px; }
     ${P} .tp-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(30, 41, 68, .25); }
     ${P} .tp-dots i.on { background: #2A3350; }
-    ${P} .tp-hand { position: absolute; left: 0; top: 0; width: 60px; height: 72px; pointer-events: none; z-index: 5; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    ${P} .tp-hand svg { width: 100%; height: 100%; }
     ${P} .tp-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding-top: 8px; }
     ${P} .tp-pips.beside { position: absolute; left: 0; top: 0; flex-direction: column; flex-wrap: nowrap; padding: 0; transform: translate(-50%, -50%); pointer-events: none; }
     ${P} .tp-pip { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink-soft); box-shadow: var(--shadow); }
@@ -1143,12 +1118,10 @@ addGame({
     el.stage.innerHTML = `${sheet}${sheet}
       <button class="tp-flip" type="button" hidden>${FLIP}<span class="tp-dots"><i></i><i></i></span></button>
       <button class="tp-ready" type="button" hidden><svg viewBox="0 0 64 64" aria-hidden="true">${EYE_OPEN}${EYE_SHUT}</svg></button>
-      <div class="tp-hand" hidden>${HAND}</div>
       <p class="loading" hidden></p>`;
     G.sheets = [...el.stage.querySelectorAll('.tp-sheet')].map((w) => ({ w, cv: w.querySelector('canvas'), marks: w.querySelector('svg'), glow: w.querySelector('.tp-glow'), back: w.querySelector('.tp-back') }));
     G.flip = el.stage.querySelector('.tp-flip');
     G.readyBtn = el.stage.querySelector('.tp-ready');
-    G.hand = el.stage.querySelector('.tp-hand');
     G.loading = el.stage.querySelector('.loading');
     G.pips = document.createElement('div');
     G.pips.className = 'tp-pips';

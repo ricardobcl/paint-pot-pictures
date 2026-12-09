@@ -123,7 +123,7 @@ export default {
       await b.ev('localStorage.clear()');
       await b.open('?first#sticker-seek');
       await playing(b);
-      b.check('the first time, a hand shows which sticker to tap', await b.until(`!document.querySelector('#game-sticker-seek .ss-hand').hidden`, 4000) >= 0);
+      b.check('the first time, a hand shows which sticker to tap', await b.until(`!!document.querySelector('.hand')`, 4000) >= 0);
     },
   },
 };

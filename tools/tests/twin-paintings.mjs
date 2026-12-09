@@ -170,8 +170,8 @@ export default {
       // while she looks: a tap on the painting finds nothing, nothing hides it by itself, and the first time a hand shows the eye
       const c = await b.at('#game-twin-paintings .tp-sheet:not(.away) canvas');
       await b.tap(c.x, c.y);
-      const hand = await b.until(`(() => { const h = document.querySelector('#game-twin-paintings .tp-hand'), e = document.querySelector('#game-twin-paintings .tp-ready');
-        if (h.hidden) return false; const a = h.getBoundingClientRect(), r = e.getBoundingClientRect(); return Math.hypot(a.left + a.width / 2 - (r.left + r.width / 2), a.top + 10 - (r.top + r.height / 2)) < 45; })()`, 9000);
+      const hand = await b.until(`(() => { const h = document.querySelector('.hand'), e = document.querySelector('#game-twin-paintings .tp-ready');
+        if (!h) return false; const a = h.getBoundingClientRect(), r = e.getBoundingClientRect(); return Math.hypot(a.left + a.width / 2 - (r.left + r.width / 2), a.top + 10 - (r.top + r.height / 2)) < 45; })()`, 9000);
       b.check('the first time, after a few seconds of looking, a hand shows her to tap the eye', hand >= 0, `${hand} ms`);
       await b.ev(`new Promise((r) => setTimeout(r, 2500))`);
       b.check('a tap on the painting while she looks changes nothing, and it stays until she is ready', await b.ev(phase()) === 'look' && await found(b) === 0);

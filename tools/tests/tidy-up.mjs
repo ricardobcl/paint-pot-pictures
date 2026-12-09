@@ -15,9 +15,9 @@ const STATE = `(() => {
 const fits = (it, bk) => ['color', 'kind', 'shape'].every((f) => !bk[f] || bk[f] === it[f]);
 const key = (bks) => bks.map((q) => [q.color, q.kind, q.shape].filter(Boolean).join('+')).join(' | ');
 // The state once the game's toys and baskets have stopped moving (they spill out of the box, and the box is busy
-// until then). The pointing hand and the stars don't count.
+// until then). The stars don't count, nor the kit's pointing hand, which is outside the game.
 const CALM = `document.getElementById('game-tidy-up').getAnimations({ subtree: true }).every((a) => a.playState !== 'running' ||
-  a.effect?.getComputedTiming().iterations === Infinity || !!a.effect?.target?.matches?.('.tu-hand, .tu-ghost'))`;
+  a.effect?.getComputedTiming().iterations === Infinity)`;
 async function ready(b) { await b.until(CALM, 6000); await sleep(120); await b.until(CALM, 6000); return b.ev(STATE); }
 // Drag the first toy on the floor to its basket (or to a wrong one): the state after.
 async function sortOne(b, wrong = false) {
@@ -116,7 +116,7 @@ export default {
       let s = await openAt(b, 5, 'life');
       await sortOne(b);
       // left alone, after a quiet spell a hand shows a toy going into its basket
-      const hint = await b.until(`document.querySelector('#game-tidy-up .tu-hand').getAnimations().length > 0`, 16000);
+      const hint = await b.until(`document.querySelector('.hand')?.getAnimations().length > 0`, 16000);
       b.check('after about 12 quiet seconds, a hand shows what to do', hint > 9000, `${hint} ms`);
       s = await sortOne(b);
       const was = { sorted: s.sorted, bks: key(s.bks), floor: s.items.map((i) => i.a).sort().join() };

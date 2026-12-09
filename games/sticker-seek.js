@@ -518,30 +518,14 @@ function demo() {
   if (!G.shown || !R || R.done || store.get('taught', false) || R.slots.some((s) => s.got >= 0)) return;
   const it = matchFor(R.slots[0]);
   if (!it) return;
-  const sb = G.el.stage.getBoundingClientRect(), b = G.slots[0].getBoundingClientRect();
-  const fx = b.left - sb.left + b.width / 2, fy = b.top - sb.top + b.height / 2;
-  const at = (x, y, s = 1) => `translate(${(x - 30).toFixed(1)}px, ${(y - 3).toFixed(1)}px) scale(${s})`;
-  G.hand.hidden = false;
   pulse(0);
-  if (REDUCED) { G.hand.style.transform = at(it.cx, it.cy); ping(it); G.handOff = setTimeout(stopHand, 2600); return; }
-  G.handAnim = G.hand.animate([
-    { transform: at(fx, fy), opacity: 0 },
-    { transform: at(fx, fy), opacity: 1, offset: 0.12 },
-    { transform: at(it.cx, it.cy), opacity: 1, offset: 0.5 },
-    { transform: at(it.cx, it.cy, 0.86), opacity: 1, offset: 0.6 },
-    { transform: at(it.cx, it.cy), opacity: 1, offset: 0.7 },
-    { transform: at(it.cx, it.cy, 0.86), opacity: 1, offset: 0.78 },
-    { transform: at(it.cx, it.cy), opacity: 1, offset: 0.86 },
-    { transform: at(it.cx, it.cy), opacity: 0 },
-  ], { duration: 2800, easing: 'ease-in-out', fill: 'both' });
-  G.handAnim.onfinish = stopHand;
-  G.handOff = setTimeout(() => ping(it), 1500);
+  showHand({ tap: [it.cx, it.cy], from: G.slots[0], on: G.el.stage });
+  G.handOff = setTimeout(() => ping(it), REDUCED ? 0 : 1500);
 }
 function stopHand() {
   if (!G) return;
   clearTimeout(G.handOff);
-  if (G.handAnim) { G.handAnim.onfinish = null; G.handAnim.cancel(); G.handAnim = null; }
-  G.hand.hidden = true;
+  hideHand();
 }
 
 /* ---------- rounds ---------- */
@@ -627,7 +611,6 @@ const LEVEL_ICONS = {
   5: STAR_FACE(9.5, 24, 8.4) + STAR_FACE(20, 15, 8.4) + STAR_FACE(30.5, 24, 8.4),
   6: `<path d="${BLOB}" transform="translate(2 18) scale(.17)" fill="#FF7FB0" stroke="#2A3350" stroke-width="12"/><path d="${BLOB}" transform="translate(13 5) scale(.27)" fill="#4BA6E6" stroke="#2A3350" stroke-width="8"/>`,
 };
-const HAND = `<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M24 7c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3v23.5c1.2-2.4 3.6-3.6 6-3 2.6.6 4.2 2.8 4.3 5.4 1.3-1.8 3.6-2.6 5.8-2 2.4.7 3.9 3 3.9 5.5v14.3C56 64 47.6 71 38.4 71H33c-6.4 0-11.3-3-14.5-8.5L7.6 44.2c-1.7-3-.8-6.6 2-8.2 2.8-1.6 6.3-.7 8 2L24 46z" fill="#fff" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/><path d="M36 30v10M46.3 33v8" fill="none" stroke="#2A3350" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 
 const P = '#game-sticker-seek';
 addGame({
@@ -673,8 +656,6 @@ addGame({
       box-shadow: 0 0 0 3px rgba(255, 255, 255, .75), 0 0 22px 4px rgba(255, 200, 61, .85); animation: ss-pulse 1.1s ease-in-out 3 both; }
     @keyframes ss-pulse { 0%, 100% { transform: scale(.85); opacity: 0; } 50% { transform: scale(1.05); opacity: 1; } }
     @media (max-width: 520px) { ${P} .bar-title h2 { visibility: hidden; } }
-    ${P} .ss-hand { position: absolute; left: 0; top: 0; width: 60px; height: 72px; pointer-events: none; z-index: 30; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    ${P} .ss-hand svg { width: 100%; height: 100%; }
   `,
   sounds: {
     // a sticker picked off the scene: a pop and a bell, a little higher for each one on the card
@@ -689,12 +670,11 @@ addGame({
     el.stage.innerHTML = `<canvas class="ss-scene"></canvas><div class="ss-items"></div>
       <div class="ss-card" role="group"><span class="ss-glass">${GLASS}</span>
         ${[0, 1, 2].map((i) => `<button class="ss-slot" type="button" data-i="${i}"><span class="ss-want"></span><canvas class="ss-got"></canvas><span class="ss-tick">${STAR}</span></button>`).join('')}
-      </div><div class="ss-hand" hidden>${HAND}</div>`;
+      </div>`;
     G.scene = el.stage.querySelector('.ss-scene');
     G.items = el.stage.querySelector('.ss-items');
     G.card = el.stage.querySelector('.ss-card');
     G.slots = [...el.stage.querySelectorAll('.ss-slot')];
-    G.hand = el.stage.querySelector('.ss-hand');
     G.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => startRound(makeRound(level(), null)) }]);
     G.sizes = document.createElement('div');
     G.sizes.className = 'sizes';

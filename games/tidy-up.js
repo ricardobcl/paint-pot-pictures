@@ -391,9 +391,6 @@ const TOYBOX = `<svg viewBox="0 0 200 170" aria-hidden="true">
   <path d="${starD(100, 120, 27, 12)}" fill="#FFD447" stroke="${OUT}" stroke-width="4" stroke-linejoin="round"/>
   <circle cx="46" cy="140" r="7" fill="#4BA6E6" stroke="${OUT}" stroke-width="3.5"/><circle cx="154" cy="140" r="7" fill="#57C15A" stroke="${OUT}" stroke-width="3.5"/>
   <path d="M40 106l5 -7 5 7M150 104l5 -7 5 7" fill="none" stroke="#FFD447" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-// A pointing hand: the hint that shows what to do. Its fingertip is at (27, 3) of 64 x 72.
-const HAND = `<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M22 34V9a5 5 0 0 1 10 0v21a4.6 4.6 0 0 1 9 .5a4.6 4.6 0 0 1 9 1.5a4.2 4.2 0 0 1 8 2.5V50c0 11-7 18-18 18H34c-8 0-12-4-16-10L8 44c-2.2-3.4 1.6-7.6 5.2-5.2L22 45Z"
-  fill="#FFFFFF" stroke="${OUT}" stroke-width="3.2" stroke-linejoin="round"/><path d="M32 30v8M41 31v7M50 33v6" fill="none" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 const TILE = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <g transform="rotate(-14 38 40)"><path d="${starD(38, 40, 21, 9.5)}" fill="#FFD447" ${INKLINE}/></g>
   <circle cx="82" cy="40" r="17" fill="#4BA6E6" ${INKLINE}/><path d="M68 36q14 9 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
@@ -446,9 +443,6 @@ const CSS = `
   filter: drop-shadow(0 4px 3px rgba(30,41,68,.25)); }
 #game-tidy-up .tu-item.tu-in { z-index: 2; filter: none; }
 #game-tidy-up .tu-item.tu-up { z-index: 10; filter: drop-shadow(0 14px 10px rgba(30,41,68,.35)); }
-#game-tidy-up .tu-hand { position: absolute; left: 0; top: 0; width: 64px; height: 72px; z-index: 20; pointer-events: none; opacity: 0; }
-#game-tidy-up .tu-hand svg { width: 100%; height: 100%; display: block; }
-#game-tidy-up .tu-ghost { position: absolute; left: 0; top: 0; z-index: 19; pointer-events: none; opacity: 0; }
 #game-tidy-up .tu-odd { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 #game-tidy-up .tu-shelf { position: absolute; left: 0; top: 0; border-radius: 12px; background: #C98B4E;
   box-shadow: 0 0 0 4px ${OUT}, inset 0 -8px 0 #A86F3A, 0 14px 0 -4px rgba(30,41,68,.15); }
@@ -495,12 +489,7 @@ function build(el) {
     E.odd.append(b);
     return { el: b, cv: b.firstChild, painted: '' };
   });
-  E.ghost = document.createElement('canvas');
-  E.ghost.className = 'tu-ghost';
-  E.hand = document.createElement('div');
-  E.hand.className = 'tu-hand';
-  E.hand.innerHTML = HAND;
-  stage.append(E.odd, E.ghost, E.hand);
+  stage.append(E.odd);
   E.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => { if (G) begin(newRound(G.R.level), true); } }]);
   stage.addEventListener('pointerdown', down);
   stage.addEventListener('pointermove', move);
@@ -546,7 +535,8 @@ function stopAll() {
   timers.clear();
   moving.forEach((a) => { try { a.cancel(); } catch (e) { /* gone already */ } });
   moving.clear();
-  if (E) { E.hand.style.opacity = '0'; E.ghost.style.opacity = '0'; E.box.classList.remove('open'); }
+  if (E) E.box.classList.remove('open');
+  hideHand();
 }
 
 /* ---------- a round ---------- */
@@ -714,7 +704,6 @@ function down(e) {
   if (!it) { const j = basketAt(pt.x, pt.y, 0); if (j >= 0) tapBasket(j); return; }
   e.preventDefault();
   try { E.stage.setPointerCapture(e.pointerId); } catch (err) { /* the drag works without it */ }
-  stopDemo();
   it.el.getAnimations().forEach((a) => a.cancel());
   G.drag = { it, id: e.pointerId, dx: it.x - pt.x, dy: it.y - pt.y, sx: pt.x, sy: pt.y, moved: false };
   it.el.classList.add('tu-up');
@@ -982,26 +971,16 @@ function celebrate() {
 }
 
 /* ---------- showing her how ---------- */
-function stopDemo() {
-  if (!E) return;
-  [E.hand, E.ghost].forEach((el) => { el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = '0'; });
-}
 // The hand picks up a toy and carries a ghost of it to its basket.
 function demo() {
   if (!G || G.drag || G.R.phase !== 'sort' || E.screen.hidden) return;
   const it = curItems().find((x) => x.rec.b < 0 && !x.el.hidden);
-  if (!it || REDUCED) return;
+  if (!it) return;
   const j = rightBasket(curHalf(), it.a), g = G.bk[j];
   if (!g) return;
-  const tx = g.x + g.w / 2, ty = g.y + g.h * 0.05;
-  const gc = fitCanvas(E.ghost, it.w, it.h);
-  gc.clearRect(0, 0, it.w, it.h);
+  const carry = document.createElement('canvas'), gc = fitCanvas(carry, it.w, it.h);
   try { gc.drawImage(it.el, 0, 0, it.w, it.h); } catch (e) { /* not drawn yet */ }
-  const at = (x, y, s) => transformOf(it, x, y, s, 0);
-  const hand = (x, y, s = 1) => `translate(${x - 27}px, ${y - 3}px) scale(${s})`;
-  const opts = { duration: 2000, easing: 'ease-in-out' };
-  anim(E.ghost, [{ transform: at(it.x, it.y, 1), opacity: 0 }, { transform: at(it.x, it.y, 1.1), opacity: 0.75, offset: 0.2 }, { transform: at(tx, ty, 0.9), opacity: 0.75, offset: 0.75 }, { transform: at(tx, ty, 0.5), opacity: 0 }], opts);
-  anim(E.hand, [{ transform: hand(it.x + 30, it.y + 40), opacity: 0 }, { transform: hand(it.x, it.y, 0.92), opacity: 1, offset: 0.2 }, { transform: hand(tx, ty, 0.92), opacity: 1, offset: 0.75 }, { transform: hand(tx + 20, ty + 30), opacity: 0 }], opts);
+  showHand({ drag: [it, [g.x + g.w / 2, g.y + g.h * 0.05]], carry, on: E.stage });
 }
 function armHint() {
   if (!G) return;

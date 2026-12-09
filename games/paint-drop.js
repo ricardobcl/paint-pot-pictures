@@ -628,8 +628,7 @@ function build(el) {
   el.stage.classList.add('pd-stage');
   el.stage.innerHTML = `<canvas class="pd-board"></canvas><div class="pd-taps"></div><div class="pd-ghosts"></div>
     <div class="pd-tray" role="group"></div><div class="pd-card"><canvas class="pd-pic"></canvas><canvas class="pd-wash"></canvas></div>
-    <canvas class="pd-float" hidden></canvas><canvas class="pd-carry" hidden></canvas>
-    <svg class="pd-hand" viewBox="0 0 60 60" hidden aria-hidden="true"><path d="M22 56c-6-6-12-14-14-20-1-4 3-6 6-3l6 6V10a4 4 0 0 1 8 0v18a4 4 0 0 1 8 0v3a4 4 0 0 1 8 0v3a4 4 0 0 1 8 0v10c0 6-3 10-6 12Z" fill="#FFE0C2" stroke="#2A3350" stroke-width="3" stroke-linejoin="round"/></svg>`;
+    <canvas class="pd-float" hidden></canvas>`;
   G.cv = el.stage.querySelector('.pd-board');
   G.tapsEl = el.stage.querySelector('.pd-taps');
   G.ghostsEl = el.stage.querySelector('.pd-ghosts');
@@ -638,8 +637,6 @@ function build(el) {
   G.picCv = el.stage.querySelector('.pd-pic');
   G.washCv = el.stage.querySelector('.pd-wash');
   G.floatCv = el.stage.querySelector('.pd-float');
-  G.hand = el.stage.querySelector('.pd-hand');
-  G.carry = el.stage.querySelector('.pd-carry');
   G.sizes = document.createElement('div');
   G.sizes.className = 'sizes pd-sizes';
   G.clearBtn = document.createElement('button');
@@ -1337,42 +1334,20 @@ function slotMid(id) {
 }
 // The hand picks a part up at a and carries it to z, the part faded in its fingers.
 function handMove(a, z, part) {
-  if (REDUCED) return;
-  const h = G.hand, S = Math.max(48, G.cell * 0.7), C = G.cell;
-  h.style.width = h.style.height = `${S}px`;
-  h.removeAttribute('hidden');  // an svg has no .hidden
-  const at = (p, s) => `translate(${(p.x - S * 0.35).toFixed(1)}px, ${(p.y - S * 0.12).toFixed(1)}px) scale(${s})`;
-  const frames = (f) => [
-    { transform: f(a, 1), opacity: 0 }, { transform: f(a, 1), opacity: 1, offset: 0.12 }, { transform: f(a, 0.88), offset: 0.22 },
-    { transform: f(z, 0.88), offset: 0.7 }, { transform: f(z, 1), opacity: 1, offset: 0.82 }, { transform: f(z, 1), opacity: 0 },
-  ];
-  const opts = { duration: 2200, easing: 'ease-in-out', iterations: 2 };
-  const run = h.animate(frames(at), opts);
-  run.onfinish = run.oncancel = () => h.setAttribute('hidden', '');
+  const C = G.cell;
+  let carry = null;
   if (part) {
-    const c = fitCanvas(G.carry, C);
-    c.clearRect(0, 0, C, C);
+    carry = document.createElement('canvas');
+    const c = fitCanvas(carry, C);
     c.scale(C, C);
-    c.globalAlpha = 0.75;
     drawPart(c, part, 2.4 / C);
-    G.carry.removeAttribute('hidden');
-    const carried = G.carry.animate(frames((p, s) => `translate(${(p.x - C / 2).toFixed(1)}px, ${(p.y - C / 2).toFixed(1)}px) scale(${s})`), opts);
-    carried.onfinish = carried.oncancel = () => G.carry.setAttribute('hidden', '');
   }
+  showHand({ drag: [a, z], carry, on: G.el.stage, size: Math.max(48, C * 0.7), times: 2 });
 }
+// The taps glow, and the hand taps at p.
 function handTap(p) {
   G.tapsEl.querySelectorAll('.pd-tap').forEach((b) => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); });
-  if (REDUCED) return;
-  const h = G.hand, S = Math.max(48, G.cell * 0.7);
-  h.style.width = h.style.height = `${S}px`;
-  h.removeAttribute('hidden');  // an svg has no .hidden
-  const at = (s, dy) => `translate(${(p.x - S * 0.35).toFixed(1)}px, ${(p.y - S * 0.12 + dy).toFixed(1)}px) scale(${s})`;
-  const run = h.animate([{ transform: at(1, 30), opacity: 0 }, { transform: at(1, 10), opacity: 1, offset: 0.3 }, { transform: at(0.85, 0), offset: 0.5 }, { transform: at(1, 10), opacity: 1, offset: 0.7 }, { transform: at(1, 30), opacity: 0 }],
-    { duration: 1400, iterations: 2 });
-  run.onfinish = run.oncancel = () => h.setAttribute('hidden', '');
-}
-function hideHand() {
-  [G.hand, G.carry].forEach((e) => { e.getAnimations().forEach((a) => a.cancel()); e.setAttribute('hidden', ''); });
+  showHand({ tap: p, on: G.el.stage, size: Math.max(48, G.cell * 0.7), times: 2 });
 }
 function startWords() {
   if (!G) return;
@@ -1439,8 +1414,6 @@ addGame({
     #game-paint-drop .pd-wash { position: absolute; left: 8px; top: 8px; animation: pd-glow 2.2s ease-in-out infinite; pointer-events: none; }
     @keyframes pd-glow { 0%, 100% { opacity: 0; } 50% { opacity: .85; } }
     #game-paint-drop .pd-float { pointer-events: none; z-index: 5; filter: drop-shadow(0 8px 8px rgba(30, 41, 68, .35)); }
-    #game-paint-drop .pd-carry { pointer-events: none; z-index: 5; }
-    #game-paint-drop .pd-hand { pointer-events: none; z-index: 6; overflow: visible; filter: drop-shadow(0 3px 3px rgba(30, 41, 68, .3)); }
     #game-paint-drop .pd-blob { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: 0 0 0 3px #2A3350; z-index: 7; pointer-events: none; }
     #game-paint-drop .pd-sizes .size { padding: 4px 8px; }
     @media (max-width: 600px) { #game-paint-drop .pd-sizes { gap: 4px; flex-wrap: nowrap; } #game-paint-drop .pd-sizes .size { padding: 3px 5px; } }

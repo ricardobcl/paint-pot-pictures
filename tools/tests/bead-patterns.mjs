@@ -12,9 +12,9 @@ const STATE = `(() => {
   return { rings, opts, picks, worn: vis(g.querySelector('.bp-her')) ? g.querySelector('.bp-her').dataset.wear : '', done: vis(g.querySelector('.tray > .done:not(.bp-back)')),
     inBox: vis(g.querySelector('.bp-box')), pieces: g.querySelectorAll('.bp-box .bp-piece').length, saved: Array.isArray(box) ? box.length : -1 };
 })()`;
-// Once the game's own things stop moving (the pointing hand and the endless pulses don't count).
+// Once the game's own things stop moving (the endless pulses don't count, nor the kit's pointing hand, which is outside the game).
 const CALM = `document.getElementById('game-bead-patterns').getAnimations({ subtree: true }).every((a) => a.playState !== 'running' ||
-  a.effect?.getComputedTiming().iterations === Infinity || !!a.effect?.target?.matches?.('.bp-hand, .bp-ghost'))`;
+  a.effect?.getComputedTiming().iterations === Infinity || !!a.effect?.target?.matches?.('.bp-ghost'))`;
 async function ready(b) { await b.until(CALM, 6000); await sleep(120); await b.until(CALM, 6000); return b.ev(STATE); }
 // Drag a bead from the tray to the next place (the right bead, or a wrong one): the state after.
 async function place(b, wrong = false) {
@@ -114,7 +114,7 @@ export default {
       let s = await openAt(b, 5, 'life');
       s = await place(b);
       // left alone, after a quiet spell a hand carries the right bead to the gap
-      const hint = await b.until(`document.querySelector('#game-bead-patterns .bp-hand').getAnimations().length > 0`, 16000);
+      const hint = await b.until(`document.querySelector('.hand')?.getAnimations().length > 0`, 16000);
       b.check('after about 12 quiet seconds, a hand shows what to do', hint > 9000, `${hint} ms`);
       const was = s.rings.map((r) => r.i).join();
       await b.ev(`location.hash = ''`);
