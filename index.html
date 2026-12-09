@@ -38238,7 +38238,7 @@ function down(e) {
   if (G.drag && e.isPrimary) endDrag();   // the first finger of a new touch: the last one's lift got lost
   if (G.drag) return;                      // a second finger: only one brush
   const Lt = curLetter(), st = curStroke();
-  if (!Lt || !st || G.flying || G.round.hold) return;
+  if (!Lt || !st || G.round.hold) return;   // the letter before may still be flying to its flag: the green dot is hers
   e.preventDefault();
   stopDemo();
   armHint();
@@ -38348,6 +38348,7 @@ function letterDone(Lt) {
 }
 // The painted letter shrinks and flies up onto its flag.
 function flyToFlag(Lt) {
+  landFly();   // the one before, if it's still on its way
   const f = flagOf(Lt);
   if (!f || REDUCED) { drawFlags(); sfx.flag(Lt.k); return; }
   const s = G.s, g = Lt.g, pad = G.road, w = (g.x1 - g.x0 + 2 * pad) * s, h = (g.y1 - Math.min(0, g.y0) + 2 * pad) * s;

@@ -15,7 +15,8 @@ const nowFlag = `[...document.querySelectorAll('${S} .pmn-flag')].findIndex((f) 
 // a picture of the painting, to tell whether anything was painted
 const SIG = `(() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.drawImage(document.querySelector('${S} .pmn-cv'), 0, 0, 32, 32); return x.getImageData(0, 0, 32, 32).data.join(); })()`;
 
-// One stroke, as a finger: from the green dot along the letter (part of the way if part < 1), or a tap on a dot.
+// One stroke, as a finger: from the green dot along the letter (part of the way if part < 1), or a tap on a dot. True
+// if the page took it in: a green dot showing takes her finger at once.
 async function stroke(b, part = 1) {
   if (await b.until(STROKE, 3000) < 0) return false;
   const s = await b.ev(STROKE);
@@ -27,15 +28,14 @@ async function stroke(b, part = 1) {
   }
   // the page has taken the finger in: a whole stroke moves on (or ends the letter), part of one moves the dot
   const moved = part < 1 ? `Math.hypot(s.at[0] - ${s.at[0]}, s.at[1] - ${s.at[1]}) > 4` : `s.key !== ${JSON.stringify(s.key)}`;
-  await b.until(`(() => { const s = ${STROKE}; return !s || ${moved}; })()`, 3000);
-  return true;
+  return (await b.until(`(() => { const s = ${STROKE}; return !s || ${moved}; })()`, 3000)) >= 0;
 }
-// Stroke after stroke until the word is painted (true), or it stops going anywhere.
+// Stroke after stroke until the word is painted (true), or a stroke isn't taken, or it stops going anywhere.
 async function paintWord(b, max = 60) {
   for (let i = 0; i < max; i++) {
     if (await b.until(`${DONE} || !!${STROKE}`, 3000) < 0) return false;
     if (await b.ev(DONE)) return true;
-    await stroke(b);
+    if (!(await stroke(b))) return false;
   }
   return b.ev(DONE);
 }
