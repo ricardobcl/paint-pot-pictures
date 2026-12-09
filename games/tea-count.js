@@ -119,21 +119,8 @@ function drawThing(cv, kind, look, size) {
   c.scale(s, s);
   drawArt(c, { ...a, colors }, a, null, ink(size) / s);
 }
-// The princess from Dress Up, in whatever she last put on her.
-function outfit() {
-  try { if (typeof dress !== 'undefined' && dress && dress.pick) return dress.pick; } catch (e) { /* not opened yet */ }
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') {
-      const ok = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
-      pick = { styles: { ...pick.styles, ...ok(s.styles) }, colors: { ...ok(s.colors) } };
-    }
-  } catch (e) { /* the first outfit */ }
-  return pick;
-}
 function drawGuest(cv, id, size) {
-  if (id === 'princess') { drawDressInto(cv, outfit(), [15, 0, 85, 74], size, size); return; }
+  if (id === 'princess') { drawDressInto(cv, dressPick(), [15, 0, 85, 74], size, size); return; }
   const a = STICKS.get(id);
   if (a) paintSticker(cv, a, size, size, false);
 }

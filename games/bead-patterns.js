@@ -201,20 +201,9 @@ function drawPiece(c, kind, beads) {
   c.restore();
   beads.forEach((b, i) => { const [x, y] = point(s0 + i * gap); drawBead(c, x, y, r, b); });
 }
-// Her outfit from Dress Up: the one open there, else the saved one, checked; the crown left off under a bead crown.
+// Her outfit from Dress Up, with the crown left off under a bead crown.
 function outfit(noCrown) {
-  let pick = typeof dress !== 'undefined' && dress && dress.pick ? dress.pick : null;
-  if (!pick) {
-    pick = dressDefault();
-    try {
-      const s = JSON.parse(localStorage.getItem('paintpots:v2:dressup') || 'null');
-      if (s && typeof s === 'object') {
-        if (s.styles && typeof s.styles === 'object' && !Array.isArray(s.styles)) Object.entries(s.styles).forEach(([k, v]) => { if (typeof v === 'string') pick.styles[k] = v; });
-        if (s.colors && typeof s.colors === 'object' && !Array.isArray(s.colors)) Object.entries(s.colors).forEach(([k, v]) => { if (Number.isInteger(v) && v >= 0) pick.colors[k] = v; });
-      }
-    } catch (e) { /* the default outfit */ }
-  }
-  pick = { styles: { ...pick.styles }, colors: { ...pick.colors } };
+  const pick = dressPick();
   if (noCrown) pick.styles.crown = 'none';
   return pick;
 }

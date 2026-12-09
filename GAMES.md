@@ -104,7 +104,7 @@ Things to know:
 | `PICS`, `hold(p)`, `letGo(p)`, `drawPicture(c, p, size, painted)`, `getPainted(p)`, `nameOf(p)`, `isFinished(p)` | The 161 pictures. `hold(p)` resolves once the picture is cut; draw it, then `letGo(p)` once you've drawn it (or in `hide()`). Every hold needs exactly one letGo. |
 | `ART_DATA.stickers`, `STICKS`, `paintSticker(canvas, art, w, h, flip)`, `stickerDims(art)` | The 40 stickers. |
 | `ART_DATA.scenes`, `drawArt(c, art, art, null, line)` | The 6 scenes (100 × 75) and any `Art` drawing. |
-| `DU`, `drawDressInto(canvas, pick, crop, w, h)`, `dressDefault()` | The dress-up princess. `DU.box` is her size; `dress?.pick` is her current outfit. |
+| `DU`, `drawDressInto(canvas, pick, crop, w, h)`, `dressPick()`, `dressDefault()` | The dress-up princess. `DU.box` is her size. `dressPick()` is her outfit, valid from the start: the one on in Dress Up, else the one she saved there, checked. It's a copy, so a game may change it (Bead Patterns takes her crown off under a bead crown). `dressDefault()` is the first outfit. |
 | `ART_DATA.games['<id>']` | The game's own art from `tools/gen/game_<id>.py`: a list of `Art` objects, drawn with `drawArt`. |
 | `ICON`, `STAR`, `$`, `REDUCED`, `shuffle(list)`, `go(address)` | Icons (`back`, `arrow`, `reset`, `check`, `close`, `plus`, `minus`, `flip`, `trash`, `sparkle`, …), the star, `querySelector`, reduced motion, shuffling, going to an address. |
 

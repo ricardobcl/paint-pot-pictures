@@ -202,17 +202,6 @@ async function dropVoices(story) {
   try { const tx = db.transaction('voices', 'readwrite'); tx.onerror = (e) => e.preventDefault(); keys.forEach((k) => tx.objectStore('voices').delete(k)); } catch (e) { /* nothing to drop */ }
 }
 
-/* ---------- the princess, as she was last dressed ---------- */
-function outfit() {
-  if (typeof dress !== 'undefined' && dress && dress.pick) return dress.pick;
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') pick = { styles: { ...pick.styles, ...(s.styles && typeof s.styles === 'object' ? s.styles : {}) }, colors: { ...(s.colors && typeof s.colors === 'object' ? s.colors : {}) } };
-  } catch (e) { /* the default outfit */ }
-  return pick;
-}
-
 /* ---------- drawing pictures: scenes and puppets, from small cached copies ---------- */
 const sprites = new Map();
 function sprite(kind, id, w, h) {
@@ -433,7 +422,7 @@ addGame({
 
 function build(el) {
   S = { el, ...load(), open: false, timers: new Set(), drag: null, press: null, sel: null, pups: [], show: null, pz: null, rec: null, audio: null,
-    micOff: !CAN_REC, asked: false, said: {}, pick: outfit(), L: null };
+    micOff: !CAN_REC, asked: false, said: {}, pick: dressPick(), L: null };
   const st = el.stage, mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
   S.frame = mk('canvas', 'ss-frame');
   S.panelEl = mk('div', 'ss-panel');
@@ -543,7 +532,7 @@ function anim(e, frames, opts) { if (REDUCED || !e) return null; return e.animat
 function show() {
   S.open = true;
   // dressed differently since last time: the princess puppets change too
-  const pick = outfit();
+  const pick = dressPick();
   if (JSON.stringify(pick) !== JSON.stringify(S.pick)) { S.pick = pick; sprites.forEach((c, k) => { if (k.startsWith('p:')) { c.width = c.height = 0; sprites.delete(k); } }); }
   const pb = S.tray.querySelector('.princess canvas');
   drawDressInto(pb, S.pick, [16, 2, 84, 70], 72, 72);

@@ -25934,6 +25934,18 @@ const DU = ART_DATA.dressup;
 let dress = null;
 
 const dressDefault = () => ({ styles: Object.fromEntries(DU.categories.map((c) => [c.id, c.styles[0] ? c.styles[0].id : null])), colors: {} });
+// Her outfit, valid from the start: the one on in Dress Up, else the one she saved there, checked, else the first one.
+// A copy, so a game can change it (such as taking her crown off) without dressing her differently.
+function dressPick() {
+  if (dress) return { styles: { ...dress.pick.styles }, colors: { ...dress.pick.colors } };
+  const pick = dressDefault(), obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  try {
+    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
+    if (obj(s) && obj(s.styles)) Object.entries(s.styles).forEach(([k, v]) => { if (typeof v === 'string') pick.styles[k] = v; });
+    if (obj(s) && obj(s.colors)) Object.entries(s.colors).forEach(([k, v]) => { if (Number.isInteger(v) && v >= 0) pick.colors[k] = v; });
+  } catch (e) { /* the first outfit */ }
+  return pick;
+}
 function drawDressInto(cv, pick, crop, w, h) {
   const c = fitCanvas(cv, w, h), s = Math.min(w / (crop[2] - crop[0]), h / (crop[3] - crop[1]));
   c.clearRect(0, 0, w, h);
@@ -25945,12 +25957,7 @@ function drawDressInto(cv, pick, crop, w, h) {
 function showDressUp() {
   showScreen(dressScreen);
   if (!dress) {
-    let pick = dressDefault();
-    try {
-      const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-      if (s) pick = { styles: { ...pick.styles, ...s.styles }, colors: { ...s.colors } };
-    } catch (e) { /* the default outfit */ }
-    dress = { pick, tab: DU.categories[0].id };
+    dress = { pick: dressPick(), tab: DU.categories[0].id };
     buildDressTabs();
     buildDressOptions();
   }
@@ -27839,22 +27846,13 @@ function placeCar(animate) {
   cv.dataset.y = G.car.y;
 }
 // The princess's face for the carriage window, in the outfit she last picked in Dress Up.
-function princessPick() {
-  if (dress && dress.pick) return dress.pick;
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') pick = { styles: { ...pick.styles, ...(s.styles && typeof s.styles === 'object' ? s.styles : {}) }, colors: { ...(s.colors && typeof s.colors === 'object' ? s.colors : {}) } };
-  } catch (e) { /* the default outfit */ }
-  return pick;
-}
 function faceCanvas(S) {
   const px = Math.round(S * 0.36);
   if (!E.face) E.face = document.createElement('canvas');
-  const key = px + JSON.stringify(princessPick());
+  const key = px + JSON.stringify(dressPick());
   if (E.faceKey !== key) {
     E.faceKey = key;
-    try { drawDressInto(E.face, princessPick(), [28, 10, 72, 54], px, px); } catch (e) { E.face.width = E.face.height = 0; }
+    try { drawDressInto(E.face, dressPick(), [28, 10, 72, 54], px, px); } catch (e) { E.face.width = E.face.height = 0; }
   }
   return E.face;
 }
@@ -31460,20 +31458,9 @@ function drawPiece(c, kind, beads) {
   c.restore();
   beads.forEach((b, i) => { const [x, y] = point(s0 + i * gap); drawBead(c, x, y, r, b); });
 }
-// Her outfit from Dress Up: the one open there, else the saved one, checked; the crown left off under a bead crown.
+// Her outfit from Dress Up, with the crown left off under a bead crown.
 function outfit(noCrown) {
-  let pick = typeof dress !== 'undefined' && dress && dress.pick ? dress.pick : null;
-  if (!pick) {
-    pick = dressDefault();
-    try {
-      const s = JSON.parse(localStorage.getItem('paintpots:v2:dressup') || 'null');
-      if (s && typeof s === 'object') {
-        if (s.styles && typeof s.styles === 'object' && !Array.isArray(s.styles)) Object.entries(s.styles).forEach(([k, v]) => { if (typeof v === 'string') pick.styles[k] = v; });
-        if (s.colors && typeof s.colors === 'object' && !Array.isArray(s.colors)) Object.entries(s.colors).forEach(([k, v]) => { if (Number.isInteger(v) && v >= 0) pick.colors[k] = v; });
-      }
-    } catch (e) { /* the default outfit */ }
-  }
-  pick = { styles: { ...pick.styles }, colors: { ...pick.colors } };
+  const pick = dressPick();
   if (noCrown) pick.styles.crown = 'none';
   return pick;
 }
@@ -34501,15 +34488,6 @@ function stickerInto(cv, id, S) {
   const a = STICKS.get(id);
   if (a) paintSticker(cv, a, S, S, false); else fresh(cv, S);
 }
-function princessPick() {
-  if (dress && dress.pick) return dress.pick;
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') pick = { styles: { ...pick.styles, ...(s.styles && typeof s.styles === 'object' ? s.styles : {}) }, colors: { ...(s.colors && typeof s.colors === 'object' ? s.colors : {}) } };
-  } catch (e) { /* the default outfit */ }
-  return pick;
-}
 function drawSprites() {
   const m = G.m, cs = G.L.cs, ink = Math.max(1.2, cs * 0.022);
   const party = sprite('party'), PS = Math.round(cs * 1.0);
@@ -34546,7 +34524,7 @@ function drawSprites() {
     placeAt(e, ...centre(cell), S, S);
   });
   const pr = sprite('princess', 'hm-princess'), [bw, bh] = DU.box, PH = Math.round(cs * 1.12), PW = Math.round((PH * bw) / bh);
-  try { drawDressInto(pr, princessPick(), [0, 0, bw, bh], PW, PH); } catch (e) { fresh(pr, PW, PH); }
+  try { drawDressInto(pr, dressPick(), [0, 0, bw, bh], PW, PH); } catch (e) { fresh(pr, PW, PH); }
   pr.dataset.w = PW;
   pr.dataset.h = PH;
   E.layer.append(pr);  // on top
@@ -41697,17 +41675,6 @@ async function dropVoices(story) {
   try { const tx = db.transaction('voices', 'readwrite'); tx.onerror = (e) => e.preventDefault(); keys.forEach((k) => tx.objectStore('voices').delete(k)); } catch (e) { /* nothing to drop */ }
 }
 
-/* ---------- the princess, as she was last dressed ---------- */
-function outfit() {
-  if (typeof dress !== 'undefined' && dress && dress.pick) return dress.pick;
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') pick = { styles: { ...pick.styles, ...(s.styles && typeof s.styles === 'object' ? s.styles : {}) }, colors: { ...(s.colors && typeof s.colors === 'object' ? s.colors : {}) } };
-  } catch (e) { /* the default outfit */ }
-  return pick;
-}
-
 /* ---------- drawing pictures: scenes and puppets, from small cached copies ---------- */
 const sprites = new Map();
 function sprite(kind, id, w, h) {
@@ -41928,7 +41895,7 @@ addGame({
 
 function build(el) {
   S = { el, ...load(), open: false, timers: new Set(), drag: null, press: null, sel: null, pups: [], show: null, pz: null, rec: null, audio: null,
-    micOff: !CAN_REC, asked: false, said: {}, pick: outfit(), L: null };
+    micOff: !CAN_REC, asked: false, said: {}, pick: dressPick(), L: null };
   const st = el.stage, mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
   S.frame = mk('canvas', 'ss-frame');
   S.panelEl = mk('div', 'ss-panel');
@@ -42038,7 +42005,7 @@ function anim(e, frames, opts) { if (REDUCED || !e) return null; return e.animat
 function show() {
   S.open = true;
   // dressed differently since last time: the princess puppets change too
-  const pick = outfit();
+  const pick = dressPick();
   if (JSON.stringify(pick) !== JSON.stringify(S.pick)) { S.pick = pick; sprites.forEach((c, k) => { if (k.startsWith('p:')) { c.width = c.height = 0; sprites.delete(k); } }); }
   const pb = S.tray.querySelector('.princess canvas');
   drawDressInto(pb, S.pick, [16, 2, 84, 70], 72, 72);
@@ -43238,21 +43205,8 @@ function drawThing(cv, kind, look, size) {
   c.scale(s, s);
   drawArt(c, { ...a, colors }, a, null, ink(size) / s);
 }
-// The princess from Dress Up, in whatever she last put on her.
-function outfit() {
-  try { if (typeof dress !== 'undefined' && dress && dress.pick) return dress.pick; } catch (e) { /* not opened yet */ }
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') {
-      const ok = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
-      pick = { styles: { ...pick.styles, ...ok(s.styles) }, colors: { ...ok(s.colors) } };
-    }
-  } catch (e) { /* the first outfit */ }
-  return pick;
-}
 function drawGuest(cv, id, size) {
-  if (id === 'princess') { drawDressInto(cv, outfit(), [15, 0, 85, 74], size, size); return; }
+  if (id === 'princess') { drawDressInto(cv, dressPick(), [15, 0, 85, 74], size, size); return; }
   const a = STICKS.get(id);
   if (a) paintSticker(cv, a, size, size, false);
 }

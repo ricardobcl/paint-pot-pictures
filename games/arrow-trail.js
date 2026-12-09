@@ -809,22 +809,13 @@ function placeCar(animate) {
   cv.dataset.y = G.car.y;
 }
 // The princess's face for the carriage window, in the outfit she last picked in Dress Up.
-function princessPick() {
-  if (dress && dress.pick) return dress.pick;
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') pick = { styles: { ...pick.styles, ...(s.styles && typeof s.styles === 'object' ? s.styles : {}) }, colors: { ...(s.colors && typeof s.colors === 'object' ? s.colors : {}) } };
-  } catch (e) { /* the default outfit */ }
-  return pick;
-}
 function faceCanvas(S) {
   const px = Math.round(S * 0.36);
   if (!E.face) E.face = document.createElement('canvas');
-  const key = px + JSON.stringify(princessPick());
+  const key = px + JSON.stringify(dressPick());
   if (E.faceKey !== key) {
     E.faceKey = key;
-    try { drawDressInto(E.face, princessPick(), [28, 10, 72, 54], px, px); } catch (e) { E.face.width = E.face.height = 0; }
+    try { drawDressInto(E.face, dressPick(), [28, 10, 72, 54], px, px); } catch (e) { E.face.width = E.face.height = 0; }
   }
   return E.face;
 }

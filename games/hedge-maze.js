@@ -591,15 +591,6 @@ function stickerInto(cv, id, S) {
   const a = STICKS.get(id);
   if (a) paintSticker(cv, a, S, S, false); else fresh(cv, S);
 }
-function princessPick() {
-  if (dress && dress.pick) return dress.pick;
-  let pick = dressDefault();
-  try {
-    const s = JSON.parse(store.get(DRESS_KEY) || 'null');
-    if (s && typeof s === 'object') pick = { styles: { ...pick.styles, ...(s.styles && typeof s.styles === 'object' ? s.styles : {}) }, colors: { ...(s.colors && typeof s.colors === 'object' ? s.colors : {}) } };
-  } catch (e) { /* the default outfit */ }
-  return pick;
-}
 function drawSprites() {
   const m = G.m, cs = G.L.cs, ink = Math.max(1.2, cs * 0.022);
   const party = sprite('party'), PS = Math.round(cs * 1.0);
@@ -636,7 +627,7 @@ function drawSprites() {
     placeAt(e, ...centre(cell), S, S);
   });
   const pr = sprite('princess', 'hm-princess'), [bw, bh] = DU.box, PH = Math.round(cs * 1.12), PW = Math.round((PH * bw) / bh);
-  try { drawDressInto(pr, princessPick(), [0, 0, bw, bh], PW, PH); } catch (e) { fresh(pr, PW, PH); }
+  try { drawDressInto(pr, dressPick(), [0, 0, bw, bh], PW, PH); } catch (e) { fresh(pr, PW, PH); }
   pr.dataset.w = PW;
   pr.dataset.h = PH;
   E.layer.append(pr);  // on top
