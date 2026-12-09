@@ -40,3 +40,6 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
   - the rough edges in six games, Twin Paintings' memory mode and Snail Parade's track to 100;
   - shared kit pieces (the demonstrating hand, her outfit, the page-hidden hooks), and the flaky and slow tests.
   - Commits carry no credit to Claude.
+- **2026-12-09: more of her two favourites.** The owner said the Bakery and Dot to Dot are the ones she likes, and picked from a list:
+  - Dot to Dot: 30 and 50 dots with harder pictures, ABC dots, and painting the picture afterwards. Not counting in steps;
+  - the Bakery: cupcakes and cookies, birthday cakes with candles, an icing pen, and more customers and toppings.

@@ -124,12 +124,12 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 5: four instruments and 8 steps.
   - 6+: five instruments, copying songs from cards of coloured dots, and copying a rhythm the band plays.
 
-**Bakery.** A pretend-play bakery. Free decorating, and an orders mode where animal customers show a picture of what they want in a thought bubble, and pay in coins.
+**Bakery.** A pretend-play bakery of cakes, cupcakes and cookies. Free decorating, with an icing pen to draw on top, and an orders mode where customers show a picture of what they want in a thought bubble, and pay in coins. Some are having a birthday: their cake needs a candle for each year, and she blows them out after everyone sings.
 - Why it fits: pretend play with rules builds self-control and planning [29]. Picture requests are what made children's engagement in Jinja's Garden jump [15]. Customers are never impatient, because made-up time pressure is a manipulative pattern [21].
 - Levels:
-  - 4: orders with one feature.
-  - 5: two or three features and counts.
-  - 6+: remembering two orders, whole recipes, and giving change.
+  - 4: orders with one feature, such as a cupcake with a cherry, and birthdays of 2 to 5.
+  - 5: two or three features and counts, such as three pink cupcakes with cherries, and birthdays of 3 to 6.
+  - 6+: remembering two orders, whole recipes, and giving change, and birthdays of 4 to 8.
 
 **Story Stage.** A story in pictures, each made with a scene, the princess and stickers moved like puppets, played back as a little show in a curtained theatre. Where the iPad allows, her own voice can be recorded for each picture; the recordings never leave the iPad.
 - Why it fits: telling a story with two or more events is a milestone at 5 [6], and parents can watch the show with her. The puzzle (putting mixed-up pictures back in order) practises sequencing.
@@ -148,9 +148,9 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Why it fits: Harvard's guide suggests card-memory games for ages 5 to 7 [31]. No timer, no score, no losing.
 - Levels: 6, 12 or 16 cards.
 
-**Dot to Dot.** Counting in order and number recognition, and the surprise of the hidden picture.
-- Why it fits: numbers become a path. The next dot pulses, and a wrong tap only makes the right one flash.
-- Levels: 10 or 20 dots.
+**Dot to Dot.** Counting in order and number recognition, or the alphabet, and the surprise of the hidden picture, which she can then paint.
+- Why it fits: numbers become a path. The next dot pulses, and a wrong tap only makes the right one flash. Letters join the same way, A, B, C, with each letter's name said as it's joined.
+- Levels: 10 or 20 dots, then 30 and 50 with harder pictures; A to J, A to T and A to Z.
 
 **Twin Paintings (spot the difference).** Two copies of one of her own paintings. Tapping a difference rings it in paint.
 - Why it fits: careful comparison and sustained attention, and her own paintings make it meaningful. Changes are in shape as well as colour, so a colour-blind child can play too.

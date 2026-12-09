@@ -241,6 +241,23 @@ const STAGES = {
     for (const [r, s] of [[0, 0], [0, 2], [1, 1], [1, 3], [0, 3]]) await tap(`#game-band .bnd-cell[data-row="${r}"][data-step="${s}"]`);
     await sleep(400);
   },
+  bakery: async () => {
+    // a birthday: the unicorn is 5, and once the cake is out of the oven its candles burn while friends in party hats sing
+    const key = (k) => `paintpots:v2:game:bakery:${k}`;
+    const order = { shape: 'round', tiers: 2, sponge: 0, frost: 0, tops: { candle: 5 }, bday: 5, need: ['tiers', 'frost', 'tops'] };
+    await open('bakery', { saved: { [key('level')]: '5', [key('mode')]: '"orders"', [key('coins')]: '12',
+      [key('orders')]: JSON.stringify({ level: 5, served: 0, queue: [{ who: 'unicorn', order }] }) } });
+    await until(`document.getElementById('game-bakery').dataset.phase === 'build' && !!document.getElementById('game-bakery').dataset.order`);
+    await tap('#game-bakery .bk-tab[data-tab="tiers"]');
+    await tap('#game-bakery .bk-opt[data-opt="2"]');
+    await tap('#game-bakery .bk-tab[data-tab="frost"]');
+    await tap('#game-bakery .bk-opt[data-opt="0"]');
+    await tap('#game-bakery .bk-tab[data-tab="tops"]');
+    for (let i = 0; i < 5; i++) await tap('#game-bakery .bk-opt[data-top="candle"]');
+    await tap('#game-bakery .bk-oven');
+    await until(`document.getElementById('game-bakery').dataset.phase === 'party' && document.getElementById('game-bakery').dataset.friends === '2'`, 10000);
+    await sleep(3000);
+  },
   puzzles: async () => {
     await open('puzzles', { saved: { 'paintpots:v2:settings': JSON.stringify({ lang: 'en', pieces: 9 }) } });
     await until(`document.querySelectorAll('#puzzle-shelf .card').length > 0 && !document.querySelector('#puzzle-shelf .card').classList.contains('is-loading')`, 20000);

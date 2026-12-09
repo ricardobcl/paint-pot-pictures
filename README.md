@@ -65,10 +65,10 @@ They sit on five shelves, as on the games screen. Most have easy, medium and har
 <br><sub>Rhythm, sequencing</sub>
 </td>
 <td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery"><img src="docs/readme/bakery.webp" alt="Bakery: a fox customer dreaming of a cake with icing, beside a cake on the counter and an oven"></a>
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery"><img src="docs/readme/bakery.webp" alt="Bakery: a unicorn customer turning 5, in a party hat, beside a two-layer pink cake with five lit candles, and two friends in party hats singing"></a>
 <br><b>Bakery</b> · <i>Pastelaria</i>
-<br>Bake and decorate cakes, make the cake each animal customer is dreaming of, and take the coins.
-<br><sub>Planning, following a picture recipe</sub>
+<br>Bake and decorate cakes, cupcakes and cookies, pipe pictures with an icing pen, make what each customer is dreaming of (birthday candles too), and take the coins.
+<br><sub>Planning, following a picture recipe, counting</sub>
 </td>
 </tr>
 <tr>
@@ -98,10 +98,10 @@ They sit on five shelves, as on the games screen. Most have easy, medium and har
 <br><sub>Working memory</sub>
 </td>
 <td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#dots"><img src="docs/readme/dots.webp" alt="Dot to Dot: the joined dots turned into an ice cream, with confetti"></a>
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#dots"><img src="docs/readme/dots.webp" alt="Dot to Dot: the joined dots turned into an ice cream, with confetti, and a paintbrush button to paint it"></a>
 <br><b>Dot to Dot</b> · <i>Liga os Pontos</i>
-<br>Join 10 or 20 numbered dots to find a hidden picture.
-<br><sub>Counting in order</sub>
+<br>Join 10, 20, 30 or 50 numbered dots, or the letters A to Z, to find a hidden picture, then paint it.
+<br><sub>Counting in order, the alphabet</sub>
 </td>
 </tr>
 <tr>
