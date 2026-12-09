@@ -29,10 +29,14 @@ const tab = (b, id) => press(b, `#game-bakery .bk-tab[data-tab="${id}"]`);
 async function makeCake(b, o) {
   if (o.shape !== 'round') { await tab(b, 'shape'); await press(b, `#game-bakery .bk-opt[data-opt="${o.shape}"]`); }
   if (o.tiers !== 1) { await tab(b, 'tiers'); await press(b, `#game-bakery .bk-opt[data-opt="${o.tiers}"]`); }
+  if (o.sponge > 0) { await tab(b, 'sponge'); await press(b, `#game-bakery .bk-opt[data-opt="${o.sponge}"]`); }
   if (o.frost >= 0) { await tab(b, 'frost'); await press(b, `#game-bakery .bk-opt[data-opt="${o.frost}"]`); }
   for (const [k, n] of Object.entries(o.tops)) {
     await tab(b, 'tops');
-    for (let i = 0; i < n; i++) await press(b, `#game-bakery .bk-opt[data-top="${k}"]`);
+    for (let i = 0; i < n; i++) {
+      await b.ev(`document.querySelector('#game-bakery .bk-opt[data-top="${k}"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })`);
+      await press(b, `#game-bakery .bk-opt[data-top="${k}"]`);
+    }
   }
 }
 // Serve the customer at the counter: make their cake, bake it, and (level 6) pay with the right coins.
@@ -197,7 +201,8 @@ export default {
       const n1 = Object.values((await json(b, 'cake')).tops).reduce((a, v) => a + v, 0);
       b.check('after a lost touch on a topping, a tap on the tray still adds one, and the lost one is put back', floating && n1 === n0 + 1 && !(await b.ev(`!!document.querySelector('#game-bakery .bk-float')`)), `held one ${floating}, ${n0} -> ${n1}`);
       // junk in every key
-      const junk = ['{oops', 'null', '42', '"x"', '[]', '{}', '[null]', '{"shape":"blob","tiers":9,"frost":99,"tops":[{"k":"x"},{"k":"star","u":"a","v":1},null]}'];
+      const junk = ['{oops', 'null', '42', '"x"', '[]', '{}', '[null]', '{"shape":"blob","tiers":9,"frost":99,"tops":[{"k":"x"},{"k":"star","u":"a","v":1},null]}',
+        '{"shape":"round","tiers":1,"sponge":"x","frost":2,"tops":[{"k":"gummy","u":0,"v":-0.2}]}'];
       const bad = [];
       for (const v of junk) {
         await b.ev(`localStorage.clear(); ['level', 'mode', 'coins', 'past', 'cake-free', 'cake-orders', 'orders'].forEach((k) => localStorage.setItem('${KEY('')}' + k, ${JSON.stringify(v)}))`);
@@ -328,3 +333,6 @@ export default {
     },
   },
 };
+
+// for the tests in bakery-more.mjs
+export { SCREEN, data, json, KEY, sleep, READY, GRAB, press, tab, makeCake, serveOne };

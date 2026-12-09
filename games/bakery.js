@@ -24,17 +24,28 @@ const TOPS = [
   { id: 'heart', at: 8, name: { en: 'Heart', pt: 'Coração' } },
   { id: 'flower', at: 20, name: { en: 'Flower', pt: 'Flor' } },
   { id: 'crown', at: 36, name: { en: 'Crown', pt: 'Coroa' } },
+  { id: 'gummy', at: 46, name: { en: 'Gummy bear', pt: 'Ursinho de goma' } },
+  { id: 'rainbow', at: 58, name: { en: 'Rainbow', pt: 'Arco-íris' } },
+  { id: 'horn', at: 72, name: { en: 'Unicorn horn', pt: 'Chifre de unicórnio' } },
+  { id: 'butterfly', at: 88, name: { en: 'Butterfly', pt: 'Borboleta' } },
 ];
 const TOP_IDS = TOPS.map((t) => t.id);
 const ORDER_TOPS = ['strawberry', 'cherry', 'candle', 'star', 'sprinkles'];
-const CUSTOMERS = ['bunny', 'bear', 'cat', 'fox', 'panda'];
+const CUSTOMERS = ['bunny', 'bear', 'cat', 'fox', 'panda', 'princess', 'unicorn', 'dragon'];
+// The sponge's flavour, as it is before baking (raw) and after; strawberry has specks of fruit in it.
+const SPONGES = [
+  { id: 'vanilla', raw: { top: '#FFF1CC', side: '#FBE0A4' }, baked: { top: '#F8C985', side: '#E8A257' }, name: { en: 'Vanilla sponge', pt: 'Massa de baunilha' } },
+  { id: 'choc', raw: { top: '#C99B78', side: '#B07A55' }, baked: { top: '#A26B49', side: '#8A5636' }, name: { en: 'Chocolate sponge', pt: 'Massa de chocolate' } },
+  { id: 'berry', raw: { top: '#FFD6DD', side: '#FBB8C5' }, baked: { top: '#F9B3BF', side: '#EC93A6' }, specks: '#E0384F', name: { en: 'Strawberry sponge', pt: 'Massa de morango' } },
+];
 const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];   // about her age: 4, 5, 6 and up
+const TABS = ['shape', 'tiers', 'sponge', 'frost', 'tops'];   // the tray's tabs, for a cake
 const ROUND = { 4: 3, 5: 3, 6: 2 };              // customers in a round
 const MAX_TOPS = 30;
-const SPONGE = { top: '#FFF1CC', side: '#FBE0A4' }, BAKED = { top: '#F8C985', side: '#E8A257' };
 const INKC = '#2A3350', CREAM = '#FFFDF6';
 const TIER_W = [1, 0.76, 0.54], TIER_H = 0.19, K = 0.36;   // tier widths and side height, in bottom-tier widths
-const TOP_SIZE = { strawberry: 0.17, cherry: 0.16, candle: 0.17, star: 0.18, sprinkles: 0.2, heart: 0.17, flower: 0.18, crown: 0.19 };
+const TOP_SIZE = { strawberry: 0.17, cherry: 0.16, candle: 0.17, star: 0.18, sprinkles: 0.2, heart: 0.17, flower: 0.18, crown: 0.19,
+  gummy: 0.18, rainbow: 0.22, horn: 0.19, butterfly: 0.2 };
 const NUM = { en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'], pt: ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito'] };
 
 const T = {
@@ -48,6 +59,7 @@ const T = {
   resetArmed: { en: 'Tap again', pt: 'Toca outra vez' },
   shape: { en: 'Cake tin', pt: 'Forma' },
   tiers: { en: 'Layers', pt: 'Andares' },
+  sponge: { en: 'Sponge', pt: 'Massa' },
   frost: { en: 'Icing', pt: 'Cobertura' },
   tops: { en: 'Toppings', pt: 'Decorações' },
   round: { en: 'Round', pt: 'Redondo' },
@@ -75,7 +87,7 @@ const T = {
   wow: { en: 'What a cake!', pt: 'Que bolo!' },
 };
 
-const plainCake = () => ({ shape: 'round', tiers: 1, frost: -1, tops: [], baked: false });
+const plainCake = () => ({ shape: 'round', tiers: 1, sponge: 0, frost: -1, tops: [], baked: false });
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const num = (n) => tr({ en: NUM.en[n] || String(n), pt: NUM.pt[n] || String(n) });
 
@@ -85,6 +97,7 @@ function goodCake(o) {
   const c = plainCake();
   if (SHAPES.includes(o.shape)) c.shape = o.shape;
   if ([1, 2, 3].includes(o.tiers)) c.tiers = o.tiers;
+  if (Number.isInteger(o.sponge) && o.sponge >= 0 && o.sponge < SPONGES.length) c.sponge = o.sponge;   // saved before flavours: vanilla
   if (Number.isInteger(o.frost) && o.frost >= -1 && o.frost < FROSTS.length) c.frost = o.frost;
   c.baked = o.baked === true;
   if (Array.isArray(o.tops)) {
@@ -95,11 +108,11 @@ function goodCake(o) {
 }
 function goodOrder(o) {
   if (!o || typeof o !== 'object') return null;
-  const c = goodCake({ shape: o.shape, tiers: o.tiers, frost: o.frost });
+  const c = goodCake({ shape: o.shape, tiers: o.tiers, sponge: o.sponge, frost: o.frost });
   const tops = {};
   if (o.tops && typeof o.tops === 'object') ORDER_TOPS.forEach((k) => { const n = o.tops[k]; if (Number.isInteger(n) && n > 0 && n <= 6) tops[k] = n; });
-  const need = Array.isArray(o.need) ? o.need.filter((x) => ['shape', 'tiers', 'frost', 'tops'].includes(x)) : [];
-  return { shape: c.shape, tiers: c.tiers, frost: c.frost, tops, need };
+  const need = Array.isArray(o.need) ? o.need.filter((x) => ['shape', 'tiers', 'sponge', 'frost', 'tops'].includes(x)) : [];
+  return { shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, tops, need };
 }
 // A customer part way through paying: at levels 4 and 5 the coins still to come (due); at 6 the price, the change,
 // the coins in the jar and given back so far, and which coins are still on the counter (left).
@@ -136,7 +149,7 @@ function loadState() {
 function mark() {
   const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
   Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0 });
-  d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, frost: c.frost, baked: c.baked, tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
+  d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, baked: c.baked, tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
   d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
   d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
 }
@@ -160,7 +173,7 @@ function save(now) {
 
 /* ---------- orders: what a customer wants, and whether the cake is it ---------- */
 function makeOrder(level, avoid) {
-  const o = { shape: 'round', tiers: 1, frost: -1, tops: {}, need: [] };
+  const o = { shape: 'round', tiers: 1, sponge: 0, frost: -1, tops: {}, need: [] };
   const colour = () => { let f; do { f = (Math.random() * FROSTS.length) | 0; } while (avoid && f === avoid.frost && Math.random() < 0.8); return f; };
   if (level === 4) {
     const what = pick(['shape', 'tiers', 'frost', 'frost', 'tops', 'tops']);
@@ -173,13 +186,15 @@ function makeOrder(level, avoid) {
     o.need = ['frost', 'tops'];
     o.frost = colour();
     o.tops[pick(ORDER_TOPS)] = 2 + ((Math.random() * 4) | 0);
-    const more = pick(['', 'shape', 'tiers']);
+    const more = pick(['', 'shape', 'tiers', 'sponge']);
     if (more === 'shape') { o.shape = pick(['square', 'heart']); o.need.push('shape'); }
     if (more === 'tiers') { o.tiers = 2; o.need.push('tiers'); }
+    if (more === 'sponge') { o.sponge = pick([1, 2]); o.need.push('sponge'); }
   } else {
-    o.need = ['shape', 'tiers', 'frost', 'tops'];
+    o.need = ['shape', 'tiers', 'sponge', 'frost', 'tops'];
     o.shape = pick(SHAPES);
     o.tiers = pick([1, 2, 2, 3]);
+    o.sponge = pick([0, 1, 2]);
     o.frost = colour();
     const kinds = shuffle(ORDER_TOPS.slice()).slice(0, Math.random() < 0.5 ? 1 : 2);
     let left = 2 + ((Math.random() * 5) | 0);
@@ -195,6 +210,7 @@ function checkOrder(cake, o, level) {
   const part = (id, ok) => { st[id] = ok; st.parts.push(ok); };
   if (strict || o.need.includes('shape')) part('shape', cake.shape === o.shape);
   if (strict || o.need.includes('tiers')) part('tiers', cake.tiers === o.tiers);
+  if (strict || o.need.includes('sponge')) part('sponge', cake.sponge === o.sponge);
   if (strict || o.need.includes('frost')) part('frost', cake.frost === o.frost);
   st.tops = {};
   ORDER_TOPS.concat(strict ? TOP_IDS.filter((k) => !ORDER_TOPS.includes(k)) : []).forEach((k) => {
@@ -210,11 +226,12 @@ function checkOrder(cake, o, level) {
 }
 // The order as a cake, for the bubble: its toppings where a tap would put them.
 function orderCake(o) {
-  const c = { shape: o.shape, tiers: o.tiers, frost: o.frost, tops: [], baked: false };
+  const c = { shape: o.shape, tiers: o.tiers, sponge: o.sponge, frost: o.frost, tops: [], baked: false };
   Object.entries(o.tops).forEach(([k, n]) => { for (let i = 0; i < n; i++) { const p = autoSpot(c, k); c.tops.push({ k, u: p[0], v: p[1] }); } });
   return c;
 }
-const orderParts = (o) => ['shape', 'tiers', 'frost'].filter((p) => o.need.includes(p)).length + Object.keys(o.tops).length;
+const PARTS = ['shape', 'tiers', 'sponge', 'frost'];
+const orderParts = (o) => PARTS.filter((p) => o.need.includes(p)).length + Object.keys(o.tops).length;
 
 /* ---------- drawing cakes ---------- */
 // A tier's top, w wide, seen from a little above: points around its middle, the front towards +y.
@@ -347,13 +364,21 @@ function drawCake(c, cake, W, o = {}) {
   c.save();
   c.lineJoin = c.lineCap = 'round';
   if (o.stand) drawStand(c, W, lw);
-  const f = cake.frost >= 0 ? FROSTS[cake.frost] : null, sp = cake.baked ? BAKED : SPONGE;
+  const f = cake.frost >= 0 ? FROSTS[cake.frost] : null, fl = SPONGES[cake.sponge] || SPONGES[0], sp = cake.baked ? fl.baked : fl.raw;
   tiersOf(cake, W).forEach((t, i) => {
     const side = pathOf(t.side), top = pathOf(t.pts);
     c.fillStyle = sp.side;
     c.fill(side);
     c.save();
     c.clip(side);
+    if (fl.specks) {
+      // bits of strawberry in the sponge, low on the side where the icing doesn't reach
+      c.fillStyle = fl.specks;
+      for (let k = 0; k < 9; k++) {
+        const x = -t.w * 0.44 + (t.w * 0.88 * (k + 0.5)) / 9, y = t.front.reduce((m, p) => (Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m))[1] + t.h * (k % 2 ? 0.72 : 0.84);
+        c.beginPath(); c.ellipse(x, y, W * 0.008, W * 0.011, 0.4, 0, 7); c.fill();
+      }
+    }
     if (f) {
       const drips = t.front.concat(t.front.slice().reverse().map(([x, y]) => [x, y + t.h * (0.3 + 0.34 * Math.max(0, Math.sin((x / t.w) * Math.PI * 6.5 + i * 1.7)) ** 1.5)]));
       c.fillStyle = f.side;
@@ -451,7 +476,50 @@ const TOP_ART = {
     [[-.2, .1, '#EF3E5C'], [0, .1, '#4BA6E6'], [.2, .1, '#57C15A']].forEach(([x, y, col]) => { c.beginPath(); c.arc(x, y, .055, 0, 7); c.fillStyle = col; c.fill(); });
     [[-.42, -.24], [0, -.36], [.42, -.24]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .055, 0, 7); c.fillStyle = '#FFF2B3'; c.fill(); c.stroke(); });
   },
+  gummy(c) {
+    const parts = [[0, -.2, .19, .18], [-.15, -.36, .08, .08], [.15, -.36, .08, .08], [0, .12, .19, .23], [-.2, .02, .09, .06], [.2, .02, .09, .06], [-.12, .34, .09, .08], [.12, .34, .09, .08]]
+      .map(([x, y, rx, ry]) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, 7); return p; });
+    outlined(c, parts, '#FF5D73');
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-.08, -.26, .045, .07, .5, 0, 7); c.fill(); c.beginPath(); c.ellipse(-.08, .04, .04, .09, .3, 0, 7); c.fill();
+    c.fillStyle = '#9E1F35'; [[-.07, -.2], [.07, -.2]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .025, 0, 7); c.fill(); });
+  },
+  rainbow(c) {
+    const cols = ['#EF3E5C', '#FF9F45', '#FFD447', '#57C15A', '#4BA6E6'], R0 = .44, w = .055;
+    cols.forEach((col, i) => { c.beginPath(); c.arc(0, .22, R0 - i * w, Math.PI, 0); c.arc(0, .22, R0 - (i + 1) * w, 0, Math.PI, true); c.closePath(); c.fillStyle = col; c.fill(); });
+    c.beginPath(); c.arc(0, .22, R0, Math.PI, 0); c.arc(0, .22, R0 - cols.length * w, 0, Math.PI, true); c.closePath(); c.stroke();
+    [-1, 1].forEach((s) => outlined(c, [[s * .3, .24, .1], [s * .4, .26, .08], [s * .21, .27, .07]].map(([x, y, r]) => { const p = new Path2D(); p.arc(x, y, r, 0, 7); return p; }), '#FFFFFF'));
+  },
+  horn(c) {
+    const cone = new Path2D('M-.15 .38L0-.5 .15 .38Z');
+    c.fillStyle = '#FFD447'; c.fill(cone);
+    c.save(); c.clip(cone); c.strokeStyle = '#E0A800'; c.lineWidth *= 1.2;
+    for (let y = -.32; y < .4; y += .15) { c.beginPath(); c.moveTo(-.2, y + .1); c.lineTo(.2, y - .02); c.stroke(); }
+    c.restore();
+    c.stroke(cone);
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-.05, .05, .025, .14, .15, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(0, .38, .17, .05, 0, 0, 7); c.fillStyle = '#FF9CC8'; c.fill(); c.stroke();
+  },
+  butterfly(c) {
+    [[-1, '#FF8FC8'], [1, '#B79CF5']].forEach(([s, col]) => {
+      const up = new Path2D(); up.ellipse(s * .2, -.12, .2, .15, s * -.6, 0, 7);
+      const low = new Path2D(); low.ellipse(s * .15, .16, .13, .1, s * .5, 0, 7);
+      outlined(c, [up, low], col);
+      c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(s * .24, -.14, .05, 0, 7); c.fill();
+    });
+    const body = new Path2D(); body.ellipse(0, .02, .045, .25, 0, 0, 7);
+    c.fillStyle = '#4A3A5A'; c.fill(body); c.stroke(body);
+    c.beginPath(); c.moveTo(-.02, -.2); c.quadraticCurveTo(-.06, -.36, -.14, -.4); c.moveTo(.02, -.2); c.quadraticCurveTo(.06, -.36, .14, -.4); c.stroke();
+  },
 };
+// Several shapes as one: outlined round the outside only (the strokes first, twice as wide, then the fills over them).
+function outlined(c, paths, fill) {
+  const lw = c.lineWidth;
+  c.lineWidth = lw * 2;
+  paths.forEach((p) => c.stroke(p));
+  c.fillStyle = fill;
+  paths.forEach((p) => c.fill(p));
+  c.lineWidth = lw;
+}
 function drawTop(c, k, x, y, size, lit) {
   c.save();
   c.translate(x, y);
@@ -651,14 +719,14 @@ function build(el) {
   el.tray.append(G.kit);
   G.tabsEl = G.kit.querySelector('.bk-tabs');
   G.optsEl = G.kit.querySelector('.bk-opts');
-  ['shape', 'tiers', 'frost', 'tops'].forEach((id) => {
+  TABS.forEach((id, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'bk-tab';
     b.dataset.tab = id;
     b.setAttribute('role', 'tab');
     b.append(document.createElement('canvas'));
-    b.addEventListener('click', () => { if (G.tab !== id) { G.tab = id; sfx.pick(['shape', 'tiers', 'frost', 'tops'].indexOf(id) + 2); renderKit(); armHint(); } });
+    b.addEventListener('click', () => { if (G.tab !== id) { G.tab = id; sfx.pick(i + 2); renderKit(); armHint(); } });
     G.tabsEl.append(b);
   });
   G.doneFree = donePanel(el.tray, [{ label: T.bakeAnother, icon: 'reset', primary: true, onClick: newFreeCake }]);
@@ -828,6 +896,7 @@ function renderKit() {
     b.dataset.drawn = '1';
     if (id === 'shape') iconCake(cv, 54, 54, { ...plainCake(), shape: 'heart' }, 40, 34);
     else if (id === 'tiers') iconCake(cv, 54, 54, { ...plainCake(), tiers: 3 }, 40, 44);
+    else if (id === 'sponge') iconCake(cv, 54, 54, { ...plainCake(), tiers: 2, sponge: 1 }, 42, 40);
     else if (id === 'frost') iconCake(cv, 54, 54, { ...plainCake(), frost: 0 }, 40, 36);
     else { const c = fitCanvas(cv, 54, 54); c.clearRect(0, 0, 54, 54); drawTop(c, 'strawberry', 27, 29, 40); }
   });
@@ -849,17 +918,18 @@ function renderKit() {
   };
   if (G.tab === 'shape') SHAPES.forEach((s) => { const b = add(T[s], ck.shape === s, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: s }, 54, 44), () => setShape(s)); b.dataset.opt = s; });
   else if (G.tab === 'tiers') [1, 2, 3].forEach((n) => { const b = add(T['tier' + n], ck.tiers === n, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: n }, 50, 56), () => setTiers(n)); b.dataset.opt = n; });
+  else if (G.tab === 'sponge') SPONGES.forEach((f, i) => { const b = add(f.name, ck.sponge === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: 2, sponge: i }, 52, 50), () => setSponge(i)); b.dataset.opt = i; });
   else if (G.tab === 'frost') FROSTS.forEach((f, i) => { const b = add(f.name, ck.frost === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, frost: i }, 54, 44), () => setFrost(i)); b.dataset.opt = i; });
   else TOPS.filter((t) => G.coins >= t.at).forEach((t) => {
     const b = add(t.name, null, (cv) => { const c = fitCanvas(cv, 68, 68); c.clearRect(0, 0, 68, 68); drawTop(c, t.id, 34, t.id === 'candle' ? 42 : 36, 52, false); }, null, 'top' + (G.fresh === t.id ? ' new' : ''));
     b.dataset.top = t.id;
   });
-  if (G.tab === 'tops') G.fresh = null;
+  if (G.tab === 'tops' && G.phase === 'build') G.fresh = null;   // seen: only once the tray shows it
   layoutKit();
   mark();
 }
 function layoutKit() {
-  G.kit.classList.toggle('narrow', G.el.tray.clientWidth < 4 * 70 + 6 * 86 + 40);
+  G.kit.classList.toggle('narrow', G.el.tray.clientWidth < G.tabsEl.children.length * 70 + 6 * 86 + 40);
 }
 
 /* ---------- changing the cake ---------- */
@@ -888,6 +958,14 @@ function setTiers(n) {
   sfx.grow(up);
   boingCake();
   changed('tiers');
+}
+function setSponge(i) {
+  const c = cake();
+  if (c.sponge === i || G.phase !== 'build') return;
+  c.sponge = i;
+  sfx.bkSquish(i + 2);
+  boingCake();
+  changed('sponge');
 }
 function setFrost(i) {
   const c = cake();
@@ -979,6 +1057,7 @@ function paintCustomer(i) {
   const q = G.queue[i], w = G.whoEl[i], P = G.P;
   if (!q || !P) return;
   const box = i ? P.cust2 : P.cust;
+  w.dataset.who = q.who;
   paintArt(w.firstChild, q.who + (q.happy ? '-happy' : ''), box.w, box.cut, box.cut);
 }
 function showBubble(i, delay) {
@@ -1047,7 +1126,7 @@ function renderHearts() {
 function countOk(st, o) {
   if (G.level === 4) return st.all ? 1 : 0;
   let n = 0;
-  ['shape', 'tiers', 'frost'].forEach((p) => { if (o.need.includes(p) && st[p]) n++; });
+  PARTS.forEach((p) => { if (o.need.includes(p) && st[p]) n++; });
   Object.keys(o.tops).forEach((k) => { if (st.tops[k]) n++; });
   return st.all ? orderParts(o) : Math.min(n, orderParts(o) - 1);
 }
@@ -1661,6 +1740,7 @@ function hint() {
   if (s.all) { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); return; }
   if (s.shape === false) return goTab('shape', o.shape);
   if (s.tiers === false) return goTab('tiers', o.tiers);
+  if (s.sponge === false) return goTab('sponge', o.sponge);
   if (s.frost === false) return goTab('frost', o.frost);
   const k = Object.keys(s.tops).find((x) => !s.tops[x]);
   if (k) {

@@ -1,10 +1,12 @@
-"""Art for Paint Pot Bakery (games/bakery.js): the animal customers, each plain and delighted, and the oven.
+"""Art for Paint Pot Bakery (games/bakery.js): the customers (animals, a princess, a unicorn and a little dragon), each
+plain and delighted, and the oven.
 
 Customers fill a 100 x 100 box: a big head, a sweater, and two paws along the bottom that rest on the counter.
 The game cuts them off just under the paws, at the counter's front edge.
 """
 import math
 from shapes import *
+import dressup as du   # the Dress Up princess's hair and tiara, moved onto the princess customer's head
 
 INK = "#2A2340"
 WHITE = "#FFFFFF"
@@ -136,10 +138,118 @@ def customer(kind, happy):
         else:
             a.dec(line(flat(arc(47.6, my - 1.4, 2.4, 2, 10, 170)), 1.6), INK)
             a.dec(line(flat(arc(52.4, my - 1.4, 2.4, 2, 10, 170)), 1.6), INK)
+    elif kind == "princess":
+        princess(a, happy)
+    elif kind == "unicorn":
+        unicorn(a, happy)
+    elif kind == "dragon":
+        dragon(a, happy)
     art.append(a)
 
 
-for kind in ("bunny", "bear", "cat", "fox", "panda"):
+# ---------- the princess: Dress Up's curls and tiara, grown onto a customer's head ----------
+# Dress Up draws her head round (50, 32), 14.6 across in radius once head() has grown it; a customer's head is a circle
+# of radius 23 round (50, 46). So a Dress Up point (x, y) lands at (50 + (x - 50) * HEAD, 46 + (y - 32) * HEAD).
+HEAD = du.HK * 23 / 14.58
+SKIN, HAIR, HAIR2, GOWN, GOWN2, SLEEVE = "#B87A4B", "#3B2418", "#5E3A28", "#FF8FB8", "#F0679A", "#FFC9DE"
+SLOTS = {"skin": SKIN, "hair": HAIR, "hair2": HAIR2, "dress": GOWN, "dress2": GOWN2, "dress3": SLEEVE}
+
+
+def onto(s):
+    """A Dress Up shape moved onto the customer's head."""
+    X = lambda x: R(50 + (x - 50) * HEAD)
+    Y = lambda y: R(46 + (y - 32) * HEAD)
+    d = dict(s)
+    if "r" in d:
+        x, y, w, h = d["r"]
+        d["r"] = [X(x), Y(y), R(w * HEAD), R(h * HEAD)]
+    if "o" in d: d["o"] = [X(d["o"][0]), Y(d["o"][1]), R(d["o"][2] * HEAD)]
+    if "e" in d: d["e"] = [X(d["e"][0]), Y(d["e"][1]), R(d["e"][2] * HEAD), R(d["e"][3] * HEAD)] + d["e"][4:]
+    for key in ("p", "l"):
+        if key in d: d[key] = [X(v) if i % 2 == 0 else Y(v) for i, v in enumerate(d[key])]
+    if "w" in d: d["w"] = R(d["w"] * HEAD)
+    if "in" in d: d["in"] = onto(d["in"])
+    return d
+
+
+def wear(a, part, deco=True):
+    """A Dress Up part's shapes (and its details), its slots filled with the princess's own colours."""
+    for s in part["shapes"]:
+        a.add(onto(s), SLOTS.get(s["c"], s["c"]))
+    if deco:
+        for s in part["deco"]:
+            a.dec(onto(s), SLOTS.get(s["c"], s["c"]))
+
+
+def princess(a, happy):
+    hair = du.curls()["layers"]
+    wear(a, hair["hair-back"], deco=False)
+    # her gown: a bodice with a sweetheart neckline, puffed sleeves, and her hands resting on the counter
+    a.add(blob([(18, 104), (20, 82), (32, 70), (50, 67), (68, 70), (80, 82), (82, 104)]), GOWN)
+    a.add(blob([(33, 74), (41, 69.6), (50, 68.6), (59, 69.6), (67, 74), (61, 78.5), (55.5, 76), (50, 80.5), (44.5, 76), (39, 78.5)], 4), SKIN)
+    a.add(circ(23, 80, 9.5), SLEEVE)
+    a.add(circ(77, 80, 9.5), SLEEVE)
+    a.dec(line([37, 98, 50, 101, 63, 98], 1.4), GOWN2)
+    a.add(rect(45, 62, 10, 10), SKIN)
+    a.add(circ(50, 46, 23), SKIN)
+    a.add(circ(33, 94, 7), SKIN)
+    a.add(circ(67, 94, 7), SKIN)
+    a.dec(circ(50, 74.6, 1.9), "#FFD447")
+    wear(a, hair["hair-front"])
+    face(a, happy, 48, 9.5, "#8A4E2E")
+    if not happy:
+        for sx in (-1, 1):
+            x = 50 + 9.5 * sx
+            a.dec(line([x + 2.6 * sx, 45, x + 4.4 * sx, 43.6], 1.1), INK)
+            a.dec(line([x + 3.2 * sx, 46.8, x + 5.2 * sx, 46.2], 1.1), INK)
+    wear(a, du.tiara()["layers"]["crown"])
+
+
+# ---------- the unicorn: a white head with a golden horn, a pastel mane, and hooves on the counter ----------
+def unicorn(a, happy):
+    coat, pink, mane1, mane2, mane3, horn, sweater, trim = pals(a, "#FFFFFF", "#FFD3E2", "#FF9CC8", "#B79CF5", "#8FD3FF", "#FFD447", "#A8E6CF", "#6CCDA4")
+    for x, y, rx, ry, deg, c in [(30, 52, 8, 13, 15, mane2), (28, 66, 7, 11, 25, mane1), (70, 50, 8, 13, -15, mane3), (72, 64, 7, 11, -25, mane2)]:
+        a.add(ell(x, y, rx, ry, deg), c)
+    body(a, sweater, trim, coat, "#E9D8FF")
+    a.add(ell(32, 25, 6, 11, -25), coat)
+    a.add(ell(68, 25, 6, 11, 25), coat)
+    a.add(ell(32.5, 26, 3, 7, -25), pink)
+    a.add(ell(67.5, 26, 3, 7, 25), pink)
+    a.add(ell(50, 47, 22.5, 23.5), coat)
+    a.add(ell(50, 58.5, 12.5, 8.5), pink)
+    a.dec(ell(45.5, 58.5, 1.4, 1.9), "#D9739A")
+    a.dec(ell(54.5, 58.5, 1.4, 1.9), "#D9739A")
+    cone = polyp([(44.5, 26), (50, 2), (55.5, 26)])
+    a.add(cone, horn)
+    for t in (0.25, 0.45, 0.65):
+        y = 26 - 24 * t
+        a.dec(dict(line([44, y + 3, 56, y - 2], 1.1), **{"in": cone}), "#E0A800")
+    for x, y, r, c in [(38, 27, 6.5, mane1), (44, 24.5, 5.5, mane2), (57, 24.5, 5.5, mane3), (63, 27.5, 6.5, mane1)]:
+        a.add(circ(x, y, r), c)
+    face(a, happy, 45, 9.5)
+
+
+# ---------- the little dragon: green, with horns, spikes and little wings behind its shoulders ----------
+def dragon(a, happy):
+    green, belly, wing, spike, hornc, sweater, trim = pals(a, "#7CCB6B", "#FFEBA8", "#B8E986", "#FF9F45", "#FFF3D6", "#FF8A8A", "#EE6363")
+    for sx in (-1, 1):
+        a.add(blob([(50 + sx * 20, 74), (50 + sx * 34, 56), (50 + sx * 47, 52), (50 + sx * 43, 62), (50 + sx * 48, 68), (50 + sx * 38, 72)], 4), wing)
+    body(a, sweater, trim, green, "#5FAE55")
+    for sx in (-1, 1):
+        a.add(polyp([(50 + sx * 10, 28), (50 + sx * 17, 12), (50 + sx * 19, 29)]), hornc)
+    for x in (42, 50, 58):
+        a.add(polyp([(x - 4.5, 26), (x, 17), (x + 4.5, 26)]), spike)
+    a.add(circ(50, 46, 23), green)
+    a.add(ell(50, 57, 12, 8), belly)
+    a.dec(ell(46, 55.5, 1.2, 1.6), "#3E7A35")
+    a.dec(ell(54, 55.5, 1.2, 1.6), "#3E7A35")
+    for x in (33, 67):
+        for dx in (-4, 0, 4):
+            a.dec(polyp([(x + dx - 1.4, 87.5), (x + dx, 84.6), (x + dx + 1.4, 87.5)]), "#FFFFFF")
+    face(a, happy, 43, 9.5)
+
+
+for kind in ("bunny", "bear", "cat", "fox", "panda", "princess", "unicorn", "dragon"):
     customer(kind, False)
     customer(kind, True)
 
