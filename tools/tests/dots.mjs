@@ -1,4 +1,4 @@
-// Dot to Dot's bigger sizes (30 and 50 dots, round harder pictures too), and painting the picture found.
+// Dot to Dot's bigger sizes (30 and 50 dots, round harder pictures too), painting the picture found, and its ABC dots.
 // The game's first tests, at 10 and 20 dots, are in tools/test.mjs (dots, persist, touch, rotate, storage, races).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -156,15 +156,19 @@ export default {
     },
   },
   'dots-settings': {
-    about: 'Dot to Dot\'s old settings (10 and 20 dots) and its found pictures still work, and junk in its settings falls back to 10',
+    about: 'Dot to Dot\'s old settings (10 and 20 dots) and its found pictures still work, and junk in its settings falls back to 10 numbers',
     quick: true,
     async run(b) {
-      const cases = [[{ dots: 10 }, '10'], [{ dots: 20 }, '20'], [{ dots: 50 }, '50'], [{ dots: 'x' }, '10'], [{ dots: 26 }, '10'], [{ dots: '30' }, '10'], [{ dots: null }, '10']];
+      const cases = [
+        [{ dots: 10 }, '10', '0'], [{ dots: 20 }, '20', '0'], [{ dots: 50 }, '50', '0'],
+        [{ dots: 'x', dotMode: 7, dotsAbc: [26] }, '10', '0'], [{ dots: 26 }, '10', '0'], [{ dots: '30' }, '10', '0'], [{ dots: null, dotMode: {} }, '10', '0'],
+        [{ dotMode: 'abc', dotsAbc: 50 }, '10', '1'], [{ dotMode: 'abc', dotsAbc: 26, dots: 50 }, '26', '1'], [{ dotMode: 'ABC', dotsAbc: 20 }, '10', '0'],
+      ];
       const bad = [];
-      for (const [i, [s, size]] of cases.entries()) {
+      for (const [i, [s, size, mode]] of cases.entries()) {
         if (await openShelf(b, s, `s${i}`) < 0) { bad.push(`${JSON.stringify(s)}: no shelf`); continue; }
-        const got = await b.ev(CHECKED('dot-sizes'));
-        if (got !== size) bad.push(`${JSON.stringify(s)}: ${got}`);
+        const got = [await b.ev(CHECKED('dot-sizes')), await b.ev(CHECKED('dot-modes'))];
+        if (got.join() !== [size, mode].join()) bad.push(`${JSON.stringify(s)}: ${got.join(' ')}`);
       }
       b.check(`${cases.length} settings, old and broken: each opens on the size it should`, !bad.length && !b.errors.length, bad.join('; '));
       // pictures found before: starred, at every size
@@ -218,6 +222,58 @@ export default {
       await b.ev(`document.getElementById('back').click()`);
       b.check('opened from the paintings, the painting keeps her paint and goes back to the pictures', m > 0 && (await b.meter()) === m && back2 === 'Desenhos' && await b.until(`location.hash === '#paint'`, 5000) >= 0,
         `${m}%, back: ${back2}, ${await b.ev('location.hash')}`);
+    },
+  },
+  'dots-abc': {
+    about: 'Dot to Dot\'s ABC dots: a picture button for letters, A to J, A to T or A to Z, kept after a reload; letters in order, each said, and a wrong one nudged',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await openShelf(b, { dots: 50 }, 'abc');
+      const modes = await b.ev(`[...document.querySelectorAll('#dot-modes .size')].map((e) => [e.dataset.n, e.getAttribute('aria-label'), e.textContent.trim(), !!e.querySelector('svg')].join('/'))`);
+      b.check('two picture buttons, numbers and letters, numbers chosen', modes.join() === '0/Numbers: 1, 2, 3/123/true,1/Letters: A, B, C/ABC/true' && (await b.ev(CHECKED('dot-modes'))) === '0', modes.join(' | '));
+      let c = await b.at('#dot-modes .size[data-n="1"]');
+      await b.tap(c.x, c.y);
+      await b.until(SHELF, 30000);
+      const sizes = await b.ev(`[...document.querySelectorAll('#dot-sizes .size')].map((e) => e.dataset.n + ' ' + e.textContent.trim()).join(', ')`);
+      b.check('letters: A to J, A to T or A to Z, the first chosen, and the words say A, B, C', sizes === '10 A–J, 20 A–T, 26 A–Z' && (await b.ev(CHECKED('dot-sizes'))) === '10' &&
+        (await b.ev(`document.getElementById('dots-help').textContent`)).includes('A, B, C'), sizes);
+      c = await b.at('#dot-sizes .size[data-n="26"]');
+      await b.tap(c.x, c.y);
+      await b.until(SHELF, 60000);
+      await b.open('?again#dots');
+      await b.until(SHELF, 60000);
+      const kept = [await b.ev(CHECKED('dot-modes')), await b.ev(CHECKED('dot-sizes'))];
+      const list = await cards(b);
+      b.check('after a reload: still letters, A to Z, round harder pictures too', kept.join() === '1,26' && list.some((id) => LEVEL[id] === 3), `${kept.join(' ')}; ${list.length} pictures`);
+      // A to Z, in order, each letter said as it is joined
+      await openPic(b, list[0]);
+      const L = await b.ev(LAYOUT);
+      b.check('26 dots, labelled A to Z', L.n === 26 && L.text === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').join(' '), L.text);
+      await b.ev(`window.__said = []; speechSynthesis.speak = (u) => window.__said.push(u.text); speechSynthesis.cancel = () => {}`);
+      await b.ev(`document.querySelector('#dotplay-screen .sound').click()`);
+      await join(b, 3);
+      const saidEn = await b.ev('window.__said.join()');
+      // a wrong letter: a later dot, away from the next one and from those joined
+      const far = await b.ev(`(() => { const L = ${LAYOUT}; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        return L.dots.findIndex((p, i) => i > L.k + 2 && d(p, L.dots[L.k]) > 60 && L.dots.every((q, j) => j >= L.k || d(p, q) > 40)); })()`);
+      const wrong = await dotAt(b, far);
+      await b.tap(wrong.x, wrong.y);
+      const nudged = await b.ev(`document.getElementById('dot-next').classList.contains('nudge')`), k = (await b.ev(LAYOUT)).k;
+      b.check('a tap on a later letter joins nothing and nudges the ring, as a wrong number does', far > 0 && nudged && k === 3, `letter ${String.fromCharCode(65 + far)}: nudged ${nudged}, ${k} joined`);
+      await b.ev(`document.getElementById('lang').click()`);
+      await join(b, 3);
+      const saidPt = await b.ev('window.__said.join()');
+      b.check('each letter\'s name is said as it is joined, in English and in Portuguese', saidEn === 'ay,bee,see' && saidPt === 'ay,bee,see,dê,é,efe', saidPt);
+      const rest = await join(b);
+      b.check('the rest join, up to Z, and the picture shows', rest === 20 && await b.until(DONE, 5000) >= 0, `${rest} taps`);
+      // numbers again: their size was kept apart
+      await b.ev(`location.hash = 'dots'`);
+      await b.until(SHELF, 60000);
+      c = await b.at('#dot-modes .size[data-n="0"]');
+      await b.tap(c.x, c.y);
+      await b.until(SHELF, 60000);
+      b.check('back to numbers, at the 50 dots chosen before', (await b.ev(CHECKED('dot-sizes'))) === '50' && (await b.ev(`[...document.querySelectorAll('#dot-sizes .size')].map((e) => e.dataset.n).join()`)) === '10,20,30,50');
     },
   },
 };

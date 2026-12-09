@@ -300,7 +300,9 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 
 /* ---------- Choosers: how many pieces, how many cards ---------- */
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; }
-#piece-sizes, #dot-sizes { padding-block: 0 26px; }
+#piece-sizes, .dot-pick { padding-block: 0 26px; }
+/* a little room at the sides for the chosen button's ring, which the scrolling screen would clip */
+.dot-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding-inline: 4px; }
 .size {
   appearance: none; border: 0; cursor: pointer;
   min-height: 52px; padding: 6px 14px 6px 8px;
@@ -666,13 +668,16 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     <div class="brand">
       <a class="btn has-lbl home" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
       <h1 data-t="dotToDot">Dot to Dot</h1>
-      <p data-t="dotsHelp"></p>
+      <p id="dots-help" data-t="dotsHelp"></p>
     </div>
     <div class="head-tools">
       <button class="btn icon sound" type="button"></button>
     </div>
   </header>
-  <div id="dot-sizes" class="sizes wrap" role="radiogroup" data-t-aria="dots"></div>
+  <div class="dot-pick wrap">
+    <div id="dot-modes" class="sizes" role="radiogroup" data-t-aria="dotModes"></div>
+    <div id="dot-sizes" class="sizes" role="radiogroup" data-t-aria="dots"></div>
+  </div>
   <div id="dots-shelf" class="levels wrap"></div>
 </section>
 
@@ -25243,13 +25248,15 @@ const dotNext = $('#dot-next');
 const dotLoading = $('#dot-loading');
 const dotDone = $('#dot-done');
 // How many dots: 10 and 20 round the easy pictures (about ages 4 and 5), 30 and 50 for 6 and up, round harder pictures
-// too.
+// too. With letters instead of numbers, A to J, A to T and the whole alphabet, A to Z.
 const DOT_SIZES = [{ n: 10 }, { n: 20 }, { n: 30 }, { n: 50 }];
+const ABC_SIZES = [{ n: 10, shown: 'A–J' }, { n: 20, shown: 'A–T' }, { n: 26, shown: 'A–Z' }];
+const DOT_MODES = [{ n: 0, shown: '' }, { n: 1, shown: '' }];  // 0: 1, 2, 3; 1: A, B, C
 const DOTS_DONE = 'paintpots:v2:dots';
 const DOT_INK = '#2F6BFF';
 // Pictures whose outline makes a poor dot to dot at 10 and 20 dots, picked out by eye.
 const NO_DOTS = ['rocket', 'unicorn-face', 'snowman', 'reindeer', 'heart-balloons', 'long-neck', 'sea-turtle', 'little-castle'];
-// The pictures for 30 dots and for 50, picked by eye from the outlines they make with that many dots:
+// The pictures for 30 dots (and 26 letters) and for 50, picked by eye from the outlines they make with that many dots:
 // the easy ones that still make a good dot to dot, and harder ones (level 3, and 4 at 50) that are new to find.
 const DOTS_30 = ['heart', 'fish', 'flower', 'ice-cream', 'mushroom', 'cat', 'duck', 'house', 'dino', 'butterfly', 'castle', 'crown', 'slipper',
   'magic-wand', 'frog-prince', 'little-castle', 'ball-gown', 'little-dragon', 'princess-face', 'tiara', 'rainbow-unicorn', 'swans', 'stocking',
@@ -25260,9 +25267,11 @@ const DOTS_50 = ['mushroom', 'cat', 'dino', 'castle', 'crown', 'slipper', 'magic
   'princess-face', 'tiara', 'rainbow-unicorn', 'swans', 'fairy', 'princess-pony', 'stocking', 'snowman', 'christmas-penguin', 'christmas-tree',
   'snow-globe', 'teddy', 'bear-face', 'honey-bear', 'bunny-face', 'carrot-bunny', 'piggy', 'happy-whale', 'octopus', 'dino-egg', 'stegosaurus',
   'donut', 'birthday-cake', 'toy-train', 'dollhouse', 'mushroom-house', 'happy-kid', 'mom-and-baby'];
-const BIG_DOTS = { 30: DOTS_30, 50: DOTS_50 };
-const dotCount = () => sizeOf(DOT_SIZES, settings.dots, 10).n;
-const dotLabel = (D, i) => String(i + 1);
+const BIG_DOTS = { 26: DOTS_30, 30: DOTS_30, 50: DOTS_50 };
+// Settings: dots (how many numbers), dotsAbc (how many letters) and dotMode ('abc' for letters, else numbers).
+const dotAbc = () => settings.dotMode === 'abc';
+const dotCount = () => (dotAbc() ? sizeOf(ABC_SIZES, settings.dotsAbc, 10) : sizeOf(DOT_SIZES, settings.dots, 10)).n;
+const dotLabel = (D, i) => (D.abc ? String.fromCharCode(65 + i) : String(i + 1));
 const dotsDone = new Set((() => {
   try { const v = JSON.parse(store.get(DOTS_DONE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; }
 })());
@@ -25477,9 +25486,17 @@ function dotIcon(n) {
   }
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 }
+// The two ways to play, as pictures: three dots joined in a row, labelled 1 2 3, or A B C.
+const dotModeIcon = (labels) => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 13h28" stroke="${DOT_INK}" stroke-width="2.6" stroke-linecap="round"/>` +
+  [6, 20, 34].map((x, i) => `<circle cx="${x}" cy="13" r="3.4" fill="currentColor"/><text x="${x}" y="35" text-anchor="middle" font-family="Grandstander, 'Chalkboard SE', sans-serif" font-weight="800" font-size="14" fill="currentColor">${labels[i]}</text>`).join('') + '</svg>';
+const DOT_MODE_ICON = [dotModeIcon('123'), dotModeIcon('ABC')];
 function renderDotSizes() {
-  renderSizes($('#dot-sizes'), DOT_SIZES, dotCount(), (x) => dotIcon(x.n), (x) => t('dotsN', { n: x.n }),
-    (n) => { settings.dots = n; saveSettings(); showDots(); });
+  const abc = dotAbc();
+  renderSizes($('#dot-modes'), DOT_MODES, abc ? 1 : 0, (x) => DOT_MODE_ICON[x.n], (x) => t(x.n ? 'dotsAbc' : 'dots123'),
+    (n) => { settings.dotMode = n ? 'abc' : '123'; saveSettings(); showDots(); });
+  renderSizes($('#dot-sizes'), abc ? ABC_SIZES : DOT_SIZES, dotCount(), (x) => dotIcon(x.n),
+    (x) => (abc ? t('lettersTo', { last: String.fromCharCode(64 + x.n) }) : t('dotsN', { n: x.n })),
+    (n) => { if (abc) settings.dotsAbc = n; else settings.dots = n; saveSettings(); showDots(); });
 }
 function drawDotThumb(cv, dots) {
   const c = fitCanvas(cv, 150), s = 150 / dots.L, r = dots.length > 30 ? 1.7 : dots.length > 20 ? 2.1 : 2.6;
@@ -25491,8 +25508,11 @@ function drawDotThumb(cv, dots) {
 function showDots() {
   showScreen(dotsScreen);
   renderDotSizes();
-  const n = dotCount(), key = lang + n + ':' + [...dotsDone].join();
+  const abc = dotAbc(), n = dotCount(), key = lang + (abc ? 'abc' : '') + n + ':' + [...dotsDone].join();
   if (key === dotsKey) return;
+  const help = $('#dots-help');
+  help.dataset.t = abc ? 'dotsHelpAbc' : 'dotsHelp';
+  help.textContent = t(help.dataset.t);
   dotsKey = key;
   dotsShelf.textContent = '';
   const sec = document.createElement('section');
@@ -25533,7 +25553,7 @@ function openDots(p) {
   if (dotGame && dotGame.p === p) { showScreen(dotPlay); return; }
   stopDots();
   showScreen(dotPlay);
-  const D = dotGame = { p, n: dotCount(), k: 0, done: false, ready: false, reveal: 0, raf: 0 };
+  const D = dotGame = { p, n: dotCount(), abc: dotAbc(), k: 0, done: false, ready: false, reveal: 0, raf: 0 };
   $('#dot-name').textContent = dotsDone.has(p.id) ? nameOf(p) : t('dotToDot');
   dotDone.hidden = true;
   dotDone.classList.remove('fresh');
@@ -25644,6 +25664,7 @@ function reachDot(D, pt, tap) {
 function joinDot(D) {
   const d = D.dots[D.k], b = dotStage.getBoundingClientRect();
   sfx.dot(D.k);
+  if (D.abc) say(LETTER_NAMES[lang === 'pt' ? 'pt' : 'en'][dotLabel(D, D.k)]);  // A, B, C: each letter's name
   sparkle(b.left + D.ox + d.x * D.s, b.top + D.oy + d.y * D.s, SPARKS, 5, 30);
   D.k++;
   if (D.k === D.dots.length) {
@@ -26352,6 +26373,11 @@ const UI = {
   dotsHelp: { en: 'Join the dots, 1, 2, 3, to find the hidden picture.', pt: 'Liga os pontos, 1, 2, 3, e descobre o desenho escondido.' },
   dots: { en: 'Dots', pt: 'Pontos' },
   dotsN: { en: '{n} dots', pt: '{n} pontos' },
+  dotsHelpAbc: { en: 'Join the dots, A, B, C, to find the hidden picture.', pt: 'Liga os pontos, A, B, C, e descobre o desenho escondido.' },
+  dotModes: { en: 'Numbers or letters', pt: 'Números ou letras' },
+  dots123: { en: 'Numbers: 1, 2, 3', pt: 'Números: 1, 2, 3' },
+  dotsAbc: { en: 'Letters: A, B, C', pt: 'Letras: A, B, C' },
+  lettersTo: { en: 'Letters A to {last}', pt: 'Letras de A a {last}' },
   paintIt: { en: 'Paint this picture', pt: 'Pintar este desenho' },
   allDots: { en: 'All dot to dots', pt: 'Todos os liga os pontos' },
   hidden: { en: 'Hidden pictures', pt: 'Desenhos escondidos' },
@@ -26468,6 +26494,14 @@ const hush = () => { try { if (canSpeak) speechSynthesis.cancel(); } catch (e) {
 // Whether say() will be heard: the sound is on, and the iPad has a voice for her language (voices load late, so ask
 // when it matters, not once at the start).
 const canSay = () => settings.sound && canSpeak && (loadVoices(), !!voiceFor(lang));
+// Capital letters' names, for the voice: a lone letter is often read as a word ("A" as in "a cat", "O" as "o gato"),
+// so each is spelt as it sounds.
+const LETTER_NAMES = {
+  en: { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'ef', G: 'jee', H: 'aitch', I: 'eye', J: 'jay', K: 'kay', L: 'el', M: 'em', N: 'en', O: 'oh', P: 'pee',
+    Q: 'cue', R: 'ar', S: 'ess', T: 'tee', U: 'you', V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zed' },
+  pt: { A: 'á', B: 'bê', C: 'cê', D: 'dê', E: 'é', F: 'efe', G: 'guê', H: 'agá', I: 'i', J: 'jota', K: 'capa', L: 'ele', M: 'eme', N: 'ene', O: 'ó', P: 'pê',
+    Q: 'quê', R: 'erre', S: 'esse', T: 'tê', U: 'u', V: 'vê', W: 'dâblio', X: 'xis', Y: 'ípsilon', Z: 'zê' },
+};
 
 /* ---------- the game kit: more games plug in here, each from its own file in games/ (see GAMES.md) ---------- */
 const GAMES = new Map();
@@ -37656,21 +37690,15 @@ const PICTURE_WORDS = {
   pt: [['gato', 'kitten'], ['sol', 'sun'], ['pato', 'duckling'], ['bola', 'ball'], ['cão', 'puppy'], ['sapo', 'frog'], ['flor', 'flower'],
     ['casa', 'house'], ['urso', 'teddy'], ['peixe', 'fish'], ['carro', 'car'], ['coroa', 'crown']],
 };
-// Letter names, for the voice: a lone letter is often said as a word.
-const NAMES = {
-  en: { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'ef', G: 'jee', H: 'aitch', I: 'eye', J: 'jay', K: 'kay', L: 'el', M: 'em', N: 'en', O: 'oh', P: 'pee',
-    Q: 'cue', R: 'ar', S: 'ess', T: 'tee', U: 'you', V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zed' },
-  pt: { A: 'á', B: 'bê', C: 'cê', D: 'dê', E: 'é', F: 'efe', G: 'guê', H: 'agá', I: 'i', J: 'jota', K: 'capa', L: 'ele', M: 'eme', N: 'ene', O: 'ó', P: 'pê',
-    Q: 'quê', R: 'erre', S: 'esse', T: 'tê', U: 'u', V: 'vê', W: 'dâblio', X: 'xis', Y: 'ípsilon', Z: 'zê' },
-};
+// Letter names, for the voice: the app's LETTER_NAMES, with the accents' names for accented letters.
 const MARK_NAMES = {
   en: { '´': 'with an accent', '`': 'with an accent', '^': 'with a hat', '~': 'with a wave', '¸': 'with a tail' },
   pt: { '´': 'com acento', '`': 'com acento grave', '^': 'com chapéu', '~': 'com til', '¸': 'cedilhado' },
 };
 function letterName(ch) {
   const up = ch.toUpperCase(), acc = ACCENTED[up], l = lang === 'pt' ? 'pt' : 'en';
-  if (!acc) return NAMES[l][up] || up;
-  return `${NAMES[l][acc[0]]} ${MARK_NAMES[l][acc[1]]}`;
+  if (!acc) return LETTER_NAMES[l][up] || up;
+  return `${LETTER_NAMES[l][acc[0]]} ${MARK_NAMES[l][acc[1]]}`;
 }
 // A typed name, kept to the letters there are shapes for: other accents drop off ("Zoë" is "Zoe"), anything else goes.
 function cleanName(s) {

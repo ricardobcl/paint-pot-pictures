@@ -94,6 +94,7 @@ Things to know:
 |---|---|
 | `tr({ en, pt }, vars)`, `lang`, `onLang(f)` | Words in her language; `{name}` placeholders are filled from `vars`. Re-draw words in `onLang`. |
 | `say({ en, pt }, { then })` | Speaks, if the sound is on and a voice exists; `then` runs when done or at once (keep a fallback timer: some voices never report the end). `hush()` stops; `canSay()` says whether she'll hear it. |
+| `LETTER_NAMES` | Each capital letter's name for the voice, `LETTER_NAMES.en.B` is `'bee'` and `LETTER_NAMES.pt.B` is `'bê'`: spelt as it sounds, since a lone letter is often read as a word. Paint My Name and Dot to Dot's ABC dots say them. |
 | `setSound(on)` | Turns the sound on or off, as the speaker buttons do: for a game that needs sound and offers a big button for it. |
 | `sfx.*` | `pop(n)`, `pick(n)`, `tap()`, `oops()`, `chime()`, `fanfare()`, `magic()`, `lift()`, `drop()`, `snap(n)`, `flip(up)`, `match()`, `miss()`, `dot(n)`, `grow(up)`, `whoosh()`, `bin()`, `clear()`, `swish()`, `hello(n)` |
 | `mallet`, `bell`, `bubble`, `blip`, `hiss`, `penta(i)`, `major(i)` | Parts for your own sounds: `(m, t0, …)`. `penta(i)` walks the C major pentatonic up from C5. |

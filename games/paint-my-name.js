@@ -148,21 +148,15 @@ const PICTURE_WORDS = {
   pt: [['gato', 'kitten'], ['sol', 'sun'], ['pato', 'duckling'], ['bola', 'ball'], ['cão', 'puppy'], ['sapo', 'frog'], ['flor', 'flower'],
     ['casa', 'house'], ['urso', 'teddy'], ['peixe', 'fish'], ['carro', 'car'], ['coroa', 'crown']],
 };
-// Letter names, for the voice: a lone letter is often said as a word.
-const NAMES = {
-  en: { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'ef', G: 'jee', H: 'aitch', I: 'eye', J: 'jay', K: 'kay', L: 'el', M: 'em', N: 'en', O: 'oh', P: 'pee',
-    Q: 'cue', R: 'ar', S: 'ess', T: 'tee', U: 'you', V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zed' },
-  pt: { A: 'á', B: 'bê', C: 'cê', D: 'dê', E: 'é', F: 'efe', G: 'guê', H: 'agá', I: 'i', J: 'jota', K: 'capa', L: 'ele', M: 'eme', N: 'ene', O: 'ó', P: 'pê',
-    Q: 'quê', R: 'erre', S: 'esse', T: 'tê', U: 'u', V: 'vê', W: 'dâblio', X: 'xis', Y: 'ípsilon', Z: 'zê' },
-};
+// Letter names, for the voice: the app's LETTER_NAMES, with the accents' names for accented letters.
 const MARK_NAMES = {
   en: { '´': 'with an accent', '`': 'with an accent', '^': 'with a hat', '~': 'with a wave', '¸': 'with a tail' },
   pt: { '´': 'com acento', '`': 'com acento grave', '^': 'com chapéu', '~': 'com til', '¸': 'cedilhado' },
 };
 function letterName(ch) {
   const up = ch.toUpperCase(), acc = ACCENTED[up], l = lang === 'pt' ? 'pt' : 'en';
-  if (!acc) return NAMES[l][up] || up;
-  return `${NAMES[l][acc[0]]} ${MARK_NAMES[l][acc[1]]}`;
+  if (!acc) return LETTER_NAMES[l][up] || up;
+  return `${LETTER_NAMES[l][acc[0]]} ${MARK_NAMES[l][acc[1]]}`;
 }
 // A typed name, kept to the letters there are shapes for: other accents drop off ("Zoë" is "Zoe"), anything else goes.
 function cleanName(s) {
