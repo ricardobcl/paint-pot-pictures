@@ -39,7 +39,19 @@ const SPONGES = [
   { id: 'berry', raw: { top: '#FFD6DD', side: '#FBB8C5' }, baked: { top: '#F9B3BF', side: '#EC93A6' }, specks: '#E0384F', name: { en: 'Strawberry sponge', pt: 'Massa de morango' } },
 ];
 const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];   // about her age: 4, 5, 6 and up
-const TABS = ['shape', 'tiers', 'sponge', 'frost', 'tops'];   // the tray's tabs, for a cake
+const TABS = ['shape', 'tiers', 'sponge', 'frost', 'tops', 'pen'];   // the tray's tabs, for a cake
+// The icing pen's colours. Its lines are kept with the cake as strokes, { c: colour, p: [x0, y0, x1, y1, …] }, in
+// hundredths of the top layer's half width, seen from straight above (so they stay on the top when the cake changes
+// shape or layers). A few, so a cake stays small in storage.
+const INKS = [
+  { c: '#FFFFFF', name: { en: 'White icing pen', pt: 'Manga de cobertura branca' } },
+  { c: '#FF4F93', name: { en: 'Pink icing pen', pt: 'Manga de cobertura cor-de-rosa' } },
+  { c: '#FFD12E', name: { en: 'Yellow icing pen', pt: 'Manga de cobertura amarela' } },
+  { c: '#3DBB5A', name: { en: 'Green icing pen', pt: 'Manga de cobertura verde' } },
+  { c: '#3C8FE8', name: { en: 'Blue icing pen', pt: 'Manga de cobertura azul' } },
+  { c: '#5A3420', name: { en: 'Chocolate icing pen', pt: 'Manga de cobertura de chocolate' } },
+];
+const PEN = { strokes: 24, points: 480, step: 3 };   // at most 24 lines and 480 points on a cake; a point every 3 hundredths
 const ROUND = { 4: 3, 5: 3, 6: 2 };              // customers in a round
 const MAX_TOPS = 30;
 const INKC = '#2A3350', CREAM = '#FFFDF6';
@@ -60,6 +72,8 @@ const T = {
   shape: { en: 'Cake tin', pt: 'Forma' },
   tiers: { en: 'Layers', pt: 'Andares' },
   sponge: { en: 'Sponge', pt: 'Massa' },
+  pen: { en: 'Icing pen', pt: 'Manga de pasteleiro' },
+  undo: { en: 'Take the last line off', pt: 'Tirar a última linha' },
   frost: { en: 'Icing', pt: 'Cobertura' },
   tops: { en: 'Toppings', pt: 'Decorações' },
   round: { en: 'Round', pt: 'Redondo' },
@@ -104,8 +118,27 @@ function goodCake(o) {
     c.tops = o.tops.filter((t) => t && TOP_IDS.includes(t.k) && Number.isFinite(t.u) && Number.isFinite(t.v) && Math.abs(t.u) < 1 && t.v > -1.2 && t.v < 0.5)
       .slice(0, MAX_TOPS).map((t) => ({ k: t.k, u: t.u, v: t.v }));
   }
+  const pen = goodPen(o.pen, PEN.strokes, PEN.points);
+  if (pen.length) c.pen = pen;
   return c;
 }
+// Icing pen lines read back: whole numbers in range, at most n lines and pts points in all; anything else dropped.
+function goodPen(list, n, pts) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  let left = pts;
+  for (const s of list) {
+    if (out.length >= n || left < 2) break;
+    if (!s || !Number.isInteger(s.c) || s.c < 0 || s.c >= INKS.length || !Array.isArray(s.p)) continue;
+    const p = s.p.length % 2 ? s.p.slice(0, -1) : s.p;
+    if (p.length < 2 || !p.every((v) => Number.isInteger(v) && Math.abs(v) <= 150)) continue;
+    const kept = p.slice(0, left * 2);
+    out.push({ c: s.c, p: kept });
+    left -= kept.length / 2;
+  }
+  return out;
+}
+const penPoints = (pen) => (pen || []).reduce((n, s) => n + s.p.length / 2, 0);
 function goodOrder(o) {
   if (!o || typeof o !== 'object') return null;
   const c = goodCake({ shape: o.shape, tiers: o.tiers, sponge: o.sponge, frost: o.frost });
@@ -149,7 +182,7 @@ function loadState() {
 function mark() {
   const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
   Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0 });
-  d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, baked: c.baked, tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
+  d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, baked: c.baked, pen: (c.pen || []).length, penPts: penPoints(c.pen), tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
   d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
   d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
 }
@@ -365,7 +398,8 @@ function drawCake(c, cake, W, o = {}) {
   c.lineJoin = c.lineCap = 'round';
   if (o.stand) drawStand(c, W, lw);
   const f = cake.frost >= 0 ? FROSTS[cake.frost] : null, fl = SPONGES[cake.sponge] || SPONGES[0], sp = cake.baked ? fl.baked : fl.raw;
-  tiersOf(cake, W).forEach((t, i) => {
+  const ts = tiersOf(cake, W);
+  ts.forEach((t, i) => {
     const side = pathOf(t.side), top = pathOf(t.pts);
     c.fillStyle = sp.side;
     c.fill(side);
@@ -405,7 +439,79 @@ function drawCake(c, cake, W, o = {}) {
       c.fill();
     }
   });
+  if (cake.pen) drawPen(c, cake.pen, ts[ts.length - 1], W);
   cake.tops.slice().sort((a, b) => a.v - b.v).forEach((t) => { if (t !== o.skip) drawTop(c, t.k, t.u * W, t.v * W, W * TOP_SIZE[t.k] * (o.big || 1), o.lit); });
+  c.restore();
+}
+
+// The icing pen's lines on the top layer t of a cake W wide, clipped to its top: each point (x, y), in hundredths of
+// the layer's half width seen from above, lands on the top as the game's perspective squashes it.
+function drawPen(c, pen, t, W) {
+  const hw = t.w / 2;
+  c.save();
+  c.clip(pathOf(t.pts));
+  penLines(c, pen, (x, y) => [(x / 100) * hw, t.top + (y / 100) * hw * K], Math.max(1.4, W * 0.017));
+  c.restore();
+}
+// Piped lines: a soft dark edge, the icing, and a shine along it. at(x, y) is where a point goes; w the line's width.
+function penLines(c, pen, at, w) {
+  c.lineJoin = c.lineCap = 'round';
+  pen.forEach((s) => {
+    const p = new Path2D();
+    for (let i = 0; i < s.p.length; i += 2) { const [x, y] = at(s.p[i], s.p[i + 1]); if (i) p.lineTo(x, y); else p.moveTo(x, y); }
+    if (s.p.length === 2) { const [x, y] = at(s.p[0], s.p[1]); p.lineTo(x + 0.01, y); }   // a dot
+    c.strokeStyle = 'rgba(42,51,80,.5)';
+    c.lineWidth = w + Math.max(1.2, w * 0.4);
+    c.stroke(p);
+    c.strokeStyle = s.col || INKS[s.c].c;
+    c.lineWidth = w;
+    c.stroke(p);
+    c.save();
+    c.translate(-w * 0.1, -w * 0.16);
+    c.strokeStyle = 'rgba(255,255,255,.45)';
+    c.lineWidth = w * 0.28;
+    c.stroke(p);
+    c.restore();
+  });
+}
+// A piped wave from (x, y), w long and h high, for the tray's pictures.
+function squiggle(c, x, y, w, h, col) {
+  const p = [];
+  for (let i = 0; i <= 12; i++) p.push(x + (w * i) / 12, y - h / 2 - (h / 2) * Math.sin((i / 12) * Math.PI * 3));
+  penLines(c, [{ col, p }], (a, b) => [a, b], 4.2);
+}
+// The pen's rubber: takes the last line off.
+function drawEraser(cv) {
+  const c = fitCanvas(cv, 68, 68);
+  c.clearRect(0, 0, 68, 68);
+  c.save();
+  c.translate(34, 36);
+  c.rotate(-0.5);
+  c.lineJoin = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = 2.4;
+  c.fillStyle = '#FF9CC2';
+  c.beginPath(); c.roundRect ? c.roundRect(-22, -11, 26, 22, 4) : c.rect(-22, -11, 26, 22); c.fill(); c.stroke();
+  c.fillStyle = '#7FB8F5';
+  c.beginPath(); c.roundRect ? c.roundRect(4, -11, 18, 22, 4) : c.rect(4, -11, 18, 22); c.fill(); c.stroke();
+  c.restore();
+  squiggle(c, 6, 60, 20, 5, '#FF4F93');
+}
+// A piping bag, its nozzle at (x, y), s tall, full of icing of colour col.
+function drawBag(c, x, y, s, col) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = Math.max(1.6, s * 0.05) / s;
+  const bag = new Path2D('M0 0 .16-.62C.3-.74 .52-.7 .6-.56L.08.02Z');
+  c.fillStyle = col; c.fill(bag); c.stroke(bag);
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(.3, -.48, .05, .14, -.5, 0, 7); c.fill();
+  const tie = new Path2D('M.16-.62C.2-.82 .36-.9 .5-.86 .5-.78 .56-.66 .6-.56Z');
+  c.fillStyle = '#FFFFFF'; c.fill(tie); c.stroke(tie);
+  const tip = new Path2D('M0 0-.06.12.06.14.08.02Z');
+  c.fillStyle = '#C9D2E3'; c.fill(tip); c.stroke(tip);
   c.restore();
 }
 
@@ -570,6 +676,8 @@ const SOUNDS_BK = {
   bkBell: (m, t0) => { bell(m, t0, 1318.51, 0.08, 0.9); bell(m, t0 + 0.26, 1046.5, 0.08, 1.1); },
   bkHum: (m, t0) => hiss(m, t0, { filter: 'lowpass', f: 380, to: 620, vol: 0.06, dur: 1.7, rise: 0.4 }),
   bkNod: (m, t0) => { mallet(m, t0, 783.99, 0.1, 0.25); mallet(m, t0 + 0.1, 1046.5, 0.1, 0.35); },
+  // the icing pen squeezed: a soft squish and a little bubble, a note higher as the line goes on
+  bkPipe: (m, t0, i) => { hiss(m, t0, { f: 650 + (i % 7) * 70, to: 950, q: 2, vol: 0.05, dur: 0.12, rise: 0.02 }); bubble(m, t0 + 0.02, penta(i % 8) * 0.5, 0.05); },
 };
 
 /* ---------- the game ---------- */
@@ -670,7 +778,7 @@ function build(el) {
   // left); owed: coins flying to the jar, counted already but not drawn in it yet; inOven: the cake is in the oven
   G = {
     el, ...s, open: false, phase: 'build', tab: 'shape', timers: new Set(), anims: [], drag: null, press: null,
-    P: null, armed: 0, spoke: false, peek: -1, paying: !!pay, due: 0, paid: 0, back: 0, price: 0, given: 0, left: [], owed: 0, inOven: false, ...pay,
+    P: null, armed: 0, spoke: false, ink: 1, peek: -1, paying: !!pay, due: 0, paid: 0, back: 0, price: 0, given: 0, left: [], owed: 0, inOven: false, ...pay,
   };
   const st = el.stage;
   const mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
@@ -898,6 +1006,7 @@ function renderKit() {
     else if (id === 'tiers') iconCake(cv, 54, 54, { ...plainCake(), tiers: 3 }, 40, 44);
     else if (id === 'sponge') iconCake(cv, 54, 54, { ...plainCake(), tiers: 2, sponge: 1 }, 42, 40);
     else if (id === 'frost') iconCake(cv, 54, 54, { ...plainCake(), frost: 0 }, 40, 36);
+    else if (id === 'pen') { const c = fitCanvas(cv, 54, 54); c.clearRect(0, 0, 54, 54); squiggle(c, 6, 46, 30, 6, INKS[1].c); drawBag(c, 18, 40, 38, INKS[1].c); }
     else { const c = fitCanvas(cv, 54, 54); c.clearRect(0, 0, 54, 54); drawTop(c, 'strawberry', 27, 29, 40); }
   });
   const opts = G.optsEl;
@@ -919,7 +1028,14 @@ function renderKit() {
   if (G.tab === 'shape') SHAPES.forEach((s) => { const b = add(T[s], ck.shape === s, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: s }, 54, 44), () => setShape(s)); b.dataset.opt = s; });
   else if (G.tab === 'tiers') [1, 2, 3].forEach((n) => { const b = add(T['tier' + n], ck.tiers === n, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: n }, 50, 56), () => setTiers(n)); b.dataset.opt = n; });
   else if (G.tab === 'sponge') SPONGES.forEach((f, i) => { const b = add(f.name, ck.sponge === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: 2, sponge: i }, 52, 50), () => setSponge(i)); b.dataset.opt = i; });
-  else if (G.tab === 'frost') FROSTS.forEach((f, i) => { const b = add(f.name, ck.frost === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, frost: i }, 54, 44), () => setFrost(i)); b.dataset.opt = i; });
+  else if (G.tab === 'pen') {
+    INKS.forEach((k, i) => {
+      const b = add(k.name, G.ink === i, (cv) => { const c = fitCanvas(cv, 68, 68); c.clearRect(0, 0, 68, 68); squiggle(c, 8, 58, 44, 8, k.c); drawBag(c, 22, 50, 46, k.c); }, () => { if (G.ink !== i) { G.ink = i; sfx.pick(i + 3); renderKit(); armHint(); } });
+      b.dataset.ink = i;
+    });
+    const u = add(T.undo, null, (cv) => drawEraser(cv), undoPen, 'bk-undo');
+    u.dataset.opt = 'undo';
+  } else if (G.tab === 'frost') FROSTS.forEach((f, i) => { const b = add(f.name, ck.frost === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, frost: i }, 54, 44), () => setFrost(i)); b.dataset.opt = i; });
   else TOPS.filter((t) => G.coins >= t.at).forEach((t) => {
     const b = add(t.name, null, (cv) => { const c = fitCanvas(cv, 68, 68); c.clearRect(0, 0, 68, 68); drawTop(c, t.id, 34, t.id === 'candle' ? 42 : 36, 52, false); }, null, 'top' + (G.fresh === t.id ? ' new' : ''));
     b.dataset.top = t.id;
@@ -1655,6 +1771,9 @@ function renderCake() {
   c.clearRect(0, 0, b.w, b.h);
   c.translate(P.cake.cx - b.x, P.cake.y - b.y);
   drawCake(c, cake(), P.cake.W, { stand: true, lit: cake().baked, skip: G.drag && G.drag.from });
+  // for tests: the top layer's top, its middle and half its width and height, on the stage
+  const ts = tiersOf(cake(), P.cake.W), t = ts[ts.length - 1];
+  G.cakeCv.dataset.top = JSON.stringify([P.cake.cx, P.cake.y + t.top, t.w / 2, (t.w / 2) * K].map(Math.round));
 }
 function drawJar() {
   const P = G.P;
@@ -1728,6 +1847,11 @@ function hint() {
     if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHow(midOf(b), cakeAt); }
   };
   if (G.mode === 'free') {
+    if (G.tab === 'pen' && !c.pen) {
+      // the pen open and nothing drawn yet: a wave across the top
+      showHand({ drag: [-50, -20, 20, 55].map((x, i) => topPoint(c, x, i % 2 ? 30 : -30)), size: G.handW });
+      return;
+    }
     if (c.frost < 0) goTab('frost', 0);
     else if (!c.tops.length) goTab('tops', 'strawberry');
     else { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); }
@@ -1780,6 +1904,8 @@ function stageDown(e) {
   if (e.target.closest && e.target.closest('button')) return;
   if (G.phase !== 'build') return;
   const P = G.P, pt = stagePt(e), c = cake();
+  // the icing pen: a line from where she touches the top
+  if (G.tab === 'pen' && penDown(e, c, pt)) return;
   // a topping on the cake: pick it up to move it, or to take it off
   const hit = c.tops.slice().sort((a, b) => b.v - a.v).find((t) => Math.hypot(pt.x - (P.cake.cx + t.u * P.cake.W), pt.y - (P.cake.y + t.v * P.cake.W)) < P.cake.W * Math.max(0.09, TOP_SIZE[t.k] * 0.6));
   if (!hit) {
@@ -1797,6 +1923,61 @@ function stageDown(e) {
   sfx.lift();
   armHint();
 }
+/* ---------- the icing pen ---------- */
+// Where a stage point is on the cake's top layer, seen from above, in hundredths of its half width; and whether it's on
+// the top (a little way past its edge counts).
+function penAt(c, pt) {
+  const P = G.P, ts = tiersOf(c, 1), t = ts[ts.length - 1], hw = t.w / 2;
+  const u = (pt.x - P.cake.cx) / P.cake.W, v = (pt.y - P.cake.y) / P.cake.W;
+  const x = Math.round((u / hw) * 100), y = Math.round(((v - t.top) / (hw * K)) * 100);
+  const lim = (n) => Math.max(-150, Math.min(150, n));
+  return { x: lim(x), y: lim(y), on: inPoly(t.pts, u * 0.92, t.top + (v - t.top) * 0.92) };
+}
+// The screen point of (x, y) on the top layer, for the hand.
+function topPoint(c, x, y) {
+  const P = G.P, st = G.el.stage.getBoundingClientRect(), ts = tiersOf(c, P.cake.W), t = ts[ts.length - 1], hw = t.w / 2;
+  return [st.left + P.cake.cx + (x / 100) * hw, st.top + P.cake.y + t.top + (y / 100) * hw * K];
+}
+function penDown(e, c, pt) {
+  const at = penAt(c, pt);
+  if (!at.on) return false;
+  e.preventDefault();
+  if ((c.pen || []).length >= PEN.strokes || penPoints(c.pen) >= PEN.points) {
+    // the cake is full of lines: the rubber takes one off
+    sfx.oops();
+    pulse(G.optsEl.querySelector('.bk-undo'));
+    return true;
+  }
+  try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
+  const s = { c: G.ink, p: [at.x, at.y] };
+  c.pen = (c.pen || []).concat([s]);
+  G.drag = { id: e.pointerId, pen: s, last: [at.x, at.y], n: 0 };
+  sfx.bkPipe(G.ink);
+  renderCake();
+  hideHand();
+  return true;
+}
+function penMove(d, e) {
+  const c = cake(), at = penAt(c, stagePt(e));
+  if (Math.hypot(at.x - d.last[0], at.y - d.last[1]) < PEN.step || penPoints(c.pen) >= PEN.points) return;
+  d.pen.p.push(at.x, at.y);
+  d.last = [at.x, at.y];
+  if (++d.n % 14 === 0) sfx.bkPipe(G.ink + d.n / 14);
+  renderCake();
+}
+function undoPen() {
+  const c = cake();
+  if (G.phase !== 'build' || G.drag) return;
+  if (!c.pen) { sfx.oops(); return; }
+  c.pen.pop();
+  if (!c.pen.length) delete c.pen;
+  sfx.bin();
+  renderCake();
+  renderKit();
+  save();
+  armHint();
+}
+
 function trayDown(e) {
   const b = e.target.closest('.bk-opt.top');
   if (!b || !G.open || G.phase !== 'build') return;
@@ -1822,6 +2003,7 @@ function moveAny(e) {
   const d = G.drag;
   if (!d || d.id !== e.pointerId) return;
   if (Math.hypot(e.clientX - (d.x0 ?? e.clientX), e.clientY - (d.y0 ?? e.clientY)) > 8) d.moved = true;
+  if (d.pen) { (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat([e]).forEach((x) => penMove(d, x)); return; }
   if (d.coin) { const r = G.el.stage.getBoundingClientRect(), s = G.P.coin; d.coin.style.transform = `translate(${e.clientX - r.left - s / 2}px, ${e.clientY - r.top - s / 2}px) scale(1.15)`; return; }
   moveFloat(d, e.clientX, e.clientY);
 }
@@ -1846,6 +2028,7 @@ function drop(e) {
   const d = G.drag;
   G.drag = null;
   if (!d) return;
+  if (d.pen) { save(); armHint(); return; }   // a line drawn stays, even when the lift was lost
   if (d.coin) {
     const b = d.coin;
     b.style.zIndex = '';
