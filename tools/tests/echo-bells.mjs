@@ -40,9 +40,9 @@ const INSIDE = `(() => { const s = ${STAGE}.getBoundingClientRect();
     const r = e.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1; }); })()`;
 
 // A seeded flurry of small hands on one game: taps on its own targets, slides, several fingers at once, level changes,
-// turning, leaving and coming back, reloading. Returns the moves made and the seed.
+// turning, leaving and coming back, reloading. Returns the moves made and the seed (--seed n replays it).
 async function chaos(b, id, targets, moves, seconds) {
-  const seed = Number(process.env.SEED) || Math.floor(Math.random() * 1e9);
+  const seed = b.seed;
   let s = seed;
   const R = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const spot = async () => {
@@ -218,12 +218,12 @@ export default {
     },
   },
   'echo-chaos': {
-    about: 'Echo Bells: a seeded flurry of taps, slides, fingers, turns, levels, leaving and reloads; then a tune still plays and copies (SEED=n replays)',
+    about: 'Echo Bells: a seeded flurry of taps, slides, fingers, turns, levels, leaving and reloads; then a tune still plays and copies (--seed n replays)',
     quick: true,
     async run(b) {
       await start(b);
       const { seed, log } = await chaos(b, 'echo-bells', '#game-echo-bells .ebl-bell, #game-echo-bells .ebl-again, #game-echo-bells .done .btn', 160, 40);
-      b.check(`${log.length} wild moves without an error (seed ${seed})`, !b.errors.length, log.slice(-8).join(', '));
+      b.check(`${log.length} wild moves without an error (seed ${seed}; replay with: node tools/test.mjs ${b.name} --seed ${seed})`, !b.errors.length, log.slice(-8).join(', '));
       await b.ev(`location.hash = 'echo-bells'`);
       const one = await b.until(`[...document.querySelectorAll('.screen')].filter((x) => !x.hidden).map((x) => x.id).join() === 'game-echo-bells'`, 5000) >= 0;
       b.check('then only the bells are showing, laid out inside their play area', one && await b.ev(INSIDE));

@@ -4,7 +4,8 @@
 //   node tools/test.mjs soak         the tests you name (soak and monkeysoak are long, and not in the default run)
 //   node tools/test.mjs --list       every test and what it checks
 //   -j 6 (or --jobs 6)               how many Chromes run at once (default 4; -j 1 runs them one by one)
-//   --seed 123 (or SEED=123)         replay a monkey run: each run prints its seed
+//   --seed 123 (or SEED=123)         replay a seeded run (the monkey, the chaos tests): each prints its seed
+//   A name given twice runs twice, at once with -j: node tools/test.mjs -j 6 persist persist persist ...
 //
 // More tests can live in tools/tests/*.mjs, each file doing
 //   export default { name: { about: 'what it checks', run: async (b) => { ... }, quick: true } }
@@ -16,8 +17,12 @@
 // An uncaught error, an unhandled rejection or a console.error in the page or its worker fails the test it happens
 // in, and a failed test leaves a screenshot in tools/out/fail-<test>.png. Google Fonts are answered with an empty
 // stylesheet, so the tests never wait on the network.
+//
+// Time limits (b.until's, b.settle's, and each test's) stretch while the machine is busy, so a test fails for being
+// stuck, not for sharing the machine with other Chromes: see busy().
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -30,6 +35,13 @@ const PICS = JSON.parse(page.match(/\/\*PICS\*\/([\s\S]*?)\/\*END\*\//)[1]);
 const themesSrc = page.slice(page.indexOf('const THEMES'), page.indexOf('];', page.indexOf('const THEMES')));
 const THEMES = [...themesSrc.matchAll(/\{ id: '([\w-]+)', title: '([^']+)'/g)].map((m) => ({ id: m[1], title: m[2] }));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// How busy the machine is: threads waiting to run per core, over the last minute, from 1 to 4. A time limit counts a
+// second as 1 / busy() of a second, so with twice as much to run as there are cores, it lasts twice as long; and a
+// stuck test still fails within 4 times its limit, however busy the machine.
+const CORES = os.availableParallelism?.() || os.cpus().length;
+const busy = () => Math.min(4, Math.max(1, os.loadavg()[0] / CORES));
+// A clock for a time limit of ms: left() is how much of it is left, each second counted as 1 / busy() of one.
+const budget = (ms) => { let t = Date.now(); return { left() { const now = Date.now(); ms -= (now - t) / busy(); t = now; return ms; } }; };
 // A small seeded random number generator (mulberry32): the monkey's moves, and the page's Math.random in its runs.
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const LEVEL1 = PICS.find((p) => p.level === 1);
@@ -75,8 +87,9 @@ const TESTS = {
   // Every card gets its picture, cut by one worker, without errors.
   async load(b) {
     const t = await b.open('#paint', { worker: true });
+    // about 20 s on a quiet machine; the limit stretches while the machine is busy (see busy)
     const ms = await b.until(`document.querySelectorAll('.card').length === ${PICS.length} && !document.querySelector('.card.is-loading')`, 120000);
-    b.check(`all ${PICS.length} cards drawn`, ms >= 0, `${ms} ms`);
+    b.check(`all ${PICS.length} cards drawn`, ms >= 0, ms >= 0 ? `${ms} ms` : `${await b.ev(`document.querySelectorAll('.card.is-loading').length`)} cards still waiting`);
     b.check('one worker cut them', (await b.ev('window.__workers')) === 1);
     b.check('heap after loading', true, `${await b.heapMB()} MB`);
     return t;
@@ -791,7 +804,7 @@ const TESTS = {
 };
 const DEFAULT = ['load', 'shelves', 'monkey', 'routes', 'storage', 'persist', 'touch', 'rotate', 'races', 'stuckgames', 'hub', 'reopen', 'scroll',
   'paint', 'stuck', 'refresh', 'jigsaw', 'memory', 'dots', 'stickers', 'dressup'];
-const LIMIT = { soak: 900000, monkeysoak: 1800000 };  // ms a test may take; the others get 3 minutes
+const LIMIT = { soak: 900000, monkeysoak: 1800000 };  // ms a test may take on a quiet machine; the others get 3 minutes
 
 // The first hidden picture on the dot to dot shelf, once its card is drawn (some pictures make no dot to dot).
 async function dotPic(b) {
@@ -832,7 +845,7 @@ async function fitPiece(b, touch) {
 // several fingers at once, waits, the back and forward buttons, addresses, turns and reloads, all from one seed.
 // It stops after so many moves or seconds, whichever comes first (a headless frame, which each touch waits on, is slow).
 async function monkey(b, moves, seconds) {
-  const seed = SEED, R = rng(seed), pick = (a) => a[Math.floor(R() * a.length)];
+  const seed = b.seed, R = rng(seed), pick = (a) => a[Math.floor(R() * a.length)];
   await b.ipad();
   await b.open('?monkey#', { seed });
   const W = () => b.view.width, H = () => b.view.height, clampX = (x) => Math.max(1, Math.min(W() - 1, x)), clampY = (y) => Math.max(1, Math.min(H() - 1, y));
@@ -952,6 +965,8 @@ async function browser(base, name) {
   const chain = (st) => { const f = (st?.callFrames || []).map((c) => c.functionName).filter(Boolean).slice(0, 4); return f.length ? ` in ${f.join(' < ')}` : ''; };
   const b = {
     name, checks: [], errors: [], view: { width: 820, height: 1180, deviceScaleFactor: 2, mobile: false },
+    // for a test that plays at random: the seed given (--seed or SEED), or a new one for each test
+    seed: SEED ?? Math.floor(Math.random() * 1e9),
     on(method, f) { (handlers[method] ||= []).push(f); },
     // the next time an event comes (false if it doesn't within ms)
     next(method, ms) {
@@ -967,16 +982,21 @@ async function browser(base, name) {
       if (r.exceptionDetails) throw new Error(`in the page: ${(r.exceptionDetails.exception?.description || r.exceptionDetails.text).split('\n')[0]} (${expr.replace(/\s+/g, ' ').slice(0, 70)})`);
       return r.result.value;
     },
-    // ms until expr is true (an expression that throws counts as false), or -1
-    async until(expr, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await b.ev(expr).catch(() => false)) return Date.now() - t0; if (gone) break; await sleep(25); } return -1; },
-    // n animation frames in the page
-    frames: (n = 2) => b.ev(`new Promise((r) => { let k = ${n}; const f = () => (--k > 0 ? requestAnimationFrame(f) : r(true)); requestAnimationFrame(f); setTimeout(() => r(false), 1000); })`).catch(() => false),
+    // ms until expr is true (an expression that throws counts as false), or -1 once ms have gone by (more while the
+    // machine is busy: see busy)
+    async until(expr, ms) {
+      const t0 = Date.now(), limit = budget(ms);
+      while (limit.left() > 0) { if (await b.ev(expr).catch(() => false)) return Date.now() - t0; if (gone) break; await sleep(25); }
+      return -1;
+    },
+    // n animation frames in the page (false if they take more than a second, or more while the machine is busy)
+    frames: (n = 2) => b.ev(`new Promise((r) => { let k = ${n}; const f = () => (--k > 0 ? requestAnimationFrame(f) : r(true)); requestAnimationFrame(f); setTimeout(() => r(false), ${Math.round(1000 * busy())}); })`).catch(() => false),
     // expr's value once no CSS transition is running (asking for them starts any that are due) and it stays the same
-    // from one frame to the next; or its last value
+    // from one frame to the next; or its last value, after ms (more while the machine is busy)
     async settle(expr, ms = 3000) {
-      const t0 = Date.now();
+      const limit = budget(ms);
       let last;
-      while (Date.now() - t0 < ms) {
+      while (limit.left() > 0) {
         // anything still moving: a transition, or an animation that ends (a sticker popping in, stars bursting)
         const now = await b.ev(`document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity) ? '' : JSON.stringify(${expr})`).catch(() => '');
         if (now && now === last) return JSON.parse(now);
@@ -1108,7 +1128,7 @@ for (const f of fs.existsSync(EXTRA) ? fs.readdirSync(EXTRA).filter((f) => f.end
 // The command line: test names, --list, -j/--jobs N, --seed N.
 const args = process.argv.slice(2), flag = (...f) => { const i = args.findIndex((a) => f.includes(a)); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const JOBS = Math.max(1, +(flag('-j', '--jobs') ?? 4) || 1);
-const SEED = +(flag('--seed') ?? process.env.SEED ?? Math.floor(Math.random() * 1e9));
+const SEED = ((s) => (s === undefined || s === '' ? undefined : +s))(flag('--seed') ?? process.env.SEED);
 if (args.includes('--list')) {
   const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
   for (const n of Object.keys(TESTS)) {
@@ -1138,8 +1158,12 @@ async function run(name) {
     b = await browser(BASE, name);
     const test = TESTS[name](b);
     test.catch(() => {});
+    // the limit stretches while the machine is busy, as b.until's do
+    const left = budget(limit);
     let timer;
-    await Promise.race([test, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`timed out after ${limit / 1000} s`)), limit); })]).finally(() => clearTimeout(timer));
+    await Promise.race([test, new Promise((_, no) => {
+      timer = setInterval(() => { if (left.left() <= 0) no(new Error(`timed out after ${Math.round((Date.now() - t0) / 1000)} s (${limit / 1000} s on a quiet machine)`)); }, 1000);
+    })]).finally(() => clearInterval(timer));
   } catch (e) {
     b ||= { checks: [], check(n, ok, detail) { this.checks.push({ name: n, ok, detail }); } };
     b.check('ran to the end', false, e.message);
@@ -1165,8 +1189,8 @@ await Promise.all(Array.from({ length: Math.min(JOBS, names.length) }, async () 
 }));
 server.close();
 const failed = results.flatMap((r) => r.checks.filter((c) => !c.ok).map((c) => ({ ...c, test: r.name })));
-const checks = results.reduce((n, r) => n + r.checks.length, 0), busy = results.reduce((n, r) => n + r.ms, 0);
-console.log(`\n${results.length} tests, ${checks} checks in ${((Date.now() - t0) / 1000).toFixed(1)} s (${(busy / 1000).toFixed(1)} s of tests, ${Math.min(JOBS, names.length)} at once)`);
+const checks = results.reduce((n, r) => n + r.checks.length, 0), testMs = results.reduce((n, r) => n + r.ms, 0);
+console.log(`\n${results.length} tests, ${checks} checks in ${((Date.now() - t0) / 1000).toFixed(1)} s (${(testMs / 1000).toFixed(1)} s of tests, ${Math.min(JOBS, names.length)} at once; machine load ${os.loadavg()[0].toFixed(1)} on ${CORES} cores)`);
 console.log(`slowest: ${[...results].sort((p, q) => q.ms - p.ms).slice(0, 5).map((r) => `${r.name} ${(r.ms / 1000).toFixed(1)} s`).join(', ')}`);
 if (failed.length) {
   console.log(`${failed.length} checks failed:`);

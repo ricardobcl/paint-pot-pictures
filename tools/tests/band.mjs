@@ -54,9 +54,9 @@ async function sweep(b, ms) {
 }
 
 // A seeded flurry of small hands on one game: taps on its own targets, slides, several fingers at once, level changes,
-// turning, leaving and coming back, reloading. Returns the moves made and the seed.
+// turning, leaving and coming back, reloading. Returns the moves made and the seed (--seed n replays it).
 async function chaos(b, id, targets, moves, seconds) {
-  const seed = Number(process.env.SEED) || Math.floor(Math.random() * 1e9);
+  const seed = b.seed;
   let s = seed;
   const R = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const spot = async () => {
@@ -251,12 +251,12 @@ export default {
     },
   },
   'band-chaos': {
-    about: 'Paint Pot Band: a seeded flurry of taps, slides, fingers, turns, levels, leaving and reloads; then it still plays (SEED=n replays)',
+    about: 'Paint Pot Band: a seeded flurry of taps, slides, fingers, turns, levels, leaving and reloads; then it still plays (--seed n replays)',
     quick: true,
     async run(b) {
       await start(b);
       const { seed, log } = await chaos(b, 'band', '#game-band .bnd-cell, #game-band .bnd-play, #game-band .bnd-card, #game-band .bnd-clear, #game-band .done .btn', 160, 40);
-      b.check(`${log.length} wild moves without an error (seed ${seed})`, !b.errors.length, log.slice(-8).join(', '));
+      b.check(`${log.length} wild moves without an error (seed ${seed}; replay with: node tools/test.mjs ${b.name} --seed ${seed})`, !b.errors.length, log.slice(-8).join(', '));
       await b.ev(`location.hash = 'band'`);
       const one = await b.until(`[...document.querySelectorAll('.screen')].filter((x) => !x.hidden).map((x) => x.id).join() === 'game-band'`, 5000) >= 0;
       b.check('then only the band is showing, laid out inside its play area', one && await b.ev(INSIDE));
