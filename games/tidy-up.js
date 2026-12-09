@@ -494,8 +494,6 @@ function build(el) {
   stage.addEventListener('pointerdown', down);
   stage.addEventListener('pointermove', move);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => stage.addEventListener(t, up));
-  // the iPad put away or the app left: a finger that was down is gone
-  document.addEventListener('visibilitychange', () => { if (G && G.drag) endDrag(null); });
   onLang(() => { if (G && !E.screen.hidden) renderLevels(); });
 }
 function renderLevels() {
@@ -1039,5 +1037,7 @@ addGame({
     hot(-1);
     save();
   },
+  // the iPad put away or the app left: a finger that was down is gone
+  away() { if (G && G.drag) endDrag(null); },
   layout,
 });

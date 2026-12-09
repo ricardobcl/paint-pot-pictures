@@ -26441,6 +26441,24 @@ function leaveGame() {
   hush();
   if (g && g.hide) { try { g.hide(); } catch (e) { console.error(e); } }
 }
+// The page hidden (the iPad put away, another app) or closed while a game is open: its away() runs once, to save what
+// waits to be saved and let go of a finger that was down. When the page shows again, its back() runs.
+let pageAway = false;
+function goneAway() {
+  if (pageAway) return;
+  pageAway = true;
+  const g = curGame;
+  if (g && g.away) { try { g.away(); } catch (e) { console.error(e); } }
+}
+function cameBack() {
+  if (!pageAway) return;
+  pageAway = false;
+  const g = curGame;
+  if (g && g.back) { try { g.back(); } catch (e) { console.error(e); } }
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? goneAway() : cameBack()));
+addEventListener('pagehide', goneAway);
+addEventListener('pageshow', cameBack);
 
 /* ---------- a hand that shows her what to do: it glides in and taps, or drags one thing to another ---------- */
 // Its fingertip is at (30, 3) of 60 x 72.
@@ -29170,6 +29188,8 @@ addGame({
   build(el) { build(el); },
   show() { show(); },
   hide() { hide(); },
+  // the iPad may close the page at any moment: what's waiting to be saved is saved now, and a finger let go
+  away() { if (G.open) { save(true); dropAll(); } },
   layout() { layout(); },
 });
 
@@ -29245,10 +29265,6 @@ function build(el) {
   G.optsEl.addEventListener('pointerdown', trayDown);
   document.addEventListener('pointermove', moveAny);
   ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, upAny));
-  // the iPad may close the page at any moment: what's waiting to be saved is saved now
-  addEventListener('pagehide', () => { if (G.open) save(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.open) save(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.open) dropAll(); });
   addEventListener('blur', () => { if (G.open) dropAll(); });
   onLang(() => { if (G.built) { renderBar(); renderKit(); labelHits(); } });
   G.built = true;
@@ -31229,8 +31245,6 @@ addGame({
       if (!G || G.el.screen.hidden || e.repeat || e.target.closest('button, input')) return;
       if (e.key === ' ') { e.preventDefault(); togglePlay(); }
     });
-    // the iPad switched to another app or locked: the music stops
-    document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.play) stopPlay(); });
     onLang(() => { if (G.cells) { renderLevels(); labels(); } });
   },
   show() {
@@ -31250,6 +31264,8 @@ addGame({
     clearTimeout(G.armTimer);
     silence();
   },
+  // the iPad switched to another app or locked: the music stops
+  away() { if (G && G.play) stopPlay(); },
   layout() { layout(); },
 });
 })();
@@ -31639,7 +31655,6 @@ function build(el) {
   stage.addEventListener('pointerdown', down);
   stage.addEventListener('pointermove', move);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => stage.addEventListener(t, up));
-  document.addEventListener('visibilitychange', () => { if (G && G.drag) endDrag(null); });
   onLang(() => { if (G && !E.screen.hidden) { renderModes(); if (G.view === 'box') renderBox(false); } });
 }
 function renderModes() {
@@ -32196,6 +32211,8 @@ addGame({
     // left while the string was singing: it's finished, so it's ready for necklace or crown
     save();
   },
+  // the iPad put away or the app left: a finger that was down is gone
+  away() { if (G && G.drag) endDrag(null); },
   layout,
 });
 })();
@@ -41890,6 +41907,8 @@ addGame({
   build(el) { build(el); },
   show() { show(); },
   hide() { hide(); },
+  // the iPad may close the page at any moment: what's waiting to be saved is saved now, a finger let go, a recording stopped
+  away() { if (S.open) { save(true); dropAll(); stopRec(false); } },
   layout() { layout(); },
 });
 
@@ -41985,10 +42004,6 @@ function build(el) {
   S.tray.addEventListener('pointerdown', trayDown);
   document.addEventListener('pointermove', moveAny);
   ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, upAny));
-  // the iPad may close the page at any moment: what's waiting to be saved is saved now
-  addEventListener('pagehide', () => { if (S.open) save(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.open) save(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.open) { dropAll(); stopRec(false); } });
   addEventListener('blur', () => { if (S.open) dropAll(); });
   onLang(() => { if (S) labels(); });
 }
@@ -45089,8 +45104,6 @@ function build(el) {
   stage.addEventListener('pointerdown', down);
   stage.addEventListener('pointermove', move);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => stage.addEventListener(t, up));
-  // the iPad put away or the app left: a finger that was down is gone
-  document.addEventListener('visibilitychange', () => { if (G && G.drag) endDrag(null); });
   onLang(() => { if (G && !E.screen.hidden) renderLevels(); });
 }
 function renderLevels() {
@@ -45634,6 +45647,8 @@ addGame({
     hot(-1);
     save();
   },
+  // the iPad put away or the app left: a finger that was down is gone
+  away() { if (G && G.drag) endDrag(null); },
   layout,
 });
 })();
@@ -47383,7 +47398,6 @@ function build(el) {
     G.potsEl.append(b);
   }
   onLang(() => { if (G.open) { renderLevels(); drawCal(); labels(); if (!G.over.hidden) G.panel.querySelector('h3').textContent = tr(G.overTitle); } });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && G.open && today() !== G.t) newDay(); });
 }
 function renderLevels() {
   renderSizes(G.sizes, LEVELS, G.level, (x) => LEVEL_ICON[x.n], (x) => tr(W_.levels[x.n]), (n) => {
@@ -48614,6 +48628,8 @@ addGame({
     G.el.stage.querySelectorAll('.wg-seed, .wg-drop, .wg-fly, .wg-packet').forEach((x) => x.remove());
     save();
   },
+  // back to the iPad on another day: the garden moves on to it
+  back() { if (G.open && today() !== G.t) newDay(); },
   layout,
 });
 })();

@@ -836,8 +836,6 @@ addGame({
       if (!G || G.el.screen.hidden || e.repeat || e.target.closest('button, input')) return;
       if (e.key === ' ') { e.preventDefault(); togglePlay(); }
     });
-    // the iPad switched to another app or locked: the music stops
-    document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.play) stopPlay(); });
     onLang(() => { if (G.cells) { renderLevels(); labels(); } });
   },
   show() {
@@ -857,5 +855,7 @@ addGame({
     clearTimeout(G.armTimer);
     silence();
   },
+  // the iPad switched to another app or locked: the music stops
+  away() { if (G && G.play) stopPlay(); },
   layout() { layout(); },
 });

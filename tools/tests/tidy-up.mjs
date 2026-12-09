@@ -19,6 +19,9 @@ const key = (bks) => bks.map((q) => [q.color, q.kind, q.shape].filter(Boolean).j
 const CALM = `document.getElementById('game-tidy-up').getAnimations({ subtree: true }).every((a) => a.playState !== 'running' ||
   a.effect?.getComputedTiming().iterations === Infinity)`;
 async function ready(b) { await b.until(CALM, 6000); await sleep(120); await b.until(CALM, 6000); return b.ev(STATE); }
+// The iPad put away (the page hidden), and taken out again.
+const AWAY = `Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))`;
+const BACK = `delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))`;
 // Drag the first toy on the floor to its basket (or to a wrong one): the state after.
 async function sortOne(b, wrong = false) {
   const s = await ready(b), it = s.items[0];
@@ -149,6 +152,19 @@ export default {
       const n0 = s.sorted;
       s = await sortOne(b);
       b.check('after a lost touch, the next finger still sorts', s.sorted === n0 + 1, `${n0} → ${s.sorted}`);
+      // a toy held up when the iPad is put away: it goes back down, and the next finger sorts
+      it = s.items[0];
+      await b.fingers('touchStart', [[it.x, it.y]]);
+      for (let k = 1; k <= 3; k++) await b.fingers('touchMove', [[it.x + k * 12, it.y - k * 15]]);
+      await b.frames(2);
+      const held = await b.ev(`!!document.querySelector('#game-tidy-up .tu-up')`);
+      await b.ev(AWAY);
+      const down = await b.ev(`!document.querySelector('#game-tidy-up .tu-up')`);
+      await b.ev(BACK);
+      await b.fingers('touchEnd');
+      const n1 = (await ready(b)).sorted;
+      s = await sortOne(b);
+      b.check('a toy held up when the iPad is put away goes back down, and the next finger sorts', held && down && s.sorted === n1 + 1, `held ${held}, down ${down}, ${n1} → ${s.sorted}`);
       // broken saved data: the game still opens and plays
       const bad = [];
       for (const val of ['{oops', 'null', '42', '"text"', '[]', '{}', '{"v":1,"level":5,"type":"sticker","halves":[{"feats":["color"],"baskets":[{},{}],"items":[{"a":"nope"}]}],"half":0,"phase":"sort"}',

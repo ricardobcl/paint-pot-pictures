@@ -560,7 +560,6 @@ function build(el) {
     G.potsEl.append(b);
   }
   onLang(() => { if (G.open) { renderLevels(); drawCal(); labels(); if (!G.over.hidden) G.panel.querySelector('h3').textContent = tr(G.overTitle); } });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && G.open && today() !== G.t) newDay(); });
 }
 function renderLevels() {
   renderSizes(G.sizes, LEVELS, G.level, (x) => LEVEL_ICON[x.n], (x) => tr(W_.levels[x.n]), (n) => {
@@ -1791,5 +1790,7 @@ addGame({
     G.el.stage.querySelectorAll('.wg-seed, .wg-drop, .wg-fly, .wg-packet').forEach((x) => x.remove());
     save();
   },
+  // back to the iPad on another day: the garden moves on to it
+  back() { if (G.open && today() !== G.t) newDay(); },
   layout,
 });

@@ -131,6 +131,12 @@ export default {
       const t = await b.ev(TODAY);
       const dom = (n) => String(new Date(n * 864e5).getUTCDate());
       b.check('the calendar shows yesterday, today and tomorrow, in pictures: a moon for each night between them', cal.join() === [dom(t - 1), dom(t), dom(t + 1)].join() && pics === 'yesterday night today night tomorrow', `${cal.join()}; ${pics}`);
+      // the iPad put away with the garden open, and taken out the next day: the garden moves on to that day
+      await b.ev(`Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))`);
+      await b.ev(`(() => { const r = Date.now; Date.now = () => r() + 864e5; })()`);
+      await b.ev(`delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))`);
+      const next = await b.until(`[...document.querySelectorAll('${S} .wg-card')].map((e) => e.dataset.day).join() === '${[dom(t), dom(t + 1), dom(t + 2)].join()}'`, 3000);
+      b.check('put away and taken out the next day, the garden moves on to it', next >= 0, await b.ev(`[...document.querySelectorAll('${S} .wg-card')].map((e) => e.dataset.day).join()`));
       // days 4, 5 and 6, watered each day: a flower
       for (const d of [4, 5, 6]) { await day(b, d); await waterAll(b); }
       const was = await stickers(b);

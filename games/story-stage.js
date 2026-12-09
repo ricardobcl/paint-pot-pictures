@@ -417,6 +417,8 @@ addGame({
   build(el) { build(el); },
   show() { show(); },
   hide() { hide(); },
+  // the iPad may close the page at any moment: what's waiting to be saved is saved now, a finger let go, a recording stopped
+  away() { if (S.open) { save(true); dropAll(); stopRec(false); } },
   layout() { layout(); },
 });
 
@@ -512,10 +514,6 @@ function build(el) {
   S.tray.addEventListener('pointerdown', trayDown);
   document.addEventListener('pointermove', moveAny);
   ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, upAny));
-  // the iPad may close the page at any moment: what's waiting to be saved is saved now
-  addEventListener('pagehide', () => { if (S.open) save(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.open) save(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.open) { dropAll(); stopRec(false); } });
   addEventListener('blur', () => { if (S.open) dropAll(); });
   onLang(() => { if (S) labels(); });
 }

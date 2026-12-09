@@ -43,6 +43,7 @@ Read [docs/research.md](docs/research.md) first. It says who the games are for a
   - Handle `pointercancel`.
   - Lay out again on resize or rotation (`layout()`).
   - Stop every timer, animation frame and sound in `hide()`.
+  - The iPad may close the page at any moment: in `away()`, save what waits to be saved and let go of a finger that was down. It runs once each time the page is hidden or closed, and `back()` when it shows again, such as on another day.
   - Check anything read back from storage, because it may be missing or malformed.
   - Never throw: the tests fail on any page error or `console.error`.
 - **Privacy.** Nothing leaves the iPad. No network requests.
@@ -65,6 +66,8 @@ addGame({
   show(arg) { … },      // each time its address opens; arg is what follows the '/', or ''
   hide() { … },         // leaving: stop timers, frames, drags and sounds
   layout() { … },       // the stage changed size (rotation, window): lay out again
+  away() { … },         // optional: the page is hidden or closed while it's open (the iPad put away, another app)
+  back() { … },         // optional: the page shows again after away()
 });
 ```
 
