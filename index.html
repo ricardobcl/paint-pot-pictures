@@ -28632,28 +28632,41 @@ function goodOrder(o) {
   const need = Array.isArray(o.need) ? o.need.filter((x) => ['shape', 'tiers', 'frost', 'tops'].includes(x)) : [];
   return { shape: c.shape, tiers: c.tiers, frost: c.frost, tops, need };
 }
+// A customer part way through paying: at levels 4 and 5 the coins still to come (due); at 6 the price, the change,
+// the coins in the jar and given back so far, and which coins are still on the counter (left).
+function goodPay(p, level) {
+  if (!p || typeof p !== 'object') return null;
+  const n = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : NaN);
+  if (level < 6) { const due = n(p.due, 0, 3); return Number.isNaN(due) ? null : { due, price: 0, back: 0, paid: 0, given: 0, left: [] }; }
+  const price = n(p.price, 3, 5), back = n(p.back, 1, 2), paid = n(p.paid, 0, price), given = n(p.given, 0, paid < price ? 0 : back);
+  const left = Array.isArray(p.left) ? [...new Set(p.left)].filter((i) => Number.isInteger(i) && i >= 0 && i < price + back) : [];
+  if ([price, back, paid, given].some(Number.isNaN) || left.length !== price + back - paid - given) return null;
+  return { due: 0, price, back, paid, given, left };
+}
 function loadState() {
   const level = [4, 5, 6].includes(store.get('level')) ? store.get('level') : 4;
   const mode = store.get('mode') === 'free' ? 'free' : 'orders';
   const coins = Number.isInteger(store.get('coins')) ? Math.max(0, Math.min(9999, store.get('coins'))) : 0;
   const past = (Array.isArray(store.get('past')) ? store.get('past') : []).map(goodCake).filter(Boolean).slice(0, 4);
   const raw = store.get('orders');
-  let queue = [], served = 0;
+  let queue = [], served = 0, pay = null;
   if (raw && typeof raw === 'object' && Array.isArray(raw.queue)) {
     queue = raw.queue.filter((q) => q && CUSTOMERS.includes(q.who)).map((q) => ({ who: q.who, order: goodOrder(q.order) })).filter((q) => q.order).slice(0, 2);
     served = Number.isInteger(raw.served) ? Math.max(0, Math.min(5, raw.served)) : 0;
     if (raw.level !== level) { queue = []; served = 0; }
+    else if (queue.length) pay = goodPay(raw.pay, level);
   }
   return {
-    level, mode, coins, past, queue, served,
+    level, mode, coins, past, queue, served, pay,
     cakes: { free: goodCake(store.get('cake-free')) || plainCake(), orders: goodCake(store.get('cake-orders')) || plainCake() },
   };
 }
 // What is going on, on the screen element, for tests: data-phase, data-mode, data-level, data-coins, data-served,
-// data-cake (the cake as it is) and data-order (what the customer at the counter wants).
+// data-paying (a customer part way through paying), data-cake (the cake as it is) and data-order (what the customer at
+// the counter wants).
 function mark() {
   const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
-  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, price: G.phase === 'change' ? G.price : 0 });
+  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0 });
   d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, frost: c.frost, baked: c.baked, tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
   d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
   d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
@@ -28670,7 +28683,8 @@ function save(now) {
     store.set('past', G.past);
     store.set('cake-free', G.cakes.free);
     store.set('cake-orders', G.cakes.orders);
-    store.set('orders', { level: G.level, served: G.served, queue: G.queue.map((q) => ({ who: q.who, order: q.order })) });
+    store.set('orders', { level: G.level, served: G.served, queue: G.queue.map((q) => ({ who: q.who, order: q.order })),
+      pay: G.paying ? { due: G.due, price: G.price, back: G.back, paid: G.paid, given: G.given, left: G.left } : null });
   };
   if (now) write(); else saveTimer = setTimeout(write, 250);
 }
@@ -29117,10 +29131,12 @@ addGame({
 });
 
 function build(el) {
-  const s = loadState();
+  const { pay, ...s } = loadState();
+  // paying: a customer has the cake and is part way through paying (see goodPay for due, price, back, paid, given and
+  // left); owed: coins flying to the jar, counted already but not drawn in it yet; inOven: the cake is in the oven
   G = {
     el, ...s, open: false, phase: 'build', tab: 'shape', timers: new Set(), anims: [], drag: null, press: null,
-    P: null, armed: 0, spoke: false, peek: -1, paid: 0, back: 0, price: 0, given: 0, owed: 0,
+    P: null, armed: 0, spoke: false, peek: -1, paying: !!pay, due: 0, paid: 0, back: 0, price: 0, given: 0, left: [], owed: 0, inOven: false, ...pay,
   };
   const st = el.stage;
   const mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
@@ -29208,8 +29224,17 @@ function anim(elm, frames, opts) {
   if (REDUCED || !elm) return null;
   const a = elm.animate(frames, opts);
   G.anims.push(a);
-  a.addEventListener('finish', () => { G.anims = G.anims.filter((x) => x !== a); });
+  const gone = () => { G.anims = G.anims.filter((x) => x !== a); };
+  a.addEventListener('finish', gone);
+  a.addEventListener('cancel', gone);
   return a;
+}
+// The shop was laid out again at a new size (the iPad turned): whatever is flying from place to place gets there at
+// once, rather than finishing its trip at the old layout's places. Each lands where the new layout puts it (the cake
+// in the oven, coins in the jar), since what's left after an animation is placed by the layout.
+function snapAnims() {
+  G.anims.filter((a) => a.playState === 'running').forEach((a) => { try { a.finish(); } catch (err) { /* one that never ends: none here */ } });
+  G.el.stage.querySelectorAll('i.bk-coin, .bk-steam').forEach((e) => e.remove());
 }
 
 function show() {
@@ -29221,33 +29246,40 @@ function show() {
   if (G.mode === 'orders') {
     if (G.phase === 'roundDone') hideCustomers();
     else if (!G.queue.length) newRound(false);
+    else if (G.paying) resumePay();
     else { G.phase = 'build'; hideCustomers(); showCustomers('still'); }
   } else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; hideCustomers(); }
   syncDone();
-  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(T.freeStart); else greet(); }); }
+  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(T.freeStart); else if (!G.paying) greet(); }); }
   armHint();
 }
-function hide() {
-  if (!G) return;
+// Stops whatever is under way, for leaving the game or switching mode: a cake in the oven comes out unbaked, ready to
+// bake again; a customer part way through paying waits, to go on from there (resumePay); and every animation the
+// game started stops (not the CSS ones that just breathe and pulse).
+function pause() {
   dropAll();
-  // whatever was under way finishes now, so nothing is lost and nothing keeps running
   if (G.phase === 'baking') { G.phase = 'build'; cake().baked = false; }
-  if (['serving', 'change'].includes(G.phase)) finishCustomer(true);
   if (G.phase === 'showoff') G.phase = 'shown';
+  G.inOven = false;
   stopTimers();
-  // every animation the game started (not the CSS ones that just breathe and pulse)
   document.getAnimations().forEach((a) => {
     const t = a.effect && a.effect.target;
     if (t && G.el.screen.contains(t) && !(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)) a.cancel();
   });
   G.anims = [];
+  G.owed = 0;   // coins on their way to the jar are counted in it already
   G.cakeCv.style.opacity = '';
+  G.cakeCv.style.transform = '';
   G.el.stage.querySelectorAll('.bk-coin, .bk-steam').forEach((e) => e.remove());
   G.tag.hidden = true;
   G.glow.classList.remove('on');
   G.hand.style.opacity = 0;
   disarm();
   clearPulses();
+}
+function hide() {
+  if (!G) return;
+  pause();
   G.open = false;
   save(true);
 }
@@ -29274,18 +29306,18 @@ function labelHits() {
 }
 function setMode(m) {
   if (G.mode === m) return;
-  dropAll();
-  if (['serving', 'change'].includes(G.phase)) finishCustomer(true);
-  stopTimers();
+  pause();
   G.mode = m;
   sfx.whoosh();
   hideCustomers();
   G.tab = 'shape';
-  if (m === 'orders') { G.phase = 'build'; if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
-  else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
+  if (m === 'free') { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
+  else if (!G.paying) G.phase = 'build';
   renderBar();
   renderKit();
   layout();
+  // back to the customers: one that was paying goes on paying
+  if (m === 'orders') { if (G.paying) resumePay(); else if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
   syncDone();
   armHint();
   save(true);
@@ -29425,11 +29457,10 @@ function boingCake() { anim(G.cakeCv, [{ transform: 'scale(1.06, .94)' }, { tran
 /* ---------- customers ---------- */
 const roundSize = () => ROUND[G.level];
 function newRound(fresh) {
-  dropAll();
-  stopTimers();
+  pause();
   G.mode = 'orders';
   G.served = 0;
-  G.owed = 0;
+  G.paying = false;
   const first = shuffle(CUSTOMERS.slice());
   G.queue = [{ who: first[0], order: makeOrder(G.level) }];
   if (G.level === 6) G.queue.push({ who: first[1], order: makeOrder(G.level, G.queue[0].order) });
@@ -29606,6 +29637,13 @@ function shake(i) {
 
 /* ---------- baking ---------- */
 const stopCakeAnims = () => G.cakeCv.getAnimations().forEach((a) => a.cancel());
+// The cake's canvas moved into the oven's window (k = 1), or half way there and lifted (k = 0.5), in the layout as it
+// is now.
+function ovenAt(k) {
+  const P = G.P, o = P.ovenWin, b = P.cakeBox;
+  const dx = o.x + o.w / 2 - (b.x + b.w / 2), dy = o.y + o.h * 0.55 - (b.y + b.h * 0.62), sc = Math.min(o.w / b.w, o.h / (b.h * 0.8)) * 0.95;
+  return k === 1 ? `translate(${dx}px, ${dy}px) scale(${sc})` : `translate(${dx * 0.5}px, ${dy * 0.5 - 60 * P.s}px) scale(${(1 + sc) / 2})`;
+}
 function bake() {
   if (!G.open || G.phase !== 'build' || G.drag) return;
   const c = cake();
@@ -29626,12 +29664,12 @@ function bake() {
   G.phase = 'baking';
   renderKit();
   G.hand.getAnimations().forEach((a) => a.cancel());
-  const P = G.P, o = P.ovenWin, b = P.cakeBox;
-  const dx = o.x + o.w / 2 - (b.x + b.w / 2), dy = o.y + o.h * 0.55 - (b.y + b.h * 0.62), sc = Math.min(o.w / b.w, o.h / (b.h * 0.8)) * 0.95;
-  const into = `translate(${dx}px, ${dy}px) scale(${sc})`, half = `translate(${dx * 0.5}px, ${dy * 0.5 - 60 * P.s}px) scale(${(1 + sc) / 2})`;
   sfx.whoosh();
   stopCakeAnims();
-  anim(G.cakeCv, [{ transform: 'none' }, { transform: half, offset: 0.5 }, { transform: into }], { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+  // into the oven: it stays there while it bakes, wherever layout() puts the oven
+  G.inOven = true;
+  G.cakeCv.style.transform = ovenAt(1);
+  anim(G.cakeCv, [{ transform: 'none' }, { transform: ovenAt(0.5), offset: 0.5 }, { transform: ovenAt(1) }], { duration: 650, easing: 'ease-in-out' });
   later(650, () => {
     G.glow.classList.add('on');
     sfx.bkHum();
@@ -29643,7 +29681,10 @@ function bake() {
     c.baked = true;
     renderCake();
     stopCakeAnims();
-    anim(G.cakeCv, [{ transform: into }, { transform: half, offset: 0.5 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
+    // and out again, from where the oven is now
+    G.inOven = false;
+    G.cakeCv.style.transform = '';
+    anim(G.cakeCv, [{ transform: ovenAt(1) }, { transform: ovenAt(0.5), offset: 0.5 }, { transform: 'none' }], { duration: 650, easing: 'ease-in-out' });
     later(650, () => {
       steam();
       const r = G.cakeCv.getBoundingClientRect();
@@ -29708,6 +29749,16 @@ function syncDone(fresh) {
 /* ---------- orders: serving, paying, change ---------- */
 function serve() {
   G.phase = 'serving';
+  // what the customer pays: at levels 4 and 5 a few coins that hop into the jar by themselves; at 6 more coins than
+  // the cake costs, for her to count into the jar, giving back the change
+  G.paying = true;
+  Object.assign(G, { due: 0, price: 0, back: 0, paid: 0, given: 0, left: [] });
+  if (G.level === 6) {
+    G.price = 3 + ((Math.random() * 3) | 0);
+    G.back = 1 + ((Math.random() * 2) | 0);
+    G.left = Array.from({ length: G.price + G.back }, (_, i) => i);
+  } else G.due = G.level === 4 ? 2 : 3;
+  save();
   renderKit();
   G.bubble.hidden = true;
   const q = G.queue[0], P = G.P;
@@ -29715,57 +29766,69 @@ function serve() {
   paintCustomer(0);
   const dx = P.cust.cx - P.cake.cx;
   stopCakeAnims();
-  anim(G.cakeCv, [{ transform: 'none' }, { transform: `translate(${dx * 0.6}px, ${-30 * P.s}px) scale(.8)`, offset: 0.6 }, { transform: `translate(${dx}px, ${-10 * P.s}px) scale(.55)`, opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' });
+  // the cake goes to the customer (and stays gone underneath, should the animation be cut short)
+  G.cakeCv.style.opacity = 0;
+  anim(G.cakeCv, [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * 0.6}px, ${-30 * P.s}px) scale(.8)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px, ${-10 * P.s}px) scale(.55)`, opacity: 0 }], { duration: 700, easing: 'ease-in' });
   later(700, () => {
-    G.cakeCv.style.opacity = 0;
-    stopCakeAnims();
     hop(0);
     sfx.bkYum();
     say(T.thanks);
     const r = G.whoEl[0].getBoundingClientRect();
     sparkle(r.left + r.width / 2, r.top + r.height * 0.35, ['#FF6FA0', '#FFD447', '#FF9CC2'], 10, r.width * 0.5);
   });
-  if (G.level === 6) later(1400, startChange);
-  else {
-    const n = G.level === 4 ? 2 : 3;
-    G.owed = n;
-    for (let i = 0; i < n; i++) later(1300 + i * 330, () => flyCoin(G.P.cust.cx + (i - 1) * G.P.coin * 0.6, G.P.counterY - G.P.cust.w * 0.1, 'jar', i));
-    later(1300 + n * 330 + 600, () => finishCustomer(false));
-  }
+  payOn(G.level === 6 ? 1400 : 1300);
 }
-// A coin flies from (x, y) on the stage to the jar (counted in when it lands) or back to the customer.
+// The paying, from wherever it got to, after wait ms: coins still due hop into the jar one by one and then the
+// customer goes; at level 6 the coins wait on the counter for her (startChange).
+function payOn(wait) {
+  if (G.level === 6) { later(wait, startChange); return; }
+  const n = G.due;
+  for (let i = 0; i < n; i++) later(wait + i * 330, () => { G.due--; flyCoin(G.P.cust.cx + (i - 1) * G.P.coin * 0.6, G.P.counterY - G.P.cust.w * 0.1, 'jar', i); });
+  later(wait + n * 330 + 600, finishCustomer);
+}
+// Coming back (to the game, to the customers, or after a reload) to a customer part way through paying: they have
+// their cake, and the paying goes on from where it stopped. Nothing paid is paid twice.
+function resumePay() {
+  G.phase = 'serving';
+  hideCustomers();
+  G.queue.forEach((q, i) => { q.happy = i === 0; G.whoEl[i].hidden = G.whoBtn[i].hidden = false; paintCustomer(i); });
+  G.cakeCv.style.opacity = 0;
+  renderKit();
+  mark();
+  payOn(500);
+}
+// A coin flies from (x, y) on the stage to the jar or back to the customer. A coin for the jar counts as soon as it
+// sets off (so leaving the game can't lose it), and shows in the jar when it lands.
 function flyCoin(x, y, to, i) {
   const P = G.P, s = P.coin, e = document.createElement('i');
   e.className = 'bk-coin';
   e.style.width = e.style.height = s + 'px';
   e.style.pointerEvents = 'none';
   G.el.stage.append(e);
+  if (to === 'jar') { G.coins++; G.owed++; save(); }
   const tx = to === 'jar' ? P.jarBox.x + P.jarBox.w / 2 : P.cust.cx, ty = to === 'jar' ? P.jarBox.y + P.jarBox.h * 0.3 : P.counterY - P.cust.w * 0.25;
   const at = (px, py, sc = 1) => `translate(${px - s / 2}px, ${py - s / 2}px) scale(${sc})`;
   e.style.transform = at(tx, ty, 0.6);
-  const land = () => {
+  const land = (quiet) => {
     e.remove();
-    if (!G.open) return;
-    if (to === 'jar') { G.owed = Math.max(0, G.owed - 1); G.coins++; drawJar(); sfx.bkCoin(i); unlockCheck(); save(); }
-    else sfx.bkCoin(i + 3);
+    if (to === 'jar') { G.owed = Math.max(0, G.owed - 1); drawJar(); }
+    if (quiet || !G.open) return;
+    if (to === 'jar') { sfx.bkCoin(i); unlockCheck(); } else sfx.bkCoin(i + 3);
   };
   const a = anim(e, [{ transform: at(x, y) }, { transform: at((x + tx) / 2, Math.min(y, ty) - 80 * P.s, 1.15), offset: 0.5 }, { transform: at(tx, ty, 0.6) }], { duration: 520, easing: 'ease-in-out' });
-  if (a) { a.onfinish = land; a.oncancel = () => e.remove(); } else land();
+  if (a) { a.onfinish = () => land(false); a.oncancel = () => land(true); } else land(false);
 }
 // Level 6: the customer pays with more coins than the cake costs. The price tag shows how many go in the jar; the
-// rest go back to the customer.
+// rest go back to the customer. Coming back to it, the tag and the coins are as she left them.
 function startChange() {
   G.phase = 'change';
-  G.price = 3 + ((Math.random() * 3) | 0);
-  G.back = 1 + ((Math.random() * 2) | 0);
-  G.paid = 0;
-  G.given = 0;
   G.tag.innerHTML = '<i></i>'.repeat(G.price);
+  [...G.tag.children].forEach((e, i) => e.classList.toggle('full', i < G.paid));
   G.tag.hidden = false;
   placePrice();
   anim(G.tag, [{ transform: G.tag.style.transform + ' scale(.3)', opacity: 0 }, { transform: G.tag.style.transform, opacity: 1 }], { duration: 350, easing: 'ease-out' });
   const P = G.P;
-  for (let i = 0; i < G.price + G.back; i++) {
+  G.left.forEach((i, k) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'bk-coin';
@@ -29774,10 +29837,10 @@ function startChange() {
     b.dataset.i = i;
     G.el.stage.append(b);
     placeCoin(b, i);
-    anim(b, [{ transform: `translate(${P.cust.cx}px, ${P.counterY - 80 * P.s}px) scale(.5)`, opacity: 0 }, { transform: b.style.transform, opacity: 1 }], { duration: 320, delay: i * 110, easing: 'ease-out', fill: 'backwards' });
-    later(i * 110, () => sfx.bkCoin(i));
-  }
-  later(700, () => say(T.change));
+    anim(b, [{ transform: `translate(${P.cust.cx}px, ${P.counterY - 80 * P.s}px) scale(.5)`, opacity: 0 }, { transform: b.style.transform, opacity: 1 }], { duration: 320, delay: k * 110, easing: 'ease-out', fill: 'backwards' });
+    later(k * 110, () => sfx.bkCoin(k));
+  });
+  if (G.left.length) later(700, () => say(T.change)); else later(600, finishCustomer);
   mark();
   armHint();
 }
@@ -29809,10 +29872,10 @@ function coinTo(b, where) {
   }
   const x = +b.dataset.x, y = +b.dataset.y;
   b.remove();
+  G.left = G.left.filter((i) => i !== +b.dataset.i);
   if (want === 'jar') {
     G.tag.children[G.paid].classList.add('full');
     G.paid++;
-    G.owed++;
     say(num(G.paid));
     flyCoin(x, y, 'jar', G.paid);
     if (G.paid === G.price) later(450, () => { sfx.bkNod(); hop(0, 0.6); looseCoins().forEach((c) => pulse(c)); });
@@ -29821,16 +29884,17 @@ function coinTo(b, where) {
     flyCoin(x, y, 'customer', G.given);
     later(500, () => hop(0, 0.4));
   }
-  if (!looseCoins().length) later(800, () => finishCustomer(false));
+  save();
+  if (!G.left.length) later(800, finishCustomer);
   armHint();
 }
-// The customer at the counter has been served: they wave, go, and the next one comes up. quick: leaving the game
-// half way, so everything settles at once, silently.
-function finishCustomer(quick) {
-  if (!['serving', 'change'].includes(G.phase)) return;
-  if (G.phase === 'change') { G.owed += Math.max(0, G.price - G.paid); looseCoins().forEach((b) => b.remove()); }
-  else if (G.level === 6 && quick) G.owed += 3;
-  if (quick) { G.coins += G.owed; G.owed = 0; }
+// The customer at the counter has been served and has paid: they wave, go, and the next one comes up.
+function finishCustomer() {
+  if (!G.paying || !['serving', 'change'].includes(G.phase)) return;
+  G.paying = false;
+  G.due = 0;
+  G.left = [];
+  looseCoins().forEach((b) => b.remove());
   G.tag.hidden = true;
   G.served++;
   G.queue.shift();
@@ -29854,18 +29918,13 @@ function finishCustomer(quick) {
     drawJar();
     if (G.queue.length) {
       layout();
-      if (quick) { G.queue.forEach((q, i) => { G.whoEl[i].hidden = G.whoBtn[i].hidden = false; paintCustomer(i); }); }
-      else {
-        showCustomers(fresh ? 'walk' : 'step');
-        if (fresh) later(900, greet);
-        anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
-      }
-    } else if (!quick) roundDone();
+      showCustomers(fresh ? 'walk' : 'step');
+      if (fresh) later(900, greet);
+      anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
+    } else roundDone();
     save();
-    if (!quick) armHint();
+    armHint();
   };
-  if (quick) { settle(); return; }
-  G.lastWho = null;
   anim(G.whoEl[0], [{ transform: 'none' }, { transform: 'translateX(-130%)' }], { duration: 600, easing: 'ease-in', fill: 'forwards' });
   later(620, settle);
 }
@@ -29879,8 +29938,9 @@ function roundDone() {
   sparkle(r.left + r.width / 2, r.top + r.height / 2, SPARKS, 10, 70);
   save();
 }
+// A coin landed in the jar: the topping its count brings out, if any, is new.
 function unlockCheck() {
-  const t = TOPS.find((x) => x.at > 0 && G.coins === x.at);
+  const t = TOPS.find((x) => x.at > 0 && G.coins - G.owed === x.at);
   if (!t) return;
   G.fresh = t.id;
   sfx.magic();
@@ -29896,6 +29956,7 @@ function layout() {
   const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
   layoutKit();
   if (W < 60 || H < 60) return;
+  if (G.P && (G.P.W !== W || G.P.H !== H)) snapAnims();
   const sw = Math.min(W / WIDE.W, H / WIDE.H), sh = Math.min(W / TALL.W, H / TALL.H), D = sw >= sh ? WIDE : TALL, s = Math.max(sw, sh);
   const ox = (W - D.W * s) / 2, oy = H - D.H * s;
   const X = (x) => ox + x * s, Y = (y) => oy + y * s;
@@ -29925,7 +29986,7 @@ function layout() {
   place(G.spot, P.cake.cx - P.cake.W, 0, P.cake.W * 2, P.cake.y + P.cake.W * 0.2);
   G.jar.style.transform = `translate(${P.jarBox.x}px, ${P.jarBox.y}px)`;
   drawJar();
-  G.cakeCv.style.transform = '';
+  G.cakeCv.style.transform = G.inOven ? ovenAt(1) : '';
   G.cakeCv.style.left = P.cakeBox.x + 'px';
   G.cakeCv.style.top = P.cakeBox.y + 'px';
   renderCake();
@@ -30071,7 +30132,7 @@ function drawJar() {
   c.fill(body);
   c.save();
   c.clip(body);
-  const n = Math.min(G.coins, 30), cr = w * 0.17;
+  const n = Math.min(G.coins - G.owed, 30), cr = w * 0.17;   // the coins in it, not those still flying to it
   for (let i = 0; i < n; i++) {
     const row = Math.floor(i / 3), col = i % 3, x = w * 0.27 + col * w * 0.23 + (row % 2) * w * 0.06, y = h * 0.93 - row * cr * 0.55;
     c.beginPath();
@@ -30180,7 +30241,7 @@ function stageDown(e) {
   if (coin && G.phase === 'change') {
     e.preventDefault();
     try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
-    G.drag = { id: e.pointerId, coin, x0: e.clientX, y0: e.clientY, moved: false, base: coin.style.transform };
+    G.drag = { id: e.pointerId, coin, x0: e.clientX, y0: e.clientY, moved: false };
     coin.style.zIndex = 20;
     sfx.lift();
     return;
@@ -30257,12 +30318,12 @@ function drop(e) {
   if (d.coin) {
     const b = d.coin;
     b.style.zIndex = '';
-    if (!e) { b.style.transform = d.base; return; }
-    if (!d.moved) { b.style.transform = d.base; coinTo(b, null); return; }
+    placeCoin(b, +b.dataset.i);   // its place on the counter, in the layout as it is now
+    if (!e) return;
+    if (!d.moved) { coinTo(b, null); return; }
     const pt = stagePt(e), P = G.P;
     const nearJar = Math.hypot(pt.x - (P.jarBox.x + P.jarBox.w / 2), pt.y - (P.jarBox.y + P.jarBox.h / 2)) < Math.max(P.jarBox.w, 70);
     const nearWho = Math.abs(pt.x - P.cust.cx) < P.cust.w * 0.45 && pt.y < P.front && pt.y > P.cust.top;
-    b.style.transform = d.base;
     if (nearJar) coinTo(b, 'jar');
     else if (nearWho) coinTo(b, 'back');
     else sfx.drop();
@@ -34051,6 +34112,52 @@ function makeMaze(lv, i) {
   return null;
 }
 function mazeFor(lv, i) { return makeMaze(lv, i) || makeMaze(lv, i + 1000) || makeMaze(lv, 0); }
+// A side way off `way` (a list of cells) that ends in a dead end with nothing in it: where it leaves the way, and its
+// cells from there to its end. For the tests.
+function spurOf(m, way) {
+  const onWay = new Set(way), busy = new Set([m.goal, m.key, ...m.errands]);
+  for (let k = 1; k < way.length - 1; k++) {
+    for (let d = 0; d < 4; d++) {
+      const c = way[k], n = stepOf(m, c, d);
+      if (n < 0 || !(m.open[c] & DIRS[d][2]) || onWay.has(n) || gateAt(m, c, n)) continue;
+      const cells = [n], seen = new Set([c, n]);
+      for (let ok = true; ok && cells.length < 8;) {
+        const at = cells[cells.length - 1], on = [0, 1, 2, 3].map((e) => (m.open[at] & DIRS[e][2] ? stepOf(m, at, e) : -1)).filter((x) => x >= 0 && !seen.has(x));
+        if (busy.has(at) || on.some((x) => onWay.has(x))) ok = false;
+        else if (!on.length) return { k, cells };
+        else { cells.push(on[0]); seen.add(on[0]); }
+      }
+    }
+  }
+  return null;
+}
+// A way round a loop in the maze from a cell of `way` back to it, with nothing in it and off the way before that cell:
+// where it starts on the way, and its cells (the last is the cell it started from). For the tests.
+function loopOf(m, way) {
+  const busy = new Set([m.goal, m.key, ...m.errands]);
+  for (let k = 1; k < way.length - 1; k++) {
+    const c = way[k], before = new Set(way.slice(0, k));
+    for (let d = 0; d < 4; d++) {
+      const n = stepOf(m, c, d);
+      if (n < 0 || !(m.open[c] & DIRS[d][2]) || before.has(n) || busy.has(n) || gateAt(m, c, n)) continue;
+      const from = new Map([[n, -1]]), q = [n];
+      while (q.length && !from.has(c)) {
+        const at = q.shift();
+        for (let e = 0; e < 4; e++) {
+          const t = stepOf(m, at, e);
+          if (t < 0 || !(m.open[at] & DIRS[e][2]) || from.has(t) || before.has(t) || busy.has(t) || gateAt(m, at, t) || (at === n && t === c)) continue;
+          from.set(t, at);
+          q.push(t);
+        }
+      }
+      if (!from.has(c)) continue;
+      const cells = [c];
+      while (cells[0] !== n) cells.unshift(from.get(cells[0]));
+      if (cells.length <= 12) return { k, cells };
+    }
+  }
+  return null;
+}
 
 // ---------- art ----------
 const fresh = (cv, w, h = w) => { const c = fitCanvas(cv, w, h); c.clearRect(0, 0, w, h); return c; };
@@ -34249,25 +34356,22 @@ function push(to, d, quiet) {
   }
   return r;
 }
-function pop() {
-  G.path.pop();
-  G.states.pop();
-  G.pins.delete(G.path.length);
-  sfx.mazeBack(G.path.length);
-}
 function truncate(n) {
   while (G.path.length > n) { G.path.pop(); G.states.pop(); G.pins.delete(G.path.length); }
 }
-// Move the end of the path one cell to `to`: back along the path rubs it out (but never past something picked up),
-// forward draws it on.
+// Move the end of the path one cell to `to`. Back onto the path rubs out everything after that cell, so the line only
+// ever shows the way from the princess to the finger: backing out of a dead end rubs it out, and coming round a loop
+// onto the line cuts the loop off. But never past something picked up: fetching the key from a dead end and coming
+// back out draws the way back, beside the way in.
 function reach(to) {
   const P = G.path, n = P.length, last = P[n - 1];
   if (to === last) return 'same';
-  if (n >= 2 && to === P[n - 2] && !G.pins.has(n - 1)) { pop(); return 'ok'; }
   const d = dirTo(G.m, last, to);
   if (d < 0) return 'far';
   const st = G.states[n - 1], r = canStep(G.m, st, last, d);
   if (!r.ok) return r.why;
+  const j = P.lastIndexOf(to);
+  if (j >= 0 && ![...G.pins].some((k) => k > j)) { truncate(j + 1); sfx.mazeBack(G.path.length); return 'ok'; }
   push(to, d);
   return 'ok';
 }
@@ -34351,6 +34455,11 @@ function layout() {
   E.stage.dataset.hedge = hk < 0 ? '' : `${hk}|${fr(stepOf(m, way[hk], hd))}`;
   const direct = route(m, m.start, { key: true, done: m.errands.length });
   E.stage.dataset.direct = direct ? [m.start, ...direct].map(fr).join(';') : '';
+  // and for backing out of a dead end: a side way off the way to the party with nothing in it (where it leaves the
+  // way, and its cells to its end); and a way round a loop back onto the way
+  const spur = spurOf(m, way), loop = loopOf(m, way);
+  E.stage.dataset.spur = spur ? `${spur.k}|${spur.cells.map(fr).join(';')}` : '';
+  E.stage.dataset.loop = loop ? `${loop.k}|${loop.cells.map(fr).join(';')}` : '';
   E.stage.dataset.cell = cs;
   E.stage.dataset.len = G.path.length;
 }
@@ -34544,18 +34653,67 @@ function renderGoals() {
     E.goals.append(cell);
   });
 }
-// The path: a pink ribbon through the middle of the paths, from the princess to where the finger is.
+// Which side of the path each step of it runs on: 0 down the middle; 1 or -1 to the right or the left of the way it
+// goes, for the steps into a dead end and back out (to fetch the key or an errand), so the way in and the way back
+// run side by side. pts are the cells' middles on screen.
+function lanesOf(P, pts) {
+  const n = P.length, lane = new Array(Math.max(0, n - 1)).fill(0);
+  const dir = (a, b) => [Math.sign(pts[b][0] - pts[a][0]), Math.sign(pts[b][1] - pts[a][1])];
+  for (let k = 1; k < n - 1; k++) {
+    if (P[k - 1] !== P[k + 1] || lane[k]) continue;
+    // back the way it came at k: how far back the way in and the way out stay together
+    let T = 1;
+    while (k - T - 1 >= 0 && k + T + 1 < n && P[k - T - 1] === P[k + T + 1]) T++;
+    // where they part: the way in keeps to the side the path came from, so the two never cross
+    const m0 = k - T, [hx, hy] = dir(m0, m0 + 1);
+    const side = (q) => { if (q < 0 || q >= n) return 0; const [ax, ay] = dir(m0, q); return ax * -hy + ay * hx; };
+    const s = side(m0 - 1) || -side(k + T + 1) || 1;
+    for (let i = m0; i < k + T; i++) lane[i] = s;
+  }
+  // anything else gone over twice (only an old saved path could): to the right
+  const edge = (i) => Math.min(P[i], P[i + 1]) + ',' + Math.max(P[i], P[i + 1]), count = new Map();
+  lane.forEach((_, i) => count.set(edge(i), (count.get(edge(i)) || 0) + 1));
+  lane.forEach((v, i) => { if (!v && count.get(edge(i)) > 1) lane[i] = 1; });
+  return lane;
+}
+// The ribbon's middle line through pts, each step moved o to its side: a corner where it turns, a little bend where it
+// moves over to a side, and a round end where it doubles back.
+function ribbonLine(pts, lane, o) {
+  const n = pts.length, out = [];
+  const step = (i) => { const dx = Math.sign(pts[i + 1][0] - pts[i][0]), dy = Math.sign(pts[i + 1][1] - pts[i][1]), off = lane[i] * o; return { dx, dy, nx: -dy * off, ny: dx * off }; };
+  let a = step(0);
+  out.push([pts[0][0] + a.nx, pts[0][1] + a.ny]);
+  for (let i = 1; i < n - 1; i++) {
+    const b = step(i), [cx, cy] = pts[i];
+    if (a.dx === b.dx && a.dy === b.dy) {
+      if (a.nx !== b.nx || a.ny !== b.ny) out.push([cx - a.dx * o + a.nx, cy - a.dy * o + a.ny], [cx + b.dx * o + b.nx, cy + b.dy * o + b.ny]);
+    } else if (a.dx === -b.dx && a.dy === -b.dy) {
+      // half a circle from the way in to the way back, round the far side of the cell
+      const sx = cx + a.nx, sy = cy + a.ny, ex = cx + b.nx, ey = cy + b.ny, mx = (sx + ex) / 2, my = (sy + ey) / 2, r = Math.hypot(ex - sx, ey - sy) / 2;
+      if (r < 0.5) out.push([cx, cy]);
+      else for (let q = 0; q <= 10; q++) { const t = (q / 10) * Math.PI, u = Math.cos(t), v = Math.sin(t); out.push([mx + ((sx - mx) * u) + a.dx * r * v, my + ((sy - my) * u) + a.dy * r * v]); }
+    } else out.push([cx + a.nx + b.nx, cy + a.ny + b.ny]);
+    a = b;
+  }
+  out.push([pts[n - 1][0] + a.nx, pts[n - 1][1] + a.ny]);
+  return out;
+}
+// The path: a pink ribbon through the middle of the paths, from the princess to where the finger is. Into a dead end
+// and back out, it goes up one side and comes back down the other, round the end, so the way back can be seen.
 function drawPath() {
   const L = G.L, c = fresh(E.pathCv, L.bw, L.bh), P = G.path, cs = L.cs;
+  E.stage.dataset.lanes = 0;
   if (P.length < 2) return;
-  const pt = (cell) => { const [x, y] = view(cell); return [L.pad + (x + 0.5) * cs, L.pad + (y + 0.5) * cs]; };
-  const line = path2((p) => { p.moveTo(...pt(P[0])); P.slice(1).forEach((cell) => p.lineTo(...pt(cell))); });
+  const pts = P.map((cell) => { const [x, y] = view(cell); return [L.pad + (x + 0.5) * cs, L.pad + (y + 0.5) * cs]; });
+  const lanes = lanesOf(P, pts), w = cs * 0.22;
+  const line = path2((p) => ribbonLine(pts, lanes, cs * 0.17).forEach(([x, y], i) => p[i ? 'lineTo' : 'moveTo'](x, y)));
+  E.stage.dataset.lanes = lanes.filter((v) => v).length;
   c.lineJoin = c.lineCap = 'round';
   c.strokeStyle = LINE_C;
-  c.lineWidth = cs * 0.24 + 4;
+  c.lineWidth = w + 4;
   c.stroke(line);
   c.strokeStyle = '#FF6F9C';
-  c.lineWidth = cs * 0.24;
+  c.lineWidth = w;
   c.stroke(line);
   c.strokeStyle = 'rgba(255,255,255,.85)';
   c.lineWidth = cs * 0.06;
@@ -38391,7 +38549,9 @@ let G = null;   // the game while it is open: its elements, saved progress and t
 /*FIGS*/
 // Each figure: parts are polygons (p: x, y, x, y, ...) or half circles (semi: [cx, cy, r, bulge]; bulge 0 is up,
 // 90 right, 180 down, 270 left), in units, with the colour they turn when the figure comes alive. e: eyes, er: eye
-// size, m: a smile [x, y, width], dots: [x, y, r] spots in white, anim: how it moves when it's done.
+// size, m: a smile [x, y, width], dots: [x, y, r] spots in white, anim: how it moves when it's done. v: the shape's
+// version, once it has been redrawn, so a half-filled one saved before isn't put back into the new shape.
+// Pieces meet along their edges, never only at a corner: the test in tools/tests/shadow-fill.mjs measures it.
 const rect = (x, y, w, h) => [x, y, x + w, y, x + w, y + h, x, y + h];
 const FIGS = [
   // ---- level 1: 2 or 3 big pieces, already the right way round, with their outlines drawn in the shadow
@@ -38410,8 +38570,8 @@ const FIGS = [
   { id: 'tree', lvl: 1, name: { en: 'Tree', pt: 'Árvore' }, a: { en: 'a tree', pt: 'uma árvore' }, anim: 'sway',
     parts: [{ p: [0, 5, 6, 5, 3, 0], c: '#57C15A' }, { p: rect(2.2, 5, 1.6, 2.5), c: '#A0673B' }],
     e: [[2.4, 3.45], [3.6, 3.45]], er: 0.36, m: [3, 4.15, 0.8] },
-  { id: 'fish', lvl: 1, name: { en: 'Fish', pt: 'Peixe' }, a: { en: 'a fish', pt: 'um peixe' }, anim: 'swim',
-    parts: [{ p: [0, 2.5, 2.5, 0, 5, 2.5, 2.5, 5], c: '#FF8A33' }, { p: [5, 2.5, 7, 0.5, 7, 4.5], c: '#FFD447' }],
+  { id: 'fish', lvl: 1, v: 2, name: { en: 'Fish', pt: 'Peixe' }, a: { en: 'a fish', pt: 'um peixe' }, anim: 'swim',
+    parts: [{ p: [0, 2.5, 2.5, 0, 4.5, 1.5, 4.5, 3.5, 2.5, 5], c: '#FF8A33' }, { p: [4.5, 1.5, 6.8, 0.3, 6.8, 4.7, 4.5, 3.5], c: '#FFD447' }],
     e: [[1.55, 2.05]], er: 0.42, m: [1.2, 2.95, 0.6] },
   { id: 'cat', lvl: 1, name: { en: 'Cat', pt: 'Gato' }, a: { en: 'a cat', pt: 'um gato' }, anim: 'wiggle',
     parts: [{ p: rect(0, 2, 5, 4.5), c: '#FF9F45' }, { p: [0, 2, 2, 2, 0, 0], c: '#FF9F45' }, { p: [5, 2, 3, 2, 5, 0], c: '#FF9F45' }],
@@ -38441,8 +38601,8 @@ const FIGS = [
     parts: [{ semi: [3, 4.5, 2.5, 0], c: '#8E5CE6' }, { p: rect(0, 4.5, 7.3, 1.2), c: '#FFD447' }, { p: rect(5.5, 2, 1.8, 2.5), c: '#FFD447' },
       { p: [0, 4.5, 0, 5.7, -1.5, 5.7], c: '#FFD447' }],
     e: [[6.05, 2.85], [6.75, 2.85]], er: 0.28, m: [6.4, 3.6, 0.6] },
-  { id: 'tulip', lvl: 2, name: { en: 'Tulip', pt: 'Tulipa' }, a: { en: 'a tulip', pt: 'uma tulipa' }, anim: 'sway',
-    parts: [{ semi: [3, 3, 2, 180], c: '#EF3E5C' }, { p: [1, 3, 3, 3, 1, 1], c: '#EF3E5C' }, { p: [3, 3, 5, 3, 5, 1], c: '#EF3E5C' },
+  { id: 'tulip', lvl: 2, v: 2, name: { en: 'Tulip', pt: 'Tulipa' }, a: { en: 'a tulip', pt: 'uma tulipa' }, anim: 'sway',
+    parts: [{ p: [1, 3, 5, 3, 4.75, 4.1, 4.1, 4.75, 3.3, 5, 2.7, 5, 1.9, 4.75, 1.25, 4.1], c: '#EF3E5C' }, { p: [1, 3, 3, 3, 1, 1], c: '#EF3E5C' }, { p: [3, 3, 5, 3, 5, 1], c: '#EF3E5C' },
       { p: rect(2.7, 5, 0.6, 4), c: '#57C15A' }, { p: [2.7, 8.6, 2.7, 6.6, 0.8, 5.9], c: '#57C15A' }],
     e: [[2.3, 3.75], [3.7, 3.75]], er: 0.34, m: [3, 4.35, 0.7] },
   { id: 'robot', lvl: 2, name: { en: 'Robot', pt: 'Robô' }, a: { en: 'a robot', pt: 'um robô' }, anim: 'hop',
@@ -38459,11 +38619,11 @@ const FIGS = [
     parts: [{ p: [0, 2, 4, 2, 2, 0], c: '#EF3E5C' }, { p: [0, 2, 4, 2, 2, 4], c: '#FFD447' }, { p: [0, 2, 0, 4, 2, 4], c: '#FFD447' },
       { p: [4, 2, 4, 4, 3, 3], c: '#FFD447' }, { p: [2, 4, 4, 4, 3, 3], c: '#FFD447' }, { p: [3, -1, 4, 0, 4, 2, 3, 1], c: '#A0673B' }],
     e: [[1.4, 2.85], [2.6, 2.85]], er: 0.3, m: [2, 3.45, 0.7] },
-  { id: 'kitty', lvl: 3, name: { en: 'Kitty', pt: 'Gatinho' }, a: { en: 'a kitty', pt: 'um gatinho' }, anim: 'wiggle',
-    parts: [{ p: [2, 1, 3, 2, 2, 3, 1, 2], c: '#FF9F45' }, { p: [1, 2, 2, 1, 1, 0], c: '#FF9F45' }, { p: [3, 2, 2, 1, 3, 0], c: '#FF9F45' },
-      { p: [2, 3, 2, 7, 4, 5], c: '#FF9F45' }, { p: [2, 7, 6, 7, 4, 5], c: '#FF9F45' }, { p: [0, 7, 2, 7, 2, 5], c: '#FFC48A' },
-      { p: [6, 7, 7, 6, 9, 6, 8, 7], c: '#E8822A' }],
-    e: [[1.65, 1.95], [2.35, 1.95]], er: 0.22, m: [2, 2.45, 0.4] },
+  { id: 'kitty', lvl: 3, v: 2, name: { en: 'Kitty', pt: 'Gatinho' }, a: { en: 'a kitty', pt: 'um gatinho' }, anim: 'wiggle',
+    parts: [{ p: [4, 1, 5, 2, 4, 3, 3, 2], c: '#FF9F45' }, { p: [3, 2, 4, 1, 3, 0], c: '#FF9F45' }, { p: [4, 1, 5, 2, 5, 0], c: '#FF9F45' },
+      { p: [5, 2, 5, 6, 3, 4], c: '#FF9F45' }, { p: [1, 6, 5, 6, 3, 4], c: '#FF9F45' }, { p: [1, 6, 3, 4, 1, 4], c: '#FFC48A' },
+      { p: [5, 4, 5, 6, 6, 5, 6, 3], c: '#E8822A' }],
+    e: [[3.65, 1.95], [4.35, 1.95]], er: 0.22, m: [4, 2.45, 0.4] },
   { id: 'goldfish', lvl: 3, name: { en: 'Goldfish', pt: 'Peixinho' }, a: { en: 'a goldfish', pt: 'um peixinho' }, anim: 'swim',
     parts: [{ p: [0, 2, 4, 2, 2, 0], c: '#FF8A33' }, { p: [0, 2, 4, 2, 2, 4], c: '#FF8A33' }, { p: [4, 2, 6, 2, 6, 0], c: '#FFD447' },
       { p: [4, 2, 6, 2, 5, 3], c: '#FFD447' }, { p: [6, 2, 6, 4, 5, 3], c: '#FFD447' },
@@ -38478,16 +38638,16 @@ const FIGS = [
       { p: [3, 3, 3, 5, 1, 5], c: '#E3EAF6' }, { p: [-1, 5, 1, 5, 1, 3], c: '#EF3E5C' }, { p: [3, 3, 3, 5, 5, 5], c: '#EF3E5C' },
       { p: [1, 5, 3, 5, 2, 6], c: '#FF8A33' }],
     e: [[1.6, 2.3], [2.4, 2.3]], er: 0.24, m: [2, 2.85, 0.45] },
-  { id: 'duck', lvl: 3, name: { en: 'Duck', pt: 'Pato' }, a: { en: 'a duck', pt: 'um pato' }, anim: 'hop',
-    parts: [{ p: [1, 0, 2, 1, 1, 2, 0, 1], c: '#FFD447' }, { p: [-1, 0, 1, 0, 0, 1], c: '#FF8A33' }, { p: [1, 2, 1, 6, 3, 4], c: '#FFD447' },
-      { p: [1, 6, 5, 6, 3, 4], c: '#FFD447' }, { p: [2, 3, 4, 3, 4, 5], c: '#F2B705' }, { p: [5, 6, 6, 5, 8, 5, 7, 6], c: '#F2B705' },
-      { p: [2, 6, 4, 6, 3, 7], c: '#FF8A33' }],
+  { id: 'duck', lvl: 3, v: 2, name: { en: 'Duck', pt: 'Pato' }, a: { en: 'a duck', pt: 'um pato' }, anim: 'hop',
+    parts: [{ p: [1, 0, 2, 1, 1, 2, 0, 1], c: '#FFD447' }, { p: [-1, 0, 1, 0, 0, 1], c: '#FF8A33' }, { p: [1, 2, 1, 4, 2, 3, 2, 1], c: '#FFD447' },
+      { p: [0, 5, 4, 5, 2, 3], c: '#FFD447' }, { p: [0, 5, 4, 5, 2, 7], c: '#FFD447' }, { p: [2, 3, 4, 3, 4, 5], c: '#F2B705' },
+      { p: [4, 3, 4, 5, 5, 4], c: '#F2B705' }],
     e: [[1.1, 0.95]], er: 0.26, m: [0.75, 1.35, 0.35] },
-  { id: 'rabbit', lvl: 3, name: { en: 'Rabbit', pt: 'Coelho' }, a: { en: 'a rabbit', pt: 'um coelho' }, anim: 'hop',
-    parts: [{ p: [2, 2, 3, 3, 2, 4, 1, 3], c: '#F4F0EA' }, { p: [2, 0, 3, 1, 3, 3, 2, 2], c: '#F4F0EA' }, { p: [3, 1, 3, 3, 4, 2], c: '#FFB3C6' },
+  { id: 'rabbit', lvl: 3, v: 2, name: { en: 'Rabbit', pt: 'Coelho' }, a: { en: 'a rabbit', pt: 'um coelho' }, anim: 'hop',
+    parts: [{ p: [1, 3, 2, 4, 1, 5, 0, 4], c: '#F4F0EA' }, { p: [1, 1, 2, 2, 2, 4, 1, 3], c: '#F4F0EA' }, { p: [2, 2, 2, 4, 3, 3], c: '#FFB3C6' },
       { p: [0, 6, 4, 6, 2, 4], c: '#F4F0EA' }, { p: [0, 6, 4, 6, 2, 8], c: '#F4F0EA' }, { p: [2, 8, 4, 8, 4, 6], c: '#F4F0EA' },
       { p: [4, 6, 4, 8, 5, 7], c: '#FFFFFF' }],
-    e: [[1.7, 2.95], [2.3, 2.95]], er: 0.2, m: [2, 3.4, 0.35] },
+    e: [[0.7, 3.95], [1.3, 3.95]], er: 0.2, m: [1, 4.4, 0.35] },
   { id: 'dinosaur', lvl: 3, name: { en: 'Dinosaur', pt: 'Dinossauro' }, a: { en: 'a dinosaur', pt: 'um dinossauro' }, anim: 'hop',
     parts: [{ p: [1, 5, 5, 5, 3, 3], c: '#57C15A' }, { p: [1, 3, 3, 3, 1, 5], c: '#57C15A' }, { p: [4, 2, 5, 3, 5, 5, 4, 4], c: '#57C15A' },
       { p: [5, 1, 6, 2, 5, 3, 4, 2], c: '#57C15A' }, { p: [1, 5, 3, 5, 2, 6], c: '#3E9E46' }, { p: [3, 5, 5, 5, 4, 6], c: '#3E9E46' },
@@ -38657,25 +38817,36 @@ const LEVEL_ICON = [
 ];
 
 // ---------- saved state, checked: it may be missing or junk ----------
+// play: each level's figure in progress, { fig, v, slots: the slots filled }. It used to be one figure, { fig, slots },
+// for whichever level was open; that still loads, into its figure's level. One saved before its figure was redrawn
+// (another v) is dropped: the figure starts again.
+function playOf(x, lvl) {
+  const f = x && typeof x === 'object' && typeof x.fig === 'string' && Array.isArray(x.slots) ? figById(x.fig) : null;
+  return f && (lvl === undefined || f.lvl === lvl) && (x.v === undefined ? 1 : x.v) === (f.v || 1) ? { fig: f.id, v: f.v || 1, slots: x.slots } : null;
+}
 function loadState() {
   const lv = store.get('level', 1);
   const done = store.get('done', {}), cur = store.get('cur', {});
-  const ok = {}, at = {};
+  const ok = {}, at = {}, play = {}, saved = store.get('play', null), one = playOf(saved);
   [1, 2, 3].forEach((n) => {
     const ids = new Set(figsOf(n).map((f) => f.id)), list = done && typeof done === 'object' ? done[n] : null;
     ok[n] = new Set(Array.isArray(list) ? list.filter((id) => typeof id === 'string' && ids.has(id)) : []);
     at[n] = cur && typeof cur === 'object' && typeof cur[n] === 'string' && ids.has(cur[n]) ? cur[n] : figsOf(n)[0].id;
+    const p = one ? (figById(one.fig).lvl === n ? one : null) : playOf(saved && typeof saved === 'object' ? saved[n] : null, n);
+    if (p) play[n] = p;
   });
-  const play = store.get('play', null);
-  return { lvl: [1, 2, 3].includes(lv) ? lv : 1, done: ok, cur: at, play: play && typeof play === 'object' && typeof play.fig === 'string' && Array.isArray(play.slots) ? play : null };
+  return { lvl: [1, 2, 3].includes(lv) ? lv : 1, done: ok, cur: at, play };
 }
+// What she has done on a figure in progress: the slots filled.
+const progressOf = (R) => ({ fig: R.fig.id, v: R.fig.v || 1, slots: R.pieces.filter((pc) => pc.placed >= 0).map((pc) => pc.placed) });
 function saveState() {
   if (!G) return;
-  const R = G.round;
+  const R = G.round, play = { ...G.play };
+  if (R && !R.finished) play[R.fig.lvl] = progressOf(R);
   store.set('level', G.lvl);
   store.set('done', Object.fromEntries([1, 2, 3].map((n) => [n, [...G.done[n]]])));
-  store.set('cur', R && R.finished ? { ...G.cur, [G.lvl]: nextFig(R.fig).id } : G.cur);
-  store.set('play', R && !R.finished ? { fig: R.fig.id, slots: R.pieces.filter((pc) => pc.placed >= 0).map((pc) => pc.placed) } : null);
+  store.set('cur', G.cur);
+  store.set('play', play);
 }
 
 // ---------- the game ----------
@@ -38692,14 +38863,17 @@ function renderLevels() {
   });
 }
 
+// Start a figure; resume: with the pieces she had put in it, if it was in progress. The figure it replaces, if it was
+// in progress, is kept for its level, so changing level and coming back finds it as she left it.
 function startFigure(f, resume) {
-  const E = G.el;
+  const E = G.el, was = G.round;
   endDrag(true);
   clearTimers();
   stopShow();
-  if (G.round) G.round.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
+  if (was && !was.finished) G.play[was.fig.lvl] = progressOf(was);
+  if (was) was.pieces.forEach((pc) => { pc.el.width = pc.el.height = 0; pc.el.remove(); });
   prep(f);
-  G.cur[G.lvl] = f.id;
+  G.cur[f.lvl] = f.id;
   const lv = level();
   const pieces = f.slots.map((sl) => {
     const el = document.createElement('canvas');
@@ -38726,8 +38900,10 @@ function startFigure(f, resume) {
     });
   }
   G.round = { fig: f, pieces, order: shuffle(pieces.slice()), left: pieces.length, finished: false, turnSaid: false, hints: 0 };
-  if (resume && G.play && G.play.fig === f.id) {
-    const want = [...new Set(G.play.slots.filter((i) => Number.isInteger(i) && i >= 0 && i < f.slots.length))];
+  const kept = G.play[f.lvl];
+  delete G.play[f.lvl];
+  if (resume && kept && kept.fig === f.id && kept.v === (f.v || 1)) {
+    const want = [...new Set(kept.slots.filter((i) => Number.isInteger(i) && i >= 0 && i < f.slots.length))];
     want.forEach((i) => {
       const sl = f.slots[i], pc = pieces.find((q) => q.slot === i && q.placed < 0) || pieces.find((q) => q.placed < 0 && fitWay(q, sl));
       const way = pc && fitWay(pc, sl);
@@ -38736,9 +38912,8 @@ function startFigure(f, resume) {
       pc.el.classList.add('sf-in');
       G.round.left--;
     });
-    if (!G.round.left) { G.done[G.lvl].add(f.id); G.play = null; startFigure(nextFig(f), false); return; }
+    if (!G.round.left) { G.done[f.lvl].add(f.id); G.round.finished = true; startFigure(nextFig(f), false); return; }
   }
-  G.play = null;
   G.sel = null;
   E.done.hide();
   E.gallery.hidden = true;
@@ -38780,6 +38955,7 @@ function place(pc, glide = true) {
   pc.el.dataset.ty = p[1].toFixed(1);
   pc.el.dataset.ok = fits(pc, sl) ? '1' : '0';
   pc.el.dataset.placed = pc.placed >= 0 ? '1' : '0';
+  pc.el.dataset.turn = (((pc.turns % 8) + 8) % 8) + (pc.f ? 'f' : '');
 }
 const slotAt = (sl) => [G.fx + (sl.ref[0] - G.round.fig.box[0]) * G.U, G.fy + (sl.ref[1] - G.round.fig.box[1]) * G.U];
 // How big a piece is now, turned as it is: its box in units around its reference point.
@@ -38792,7 +38968,9 @@ function layout() {
   if (!G || !G.round || !G.on) return;
   const E = G.el, W = E.stage.clientWidth, H = E.stage.clientHeight;
   if (W < 60 || H < 60) return;
-  endDrag(true);
+  // the screen turned or the window changed while a piece is in her hand: it stays in her hand, where it was on the
+  // stage (as a share of its width and height)
+  const d = G.drag, held = d && { x: d.pc.x / (G.W || W), y: d.pc.y / (G.H || H), U: G.U };
   const R = G.round, f = R.fig, fw = f.box[2] - f.box[0], fh = f.box[3] - f.box[1];
   const tall = H >= W * 0.9, done = R.finished;
   // the board takes about 55% of the stage (all of it once the figure is done), the tray the rest
@@ -38811,7 +38989,8 @@ function layout() {
   drawShadow(c, f, U, level().inner);
   E.board.style.transform = `translate(${bx}px, ${by}px)`;
   if (resized) drawPieces();
-  // loose pieces go back into the tray; placed and parked ones sit on their slots
+  // loose pieces sit in the tray, in the same order and turned as they were (the tray moves when the screen turns);
+  // placed and parked ones sit on their slots
   const loose = R.order.filter((pc) => pc.placed < 0 && pc.parked < 0);
   pack(loose);
   R.pieces.forEach((pc) => {
@@ -38819,6 +38998,15 @@ function layout() {
     pc.el.hidden = done;
     place(pc, false);
   });
+  if (held) {
+    // the one in her hand: its place in the tray (or the slot it waited on) is where it goes if the finger is lost
+    const pc = d.pc, k = held.U ? U / held.U : 1, p = d.was.parked >= 0 ? slotAt(f.slots[d.was.parked]) : [pc.hx, pc.hy];
+    d.was = { x: p[0], y: p[1], s: d.was.parked >= 0 ? 1 : pc.ts, parked: d.was.parked };
+    d.dx *= k;
+    d.dy *= k;
+    Object.assign(pc, { x: Math.max(0, Math.min(W, held.x * W)), y: Math.max(0, Math.min(H, held.y * H)), s: 1 });
+    place(pc, false);
+  }
   if (done) drawFigure();
   placeTools();
   E.glow.setAttribute('hidden', '');
@@ -39123,7 +39311,8 @@ function finish() {
   stopHint();
   clearTimeout(G.hintT);
   select(null);
-  G.done[G.lvl].add(f.id);
+  G.done[f.lvl].add(f.id);
+  G.cur[f.lvl] = nextFig(f).id;
   saveState();
   sfx.magic();
   E.figure.hidden = false;
@@ -39327,20 +39516,23 @@ addGame({
 })();
 /* games/snail-parade.js */
 (() => {
-// games/snail-parade.js: Snail Parade, a board game to play together. Two snails hop along a straight number track,
-// in rows of ten, to a party at its end: a big die to tap, and every hop counted aloud with its square's number.
-// A flower means roll again; a puddle just splashes. Nobody loses: each snail is cheered in, and both reach the
-// party. Two players side by side, or one with a friendly snail that plays by itself. Levels: 1 to 10 with a die of
-// 1 to 3; 1 to 20, tapping each hop; 1 to 50 with two dice to add and a choice of which snail goes.
+// games/snail-parade.js: Snail Parade, a board game to play together. Two snails hop along a number track to a party
+// at its end: a big die to tap, and every hop counted aloud with its square's number. A flower means roll again; a
+// puddle just splashes. Nobody loses: each snail is cheered in, and both reach the party. Two players side by side,
+// or one with a friendly snail that plays by itself. Levels: 1 to 10 in one straight line, with a die of 1 to 3;
+// 1 to 20, tapping each hop; and 1 to 100 on a hundred board, with two dice to add and a choice of which snail goes,
+// played as two rounds: to a picnic at 50, then on to the party.
 const saved = gameStore('snail-parade');
 const SART = {};
 ((ART_DATA.games || {})['snail-parade'] || []).forEach((a) => { SART[a.id] = a; });
 const LINE_C = '#2A3350';
 
+// stops: where a round ends on the way, everyone resting there before the next round goes on. The hundred board's
+// first round is the track to 50 it replaced, so a game saved on that track carries on as its first round.
 const LEVELS = [
-  { n: 10, shown: '10', dice: 1, faces: 3, label: { en: '1 to 10, a die of 1 to 3', pt: '1 a 10, um dado de 1 a 3' } },
-  { n: 20, shown: '20', dice: 1, faces: 6, label: { en: '1 to 20, tap each hop', pt: '1 a 20, toca em cada salto' } },
-  { n: 50, shown: '50', dice: 2, faces: 6, label: { en: '1 to 50, two dice', pt: '1 a 50, dois dados' } },
+  { n: 10, shown: '10', dice: 1, faces: 3, stops: [], label: { en: '1 to 10, a die of 1 to 3', pt: '1 a 10, um dado de 1 a 3' } },
+  { n: 20, shown: '20', dice: 1, faces: 6, stops: [], label: { en: '1 to 20, tap each hop', pt: '1 a 20, toca em cada salto' } },
+  { n: 100, shown: '100', dice: 2, faces: 6, stops: [50], label: { en: '1 to 100, two dice, a picnic at 50', pt: '1 a 100, dois dados, um piquenique no 50' } },
 ];
 const PLAYERS = [
   { n: 1, shown: '1', label: { en: 'One player, with a friendly snail', pt: 'Um jogador, com um caracol amigo' } },
@@ -39350,8 +39542,10 @@ const SNAILS = [
   { name: { en: 'pink', pt: 'cor-de-rosa' }, shell: ['#FF8FBF', '#FFC9E1'], ring: '#EF3E5C' },
   { name: { en: 'blue', pt: 'azul' }, shell: ['#64B5F0', '#C2E3FB'], ring: '#2F7FD6' },
 ];
-const ROWS = ['#FFD6E6', '#FFF0B3', '#D2F0FF', '#D9F5CF', '#E8DCFF'];   // each row of ten its own colour
-const ROWS2 = ['#FFC2D8', '#FFE68A', '#B8E4FB', '#C2ECB4', '#D8C7FF'];
+// each ten its own colour, its squares light and deeper in turn, and the square that ends it deeper still
+const ROWS = ['#FFD6E6', '#FFF0B3', '#D2F0FF', '#D9F5CF', '#E8DCFF', '#FFE2C7', '#CFF3EA', '#FFD7D2', '#EBF5C4', '#DDE4FF'];
+const ROWS2 = ['#FFC2D8', '#FFE68A', '#B8E4FB', '#C2ECB4', '#D8C7FF', '#FFD0A8', '#B2EADD', '#FFC1B9', '#DDEDA2', '#C8D3FF'];
+const TENS = ['#FF9EC2', '#FFD54F', '#86CDF5', '#97DB82', '#BFA4FF', '#FFB27A', '#7FD9C4', '#FF9E92', '#C5E070', '#A5B6FF'];
 
 const SAY = {
   turn: { en: 'The {s} snail!', pt: 'O caracol {s}!' },
@@ -39365,6 +39559,8 @@ const SAY = {
   arrived: { en: 'Hooray! The {s} snail is at the party!', pt: 'Viva! O caracol {s} chegou à festa!' },
   help: { en: "Let's help the {s} snail get there!", pt: 'Vamos ajudar o caracol {s} a chegar!' },
   all: { en: 'Everyone is at the party!', pt: 'Chegaram todos à festa!' },
+  rest: { en: 'The {s} snail is at the picnic!', pt: 'O caracol {s} chegou ao piquenique!' },
+  picnic: { en: 'Picnic time! Halfway there!', pt: 'Piquenique! Já vamos a meio!' },
 };
 
 /* ---------- numbers in words, for the voice ---------- */
@@ -39395,7 +39591,7 @@ let G = null;   // the game while it is open
 let E = null;   // the screen's parts
 
 const levelOf = (n) => LEVELS.find((x) => x.n === n) || LEVELS[0];
-function savedLevel() { const n = saved.get('level', 10); return LEVELS.some((x) => x.n === n) ? n : 10; }
+function savedLevel() { const n = saved.get('level', 10); return n === 50 ? 100 : LEVELS.some((x) => x.n === n) ? n : 10; }
 function savedPlayers() { const n = saved.get('players', 1); return n === 2 ? 2 : 1; }
 
 /* ---------- drawing ---------- */
@@ -39449,40 +39645,74 @@ const HAND = `<svg viewBox="0 0 70 92" aria-hidden="true"><g transform="rotate(-
 const HAT = `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3L6 40h28z" fill="#FFD447" stroke="${LINE_C}" stroke-width="3" stroke-linejoin="round"/>
   <path d="M13 22l14 0M10 31l20 0" stroke="#EF3E5C" stroke-width="4"/><circle cx="20" cy="4" r="4.5" fill="#EF3E5C" stroke="${LINE_C}" stroke-width="2.5"/></svg>`;
 
-/* ---------- the board: rows of ten, back and forth, from the start leaf to the party ---------- */
+/* ---------- the board ---------- */
 function measure() {
   const W = E.stage.clientWidth, H = E.stage.clientHeight;
   if (W < 160 || H < 220) return null;
+  return G.n > 50 ? gridGeo(W, H) : rowsGeo(W, H);
+}
+// Ten and twenty: rows of ten, back and forth, from the start leaf to the party, with the dice under them. Ten squares
+// in one straight line can't be wider upright, so there they grow taller, and so do the snails and the numbers.
+function rowsGeo(W, H) {
   const R = G.n / 10, strip = Math.round(clamp(H * 0.17, 104, 160));
-  const box = { x: 6, y: 4, w: W - 12, h: H - strip - 10 };
+  const garden = { x: 6, y: 4, w: W - 12, h: H - 8 }, box = { x: 6, y: 4, w: W - 12, h: H - strip - 10 }, up = box.h > box.w;
   // ten squares across, with a margin each side for the start, the party and the turns between rows
-  const cw = box.w / 11.9;
+  const cw = box.w / (up ? 11.6 : 11.9);
   let rh = box.h / R;
-  const sw = Math.min(cw * 0.92, rh * 0.62), sh = Math.min(sw * (R === 1 ? 1.45 : 1.3), rh * 0.5);
-  const snail = Math.min(sw * 1.4, rh * 0.58);
+  const sw = Math.min(cw * (up ? 0.94 : 0.92), rh * 0.62), sh = Math.min(sw * (R === 1 ? 1.45 : 1.3) * (up ? 1.4 : 1), rh * 0.5);
+  const snail = Math.min(sw * (up ? 1.6 : 1.4), rh * 0.58);
   // rows no further apart than they need to be; the garden fills the rest, above and below
   rh = Math.min(rh, (sh + snail) * 1.45 + 24);
   const y0 = box.y + (box.h - rh * R) / 2;
   // each row: the squares sit low in their band, with room above for a snail
   const rowY = (r) => y0 + rh * r + rh * 0.5 + sh * 0.3;
-  const colX = (c) => box.x + cw * (1.45 + c);
+  const colX = (c) => box.x + cw * ((up ? 1.3 : 1.45) + c);
   const dir = (r) => (r % 2 ? -1 : 1);
   const cell = (k) => {   // square k, 1..n
     const r = ((k - 1) / 10) | 0, i = (k - 1) % 10, c = dir(r) > 0 ? i : 9 - i;
     return { k, r, x: colX(c), y: rowY(r), w: sw, h: sh, dir: dir(r) };
   };
-  const endR = R - 1, end = dir(endR);
-  const start = { x: box.x + cw * 0.66, y: rowY(0), dir: 1 };
-  const party = { x: end > 0 ? box.x + box.w - cw * 0.55 : box.x + cw * 0.55, y: rowY(endR), dir: end };
-  return { W, H, R, box, strip, cw, rh, sw, sh, snail, cell, start, party, rowY, colX, dir };
+  const endR = R - 1, end = dir(endR), pm = cw * (up ? 0.45 : 0.55);
+  const start = { x: box.x + cw * (up ? 0.55 : 0.66), y: rowY(0), dir: 1 };
+  const party = { x: end > 0 ? box.x + box.w - pm : box.x + pm, y: rowY(endR), dir: end };
+  // the garden left free: bands above, between and below the rows
+  const top = (r) => rowY(r) - sh / 2 - snail * 0.95, bottom = (r) => rowY(r) + sh / 2 + 6, band = (y0, y1) => ({ x0: box.x + cw * 1.3, x1: box.x + box.w - cw * 1.3, y0, y1 });
+  const free = [band(box.y + 4, top(0))];
+  for (let r = 0; r + 1 < R; r++) free.push(band(bottom(r), top(r + 1)));
+  free.push(band(bottom(R - 1), H - strip - 8));
+  return { W, H, R, garden, box, strip, side: false, grid: false, cw, rh, sw, sh, snail, fs: numSize(sw, sh, 0.62), road: up ? Math.min(sh, sw) * 0.62 : sh * 0.62,
+    turn: cw * (up ? 0.95 : 1.05), mat: cw * (up ? 0.42 : 0.48), cell, start, party, rowY, colX, dir, free };
 }
+// A hundred: a hundred board, ten rows of ten, each read left to right like a line in a book. Each row is one ten, in
+// its own colour, the tens line up in columns, and a dotted road runs back under each row to the start of the next.
+// Sideways the dice stand at the right and the start and the party either side of the board, so it has all the
+// height; upright the dice are under it, and the start and the party above and below it, so it has all the width.
+function gridGeo(W, H) {
+  const side = W > H * 1.1, strip = side ? Math.round(clamp(W * 0.13, 116, 170)) : Math.round(clamp(H * 0.14, 104, 150));
+  const garden = { x: 6, y: 4, w: W - 12, h: H - 8 };
+  const box = side ? { x: 6, y: 4, w: W - strip - 14, h: H - 8 } : { x: 6, y: 4, w: W - 12, h: H - strip - 10 };
+  const cw = box.w / (side ? 12 : 10.3), rh = box.h / (side ? 10.05 : 12.25);
+  const sw = cw * 0.92, sh = Math.min(rh * 0.88, sw * 1.15), snail = Math.min(sw * 0.88, sh * 0.95);
+  const x0 = box.x + (side ? cw * 1.05 : (box.w - cw * 10) / 2) + cw / 2, y0 = box.y + (side ? (box.h - rh * 10) / 2 : rh * 1.15) + rh / 2;
+  const colX = (c) => x0 + cw * c, rowY = (r) => y0 + rh * r, dir = () => 1;
+  const cell = (k) => { const r = ((k - 1) / 10) | 0; return { k, r, x: colX((k - 1) % 10), y: rowY(r), w: sw, h: sh, dir: 1 }; };
+  const start = side ? { x: box.x + cw * 0.55, y: rowY(0), dir: 1 } : { x: colX(0) + cw * 0.2, y: box.y + rh * 0.95, dir: 1 };
+  const party = side ? { x: colX(9) + cw * 0.98, y: rowY(9), dir: 1 } : { x: colX(9) - cw * 0.2, y: rowY(9) + rh * 1.05, dir: 1 };
+  // the garden left free: the margins sideways, and beside the start and the party upright
+  const free = side ? [{ x0: box.x + 4, x1: box.x + cw * 1.05, y0: rowY(1) - rh * 0.3, y1: box.y + box.h }, { x0: colX(9) + cw * 0.5, x1: box.x + box.w, y0: box.y, y1: rowY(7) + rh * 0.2 }]
+    : [{ x0: colX(2), x1: box.x + box.w, y0: box.y + 2, y1: rowY(0) - sh / 2 - 4 }, { x0: box.x + 4, x1: colX(6), y0: rowY(9) + sh / 2 + 4, y1: H - strip - 8 }];
+  return { W, H, R: 10, garden, box, strip, side, grid: true, cw, rh, sw, sh, snail, fs: numSize(sw, sh, 0.4), road: sh * 0.5, mat: cw * (side ? 0.46 : 0.6),
+    cell, start, party, rowY, colX, dir, free };
+}
+// The squares' numbers: as big as the square allows, for two digits across it (wide 0.62) or three (0.4).
+const numSize = (sw, sh, wide) => Math.round(clamp(Math.min(sh * 0.36, sw * wide), 13, 38));
 function roundRect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 function drawBoard(g) {
-  const c = fitCanvas(E.board, g.W, g.H), B = g.box;
+  const c = fitCanvas(E.board, g.W, g.H), B = g.garden;
   c.clearRect(0, 0, g.W, g.H);
   // the garden
   c.save();
-  roundRect(c, B.x, B.y, B.w, g.H - B.y - 4, 22);
+  roundRect(c, B.x, B.y, B.w, B.h, 22);
   c.clip();
   const sky = c.createLinearGradient(0, B.y, 0, g.H);
   sky.addColorStop(0, '#DFF4D4');
@@ -39498,32 +39728,38 @@ function drawBoard(g) {
   decorate(c, g);
   c.lineWidth = 3;
   c.strokeStyle = LINE_C;
-  roundRect(c, B.x, B.y, B.w, g.H - B.y - 4, 22);
+  roundRect(c, B.x, B.y, B.w, B.h, 22);
   c.stroke();
-  // the road: one line through every square, turning at the ends of the rows
-  const pts = [g.start, ...Array.from({ length: G.n }, (_, i) => g.cell(i + 1)), g.party];
-  const road = new Path2D();
-  road.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    if (Math.abs(a.y - b.y) < 1) road.lineTo(b.x, b.y);
-    else {   // down to the next row, round the end
-      const ex = a.x + a.dir * g.cw * 1.05;
-      road.bezierCurveTo(ex, a.y, ex, b.y, b.x, b.y);
-    }
-  }
   c.lineCap = c.lineJoin = 'round';
-  c.strokeStyle = LINE_C;
-  c.lineWidth = g.sh * 0.62 + 6;
-  c.stroke(road);
-  c.strokeStyle = '#F3E2C0';
-  c.lineWidth = g.sh * 0.62;
-  c.stroke(road);
-  c.setLineDash([2, g.sw * 0.34]);
-  c.strokeStyle = 'rgba(176,122,74,.35)';
-  c.lineWidth = 4;
-  c.stroke(road);
-  c.setLineDash([]);
+  const sand = (road) => {
+    c.strokeStyle = LINE_C;
+    c.lineWidth = g.road + 6;
+    c.stroke(road);
+    c.strokeStyle = '#F3E2C0';
+    c.lineWidth = g.road;
+    c.stroke(road);
+    c.setLineDash([2, g.sw * 0.34]);
+    c.strokeStyle = 'rgba(176,122,74,.35)';
+    c.lineWidth = 4;
+    c.stroke(road);
+    c.setLineDash([]);
+  };
+  if (g.grid) gridRoad(c, g, sand);
+  else {
+    // the road: one line through every square, turning at the ends of the rows
+    const pts = [g.start, ...Array.from({ length: G.n }, (_, i) => g.cell(i + 1)), g.party];
+    const road = new Path2D();
+    road.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (Math.abs(a.y - b.y) < 1) road.lineTo(b.x, b.y);
+      else {   // down to the next row, round the end
+        const ex = a.x + a.dir * g.turn;
+        road.bezierCurveTo(ex, a.y, ex, b.y, b.x, b.y);
+      }
+    }
+    sand(road);
+  }
   // the start: a big leaf
   const lf = Math.min(g.cw * 0.58, g.snail * 0.7);
   c.save();
@@ -39538,19 +39774,26 @@ function drawBoard(g) {
   c.beginPath(); c.moveTo(-lf * 0.8, 0); c.lineTo(lf * 0.8, 0); c.stroke();
   c.restore();
   // the squares, numbered, a colour for each ten
-  const fs = Math.round(clamp(g.sh * 0.36, 13, 34));
+  const fs = g.fs;
+  c.font = `800 ${fs}px ${getComputedStyle(E.stage).getPropertyValue('--font-display') || 'sans-serif'}`;
   for (let k = 1; k <= G.n; k++) {
-    const q = g.cell(k), r = q.r % ROWS.length;
-    c.fillStyle = k % 2 ? ROWS[r] : ROWS2[r];
+    const q = g.cell(k), r = q.r % ROWS.length, ten = k % 10 === 0, rad = Math.min(14, q.w * 0.22);
+    c.fillStyle = ten ? TENS[r] : k % 2 ? ROWS[r] : ROWS2[r];
     c.strokeStyle = LINE_C;
-    c.lineWidth = 2.5;
-    roundRect(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, Math.min(14, q.w * 0.22));
+    c.lineWidth = ten ? 3.5 : 2.5;
+    roundRect(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, rad);
     c.fill();
+    if (G.stops.includes(k)) picnicCloth(c, q, rad);
     c.stroke();
     const sp = G.specials[k];
-    if (sp === 'flower') artAt(c, STICKS.get('flower'), q.x, q.y - q.h * 0.12, Math.min(q.w, q.h) * 0.8, true);
-    if (sp === 'puddle') artAt(c, SART.puddle, q.x, q.y - q.h * 0.05, q.w * 0.92);
-    c.font = `800 ${fs}px ${getComputedStyle(E.stage).getPropertyValue('--font-display') || 'sans-serif'}`;
+    if (g.grid) {   // small squares: the flower or the puddle in the room above the number
+      const top = q.y - q.h / 2 + 3, room = q.y + q.h / 2 - fs * 1.02 - top;
+      if (sp === 'flower') artAt(c, STICKS.get('flower'), q.x, top + room / 2, Math.min(q.w * 0.8, room), true);
+      if (sp === 'puddle') artAt(c, SART.puddle, q.x, top + room / 2, Math.min(q.w * 0.9, room * 1.9));
+    } else {
+      if (sp === 'flower') artAt(c, STICKS.get('flower'), q.x, q.y - q.h * 0.12, Math.min(q.w, q.h) * 0.8, true);
+      if (sp === 'puddle') artAt(c, SART.puddle, q.x, q.y - q.h * 0.05, q.w * 0.92);
+    }
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.lineWidth = 4;
@@ -39565,27 +39808,80 @@ function drawBoard(g) {
   c.fillStyle = '#FFF6D6';
   c.strokeStyle = LINE_C;
   c.lineWidth = 2.5;
-  c.beginPath(); c.ellipse(P.x, P.y + g.sh * 0.08, g.cw * 0.48, Math.max(g.sh * 0.42, 18), 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(P.x, P.y + g.sh * 0.08, g.mat, Math.max(g.sh * 0.42, 18), 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  if (g.grid && !g.side) {   // under the last row: the balloons and the cake beside the mat
+    const bx = P.x - g.mat - ps * 0.5, by = P.y + g.sh * 0.08;
+    artAt(c, STICKS.get('balloon'), bx - ps * 0.2, by - ps * 0.22, ps * 0.5, true);
+    artAt(c, STICKS.get('balloon'), bx + ps * 0.12, by - ps * 0.3, ps * 0.44, true);
+    artAt(c, STICKS.get('cupcake'), bx + ps * 0.02, by + ps * 0.06, ps * 0.38, true);
+    return;
+  }
   artAt(c, STICKS.get('balloon'), P.x - ps * 0.2, P.y - g.snail * 0.75 - ps * 0.3, ps * 0.5, true);
   artAt(c, STICKS.get('balloon'), P.x + ps * 0.2, P.y - g.snail * 0.75 - ps * 0.42, ps * 0.44, true);
   artAt(c, STICKS.get('cupcake'), P.x, P.y - g.snail * 0.62, ps * 0.4, true);
 }
+// The hundred board's roads: each row a straight road, and from its end a dotted road back under it, to the start of
+// the next row. The start leaf joins the first square and the last square the party.
+function gridRoad(c, g, sand) {
+  const road = new Path2D(), a = g.cell(1), z = g.cell(G.n);
+  road.moveTo(g.start.x, g.start.y);
+  if (g.side) road.lineTo(a.x, a.y); else road.bezierCurveTo(g.start.x, a.y, g.start.x, a.y, a.x, a.y);
+  for (let r = 0; r < 10; r++) { road.moveTo(g.colX(0), g.rowY(r)); road.lineTo(g.colX(9), g.rowY(r)); }
+  road.moveTo(z.x, z.y);
+  if (g.side) road.lineTo(g.party.x, g.party.y); else road.bezierCurveTo(z.x, g.party.y, z.x, g.party.y, g.party.x, g.party.y);
+  sand(road);
+  const room = Math.min(g.box.x + g.box.w - g.colX(9) - g.sw / 2, g.colX(0) - g.sw / 2 - g.box.x) - 5;
+  const back = new Path2D(), d = clamp(room / 1.1, 3, Math.min(g.cw * 0.3, 16));
+  for (let r = 0; r < 9; r++) {
+    const y = g.rowY(r), m = y + g.rh / 2, y2 = g.rowY(r + 1), xr = g.colX(9) + g.sw / 2, xl = g.colX(0) - g.sw / 2;
+    back.moveTo(xr - 4, y);
+    back.bezierCurveTo(xr + d * 1.4, y, xr + d * 1.4, m, xr - 4, m);
+    back.lineTo(xl + 4, m);
+    back.bezierCurveTo(xl - d * 1.4, m, xl - d * 1.4, y2, xl + 4, y2);
+  }
+  c.strokeStyle = '#B07A4A';
+  c.lineWidth = 3;
+  c.setLineDash([1, 8]);
+  c.stroke(back);
+  c.setLineDash([]);
+}
+// A stop on the way: a red and white picnic cloth, and a doughnut for the snails.
+function picnicCloth(c, q, rad) {
+  c.save();
+  roundRect(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, rad);
+  c.clip();
+  c.fillStyle = '#FFFFFF';
+  c.fillRect(q.x - q.w / 2, q.y - q.h / 2, q.w, q.h);
+  c.fillStyle = 'rgba(239,62,92,.42)';
+  const n = 5, sx = q.w / n, sy = q.h / n;
+  for (let i = 0; i < n; i += 2) {
+    c.fillRect(q.x - q.w / 2 + i * sx, q.y - q.h / 2, sx, q.h);
+    c.fillRect(q.x - q.w / 2, q.y - q.h / 2 + i * sy, q.w, sy);
+  }
+  c.restore();
+  artAt(c, STICKS.get('donut'), q.x, q.y - q.h * 0.18, Math.min(q.w, q.h) * 0.48, true);
+}
 
-// Flowers, trees, bugs and the sun, in the bands of garden the track leaves free. The same garden each time.
+// Flowers, trees, bugs and the sun, in the garden the track leaves free. The same garden each time.
 function decorate(c, g) {
-  const B = g.box, bands = [], top = (r) => g.rowY(r) - g.sh / 2 - g.snail * 0.95, bottom = (r) => g.rowY(r) + g.sh / 2 + 6;
-  bands.push([B.y + 4, top(0)]);
-  for (let r = 0; r + 1 < g.R; r++) bands.push([bottom(r), top(r + 1)]);
-  bands.push([bottom(g.R - 1), g.H - g.strip - 8]);
   let seed = G.n * 7 + 3;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const kinds = ['flower', 'tree', 'flower', 'butterfly', 'ladybug', 'flower', 'bee', 'tree', 'flower', 'bird'];
-  bands.forEach(([y0, y1], b) => {
+  g.free.forEach(({ x0, x1, y0, y1 }, b) => {
+    if (x1 - x0 < y1 - y0) {   // a column, down a margin
+      const size = Math.min((x1 - x0) * 0.86, 140), n = Math.floor((y1 - y0) / (size * 1.4));
+      if (size < 40) return;
+      for (let k = 0; k < n; k++) {
+        const kind = kinds[(k * 3 + b * 5 + G.n) % kinds.length], sz = size * (kind === 'tree' ? 1 : 0.6 + rnd() * 0.25);
+        artAt(c, STICKS.get(kind), (x0 + x1) / 2, y0 + ((y1 - y0) * (k + 0.5)) / n, sz, true);
+      }
+      return;
+    }
     const H0 = y1 - y0, lines = H0 > 300 ? 2 : 1;
     for (let ln = 0; ln < lines; ln++) {
       const ya = y0 + (H0 * ln) / lines, yb = y0 + (H0 * (ln + 1)) / lines, h = yb - ya;
       if (h < 46) return;
-      const size = Math.min(h * 0.86, 140), x0 = B.x + g.cw * 1.3, x1 = B.x + B.w - g.cw * 1.3;
+      const size = Math.min(h * 0.86, 140);
       const n = Math.max(1, Math.floor((x1 - x0) / (size * 1.25)));
       for (let k = 0; k < n; k++) {
         let kind = kinds[(k * 3 + b * 5 + ln * 7 + G.n) % kinds.length];
@@ -39608,8 +39904,11 @@ function spotRaw(g, i) {
   const p = G.pos[i];
   if (p <= 0) return { x: g.start.x + (i ? g.cw * 0.08 : -g.cw * 0.05), y: g.start.y - g.snail * (i ? 0.02 : 0.3), dir: 1 };
   // at the party they're a little smaller, side by side on its mat
-  if (p > G.n) return { x: g.party.x + (i ? 1 : -1) * g.cw * 0.16, y: g.party.y + g.sh * 0.12 - (i ? 0 : g.snail * 0.3), dir: i ? -1 : 1, k: 0.74 };
+  if (p > G.n) return { x: g.party.x + (i ? 1 : -1) * g.cw * (g.grid ? 0.3 : 0.16), y: g.party.y + g.sh * 0.12 - (i || g.grid ? 0 : g.snail * 0.3), dir: i ? -1 : 1, k: g.grid ? 0.9 : 0.74 };
   const q = g.cell(p), both = G.pos[0] === G.pos[1];
+  // on the hundred board a snail stands on its square, and two on one square share it, side by side
+  // (its foot just clear of the number: the drawing reaches 0.1 of a snail below the point it stands on)
+  if (g.grid) return { x: q.x + (both ? (i ? 1 : -1) * q.w * 0.28 : 0), y: q.y + q.h / 2 - g.fs * 1.02 - 2 - g.snail * 0.106, dir: both && i ? -1 : 1, k: both ? 0.84 : 1 };
   return { x: q.x + (both ? (i ? 1 : -1) * q.w * 0.18 : 0), y: q.y - q.h * 0.12 - (both && !i ? g.snail * 0.16 : 0), dir: q.dir };
 }
 const snailT = (x, y, s) => `translate(${(x - s / 2).toFixed(1)}px, ${(y - s * 0.78).toFixed(1)}px)`;
@@ -39625,9 +39924,16 @@ function placeSnail(i, fly) {
   S.x = p.x;
   S.y = p.y;
   if (fly && from && from !== to && !REDUCED) {
-    const lift = g.snail * 0.45;
-    S.el.animate([{ transform: from }, { transform: `${to} translateY(${-lift}px) scale(1.05, .95)`, offset: 0.5 }, { transform: to }],
-      { duration: 360, easing: 'ease-in-out' });
+    const at = G.pos[i], lift = g.snail * 0.45;
+    if (g.grid && at > 10 && at <= G.n && at % 10 === 1) {
+      // to the next row of the hundred board: back along the dotted road under the row, like a typewriter's return
+      const m = g.rowY((at - 2) / 10 | 0) + g.rh / 2, xr = g.colX(9) + g.sw / 2, xl = g.colX(0) - g.sw / 2;
+      S.el.animate([{ transform: from }, { transform: snailT(xr, m, s), offset: 0.22 }, { transform: snailT(xl, m, s), offset: 0.78 }, { transform: to }],
+        { duration: 620, easing: 'ease-in-out' });
+    } else {
+      S.el.animate([{ transform: from }, { transform: `${to} translateY(${-lift}px) scale(1.05, .95)`, offset: 0.5 }, { transform: to }],
+        { duration: 360, easing: 'ease-in-out' });
+    }
   }
   // the hat sits on the top of the shell (the box's middle is 0.28 of a size above the foot)
   const h = E.hats[i], hw = s * 0.34 * k, sx = p.x + (p.dir < 0 ? 0.08 : -0.08) * s * k, sy = p.y - 0.28 * s - 0.23 * s * k;
@@ -39639,15 +39945,18 @@ function placeSnail(i, fly) {
 const hopIn = (el, base) => { if (!REDUCED) el.animate([{ transform: base }, { transform: `${base} translateY(-22%)`, offset: 0.4 }, { transform: base }], { duration: 440, easing: 'ease-out' }); };
 
 /* ---------- the strip: both snails' pictures, and the die ---------- */
+// Under the board, or, beside the hundred board sideways, down its right side.
 function layoutStrip(g) {
-  const S = E.strip, h = g.strip, y = g.H - h - 2;
-  S.style.top = y + 'px';
-  S.style.height = h + 'px';
+  const S = E.strip, h = g.strip;
+  S.classList.toggle('side', g.side);
+  Object.assign(S.style, g.side ? { left: g.W - h - 6 + 'px', top: '0px', width: h + 'px', height: g.H + 'px' }
+    : { left: '0px', top: g.H - h - 2 + 'px', width: g.W + 'px', height: h + 'px' });
   // two dice have their sum above them: room for it
-  const sumFont = Math.round(clamp(h * 0.2, 16, 30)), die = Math.round(clamp(G.dice > 1 ? Math.min(h * 0.78, h - sumFont * 1.5 - 18) : h * 0.78, 56, 128));
+  const sumFont = Math.round(clamp(h * (g.side ? 0.14 : 0.2), 16, 30)), ps = Math.round(clamp(h * (g.side ? 0.62 : 0.7), 64, 116));
+  const die = Math.round(clamp(g.side ? Math.min(h * 0.66, (g.H - ps * 2 - sumFont * 1.5 - 70) / 2.2)
+    : G.dice > 1 ? Math.min(h * 0.78, h - sumFont * 1.5 - 18) : h * 0.78, 56, 128));
   E.dice.forEach((d) => { d.style.width = d.style.height = die + 'px'; });
   E.dice[1].hidden = G.dice < 2;
-  const ps = Math.round(clamp(h * 0.7, 64, 116));
   E.faces.forEach((f, i) => {
     f.style.width = f.style.height = ps + 'px';
     drawSnail(f.querySelector('canvas'), i, Math.round(ps * 0.86));
@@ -39657,10 +39966,13 @@ function layoutStrip(g) {
 function markTurn() {
   const who = G.mover ?? moverFor(G.turn);
   // where things stand, for anyone looking at the page
-  Object.assign(E.stage.dataset, { pos: G.pos.join(), turn: G.turn, phase: G.phase, players: G.players,
-    flowers: Object.keys(G.specials).filter((k) => G.specials[k] === 'flower').join() });
+  Object.assign(E.stage.dataset, { pos: G.pos.join(), turn: G.turn, phase: G.phase, players: G.players, goal: G.goal,
+    flowers: Object.keys(G.specials).filter((k) => G.specials[k] === 'flower').join(),
+    square: G.geo ? `${Math.round(G.geo.sw)}x${Math.round(G.geo.sh)}` : '',
+    // the hundred board's first square, and the steps to the next column and row
+    grid: G.geo && G.geo.grid ? [G.geo.colX(0), G.geo.rowY(0), G.geo.cw, G.geo.rh].map((v) => v.toFixed(1)).join() : '' });
   E.faces.forEach((f, i) => {
-    f.classList.toggle('on', i === who && G.phase !== 'done');
+    f.classList.toggle('on', i === who && G.phase !== 'done' && G.phase !== 'rest');
     f.classList.toggle('home', G.pos[i] > G.n);
     f.classList.toggle('auto', i === 1 && G.players === 1);
   });
@@ -39682,17 +39994,24 @@ function showDice(vals, used = 0) {
 
 /* ---------- turns ---------- */
 function setPhase(p) { G.phase = p; E.stage.dataset.phase = p; }
-// The snail a turn moves: the player's own, or, once it is at the party, the other one.
-function moverFor(turn) { return G.pos[turn] > G.n ? 1 - turn : turn; }
+// Where this round ends: the party, or a stop on the way. A snail there waits for the other.
+const home = (i) => G.pos[i] >= G.goal;
+const goalAfter = (L, at) => L.stops.find((k) => k > at) || L.n + 1;
+// The snail a turn moves: the player's own, or, once it is home, the other one.
+function moverFor(turn) { return home(turn) ? 1 - turn : turn; }
 // The friendly snail plays its own turns, while both snails are still on the way.
-const isAuto = () => G.players === 1 && G.turn === 1 && G.pos[0] <= G.n && G.pos[1] <= G.n;
+const isAuto = () => G.players === 1 && G.turn === 1 && !home(0) && !home(1);
 function newGame(level, players) {
-  stopAll();
   const L = levelOf(level);
-  G = { level, n: L.n, dice: L.dice, faces: L.faces, players, pos: [0, 0], turn: 0, specials: makeSpecials(L.n), phase: 'roll', roll: [], left: 0, used: 0,
+  begin(L, players, [0, 0], 0, makeSpecials(L.n), goalAfter(L, 0));
+  save();
+}
+function begin(L, players, pos, turn, specials, goal) {
+  stopAll();
+  G = { level: L.n, n: L.n, dice: L.dice, faces: L.faces, stops: L.stops, players, pos, turn, specials, goal, phase: 'roll', roll: [], left: 0, used: 0,
     mover: null, timers: new Set(), hintT: 0, hints: 0, away: false, said: -1, geo: null };
   E.done.hide();
-  save();
+  E.rest.hide();
   renderTools();
   relayout(false);
   showDice([1, 1]);
@@ -39718,30 +40037,33 @@ function save() {
   if (!G) return;
   saved.set('level', G.level);
   saved.set('players', G.players);
-  saved.set('game', { level: G.level, pos: G.pos, turn: G.turn, specials: G.specials, over: G.phase === 'done' });
+  saved.set('game', { level: G.level, pos: G.pos, turn: G.turn, specials: G.specials, goal: G.goal, over: G.phase === 'done' });
 }
-// A game saved before: its positions, whose turn, and its flowers and puddles, if they all make sense.
+// A game saved before: its positions, whose turn, where its round ends, and its flowers and puddles, if they all make
+// sense. A round that ended at a stop carries on from there. A game on the old track to 50 is the hundred board's
+// first round.
 function restore(level, players) {
-  const s = saved.get('game', null), n = levelOf(level).n;
-  if (!s || typeof s !== 'object' || s.over || s.level !== level || !Array.isArray(s.pos) || s.pos.length !== 2) return false;
-  if (!s.pos.every((p) => Number.isInteger(p) && p >= 0 && p <= n + 1) || (s.turn !== 0 && s.turn !== 1)) return false;
-  if (s.pos[0] > n && s.pos[1] > n) return false;
+  const s = saved.get('game', null), L = levelOf(level), n = L.n;
+  if (!s || typeof s !== 'object' || s.over || !Array.isArray(s.pos) || s.pos.length !== 2) return false;
+  const old = s.level === 50 && level === 100;
+  if (s.level !== level && !old) return false;
+  if (!s.pos.every((p) => Number.isInteger(p) && p >= 0 && p <= (old ? 51 : n + 1)) || (s.turn !== 0 && s.turn !== 1)) return false;
+  const pos = s.pos.map((p) => (old ? Math.min(p, 50) : p));
+  let goal = old ? 50 : s.goal === undefined ? goalAfter(L, 0) : s.goal;
+  if (goal !== n + 1 && !L.stops.includes(goal)) return false;
+  if (pos.some((p) => p > goal) || pos.every((p) => p >= goal && goal > n)) return false;
+  let turn = s.turn;
+  if (pos.every((p) => p >= goal)) { goal = goalAfter(L, goal); turn = 0; }
   const sp = {};
-  if (s.specials && typeof s.specials === 'object') Object.entries(s.specials).forEach(([k, v]) => { const q = +k; if (Number.isInteger(q) && q > 1 && q < n && (v === 'flower' || v === 'puddle')) sp[q] = v; });
-  stopAll();
-  const L = levelOf(level);
-  G = { level, n, dice: L.dice, faces: L.faces, players, pos: s.pos.slice(), turn: s.turn, specials: sp, phase: 'roll', roll: [], left: 0, used: 0,
-    mover: null, timers: new Set(), hintT: 0, hints: 0, away: false, said: -1, geo: null };
-  E.done.hide();
-  renderTools();
-  relayout(false);
-  showDice([1, 1]);
-  beginTurn(true);
+  if (s.specials && typeof s.specials === 'object') Object.entries(s.specials).forEach(([k, v]) => { const q = +k; if (Number.isInteger(q) && q > 1 && q < n && !L.stops.includes(q) && (v === 'flower' || v === 'puddle')) sp[q] = v; });
+  if (old) Object.entries(makeSpecials(n)).forEach(([k, v]) => { if (+k > 50) sp[k] = v; });
+  begin(L, players, pos, turn, sp, goal);
+  if (old) save();
   return true;
 }
 function beginTurn(first) {
   if (!G) return;
-  if (G.pos[0] > G.n && G.pos[1] > G.n) { allHome(); return; }
+  if (home(0) && home(1)) { if (G.goal > G.n) allHome(); else rested(); return; }
   setPhase('roll');
   G.mover = null;
   G.used = 0;
@@ -39782,8 +40104,7 @@ function rolled(vals) {
     say(words(SAY.sum, { a: vals[0], b: vals[1], c: total }));
   } else say(num(total));
   G.total = total;
-  const both = G.pos[0] <= G.n && G.pos[1] <= G.n;
-  if (G.dice > 1 && both && G.pos[0] !== G.pos[1]) {
+  if (G.dice > 1 && !home(0) && !home(1) && G.pos[0] !== G.pos[1]) {
     later(() => choose(), vals.length > 1 ? 1500 : 800);
     return;
   }
@@ -39797,8 +40118,7 @@ function choose() {
   placeGhosts();
   if (isAuto()) {
     // the friendly snail chooses: a flower if it can reach one, else whoever is behind
-    const land = (i) => Math.min(G.n + 1, G.pos[i] + G.total);
-    let pick = [0, 1].find((i) => G.specials[land(i)] === 'flower');
+    let pick = [0, 1].find((i) => G.specials[landing(i)] === 'flower');
     if (pick === undefined) pick = G.pos[0] <= G.pos[1] ? 0 : 1;
     later(() => { if (G.phase === 'choose' && isAuto()) go(pick); }, 1300);
     return;
@@ -39806,9 +40126,11 @@ function choose() {
   say(SAY.choose);
   armHint();
 }
+// Where snail i would land with this roll: no further than the end of the round.
+const landing = (i) => Math.min(G.goal, G.pos[i] + G.total);
 function placeGhosts() {
   [0, 1].forEach((i) => {
-    const to = Math.min(G.n + 1, G.pos[i] + G.total), g = G.geo;
+    const to = landing(i), g = G.geo;
     const p = to > G.n ? g.party : g.cell(to), el = E.ghosts[i];
     el.style.setProperty('--ring', SNAILS[i].ring);
     el.style.left = Math.round(p.x - g.sw * 0.55) + 'px';
@@ -39819,7 +40141,11 @@ function placeGhosts() {
     E.snails[i].el.classList.add('pick');
   });
 }
-function clearGhosts() { E.ghosts.forEach((el) => { el.hidden = true; }); E.snails.forEach((s) => s.el.classList.remove('pick')); }
+function clearGhosts() { E.ghosts.forEach((el) => { el.hidden = true; el.classList.remove('nudge'); }); E.snails.forEach((s) => s.el.classList.remove('pick')); }
+function nudgeGhosts() {
+  E.ghosts.forEach((el) => { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); });
+  later(() => E.ghosts.forEach((el) => el.classList.remove('nudge')), 900);
+}
 function go(i) {
   if (!G) return;
   clearGhosts();
@@ -39862,8 +40188,16 @@ function step() {
   sfx.snailHop((to - 1) % 10);
   say(num(to));
   popNumber(to);
+  if (to >= G.goal) {   // a stop: the rest of the hops wait for the next round
+    G.left = 0;
+    hideNext();
+    setPhase('moving');
+    later(() => atStop(i), 700);
+    return;
+  }
   if (G.left > 0) {
-    if (G.phase === 'hop') { showNext(); armHint(); } else later(step, hopMs());
+    // (back to the start of the next row on the hundred board takes the snail a little longer)
+    if (G.phase === 'hop') { showNext(); armHint(); } else later(step, hopMs() + (G.n > 50 && to % 10 === 1 ? 260 : 0));
     return;
   }
   hideNext();
@@ -39911,6 +40245,45 @@ function arrived(i) {
   later(() => say(words(SAY.help, { s: 1 - i })), 2200);
   later(nextTurn, 2400);
 }
+// A snail at a stop on the way: a cheer, and the same help for the other as at the party.
+function atStop(i) {
+  if (!G) return;
+  save();
+  sfx.snailCheer();
+  const [x, y] = screenAt(E.snails[i].x, E.snails[i].y);
+  sparkle(x, y - 20, SPARKS, 10, 60);
+  hopIn(E.snails[i].el, E.snails[i].at);
+  say(words(SAY.rest, { s: i }));
+  if (home(1 - i)) { later(rested, 1600); return; }
+  later(() => say(words(SAY.help, { s: 1 - i })), 2200);
+  later(nextTurn, 2400);
+}
+// Both snails at the stop: this round ends with a picnic, and the next goes on from here.
+function rested() {
+  if (!G || G.phase === 'rest') return;
+  setPhase('rest');
+  clearTimeout(G.hintT);
+  hideHand();
+  hideNext();
+  save();
+  markTurn();
+  E.rest.show(SAY.picnic);
+  sfx.fanfare();
+  confetti(['#EF3E5C', '#FFFFFF', '#FFD447', '#FF8FBF', '#64B5F0']);
+  later(() => say(SAY.picnic), 300);
+  [0, 1].forEach((k) => later(() => hopIn(E.snails[k].el, E.snails[k].at), 400 + k * 200));
+}
+function carryOn() {
+  if (!G || G.phase !== 'rest') return;
+  hush();
+  E.rest.hide();
+  G.goal = goalAfter(levelOf(G.level), G.goal);
+  G.turn = 0;
+  G.roll = [];
+  G.said = -1;
+  save();
+  beginTurn(true);
+}
 function allHome() {
   if (!G || G.phase === 'done') return;
   setPhase('done');
@@ -39950,6 +40323,11 @@ function onDown(e) {
       const S = E.snails[i], gh = E.ghosts[i], r = gh.getBoundingClientRect(), b = E.stage.getBoundingClientRect();
       const onGhost = pt.x > r.left - b.left - 10 && pt.x < r.right - b.left + 10 && pt.y > r.top - b.top - 10 && pt.y < r.bottom - b.top + 10;
       if (onGhost || Math.hypot(pt.x - S.x, pt.y - (S.y - g.snail * 0.3)) < Math.max(g.snail * 0.6, 44)) { e.preventDefault(); sfx.pick(i * 3 + 2); go(i); return; }
+    }
+    // another square: the snails go where the dice say, so the two places they could land glow
+    for (let k = 1; k <= G.n; k++) {
+      const c = g.cell(k);
+      if (Math.abs(pt.x - c.x) < c.w / 2 && Math.abs(pt.y - c.y) < c.h / 2) { e.preventDefault(); sfx.oops(); nudgeGhosts(); return; }
     }
   }
 }
@@ -40009,8 +40387,7 @@ function hint() {
     showHand(q.x, q.y);
     if (G.hints <= 1) say(SAY.hop);
   } else if (G.phase === 'choose') {
-    const land = (i) => Math.min(G.n + 1, G.pos[i] + G.total);
-    let i = [0, 1].find((k) => G.specials[land(k)] === 'flower');
+    let i = [0, 1].find((k) => G.specials[landing(k)] === 'flower');
     if (i === undefined) i = G.pos[0] <= G.pos[1] ? 0 : 1;
     E.snails.forEach((s) => hopIn(s.el, s.at));
     showHand(E.snails[i].x, E.snails[i].y - g.snail * 0.3);
@@ -40064,18 +40441,25 @@ function relayout(fly) {
   if (G.phase === 'choose') placeGhosts();
   markTurn();
 }
+// The bar: one button for one player or two, showing which it is now, and a picture button for each track. They
+// are small enough upright for the game's name to fit beside them, in both languages.
 function renderTools() {
   if (!E) return;
   const lvl = G ? G.level : savedLevel(), pl = G ? G.players : savedPlayers();
   renderSizes(E.levels, LEVELS, lvl, (x) => `<svg viewBox="0 0 40 40" aria-hidden="true">${x.dice > 1
-    ? `<g transform="translate(1 8) scale(.24)">${dieSVG(x.n === 50 ? 3 : 2).replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(17 12) scale(.24)">${dieSVG(4).replace(/<\/?svg[^>]*>/g, '')}</g>`
+    ? `<g transform="translate(1 8) scale(.24)">${dieSVG(3).replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(17 12) scale(.24)">${dieSVG(4).replace(/<\/?svg[^>]*>/g, '')}</g>`
     : `<g transform="translate(4 4) scale(.32)">${dieSVG(x.faces).replace(/<\/?svg[^>]*>/g, '')}</g>`}</svg>`,
   (x) => tr(x.label), (n) => { hush(); saved.set('level', n); newGame(n, G ? G.players : savedPlayers()); });
-  renderSizes(E.players, PLAYERS, pl, (x) => playersIcon(x.n), (x) => tr(x.label), (n) => {
-    saved.set('players', n);
-    if (G) { G.players = n; save(); renderTools(); markTurn(); if (G.phase === 'roll') { clearTimeout(G.hintT); beginTurn(false); } }
-    else renderTools();
-  });
+  E.who.innerHTML = playersIcon(pl);
+  E.who.dataset.n = pl;
+  E.who.setAttribute('aria-pressed', String(pl === 2));
+  E.who.setAttribute('aria-label', tr(PLAYERS[1].label));
+  E.who.title = tr(PLAYERS[pl - 1].label);
+}
+function setPlayers(n) {
+  saved.set('players', n);
+  if (G) { G.players = n; save(); renderTools(); markTurn(); if (G.phase === 'roll') { clearTimeout(G.hintT); beginTurn(false); } }
+  else renderTools();
 }
 
 addGame({
@@ -40110,14 +40494,17 @@ addGame({
     #game-snail-parade .sp-ghost { position: absolute; z-index: 4; pointer-events: none; border-radius: 16px; box-sizing: border-box;
       border: 5px dashed var(--ring); box-shadow: 0 0 0 3px #FFFFFF, inset 0 0 0 3px #FFFFFF; animation: sp-glow 1.2s ease-in-out infinite; }
     @keyframes sp-glow { 50% { box-shadow: 0 0 0 6px #FFFFFF, inset 0 0 0 3px #FFFFFF, 0 0 18px 6px var(--ring); } }
+    #game-snail-parade .sp-ghost.nudge { border-color: #FFC83D; animation-duration: .4s; }
     #game-snail-parade .sp-next { position: absolute; z-index: 4; pointer-events: none; border-radius: 50%; box-sizing: border-box;
       border: 5px solid var(--ring); animation: sp-ping 1.2s ease-out infinite; }
     #game-snail-parade .sp-next.nudge { border-color: #FFC83D; animation-duration: .4s; }
     @keyframes sp-ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
     #game-snail-parade .sp-pop { position: absolute; z-index: 8; pointer-events: none; padding: .05em .35em; border-radius: .6em; background: #FFFFFF;
       color: #2A3350; box-shadow: 0 0 0 3px #2A3350; font: 800 24px/1.1 var(--font-display); transform: translate(-50%, 0); }
-    #game-snail-parade .sp-strip { position: absolute; left: 0; right: 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 4%;
+    #game-snail-parade .sp-strip { position: absolute; left: 0; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 4%;
       pointer-events: none; }
+    #game-snail-parade .sp-strip.side, #game-snail-parade .sp-strip.side .sp-dice-row { flex-direction: column; }
+    #game-snail-parade .sp-strip.side { gap: 3%; }
     #game-snail-parade .sp-face { position: relative; display: grid; place-items: center; border-radius: 50%; background: #FFFFFF; box-sizing: border-box;
       box-shadow: 0 0 0 3px #2A3350; opacity: .55; transition: opacity .3s ease, transform .3s ease; }
     #game-snail-parade .sp-face.on { opacity: 1; transform: scale(1.12); box-shadow: 0 0 0 3px #2A3350, 0 0 0 9px #FFC83D; }
@@ -40139,7 +40526,11 @@ addGame({
     #game-snail-parade .sp-sum b { color: #EF3E5C; }
     #game-snail-parade .sp-hand { position: absolute; left: 0; top: 0; z-index: 30; width: 0; height: 0; pointer-events: none; }
     #game-snail-parade .sp-hand svg { position: absolute; left: -24px; top: -5px; width: 62px; height: 82px; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
-    @media (max-width: 700px) { #game-snail-parade .game-tools .sizes { gap: 6px; } #game-snail-parade .tools .size { padding: 4px 8px 4px 4px; } }
+    #game-snail-parade .game-tools .sizes { gap: 6px; flex-wrap: nowrap; }
+    #game-snail-parade .tools .size { padding: 4px 9px 4px 4px; gap: 4px; }
+    #game-snail-parade .tools .size svg { width: 28px; height: 28px; }
+    #game-snail-parade .sp-who svg { width: 32px; height: 32px; }
+    @media (max-width: 560px) { #game-snail-parade .tools .size span { display: none; } #game-snail-parade .tools .size { padding: 4px 8px; } }
   `,
   sounds: {
     // the die tumbling: a few quick knocks
@@ -40204,17 +40595,19 @@ addGame({
     E.hand.hidden = true;
     E.hand.innerHTML = HAND;
     el.stage.append(E.hand);
-    E.players = document.createElement('div');
-    E.players.className = 'sizes';
-    E.players.setAttribute('role', 'radiogroup');
+    E.who = document.createElement('button');
+    E.who.type = 'button';
+    E.who.className = 'btn icon sp-who';
+    E.who.addEventListener('click', () => setPlayers((G ? G.players : savedPlayers()) === 2 ? 1 : 2));
     E.levels = document.createElement('div');
     E.levels.className = 'sizes';
     E.levels.setAttribute('role', 'radiogroup');
-    el.tools.append(E.players, E.levels);
+    el.tools.append(E.who, E.levels);
     E.done = donePanel(el.tray, [{ label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', primary: true, onClick: () => { if (G) newGame(G.level, G.players); } }]);
+    E.rest = donePanel(el.tray, [{ label: { en: 'Carry on', pt: 'Continuar' }, icon: 'arrow', primary: true, onClick: carryOn }]);
+    E.rest.el.classList.add('sp-rest');
     const labels = () => {
       renderTools();
-      E.players.setAttribute('aria-label', tr({ en: 'Players', pt: 'Jogadores' }));
       E.levels.setAttribute('aria-label', tr({ en: 'Track', pt: 'Percurso' }));
       E.dice.forEach((d) => d.setAttribute('aria-label', tr({ en: 'Roll the die', pt: 'Lançar o dado' })));
     };
@@ -40233,6 +40626,7 @@ addGame({
       renderTools();
       relayout(false);
       if (G.phase === 'done') E.done.show(SAY.all, false);
+      if (G.phase === 'rest') E.rest.show(SAY.picnic, false);
       waiting.forEach((fn) => { const t = { fn: () => { if (G) G.timers.delete(t); fn(); }, id: 0 }; t.id = setTimeout(t.fn, 300); G.timers.add(t); });
       armHint();
       return;
@@ -45483,19 +45877,35 @@ addGame({
 /* games/twin-paintings.js */
 (() => {
 // games/twin-paintings.js: Twin Paintings, spot the difference. Two copies of one of her paintings (or an easy picture,
-// painted), side by side, or one above the other when the iPad is upright. A few things differ: a part painted with
-// another of the picture's colours, a detail gone, a sticker added, taken off or swapped. A difference tapped on either
-// copy gets a ring of paint on both. On a small screen the copies take turns, and a big button flips between them.
+// painted), side by side, or one above the other when the iPad is upright. A few things differ: a thing painted with
+// another of the picture's colours, a thing gone, a detail gone, a sticker added, taken off or swapped. A difference
+// tapped on either copy gets a ring of paint on both. On a small screen the copies take turns, and a big button flips
+// between them. In the memory mode one copy shows for as long as she likes to look; she taps the eye, it turns over and
+// comes back with one to three things changed, and she taps what changed. Faces and skin never change.
 const store = gameStore('twin-paintings');
 
-// About ages 4, 5 and 6+. part: a part's share of the sheet (smallest and largest, in %) and its narrowest side; deco: a
+// About ages 4, 5 and 6+. part: a thing's share of the sheet (smallest and largest, in %) and its narrowest side; deco: a
 // detail's size (smallest and largest); stick: a sticker's longer side; base: stickers the same on both copies. Sizes are
-// in sheet units: the sheet is 100 x 100.
+// in sheet units: the sheet is 100 x 100. At 6+ the pictures are busier, and the colours change more softly.
 const LEVELS = [
-  { n: 4, shown: '4', part: [2.5, 32, 9], deco: [9, 34], stick: 25, base: 1 },
-  { n: 5, shown: '5', part: [1.1, 18, 5.5], deco: [4.5, 26], stick: 19, base: 2 },
-  { n: 6, shown: '6+', part: [0.35, 6.5, 3.2], deco: [2.6, 15], stick: 13, base: 2 },
+  { n: 4, shown: '4', need: 2, part: [2.5, 32, 9], deco: [9, 34], stick: 25, base: 1 },
+  { n: 5, shown: '5', need: 3, part: [1.1, 18, 5.5], deco: [4.5, 26], stick: 19, base: 2 },
+  { n: 6, shown: '6+', need: 6, part: [0.35, 4.5, 3], deco: [2.6, 13], stick: 12, base: 2, soft: true },
 ];
+// The memory mode at the same ages: one, two or three changes to find, which is about as much as she can hold in mind,
+// and bigger ones.
+const MEMORY = [
+  { n: 4, shown: '4', need: 1, part: [2.5, 32, 9], deco: [9, 34], stick: 25, base: 1 },
+  { n: 5, shown: '5', need: 2, part: [1.8, 24, 7], deco: [6, 30], stick: 21, base: 1 },
+  { n: 6, shown: '6+', need: 3, part: [1.1, 18, 5.5], deco: [4.5, 26], stick: 18, base: 2 },
+];
+const MODES = [{ n: 0, shown: '​' }, { n: 1, shown: '​' }];   // 0: two copies, 1: memory
+// Which pictures suit a round, by picture level (1 to 6): her own finished paintings within mine first, then any within
+// pool. Busier pictures at 6+; simple ones to remember.
+const PICK = {
+  twin: { 4: { mine: [1, 6], pool: [1, 2] }, 5: { mine: [1, 6], pool: [1, 2] }, 6: { mine: [3, 6], pool: [3, 4] } },
+  memory: { 4: { mine: [1, 2], pool: [1, 2] }, 5: { mine: [1, 3], pool: [1, 2] }, 6: { mine: [1, 4], pool: [2, 3] } },
+};
 const RINGS = ['#EF3E5C', '#2F9BD6', '#57C15A', '#FF8A33', '#8E5CE6', '#F2B705', '#FF5FA2'];
 const COUNT = {
   en: ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'],
@@ -45506,18 +45916,32 @@ const WORDS = {
     : { en: `Find ${COUNT.en[n - 1].toLowerCase()} differences!`, pt: `Encontra ${COUNT.pt[n - 1].toLowerCase()} diferenças!` }),
   first: { en: 'Tap what is different!', pt: 'Toca no que é diferente!' },
   count: (n) => ({ en: COUNT.en[n - 1] + '!', pt: COUNT.pt[n - 1] + '!' }),
-  done: { en: 'You found them all!', pt: 'Encontraste todas!' },
+  done: (n) => (n === 1 ? { en: 'You found it!', pt: 'Encontraste!' } : { en: 'You found them all!', pt: 'Encontraste todas!' }),
+  look: { en: 'Look carefully at the painting!', pt: 'Olha bem para a pintura!' },
+  lookFirst: { en: 'Look carefully at the painting! Then tap the eye.', pt: 'Olha bem para a pintura! Depois toca no olho.' },
+  changed: (n) => (n === 1 ? { en: 'Something changed! What is it?', pt: 'Uma coisa mudou! Qual foi?' }
+    : { en: `${COUNT.en[n - 1]} things changed! Find them!`, pt: `Mudaram ${COUNT.pt[n - 1].toLowerCase()} coisas! Encontra-as!` }),
   loading: { en: 'Getting the picture ready…', pt: 'A preparar a pintura…' },
   flip: { en: 'Show the other copy', pt: 'Mostrar a outra cópia' },
+  ready: { en: 'I have looked: hide the painting', pt: 'Já olhei: esconder a pintura' },
   copies: { en: 'Two copies of a painting', pt: 'Duas cópias de uma pintura' },
+  modes: [
+    { en: 'Two copies side by side', pt: 'Duas cópias lado a lado' },
+    { en: 'Remember the painting, then spot what changed', pt: 'Lembra-te da pintura e depois encontra o que mudou' },
+  ],
   level: [
     { en: 'Age 4: two big changes', pt: '4 anos: duas mudanças grandes' },
     { en: 'Age 5: three to five changes', pt: '5 anos: três a cinco mudanças' },
-    { en: 'Age 6 and up: six or seven small changes', pt: '6 anos ou mais: seis ou sete mudanças pequenas' },
+    { en: 'Age 6 and up: six or seven small changes, on busier paintings', pt: '6 anos ou mais: seis ou sete mudanças pequenas, em pinturas com mais coisas' },
+  ],
+  memoLevel: [
+    { en: 'Age 4: one change to remember', pt: '4 anos: uma mudança para lembrar' },
+    { en: 'Age 5: two changes to remember', pt: '5 anos: duas mudanças para lembrar' },
+    { en: 'Age 6 and up: three changes to remember', pt: '6 anos ou mais: três mudanças para lembrar' },
   ],
 };
 
-// A small seeded random number generator (mulberry32): a round is its picture, its level and its seed.
+// A small seeded random number generator (mulberry32): a round is its picture, its level, its mode and its seed.
 const seeded = (s) => () => {
   s = (s + 0x6D2B79F5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);
@@ -45535,9 +45959,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let G = null;  // the screen and what's on it
 let R = null;  // the round being played
 
-/* ---------- the changes ---------- */
+/* ---------- what a picture is made of ---------- */
 
-// The picture's parts: sections of one colour that touch, like a petal or a hat, with their size and neighbours' colours.
+// The picture's parts: sections of one colour that touch, like a petal or a hat, with their size, their neighbours'
+// colours and how much of their edge each colour shares; and, for each section, the part it belongs to.
 function partsOf(p) {
   const g = p.g, L = g.L, n = g.n, reg = g.reg, col = g.color, N = L * L, U = L / 100;
   const up = new Int32Array(n);
@@ -45552,7 +45977,7 @@ function partsOf(p) {
   const idx = new Int32Array(n).fill(-1), parts = [];
   for (let r = 0; r < n; r++) {
     const k = find(r);
-    if (idx[k] < 0) { idx[k] = parts.length; parts.push({ c: col[r], regions: [], area: 0, x0: L, y0: L, x1: -1, y1: -1, nb: new Set() }); }
+    if (idx[k] < 0) { idx[k] = parts.length; parts.push({ c: col[r], regions: [], area: 0, x0: L, y0: L, x1: -1, y1: -1, nb: new Set(), touch: new Map(), rim: 0 }); }
     idx[r] = idx[k];
     parts[idx[r]].regions.push(r);
   }
@@ -45566,13 +45991,177 @@ function partsOf(p) {
     for (const j of [x < L - 1 ? i + 1 : -1, i < N - L ? i + L : -1]) {
       if (j < 0) continue;
       const b = idx[reg[j]];
-      if (b !== a) { P.nb.add(parts[b].c); parts[b].nb.add(P.c); }
+      if (b === a) continue;
+      const Q = parts[b];
+      P.nb.add(Q.c);
+      Q.nb.add(P.c);
+      P.touch.set(Q.c, (P.touch.get(Q.c) || 0) + 1);
+      Q.touch.set(P.c, (Q.touch.get(P.c) || 0) + 1);
+      P.rim++;
+      Q.rim++;
     }
   }
-  return parts.map((P) => ({
-    ...P, share: (P.area / N) * 100, w: (P.x1 - P.x0 + 1) / U, h: (P.y1 - P.y0 + 1) / U,
-    x: (P.x0 + P.x1 + 1) / 2 / U, y: (P.y0 + P.y1 + 1) / 2 / U,
-  }));
+  return {
+    idx,
+    parts: parts.map((P, i) => ({
+      ...P, i, share: (P.area / N) * 100, w: (P.x1 - P.x0 + 1) / U, h: (P.y1 - P.y0 + 1) / U,
+      x: (P.x0 + P.x1 + 1) / 2 / U, y: (P.y0 + P.y1 + 1) / 2 / U,
+      // how many sides of the sheet it touches: two or more, and it's the background (the sky, the grass)
+      edges: (P.x0 === 0) + (P.y0 === 0) + (P.x1 === L - 1) + (P.y1 === L - 1),
+      cells: 0, own: [], ownCells: 0, thing: false, guard: false, skinish: false, under: -1,
+    })),
+  };
+}
+
+// The faces. Eyes are dark round details, with a shine or in a level pair of the same size, or short dark arcs in a level
+// pair (closed eyes). A face is the round patch from the eyes down to the mouth: { x, y, r }, in sheet units.
+function facesOf(p) {
+  const eyes = [], shines = [];
+  p.deco.forEach((s) => {
+    let b, c;
+    try { b = artBounds([{ deco: [s] }]); c = lum(hexRgb(s.c)); } catch (e) { return; }
+    if (!b.every(Number.isFinite)) return;
+    const w = b[2] - b[0], h = b[3] - b[1], x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
+    if (!s.l && c > 0.5) shines.push({ x, y, w });
+    if (c > 0.08 || Math.max(w, h) > 12 || Math.min(w, h) < 0.7) return;
+    if ((s.e || s.o) && !s.l) eyes.push({ x, y, s: Math.max(w, h), arc: false });
+    else if (s.l && s.l.length >= 6 && Math.max(w, h) <= 7) eyes.push({ x, y, s: Math.max(w, h), arc: true });
+  });
+  const faces = [], used = new Set();
+  eyes.forEach((a, i) => {
+    if (used.has(i)) return;
+    let best = -1, bd = Infinity;
+    eyes.forEach((b, k) => {
+      if (k === i || used.has(k) || a.arc !== b.arc) return;
+      const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      if (Math.max(a.s, b.s) > 1.35 * Math.min(a.s, b.s) || dy > Math.max(0.8, dx * 0.45) || dx < a.s * 1.05 || dx > a.s * 5.5 + 3) return;
+      const d = Math.hypot(dx, dy);
+      if (d < bd) { bd = d; best = k; }
+    });
+    if (best < 0) return;
+    used.add(i);
+    used.add(best);
+    const b = eyes[best];
+    faces.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + bd * 0.3, r: Math.max(bd, Math.max(a.s, b.s) * 2.2) });
+  });
+  // one eye, seen from the side, with its shine (a fish, a duck)
+  eyes.forEach((a, i) => {
+    if (used.has(i) || a.arc || !shines.some((q) => Math.abs(q.x - a.x) < a.s / 2 && Math.abs(q.y - a.y) < a.s / 2 && q.w < a.s)) return;
+    faces.push({ x: a.x, y: a.y, r: a.s * 2.2 });
+  });
+  return faces;
+}
+
+// Worked out once for each picture, as it's the same every round. Which parts are whole things a child would name (a hat,
+// a door, a flower), rather than a slice of a shaded shape or what's left of a background; which belong to a face or to
+// skin, and so never change; what's behind each thing, for when it's gone; and which details must stay.
+function study(p) {
+  if (G.study && G.study.p === p && G.study.g === p.g) return G.study;
+  const g = p.g, L = g.L, U = L / 100, sh = p.shapes, n = sh.length, GRID = 200;
+  const { parts, idx } = partsOf(p);
+  const partAt = (x, y) => parts[idx[g.reg[clamp(Math.floor(y * U), 0, L - 1) * L + clamp(Math.floor(x * U), 0, L - 1)]]];
+  // which shape is on top at each point of a grid two to a unit: a part made of shapes that all show in it, and mostly
+  // show, is a whole thing
+  sh.forEach(prepShape);
+  const rows = Array.from({ length: GRID }, () => []);
+  for (let k = n - 1; k >= 0; k--) {
+    const b = sh[k].bb;
+    for (let gy = Math.max(0, Math.floor(b[1] * 2)); gy <= Math.min(GRID - 1, Math.floor(b[3] * 2)); gy++) rows[gy].push(k);
+  }
+  const seen = new Int32Array(n), mine = new Map();
+  for (let gy = 0; gy < GRID; gy++) for (let gx = 0; gx < GRID; gx++) {
+    const x = (gx + 0.5) / 2, y = (gy + 0.5) / 2, P = partAt(x, y);
+    let top = -1;
+    for (const k of rows[gy]) if (contains(sh[k], x, y)) { top = k; break; }
+    P.cells++;
+    if (top < 0) continue;
+    seen[top]++;
+    const key = P.i * n + top;
+    mine.set(key, (mine.get(key) || 0) + 1);
+  }
+  for (const [key, c] of mine) {
+    const P = parts[Math.floor(key / n)], k = key % n;
+    if (!sh[k].band && c >= 0.8 * seen[k]) { P.own.push(k); P.ownCells += c; }
+  }
+  const fullArea = (s) => {
+    let f = 0;
+    const b = s.bb;
+    for (let gy = Math.max(0, Math.floor(b[1] * 2)); gy <= Math.min(GRID - 1, Math.ceil(b[3] * 2)); gy++)
+      for (let gx = Math.max(0, Math.floor(b[0] * 2)); gx <= Math.min(GRID - 1, Math.ceil(b[2] * 2)); gx++) if (contains(s, (gx + 0.5) / 2, (gy + 0.5) / 2)) f++;
+    return f;
+  };
+  parts.forEach((P) => {
+    if (!P.cells || P.ownCells < 0.85 * P.cells) return;
+    const full = P.own.reduce((t, k) => t + fullArea(sh[k]), 0), shows = P.own.reduce((t, k) => t + seen[k], 0);
+    P.thing = full > 0 && shows >= 0.45 * full;
+  });
+  // a face: the part that fills most of it, and the parts that sit mostly inside it (cheeks, a nose, the whites of the
+  // eyes); everything in the colour of the face or of a big part of it (a muzzle) is skin or fur
+  const faces = facesOf(p), skin = new Set();
+  faces.forEach((f) => {
+    const inside = new Map();
+    let all = 0;
+    for (let y = Math.max(0.25, f.y - f.r); y < Math.min(100, f.y + f.r); y += 0.5) for (let x = Math.max(0.25, f.x - f.r); x < Math.min(100, f.x + f.r); x += 0.5) {
+      if (Math.hypot(x - f.x, y - f.y) > f.r) continue;
+      const P = partAt(x, y);
+      inside.set(P, (inside.get(P) || 0) + 1);
+      all++;
+    }
+    let most = null, mn = 0;
+    for (const [P, c] of inside) {
+      if (c > mn) { mn = c; most = P; }
+      if (c < 0.35 * P.cells) continue;
+      P.guard = true;
+      if (c >= 0.15 * all && !P.edges) skin.add(P.c);
+    }
+    if (most) { most.guard = true; skin.add(most.c); }
+  });
+  // anything in the colour of skin, or close to it, stays as it is too (a sticker may cover it, if it's not a face)
+  const skinRgb = [...skin].map((c) => p.rgb[c]), skinLike = (c) => skinRgb.some((s) => cdist(s, c) < 60);
+  parts.forEach((P) => { P.guard = P.guard || skin.has(P.c); P.skinish = P.guard || skinLike(p.rgb[P.c]); });
+  // the colours of the backgrounds (the sky, the sea): a thing painted in one would look like a hole
+  const backRgb = parts.filter((P) => P.edges >= 2 && P.share >= 5).map((P) => p.rgb[P.c]);
+  const backLike = (c) => backRgb.some((s) => cdist(s, c) < 45);
+  // what's behind a thing: the shape under it, if it's one plain colour all round, not skin, and what the thing mostly
+  // touches (a cloud in the sky, a window in a wall; not boots under a coat, nor a crown with a jewel on it)
+  parts.forEach((P) => {
+    if (!P.thing || P.skinish) return;
+    const own = new Set(P.own), tally = new Map();
+    let all = 0;
+    for (let gy = Math.floor(P.y0 * 2 / U); gy <= Math.min(GRID - 1, Math.ceil((P.y1 + 1) * 2 / U)); gy++) for (let gx = Math.floor(P.x0 * 2 / U); gx <= Math.min(GRID - 1, Math.ceil((P.x1 + 1) * 2 / U)); gx++) {
+      const x = (gx + 0.5) / 2, y = (gy + 0.5) / 2;
+      if (partAt(x, y) !== P) continue;
+      let under = -1;
+      for (const k of rows[gy]) if (!own.has(k) && contains(sh[k], x, y)) { under = colorAt(sh[k], x, y); break; }
+      tally.set(under, (tally.get(under) || 0) + 1);
+      all++;
+    }
+    for (const [c, t] of tally) if (c >= 0 && c !== P.c && t >= 0.92 * all && (P.touch.get(c) || 0) >= 0.85 * P.rim && !skinLike(p.rgb[c])) P.under = c;
+  });
+  // details that stay: on or near a face (eyes, a mouth, whiskers), or on skin even in part
+  const boxes = p.deco.map((s) => { try { const b = artBounds([{ deco: [s] }]); return b.every(Number.isFinite) ? b : null; } catch (e) { return null; } });
+  const decoPart = boxes.map((b) => (b ? partAt((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) : null));
+  const onSkin = (s, b) => {
+    const d = { ...s };
+    prepShape(d);
+    for (let y = b[1]; y <= b[3]; y += Math.max(0.25, (b[3] - b[1]) / 8)) for (let x = b[0]; x <= b[2]; x += Math.max(0.25, (b[2] - b[0]) / 8)) if (contains(d, x, y) && partAt(x, y).skinish) return true;
+    return false;
+  };
+  const keepDeco = new Set();
+  boxes.forEach((b, j) => {
+    if (b && !faces.some((f) => Math.hypot((b[0] + b[2]) / 2 - f.x, (b[1] + b[3]) / 2 - f.y) < f.r * 1.35) && !onSkin(p.deco[j], b)) return;
+    keepDeco.add(j);
+  });
+  // whether a sticker of radius r at x, y would cover any face, skin, or a detail that stays
+  const clear = (x, y, r) => {
+    for (const j of keepDeco) { const b = boxes[j]; if (b && x + r > b[0] && x - r < b[2] && y + r > b[1] && y - r < b[3]) return false; }
+    for (let dy = -r; dy <= r; dy += r / 4) for (let dx = -r; dx <= r; dx += r / 4) {
+      if (dx * dx + dy * dy > r * r || x + dx < 0 || y + dy < 0 || x + dx >= 100 || y + dy >= 100) continue;
+      if (partAt(x + dx, y + dy).guard) return false;
+    }
+    return true;
+  };
+  return G.study = { p, g, parts, faces, skinLike, backLike, decoPart, keepDeco, clear, sides: null };
 }
 
 // The details drawn on top (eyes, whiskers, buttons), gathered into the groups that touch, like an eye and its shine.
@@ -45601,43 +46190,77 @@ function colourAt(p, x, y) {
   return p.rgb[g.color[g.reg[i]]];
 }
 
+/* ---------- the changes ---------- */
+
 // The round's changes, from its seed: what differs (diffs, each with the ring that marks it), and what each copy shows.
-function plan(p, level, seed) {
-  const lv = LEVELS.find((x) => x.n === level) || LEVELS[0], rnd = seeded(seed), pick = (a) => a[(rnd() * a.length) | 0];
+// In the memory mode copy 0 is the painting before it hides, and copy 1 after.
+function plan(p, level, seed, mode) {
+  const memo = mode === 'memory', list = memo ? MEMORY : LEVELS, lv = list.find((x) => x.n === level) || list[0];
+  const rnd = seeded(seed), pick = (a) => a[(rnd() * a.length) | 0];
   const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const S = study(p);
   const taken = [];  // rings already used: nothing else goes there
   const free = (x, y, r) => taken.every((q) => Math.hypot(q.x - x, q.y - y) >= (q.r + r) * 0.85);
-  const diffs = [], over = [new Map(), new Map()], off = [new Set(), new Set()], sticks = [[], []];
+  const diffs = [], over = [new Map(), new Map()], off = [new Set(), new Set()], sticks = [[], []], gone = [new Set(), new Set()];
   const side = () => (rnd() < 0.5 ? 0 : 1);
   const add = (d) => { diffs.push(d); taken.push(d); return true; };
+  const ringOf = (P) => {
+    const lo = level === 4 ? 9 : 6, big = Math.max(P.w, P.h) * 0.55 + 2.5;
+    const rx = Math.max(lo, P.w * 0.55 + 2.5, big * 0.6), ry = Math.max(lo, P.h * 0.55 + 2.5, big * 0.6);
+    return { x: P.x, y: P.y, rx, ry, r: Math.max(rx, ry) };
+  };
+  // what may change, for sizes q: whole things (never a face, skin or the background), and details away from faces
+  let C;
+  const choices = (q) => {
+    const fits = (P) => P.thing && !P.skinish && P.edges < 2 && P.share >= q.part[0] && P.share <= q.part[1] && Math.min(P.w, P.h) >= q.part[2];
+    const parts = mix(S.parts.filter(fits)), things = mix(S.parts.filter((P) => fits(P) && P.under >= 0));
+    if (level === 4) { parts.sort((a, b) => b.area - a.area).splice(6); things.sort((a, b) => b.area - a.area).splice(6); }
+    const groups = mix(decoGroups(p).filter((gr) => gr.size >= q.deco[0] && gr.size <= q.deco[1] && !gr.items.some((j) => S.keepDeco.has(j))));
+    return { parts, things, groups, stick: q.stick };
+  };
+  C = choices(lv);
 
-  // a part painted with another of the picture's colours: one that looks clearly different, in lightness too
-  const parts = mix(partsOf(p).filter((P) => P.share >= lv.part[0] && P.share <= lv.part[1] && Math.min(P.w, P.h) >= lv.part[2]));
-  if (level === 4) parts.sort((a, b) => b.area - a.area).splice(6);
+  // a thing painted with another of the picture's colours: one that looks clearly different, in lightness too; never a
+  // skin colour, the background's, or the colour of something it touches (it would melt into it); at 6+ a softer change
   const newColour = (P) => {
     const c0 = p.rgb[P.c];
-    const opts = p.rgb.map((c, j) => ({ j, q: j === P.c ? -1 : cdist(c0, c) + 280 * Math.abs(lum(c0) - lum(c)) - (P.nb.has(j) ? 90 : 0) }))
-      .filter((o) => o.q >= 170).sort((a, b) => b.q - a.q);
-    return opts.length ? p.colors[pick(opts.slice(0, 3)).j] : null;
+    const opts = p.rgb.map((c, j) => ({ j, q: j === P.c || P.nb.has(j) || S.skinLike(c) || S.backLike(c) ? -1 : cdist(c0, c) + 280 * Math.abs(lum(c0) - lum(c)) }))
+      .filter((o) => o.q >= 170);
+    if (!opts.length) return null;
+    if (lv.soft) {
+      const soft = opts.filter((o) => o.q <= 330);
+      return p.colors[(soft.length ? pick(soft) : opts.sort((a, b) => a.q - b.q)[0]).j];
+    }
+    return p.colors[pick(opts.sort((a, b) => b.q - a.q).slice(0, 3)).j];
   };
   const tryPart = () => {
-    while (parts.length) {
-      const P = parts.shift(), lo = level === 4 ? 9 : 6, big = Math.max(P.w, P.h) * 0.55 + 2.5;
-      const rx = Math.max(lo, P.w * 0.55 + 2.5, big * 0.6), ry = Math.max(lo, P.h * 0.55 + 2.5, big * 0.6), r = Math.max(rx, ry);
-      if (!free(P.x, P.y, r)) continue;
+    while (C.parts.length) {
+      const P = C.parts.shift(), ring = ringOf(P);
+      if (!free(P.x, P.y, ring.r)) continue;
       const hex = newColour(P);
       if (!hex) continue;
       const k = side();
       P.regions.forEach((q) => over[k].set(q, hex));
-      return add({ t: 'part', k, x: P.x, y: P.y, r, rx, ry, set: new Set(P.regions) });
+      return add({ t: 'part', k, ...ring, set: new Set(P.regions) });
+    }
+    return false;
+  };
+  // a thing gone: painted over with what's behind it, with its outline and its details
+  const tryGone = () => {
+    while (C.things.length) {
+      const P = C.things.shift(), ring = ringOf(P);
+      if (!free(P.x, P.y, ring.r)) continue;
+      const k = memo ? 1 : side(), hex = p.colors[P.under];
+      P.regions.forEach((q) => { over[k].set(q, hex); gone[k].add(q); });
+      S.decoPart.forEach((Q, j) => { if (Q === P) off[k].add(j); });
+      return add({ t: 'gone', k, ...ring, set: new Set(P.regions) });
     }
     return false;
   };
   // a detail gone: big enough to notice, and in a colour that stands out from what's under it
-  const groups = mix(decoGroups(p).filter((gr) => gr.size >= lv.deco[0] && gr.size <= lv.deco[1]));
   const tryDeco = () => {
-    while (groups.length) {
-      const gr = groups.shift(), r = Math.max(5.5, gr.size * 0.6 + 2.5), rx = Math.max(5.5, r * 0.6, (gr.x1 - gr.x0) * 0.6 + 2.5), ry = Math.max(5.5, r * 0.6, (gr.y1 - gr.y0) * 0.6 + 2.5);
+    while (C.groups.length) {
+      const gr = C.groups.shift(), r = Math.max(5.5, gr.size * 0.6 + 2.5), rx = Math.max(5.5, r * 0.6, (gr.x1 - gr.x0) * 0.6 + 2.5), ry = Math.max(5.5, r * 0.6, (gr.y1 - gr.y0) * 0.6 + 2.5);
       if (!free(gr.x, gr.y, r)) continue;
       let c;
       try { c = hexRgb(p.deco[gr.main].c); } catch (e) { continue; }
@@ -45648,13 +46271,14 @@ function plan(p, level, seed) {
     }
     return false;
   };
-  // stickers: put on one copy only, or swapped for another on one copy
+  // stickers: put on one copy only, or swapped for another on one copy; never over a face or skin
   const ids = mix([...STICKS.keys()]);
   const spot = (s) => {
     const r = s * 0.6;
     let best = null, bq = -Infinity;
     for (let t = 0; t < 60; t++) {
       const x = r * 0.75 + rnd() * (100 - r * 1.5), y = r * 0.75 + rnd() * (100 - r * 1.5);
+      if (!S.clear(x, y, s * 0.62 + 2)) continue;
       let q = 200;
       taken.forEach((o) => { q = Math.min(q, Math.hypot(o.x - x, o.y - y) - (o.r + r) * 0.85); });
       if (q > bq) { bq = q; best = { x, y, r }; }
@@ -45663,23 +46287,31 @@ function plan(p, level, seed) {
   };
   const sticker = (s, at) => ({ id: ids.pop(), x: at.x, y: at.y, s, rot: Math.round((rnd() - 0.5) * 30), f: rnd() < 0.3 });
   const tryStick = (swap) => {
-    const s = lv.stick * (0.9 + rnd() * 0.2), at = spot(s);
+    const s = C.stick * (0.9 + rnd() * 0.2), at = spot(s);
     if (!at || ids.length < 2) return false;
     const k = side(), a = sticker(s, at);
     sticks[k].push(a);
     if (swap) sticks[1 - k].push({ ...a, id: ids.pop() });
     return add({ t: swap ? 'swap' : 'add', k, x: at.x, y: at.y, r: at.r });
   };
-  const TRY = { part: tryPart, deco: tryDeco, add: () => tryStick(false), swap: () => tryStick(true) };
-  const NEXT = { part: ['deco', 'add'], deco: ['part', 'add'], add: [], swap: ['add'] };
+  const TRY = { part: tryPart, gone: tryGone, deco: tryDeco, add: () => tryStick(false), swap: () => tryStick(true) };
+  const NEXT = { part: ['gone', 'deco', 'add'], gone: ['part', 'deco', 'add'], deco: ['part', 'gone', 'add'], add: [], swap: ['add'] };
 
   let want;
-  if (level === 4) want = pick([['part', 'add'], ['part', 'add'], ['part', 'part'], ['part', 'deco'], ['deco', 'add']]);
-  else if (level === 5) want = ['swap', 'part', ...mix(['deco', 'part', 'add']), 'deco'].slice(0, pick([3, 4, 4, 5]));
-  else want = ['swap', 'add', 'part', 'part', 'deco', 'deco', 'part'].slice(0, pick([6, 7]));
-  // the parts and details have their places; the stickers find room around them
-  const order = (t) => (t === 'part' || t === 'deco' ? 0 : 1);
+  if (memo) want = mix(level === 4 ? ['part', 'gone', 'add'] : level === 5 ? ['part', 'gone', 'add', 'deco'] : ['part', 'gone', 'add', 'swap', 'deco']).slice(0, lv.need);
+  else if (level === 4) want = pick([['part', 'add'], ['part', 'add'], ['part', 'part'], ['part', 'deco'], ['deco', 'add'], ['gone', 'add'], ['part', 'gone']]);
+  else if (level === 5) want = ['swap', 'part', ...mix(['deco', 'part', 'add', 'gone']), 'deco'].slice(0, pick([3, 4, 4, 5]));
+  else want = ['swap', 'add', 'part', 'gone', 'part', 'deco', 'deco', 'part'].slice(0, pick([6, 7]));
+  // the things and details have their places; the stickers find room around them
+  const order = (t) => (t === 'add' || t === 'swap' ? 1 : 0);
   want.sort((a, b) => order(a) - order(b)).forEach((t) => { if (!TRY[t]()) NEXT[t].some((u) => TRY[u]()); });
+  // a picture with little to change (a face that fills it): smaller things and stickers will do
+  if (diffs.length < lv.need) {
+    C = choices({ part: [0.35, Math.max(lv.part[1], 18), 3], deco: [2.6, 34], stick: lv.stick * 0.75 });
+    for (const t of ['part', 'gone', 'add', 'deco', 'part', 'add', 'gone', 'add']) if (diffs.length < lv.need) TRY[t]();
+    C.stick = lv.stick * 0.5;
+    for (let i = 0; i < 4 && diffs.length < lv.need; i++) TRY.add();
+  }
   // a sticker or two the same on both copies, to make the swaps fair
   for (let i = 0; i < lv.base; i++) {
     const s = lv.stick * (0.85 + rnd() * 0.2), at = spot(s);
@@ -45696,7 +46328,7 @@ function plan(p, level, seed) {
     d.ring = ringPath(d.x, d.y, d.rx, d.ry, seeded(seed + 7919 * (i + 1)));
     d.colour = RINGS[(i + (seed % 3)) % RINGS.length];
   });
-  return { diffs, over, off, sticks };
+  return { diffs, over, off, sticks, gone };
 }
 
 // A loop of paint round a spot, a little more than once round, a little tilted and wobbly, as a hand would draw it.
@@ -45732,7 +46364,7 @@ function drawCopy(k) {
   }
   c.strokeStyle = LINE;
   c.lineWidth = Math.max(1.4, Math.min(2.6, S / 290)) / u;
-  c.stroke(geo.bold);
+  c.stroke(R.gone[k].size ? outlines(k) : geo.bold);
   c.scale(U, U);
   geo.deco.forEach((d, j) => {
     if (off.has(j)) return;
@@ -45743,6 +46375,22 @@ function drawCopy(k) {
   });
   c.restore();
   R.sticks[k].forEach((st) => drawSticker(c, st, S));
+}
+// The outlines of copy k without the ones round a thing that's gone: where both sides are now the same colour.
+function outlines(k) {
+  const p = R.p, g = p.g, geo = geometry(p), S = study(p), over = R.over[k], gone = R.gone[k];
+  if (!S.sides) {
+    S.sides = new Int32Array(geo.chains.length * 2).fill(-1);
+    geo.edges.forEach((list, r) => list.forEach((ci) => { S.sides[ci * 2 + (S.sides[ci * 2] < 0 ? 0 : 1)] = r; }));
+  }
+  const colour = (r) => (r < 0 ? '' : over.get(r) || p.colors[g.color[r]]), path = new Path2D();
+  geo.chains.forEach((ch, ci) => {
+    if (ch.kind !== 2) return;
+    const a = S.sides[ci * 2], b = S.sides[ci * 2 + 1];
+    if ((gone.has(a) || gone.has(b)) && colour(a) === colour(b)) return;
+    addPts(path, ch.pts, ch.closed);
+  });
+  return path;
 }
 // A sticker stuck on a copy, with its white edge and a soft shadow.
 function drawSticker(c, st, S) {
@@ -45766,7 +46414,7 @@ function drawRings() {
   G.sheets.forEach((sh) => {
     sh.marks.innerHTML = R.diffs.map((d, i) => {
       const w = clamp(1.25 + Math.min(d.rx, d.ry) * 0.05, 1.4, 2.6);
-      return `<g class="tp-ring${R.found.has(i) ? ' on' : ''}" data-i="${i}"><path class="o" d="${d.ring}" pathLength="100" stroke-width="${(w + 1.1).toFixed(2)}"/>` +
+      return `<g class="tp-ring${R.found.has(i) ? ' on' : ''}" data-i="${i}" data-t="${d.t}"><path class="o" d="${d.ring}" pathLength="100" stroke-width="${(w + 1.1).toFixed(2)}"/>` +
         `<path class="c" d="${d.ring}" pathLength="100" stroke="${d.colour}" stroke-width="${w.toFixed(2)}"/></g>`;
     }).join('');
   });
@@ -45778,38 +46426,51 @@ function drawPips() {
   G.pips.hidden = !n || R.done;
 }
 
-/* ---------- laying out: two copies when they fit, else one at a time with a button to flip ---------- */
+/* ---------- laying out: two copies when they fit, else one at a time with a button to flip; one in the memory mode ---------- */
 
 function layout() {
   if (!G || !G.shown) return;
-  const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
+  const st = G.el.stage, memo = !!R && R.mode === 'memory' && !R.done;
+  // upright, the stars stand beside the copies instead of under them, so the copies can be bigger
+  const beside = !!R && R.mode === 'twin' && !R.done && innerHeight > innerWidth * 1.1 && innerWidth >= 600;
+  if (beside !== G.beside) {
+    G.beside = beside;
+    G.pips.classList.toggle('beside', beside);
+    if (beside) st.append(G.pips); else G.el.tray.prepend(G.pips);
+  }
+  const W = st.clientWidth, H = st.clientHeight;
   if (W < 80 || H < 80) return;
   stopHand();
-  const m = 10, pad = Math.round(clamp(Math.min(W, H) * 0.014, 6, 12)), gap = Math.round(clamp(Math.min(W, H) * 0.03, 12, 28)), fd = 84;
+  const m = 10, pad = Math.round(clamp(Math.min(W, H) * 0.014, 6, 12)), gap = Math.round(clamp(Math.min(W, H) * 0.03, 12, 28));
+  const sgap = beside ? 14 : gap, fd = memo ? 104 : 84, btn = memo ? 96 : 84, room = beside ? 2 * 62 : 0;
   const side = Math.min((W - 2 * m - gap) / 2, H - 2 * m) - 2 * pad;
-  const stack = Math.min(W - 2 * m, (H - 2 * m - gap) / 2) - 2 * pad;
+  const stack = Math.min(W - 2 * m - room, (H - 2 * m - sgap) / 2) - 2 * pad;
   const wide = W >= H;
   const single = (wide ? Math.min(W - 2 * m - fd - gap, H - 2 * m) : Math.min(W - 2 * m, H - 2 * m - fd - gap)) - 2 * pad;
   const pair = Math.max(side, stack);
-  G.mode = pair < 280 && single >= pair * 1.25 ? 'single' : 'pair';
-  const S = Math.floor(Math.min(760, G.mode === 'pair' ? pair : single)), B = S + 2 * pad;
+  G.view = memo ? 'memo' : pair < 280 && single >= pair * 1.25 ? 'single' : 'pair';
+  const S = Math.floor(Math.min(G.view === 'memo' ? 900 : 760, G.view === 'pair' ? pair : single)), B = S + 2 * pad;
   let at;
-  if (G.mode === 'pair' && side >= stack) {
+  if (G.view === 'pair' && side >= stack) {
     const x0 = Math.round((W - 2 * B - gap) / 2), y0 = Math.round((H - B) / 2);
     at = [[x0, y0], [x0 + B + gap, y0]];
-  } else if (G.mode === 'pair') {
-    const x0 = Math.round((W - B) / 2), y0 = Math.round((H - 2 * B - gap) / 2);
-    at = [[x0, y0], [x0, y0 + B + gap]];
+  } else if (G.view === 'pair') {
+    // the copies and the stars beside them, centred together
+    const x0 = Math.round((W - B - room / 2) / 2), y0 = Math.round((H - 2 * B - sgap) / 2);
+    at = [[x0, y0], [x0, y0 + B + sgap]];
+    if (beside) G.pips.style.translate = `${x0 + B + room / 4}px ${Math.round(H / 2)}px`;
   } else {
     const x0 = Math.round(wide ? (W - B - gap - fd) / 2 : (W - B) / 2), y0 = Math.round(wide ? (H - B) / 2 : (H - B - gap - fd) / 2);
     at = [[x0, y0], [x0, y0]];
-    G.flip.style.transform = wide ? `translate(${x0 + B + gap}px, ${Math.round((H - fd) / 2)}px)` : `translate(${Math.round((W - fd) / 2)}px, ${y0 + B + gap}px)`;
+    const b = G.view === 'memo' ? G.readyBtn : G.flip;
+    b.style.translate = wide ? `${x0 + B + gap + Math.round((fd - btn) / 2)}px ${Math.round((H - btn) / 2)}px` : `${Math.round((W - btn) / 2)}px ${y0 + B + gap + Math.round((fd - btn) / 2)}px`;
   }
-  G.flip.hidden = G.mode !== 'single' || !R || !R.ready;
+  G.flip.hidden = G.view !== 'single' || !R || !R.ready;
+  G.readyBtn.hidden = G.view !== 'memo' || !R || !R.ready || R.phase !== 'look';
   G.sheets.forEach((sh, k) => {
     sh.w.style.setProperty('--pad', pad + 'px');
-    sh.w.style.transform = `translate(${at[k][0]}px, ${at[k][1]}px)`;
-    sh.marks.style.width = sh.marks.style.height = sh.glow.style.width = sh.glow.style.height = S + 'px';
+    sh.w.style.translate = `${at[k][0]}px ${at[k][1]}px`;
+    for (const e of [sh.marks, sh.glow, sh.back]) e.style.width = e.style.height = S + 'px';
   });
   G.pad = pad;
   showSide();
@@ -45822,26 +46483,108 @@ function layout() {
     drawCopy(1);
   }
 }
-// Which copies show: both, or the one she flipped to.
+// Which copies show: both; the one she flipped to; or, in the memory mode, the painting before or after it hides.
 function showSide() {
-  G.sheets.forEach((sh, k) => sh.w.classList.toggle('away', G.mode === 'single' && k !== G.side));
+  const shows = (k) => (G.view === 'pair' ? true : G.view === 'memo' ? k === G.memoSide : k === G.side);
+  G.sheets.forEach((sh, k) => sh.w.classList.toggle('away', !shows(k)));
   G.flip.querySelectorAll('.tp-dots i').forEach((d, k) => d.classList.toggle('on', k === G.side));
 }
 function flipCopies() {
-  if (!G || G.mode !== 'single' || !R || !R.ready) return;
+  if (!G || G.view !== 'single' || !R || !R.ready) return;
   G.side ^= 1;
   sfx.flip(G.side === 1);
   showSide();
-  const sh = G.sheets[G.side].w;
-  if (!REDUCED) sh.animate([{ transform: `${sh.style.transform} perspective(900px) rotateY(80deg)` }, { transform: sh.style.transform }], { duration: 260, easing: 'ease-out' });
+  if (!REDUCED) G.sheets[G.side].w.animate([{ transform: 'perspective(900px) rotateY(80deg)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
   armHint();
+}
+
+/* ---------- the memory mode: look, it turns over, it comes back changed ---------- */
+
+// A copy turned edge-on and back, as a card turns over: halfway, swap() changes what shows; then done().
+function turnOver(swap, done) {
+  stopTurn();
+  if (REDUCED) { swap(); G.turnOff = setTimeout(done, 200); return; }
+  const turn = (sh, a, b, easing) => sh.w.animate([{ transform: `perspective(900px) rotateY(${a}deg)` }, { transform: `perspective(900px) rotateY(${b}deg)` }], { duration: 210, easing, fill: 'forwards' });
+  const first = turn(G.sheets[G.memoSide], 0, 90, 'ease-in');
+  G.turn = first;
+  first.onfinish = () => {
+    swap();
+    const back = turn(G.sheets[G.memoSide], -90, 0, 'ease-out');
+    first.cancel();
+    G.turn = back;
+    back.onfinish = () => { back.cancel(); G.turn = null; done(); };
+  };
+}
+function stopTurn() {
+  clearTimeout(G.turnOff);
+  clearTimeout(G.hold);
+  if (G.turn) { G.turn.onfinish = null; G.turn.cancel(); G.turn = null; }
+}
+// She's done looking: the painting turns over, something changes while it's turned, and it turns back.
+function hidePainting() {
+  if (!R || !R.ready || R.done || R.mode !== 'memory' || R.phase !== 'look') return;
+  R.phase = 'hide';
+  G.el.stage.dataset.phase = 'hide';
+  if (!store.get('taughtReady', false)) store.set('taughtReady', true);
+  clearTimeout(G.timer);
+  clearTimeout(G.demoTimer);
+  stopHand();
+  clearHints();
+  hush();
+  G.readyBtn.classList.remove('nudge');
+  G.readyBtn.classList.add('shut');
+  sfx.flip(false);
+  turnOver(() => {
+    G.memoSide = 1;
+    G.sheets[1].back.hidden = false;
+    showSide();
+  }, () => {
+    G.readyBtn.hidden = true;
+    sfx.magic();
+    G.hold = setTimeout(() => {
+      sfx.flip(true);
+      turnOver(() => { G.sheets[1].back.hidden = true; }, showChanged);
+    }, 1100);
+  });
+}
+// The painting is back, changed: now she finds what changed.
+function showChanged() {
+  if (!G.shown || !R || R.mode !== 'memory' || R.done) return;
+  R.phase = 'spot';
+  G.el.stage.dataset.phase = 'spot';
+  say(WORDS.changed(R.diffs.length - R.found.size));
+  clearTimeout(G.demoTimer);
+  if (!store.get('taught', false) && !R.found.size) G.demoTimer = setTimeout(demo, 1800);
+  armHint();
+}
+// While she looks: after a while the eye button gently pulses, and the first time a hand shows her to tap it.
+function armLook() {
+  clearTimeout(G.timer);
+  if (!R || !R.ready || R.done || R.phase !== 'look' || !G.shown) return;
+  const taught = store.get('taughtReady', false);
+  G.timer = setTimeout(() => {
+    nudgeReady();
+    if (!taught) handTo(G.readyBtn);
+    G.timer = setTimeout(nudgeReady, 20000);
+  }, taught ? 12000 : 5000);
+}
+function nudgeReady() {
+  if (!G.shown || !R || R.phase !== 'look' || REDUCED) return;
+  G.readyBtn.classList.remove('nudge');
+  void G.readyBtn.offsetWidth;
+  G.readyBtn.classList.add('nudge');
 }
 
 /* ---------- playing ---------- */
 
 const visibleSheets = () => G.sheets.filter((sh) => !sh.w.classList.contains('away'));
 function onDown(e) {
-  if (!R || !R.ready || R.done || e.target.closest('.tp-flip') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!R || !R.ready || R.done || e.target.closest('.tp-flip, .tp-ready') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (R.mode === 'memory' && R.phase !== 'spot') {
+    // while she's looking, a tap on the painting points her to the eye
+    if (R.phase === 'look' && e.target.closest('.tp-sheet')) nudgeReady();
+    return;
+  }
   let k = -1, ux = 0, uy = 0;
   for (const sh of visibleSheets()) {
     const b = sh.cv.getBoundingClientRect();
@@ -45860,7 +46603,7 @@ function onDown(e) {
   if (i < 0) { tapMark(k, ux, uy); return; }
   found(i);
 }
-// The change at a point of the sheet: inside its ring, a little outside it, or on the part it repainted.
+// The change at a point of the sheet: inside its ring, a little outside it, or on the thing it repainted.
 function hitAt(ux, uy) {
   let best = -1, bq = Infinity;
   R.diffs.forEach((d, i) => {
@@ -45917,23 +46660,30 @@ function finish() {
   sfx.fanfare();
   confetti(R.p.colors);
   showDone(true);
-  setTimeout(() => { if (G.shown && R && R.done) say(WORDS.done); }, 500);
+  setTimeout(() => { if (G.shown && R && R.done) say(WORDS.done(R.diffs.length)); }, 500);
 }
+// The end: the well-done panel; in the memory mode the painting before it hid comes back beside the one after, both
+// ringed, to see what changed.
 function showDone(fresh) {
   G.pips.hidden = true;
-  G.done.show(WORDS.done, fresh);
+  G.done.show(WORDS.done(R.diffs.length), fresh);
   G.el.stage.dataset.state = 'done';
+  G.el.stage.dataset.phase = 'done';
+  if (R.mode !== 'memory') return;
+  G.readyBtn.hidden = true;
+  layout();
+  if (fresh && !REDUCED) G.sheets[0].w.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
 }
 
 /* ---------- hints: a ring of light where a change is, after a quiet spell; at first a hand shows what to do ---------- */
 
 function armHint() {
   clearTimeout(G.timer);
-  if (!R || !R.ready || R.done || !G.shown) return;
+  if (!R || !R.ready || R.done || !G.shown || (R.mode === 'memory' && R.phase !== 'spot')) return;
   G.timer = setTimeout(hint, G.idle ? 16000 : R.level === 4 ? 10000 : 13000);
 }
 function hint() {
-  if (!G.shown || !R || !R.ready || R.done) return;
+  if (!G.shown || !R || !R.ready || R.done || (R.mode === 'memory' && R.phase !== 'spot')) return;
   const left = R.diffs.map((_, i) => i).filter((i) => !R.found.has(i));
   if (!left.length) return;
   const d = R.diffs[left[(Math.random() * left.length) | 0]];
@@ -45971,16 +46721,24 @@ function clearHints() {
 }
 // The first time: a hand glides to a change and taps it, and the change glows.
 function demo() {
-  if (!G.shown || !R || !R.ready || R.done || R.found.size || store.get('taught', false)) return;
+  if (!G.shown || !R || !R.ready || R.done || R.found.size || store.get('taught', false) || (R.mode === 'memory' && R.phase !== 'spot')) return;
   const i = R.diffs.findIndex((_, j) => !R.found.has(j));
   if (i < 0) return;
-  const d = R.diffs[i], sh = G.sheets[G.mode === 'single' ? G.side : d.k], stB = G.el.stage.getBoundingClientRect(), b = sh.cv.getBoundingClientRect();
-  const tx = b.left - stB.left + (d.x / 100) * b.width, ty = b.top - stB.top + (d.y / 100) * b.height;
+  const d = R.diffs[i], sh = G.sheets[G.view === 'single' ? G.side : G.view === 'memo' ? G.memoSide : d.k], b = sh.cv.getBoundingClientRect();
+  showHint(d.x, d.y, Math.min(d.rx, d.ry) * 0.6 + Math.max(d.rx, d.ry) * 0.5 + 2, false);
+  handTo(null, b.left + (d.x / 100) * b.width, b.top + (d.y / 100) * b.height);
+}
+// A hand glides to a button (or a point on the screen) and taps it twice.
+function handTo(el, cx, cy) {
+  if (!G.shown) return;
+  stopHand();
+  const stB = G.el.stage.getBoundingClientRect();
+  if (el) { const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  const tx = cx - stB.left, ty = cy - stB.top;
   const hand = G.hand, at = (x, y, s = 1) => `translate(${(x - 30).toFixed(1)}px, ${(y - 3).toFixed(1)}px) scale(${s})`;
   hand.hidden = false;
-  showHint(d.x, d.y, Math.min(d.rx, d.ry) * 0.6 + Math.max(d.rx, d.ry) * 0.5 + 2, false);
   if (REDUCED) { hand.style.transform = at(tx, ty); G.handOff = setTimeout(stopHand, 2600); return; }
-  const fx = tx + 90, fy = Math.min(G.el.stage.clientHeight - 40, ty + 150);
+  const fx = tx + (tx + 120 < G.el.stage.clientWidth ? 90 : -90), fy = Math.min(G.el.stage.clientHeight - 40, ty + 150);
   G.handAnim = hand.animate([
     { transform: at(fx, fy), opacity: 0 },
     { transform: at(fx, fy), opacity: 1, offset: 0.12 },
@@ -46003,39 +46761,48 @@ function stopHand() {
 /* ---------- rounds ---------- */
 
 const level = () => { const n = store.get('level', 4); return LEVELS.some((x) => x.n === n) ? n : 4; };
-const save = () => { if (R) store.set('round', { pic: R.p.id, level: R.level, seed: R.seed, found: [...R.found], done: R.done }); };
+const mode = () => (store.get('mode', 'twin') === 'memory' ? 'memory' : 'twin');
+const save = () => { if (R) store.set('round', { pic: R.p.id, level: R.level, mode: R.mode, seed: R.seed, found: [...R.found], done: R.done, pinned: R.pinned }); };
 // A round saved before, if it can be played: anything missing or malformed means a new one.
 function restore() {
   const s = store.get('round', null);
   if (!s || typeof s !== 'object' || Array.isArray(s) || s.done === true) return null;
   const p = typeof s.pic === 'string' && PICS.find((q) => q.id === s.pic);
-  if (!p || !LEVELS.some((x) => x.n === s.level) || !Number.isInteger(s.seed)) return null;
+  if (!p || !LEVELS.some((x) => x.n === s.level) || !Number.isInteger(s.seed) || (s.mode || 'twin') !== mode()) return null;
   const found = Array.isArray(s.found) ? s.found.filter((i) => Number.isInteger(i) && i >= 0 && i < 12) : [];
-  return { p, level: s.level, seed: s.seed, found };
+  return { p, level: s.level, seed: s.seed, found, pinned: s.pinned === true };
 }
-// Her own finished paintings first, then the easy pictures, not the ones played lately.
-function nextPicture(not) {
+// Whether a picture suits the level and mode: her own finished paintings within one range, the others within another.
+function suits(p, lvl, md) {
+  const want = PICK[md][lvl] || PICK.twin[4], [a, b] = isFinished(p) ? want.mine : want.pool;
+  return p.level >= a && p.level <= b;
+}
+// Her own finished paintings first, then the pictures that suit, not the ones played lately.
+function nextPicture(not, lvl = level(), md = mode()) {
   const raw = store.get('recent', []), recent = Array.isArray(raw) ? raw.filter((x) => typeof x === 'string') : [];
-  const mine = PICS.filter(isFinished), easy = PICS.filter((p) => p.level <= 2);
-  for (const pool of [mine, easy, PICS]) {
-    const fresh = pool.filter((p) => p !== not && !recent.includes(p.id));
+  const want = PICK[md][lvl] || PICK.twin[4], within = ([a, b]) => (p) => p.level >= a && p.level <= b;
+  const mine = PICS.filter((p) => within(want.mine)(p) && isFinished(p)), pool = PICS.filter(within(want.pool));
+  for (const list of [mine, pool, PICS.filter(within([1, 4]))]) {
+    const fresh = list.filter((p) => p !== not && !recent.includes(p.id));
     if (fresh.length) return fresh[(Math.random() * fresh.length) | 0];
   }
-  return easy.find((p) => p !== not) || PICS[0];
+  return pool.find((p) => p !== not) || PICS[0];
 }
-function startRound(p, lvl, seed = newSeed(), found = [], fresh = true) {
+function startRound(p, lvl, md = mode(), { seed = newSeed(), found = [], fresh = true, pinned = false } = {}) {
   stopRound();
-  R = { p, level: lvl, seed, found: new Set(found), done: false, ready: false, diffs: null, fresh };
+  R = { p, level: lvl, mode: md, seed, found: new Set(found), done: false, ready: false, diffs: null, fresh, pinned, phase: md === 'memory' ? 'look' : 'spot' };
   const raw = store.get('recent', []), recent = (Array.isArray(raw) ? raw : []).filter((x) => typeof x === 'string' && x !== p.id);
   store.set('recent', [p.id, ...recent].slice(0, 8));
   save();
   G.done.hide();
   G.pips.textContent = '';
   G.side = 0;
+  G.memoSide = 0;
   G.idle = 0;
   G.el.stage.dataset.pic = p.id;
+  G.el.stage.dataset.mode = md;
   G.el.stage.dataset.found = found.length;
-  G.sheets.forEach((sh) => { sh.marks.textContent = ''; });
+  G.sheets.forEach((sh) => { sh.marks.textContent = ''; sh.back.hidden = true; });
   usePicture();
 }
 // Hold the round's picture while it's on screen; it's drawn once it's cut.
@@ -46049,7 +46816,7 @@ function usePicture() {
     G.el.stage.dataset.state = 'loading';
     G.loading.hidden = !!p.g;
     G.sheets.forEach((sh) => { sh.w.hidden = true; });
-    G.flip.hidden = true;
+    G.flip.hidden = G.readyBtn.hidden = true;
     hold(p).then(() => { if (G.tok === tok && G.shown && R && R.p === p) ready(); });
   }
 }
@@ -46057,56 +46824,83 @@ function letGoPicture() {
   if (G.held) letGo(G.held);
   G.held = null;
   G.tok = null;
+  G.study = null;
 }
 function ready() {
   if (!R.p.g) return;
   if (!R.diffs) {
-    Object.assign(R, plan(R.p, R.level, R.seed));
+    Object.assign(R, plan(R.p, R.level, R.seed, R.mode));
     R.found = new Set([...R.found].filter((i) => i < R.diffs.length));
     if (R.found.size >= R.diffs.length) R.found.clear();
   }
   R.ready = true;
+  // in the memory mode a round always starts, and starts again after leaving, with a look at the painting
+  if (R.mode === 'memory' && !R.done) { R.phase = 'look'; G.memoSide = 0; G.sheets[1].back.hidden = true; }
+  G.readyBtn.classList.remove('shut', 'nudge');
   G.loading.hidden = true;
   G.sheets.forEach((sh) => { sh.w.hidden = false; });
   drawRings();
   drawPips();
   G.el.stage.dataset.found = R.found.size;
   G.el.stage.dataset.total = R.diffs.length;
+  G.el.stage.dataset.phase = R.done ? 'done' : R.phase;
   G.dirty = true;
   layout();
   if (R.done) { showDone(false); return; }
   G.el.stage.dataset.state = 'play';
-  if (R.fresh) {
+  const memo = R.mode === 'memory';
+  if (R.fresh || memo) {
+    if (memo) say(store.get('taughtReady', false) ? WORDS.look : WORDS.lookFirst);
+    else {
+      const first = !store.get('taught', false), find = WORDS.find(R.diffs.length);
+      say(first ? { en: find.en + ' ' + WORDS.first.en, pt: find.pt + ' ' + WORDS.first.pt } : find);
+    }
+    if (R.fresh && !REDUCED) G.sheets.forEach((sh, k) => sh.w.animate([{ opacity: 0, transform: `translateY(${k ? 24 : -24}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: k * 90, easing: 'ease-out', fill: 'backwards' }));
     R.fresh = false;
-    const first = !store.get('taught', false);
-    say(first ? { en: WORDS.find(R.diffs.length).en + ' ' + WORDS.first.en, pt: WORDS.find(R.diffs.length).pt + ' ' + WORDS.first.pt } : WORDS.find(R.diffs.length));
-    if (!REDUCED) G.sheets.forEach((sh, k) => sh.w.animate([{ opacity: 0, translate: `0 ${k ? 24 : -24}px` }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: k * 90, easing: 'ease-out', fill: 'backwards' }));
   }
   clearTimeout(G.demoTimer);
+  if (memo) { armLook(); return; }
   if (!store.get('taught', false) && !R.found.size) G.demoTimer = setTimeout(demo, 1800);
   armHint();
 }
-// Stop whatever the round has going: hints, the hand, the finish.
+// Stop whatever the round has going: hints, the hand, the turning over, the finish.
 function stopRound() {
   if (!G) return;
   clearTimeout(G.timer);
   clearTimeout(G.finish);
   clearTimeout(G.demoTimer);
+  stopTurn();
   clearHints();
   stopHand();
 }
-function renderLevels() {
-  const icon = (x) => {
-    const rings = { 4: [[29, 20, 6.5]], 5: [[27, 15, 4.2], [31, 27, 4.2]], 6: [[26, 13, 3], [32, 20, 3], [26, 28, 3]] }[x.n];
-    return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2.5" y="9" width="16" height="22" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/>` +
-      `<rect x="21.5" y="9" width="16" height="22" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/>` +
-      `<circle cx="10.5" cy="20" r="4" fill="#FF7FB0"/>` +
+// A new level or mode: a new round, on the same picture if it suits (or she asked for it), else on one that does.
+function restart(lvl, md) {
+  const p = R && (R.pinned || suits(R.p, lvl, md)) ? R.p : nextPicture(R && R.p, lvl, md);
+  startRound(p, lvl, md, { pinned: !!R && R.pinned && p === R.p });
+}
+function levelIcon(x, md) {
+  if (md === 'memory') {
+    const rings = { 4: [[20, 19, 6.5]], 5: [[16, 15, 4.4], [24, 25, 4.4]], 6: [[15, 13, 3.4], [25, 17, 3.4], [17, 26, 3.4]] }[x.n];
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="6" width="26" height="28" rx="3.5" fill="#fff" stroke="#2A3350" stroke-width="2"/>` +
       rings.map(([cx, cy, r], i) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RINGS[i]}" stroke-width="2.2"/>`).join('') + '</svg>';
-  };
-  renderSizes(G.sizes, LEVELS, level(), icon, (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
+  }
+  const rings = { 4: [[29, 20, 6.5]], 5: [[27, 15, 4.2], [31, 27, 4.2]], 6: [[26, 13, 3], [32, 20, 3], [26, 28, 3]] }[x.n];
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2.5" y="9" width="16" height="22" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/>` +
+    `<rect x="21.5" y="9" width="16" height="22" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/>` +
+    `<circle cx="10.5" cy="20" r="4" fill="#FF7FB0"/>` +
+    rings.map(([cx, cy, r], i) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RINGS[i]}" stroke-width="2.2"/>`).join('') + '</svg>';
+}
+function renderBar() {
+  const md = mode(), list = md === 'memory' ? MEMORY : LEVELS;
+  renderSizes(G.modes, MODES, md === 'memory' ? 1 : 0, (x) => MODE_ICON[x.n], (x) => tr(WORDS.modes[x.n]), (n) => {
+    store.set('mode', n ? 'memory' : 'twin');
+    renderBar();
+    restart(level(), mode());
+  });
+  renderSizes(G.sizes, list, level(), (x) => levelIcon(x, md), (x) => tr((md === 'memory' ? WORDS.memoLevel : WORDS.level)[list.indexOf(x)]), (n) => {
     store.set('level', n);
-    renderLevels();
-    startRound(R ? R.p : nextPicture(), n);
+    renderBar();
+    restart(n, mode());
   });
 }
 
@@ -46114,6 +46908,21 @@ const HAND = `<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M24 7c0-3.6 2
 const FLIP = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="21" height="25" rx="4" fill="#fff" stroke="#2A3350" stroke-width="2.6"/><circle cx="15.5" cy="21.5" r="5" fill="#FF7FB0"/>` +
   `<rect x="22" y="15" width="21" height="25" rx="4" fill="#fff" stroke="#2A3350" stroke-width="2.6"/><circle cx="32.5" cy="27.5" r="5" fill="#4BA6E6"/>` +
   `<path d="M14 40c2 4 7 5.5 11 4.5M10 37l4 3.3 3.4-4" fill="none" stroke="#2A3350" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// An eye, open (she's looking) and shut (it's hidden).
+const EYE_OPEN = `<g class="open"><path d="M6 33c7-11 16-17 26-17s19 6 26 17c-7 11-16 17-26 17S13 44 6 33z" fill="#fff" stroke="#2A3350" stroke-width="3.5" stroke-linejoin="round"/>` +
+  `<circle cx="32" cy="33" r="10.5" fill="#4BA6E6" stroke="#2A3350" stroke-width="3"/><circle cx="32" cy="33" r="4.8" fill="#2A3350"/><circle cx="35.6" cy="29.4" r="2.5" fill="#fff"/>` +
+  `<path d="M15 21l-4-5M23.5 16.5l-2-6M32 15V8.5M40.5 16.5l2-6M49 21l4-5" fill="none" stroke="#2A3350" stroke-width="3" stroke-linecap="round"/></g>`;
+const EYE_SHUT = `<g class="shut"><path d="M7 29c7 9.5 15.5 14 25 14s18-4.5 25-14" fill="none" stroke="#2A3350" stroke-width="4" stroke-linecap="round"/>` +
+  `<path d="M14.5 37l-4 5.2M23 41.4l-2 6.2M32 43v6.6M41 41.4l2 6.2M49.5 37l4 5.2" fill="none" stroke="#2A3350" stroke-width="3" stroke-linecap="round"/></g>`;
+const MODE_ICON = [
+  // two copies side by side, with something different
+  `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2.5" y="9" width="16" height="22" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/><rect x="21.5" y="9" width="16" height="22" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/>` +
+    `<circle cx="10.5" cy="20" r="4.3" fill="#FF7FB0"/><circle cx="29.5" cy="20" r="4.3" fill="#4BA6E6"/></svg>`,
+  // one copy and an eye: look at it, then remember
+  `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="4" width="20" height="25" rx="3" fill="#fff" stroke="#2A3350" stroke-width="2"/><circle cx="13" cy="16.5" r="4.5" fill="#FF7FB0"/>` +
+    `<path d="M15.5 29c3.6-5.2 7.6-7.8 11.8-7.8S35.5 23.8 39 29c-3.5 5.2-7.5 7.8-11.7 7.8S19.1 34.2 15.5 29z" fill="#fff" stroke="#2A3350" stroke-width="2" stroke-linejoin="round"/>` +
+    `<circle cx="27.3" cy="29" r="4" fill="#4BA6E6" stroke="#2A3350" stroke-width="1.6"/><circle cx="27.3" cy="29" r="1.8" fill="#2A3350"/><circle cx="28.8" cy="27.6" r="1" fill="#fff"/></svg>`,
+];
 
 const P = '#game-twin-paintings';
 addGame({
@@ -46146,6 +46955,10 @@ addGame({
     ${P} .tp-sheet.away { visibility: hidden; }
     ${P} .tp-glow { position: absolute; left: var(--pad, 8px); top: var(--pad, 8px); overflow: hidden; border-radius: 8px; pointer-events: none; }
     ${P} .tp-marks { position: absolute; left: var(--pad, 8px); top: var(--pad, 8px); overflow: visible; pointer-events: none; }
+    ${P} .play-stage[data-phase="look"] .tp-marks { visibility: hidden; }
+    ${P} .tp-back { position: absolute; left: var(--pad, 8px); top: var(--pad, 8px); border-radius: 8px; display: grid; place-items: center; pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 255, 255, .5) 0 16%, transparent 18%) 0 0 / 40px 40px, linear-gradient(135deg, #9FD8F7, #C3B2F7 55%, #F7B5D2); }
+    ${P} .tp-back svg { width: 34%; height: 34%; filter: drop-shadow(0 4px 0 rgba(30, 41, 68, .18)); }
     ${P} .tp-ring { visibility: hidden; }
     ${P} .tp-ring.on { visibility: visible; }
     ${P} .tp-ring path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -46155,26 +46968,42 @@ addGame({
     ${P} .tp-hint { position: absolute; border-radius: 50%; pointer-events: none; border: 5px solid var(--sun);
       box-shadow: 0 0 0 3px rgba(255, 255, 255, .75), 0 0 22px 4px rgba(255, 200, 61, .85); animation: tp-pulse 1.15s ease-in-out 3 both; }
     ${P} .tp-hint.soft { border: 4px solid rgba(255, 200, 61, .9); box-shadow: 0 0 0 3px rgba(255, 255, 255, .5); background: radial-gradient(circle, rgba(255, 236, 170, .5), rgba(255, 214, 102, .3) 70%); }
-    @media (max-width: 520px) { ${P} .bar-title h2 { visibility: hidden; } }
+    @media (max-width: 520px) {
+      ${P} .bar-title h2 { visibility: hidden; }
+      ${P} .game-tools .sizes { flex-wrap: nowrap; gap: 5px; }
+      ${P} .game-tools .size { padding: 6px; }
+      ${P} .tp-sizes .size span { display: none; }
+    }
     @keyframes tp-pulse { 0%, 100% { transform: scale(.86); opacity: 0; } 50% { transform: scale(1.04); opacity: 1; } }
     ${P} .tp-tap { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(30, 41, 68, .3);
       pointer-events: none; animation: tp-tap .45s ease-out both; }
     @keyframes tp-tap { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
-    ${P} .tp-flip { position: absolute; left: 0; top: 0; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+    ${P} .tp-flip, ${P} .tp-ready { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
       display: grid; place-items: center; background: var(--sun); color: var(--on-sun); box-shadow: var(--gloss), var(--shadow); touch-action: manipulation; }
-    ${P} .tp-flip:active { scale: .92; }
+    ${P} .tp-flip { width: 84px; height: 84px; }
+    ${P} .tp-flip:active, ${P} .tp-ready:active { scale: .92; }
     ${P} .tp-flip svg { width: 50px; height: 50px; margin-top: -8px; }
+    ${P} .tp-ready { width: 96px; height: 96px; }
+    ${P} .tp-ready svg { width: 66px; height: 66px; }
+    ${P} .tp-ready .shut, ${P} .tp-ready.shut .open { display: none; }
+    ${P} .tp-ready.shut .shut { display: inline; }
+    ${P} .tp-ready.nudge { animation: tp-nudge 1.3s ease-in-out 3; }
+    @keyframes tp-nudge { 50% { scale: 1.1; box-shadow: var(--gloss), 0 0 0 9px rgba(255, 200, 61, .45), var(--shadow); } }
     ${P} .tp-dots { position: absolute; bottom: 9px; display: flex; gap: 6px; }
     ${P} .tp-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(30, 41, 68, .25); }
     ${P} .tp-dots i.on { background: #2A3350; }
     ${P} .tp-hand { position: absolute; left: 0; top: 0; width: 60px; height: 72px; pointer-events: none; z-index: 5; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
     ${P} .tp-hand svg { width: 100%; height: 100%; }
     ${P} .tp-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding-top: 8px; }
+    ${P} .tp-pips.beside { position: absolute; left: 0; top: 0; flex-direction: column; flex-wrap: nowrap; padding: 0; transform: translate(-50%, -50%); pointer-events: none; }
     ${P} .tp-pip { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink-soft); box-shadow: var(--shadow); }
     ${P} .tp-pip:not(.on) svg { opacity: .3; }
     ${P} .tp-pip svg { width: 28px; height: 28px; }
     ${P} .tp-pip.on { color: var(--sun); animation: tp-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
     @keyframes tp-pop { from { transform: scale(.3) rotate(-40deg); } }
+    ${P} .tp-modes .size span { display: none; }
+    ${P} .tp-modes .size { padding: 6px 8px; }
+    ${P} .tp-gap { width: 4px; flex: none; }
   `,
   sounds: {
     // a change found: a brush stroke round it and two bells, a little higher each time
@@ -46187,15 +47016,17 @@ addGame({
     tpHint: (m, t0) => { bell(m, t0, penta(9), 0.035, 0.8); bell(m, t0 + 0.16, penta(11), 0.03, 0.9); },
   },
   build(el) {
-    G = { el, shown: false, mode: 'pair', side: 0, S: 0, pad: 8, idle: 0, held: null, tok: null, dirty: true };
-    el.stage.innerHTML = `
-      <div class="tp-sheet" hidden><canvas></canvas><div class="tp-glow"></div><svg class="tp-marks" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
-      <div class="tp-sheet" hidden><canvas></canvas><div class="tp-glow"></div><svg class="tp-marks" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+    G = { el, shown: false, view: 'pair', side: 0, memoSide: 0, S: 0, pad: 8, idle: 0, held: null, tok: null, dirty: true, study: null, beside: false };
+    const sheet = `<div class="tp-sheet" hidden><canvas></canvas><div class="tp-glow"></div><svg class="tp-marks" viewBox="0 0 100 100" aria-hidden="true"></svg>` +
+      `<div class="tp-back" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#fff"/>${EYE_SHUT}</svg></div></div>`;
+    el.stage.innerHTML = `${sheet}${sheet}
       <button class="tp-flip" type="button" hidden>${FLIP}<span class="tp-dots"><i></i><i></i></span></button>
+      <button class="tp-ready" type="button" hidden><svg viewBox="0 0 64 64" aria-hidden="true">${EYE_OPEN}${EYE_SHUT}</svg></button>
       <div class="tp-hand" hidden>${HAND}</div>
       <p class="loading" hidden></p>`;
-    G.sheets = [...el.stage.querySelectorAll('.tp-sheet')].map((w) => ({ w, cv: w.querySelector('canvas'), marks: w.querySelector('svg'), glow: w.querySelector('.tp-glow') }));
+    G.sheets = [...el.stage.querySelectorAll('.tp-sheet')].map((w) => ({ w, cv: w.querySelector('canvas'), marks: w.querySelector('svg'), glow: w.querySelector('.tp-glow'), back: w.querySelector('.tp-back') }));
     G.flip = el.stage.querySelector('.tp-flip');
+    G.readyBtn = el.stage.querySelector('.tp-ready');
     G.hand = el.stage.querySelector('.tp-hand');
     G.loading = el.stage.querySelector('.loading');
     G.pips = document.createElement('div');
@@ -46203,31 +47034,38 @@ addGame({
     el.tray.append(G.pips);
     G.done = donePanel(el.tray, [
       { label: { en: 'Next picture', pt: 'Outra pintura' }, icon: 'arrow', primary: true, onClick: () => { if (R) startRound(nextPicture(R.p), level()); } },
-      { label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', onClick: () => { if (R) startRound(R.p, level()); } },
+      { label: { en: 'Play again', pt: 'Jogar outra vez' }, icon: 'reset', onClick: () => { if (R) startRound(R.p, level(), mode(), { pinned: R.pinned }); } },
     ]);
+    G.modes = document.createElement('div');
+    G.modes.className = 'sizes tp-modes';
+    G.modes.setAttribute('role', 'radiogroup');
     G.sizes = document.createElement('div');
-    G.sizes.className = 'sizes';
+    G.sizes.className = 'sizes tp-sizes';
     G.sizes.setAttribute('role', 'radiogroup');
-    el.tools.append(G.sizes);
+    const gap = document.createElement('span');
+    gap.className = 'tp-gap';
+    el.tools.append(G.modes, gap, G.sizes);
     const words = () => {
       G.loading.textContent = tr(WORDS.loading);
       G.flip.setAttribute('aria-label', tr(WORDS.flip));
+      G.readyBtn.setAttribute('aria-label', tr(WORDS.ready));
       G.sheets.forEach((sh) => sh.cv.setAttribute('aria-label', tr(WORDS.copies)));
-      renderLevels();
+      renderBar();
     };
     words();
     onLang(words);
     el.stage.addEventListener('pointerdown', onDown);
     G.flip.addEventListener('click', flipCopies);
+    G.readyBtn.addEventListener('click', hidePainting);
   },
   show(arg) {
     G.shown = true;
-    renderLevels();
+    renderBar();
     const want = arg && PICS.find((q) => q.id === arg);
-    if (want && (!R || R.p !== want)) { startRound(want, level()); return; }
+    if (want && (!R || R.p !== want)) { startRound(want, level(), mode(), { pinned: true }); return; }
     if (!R) {
       const s = restore();
-      if (s) startRound(s.p, s.level, s.seed, s.found, false);
+      if (s) startRound(s.p, s.level, mode(), { seed: s.seed, found: s.found, fresh: false, pinned: s.pinned });
       else startRound(nextPicture(), level());
       return;
     }
@@ -46322,6 +47160,10 @@ function cleanPlant(p, t) {
   return { k: p.k, c: p.c, p: planted, w };
 }
 const cleanFlower = (f) => (isObj(f) && KINDS.includes(f.k) && isColor(f.c) ? { k: f.k, c: f.c, d: isDay(f.d) ? f.d : 0 } : null);
+// A job she started and closed: its day, level and kind, how far she got (n), and what each job needs to carry on (s).
+const isSmall = (v) => Number.isInteger(v) && v >= 0 && v <= 12;
+const cleanWip = (w) => (isObj(w) && isDay(w.d) && [4, 5, 6].includes(w.lv) && ['ladybug', 'petals', 'heights', 'pattern'].includes(w.k) && isSmall(w.n)
+  && Array.isArray(w.s) && w.s.length <= 12 && w.s.every(isSmall) ? { d: w.d, lv: w.lv, k: w.k, n: w.n, s: w.s.slice() } : null);
 function load() {
   const s = store.get('garden', null), o = isObj(s) ? s : {}, t = today();
   const pots = Array.from({ length: POTS }, (_, i) => cleanPlant(Array.isArray(o.pots) ? o.pots[i] : null, t));
@@ -46330,6 +47172,7 @@ function load() {
     pots,
     planted: isDay(o.planted) ? o.planted : 0,
     job: isDay(o.job) ? o.job : 0,
+    wip: cleanWip(o.wip),
     cheer: isDay(o.cheer) ? o.cheer : 0,
     colors: Array.isArray(o.colors) ? [...new Set(o.colors.filter((c) => isColor(c) && !BASE.includes(c)))] : [],
     kinds: Array.isArray(o.kinds) && o.kinds.includes('sunflower') ? ['sunflower'] : [],
@@ -46696,6 +47539,31 @@ function drawBunny(c, s) {
   fillInk(c, '#FFFFFF', w);
   face(c, 0, -0.22 * s, 0.07 * s, 'happy');
 }
+// A little heart on a pot (drawn like the pot, u wide): the neighbour would love the flower growing in it.
+function drawWish(c, u) {
+  const p = new Path2D('M0 .38C-.5 .06-.38-.38 0-.18 .38-.38 .5 .06 0 .38Z');
+  c.save();
+  c.translate(0.3 * u, -0.3 * u);
+  c.scale(0.36 * u, 0.36 * u);
+  c.fillStyle = '#FF6FA0';
+  c.fill(p);
+  c.strokeStyle = INKC;
+  c.lineWidth = 0.1;
+  c.lineJoin = 'round';
+  c.stroke(p);
+  c.restore();
+}
+
+// The calendar's days in pictures: yesterday's sun going down, today's sun up and awake, and tomorrow's still asleep
+// under the hills on a starry night. Between the days, a moon: one night's sleep.
+const INKS = 'stroke="#2A3350" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const sleepy = (y) => `<path d="M11.6 ${y}q1.6 1.5 3.2 0M17.2 ${y}q1.6 1.5 3.2 0" fill="none" ${INKS} stroke-width="1.5"/>`;
+const DAY_ICON = [
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8.5l1.6 2.2M16 5.5v2.8M24 8.5l-1.6 2.2" fill="none" ${INKS} stroke-width="1.8"/><path d="M5.5 23a10.5 10.5 0 0 1 21 0Z" fill="#FF9D5C" ${INKS}/>${sleepy(18.5)}<path d="M2.5 23h27" fill="none" ${INKS}/></svg>`,
+  `<svg viewBox="0 0 32 32" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4, p = (r) => `${(16 + r * Math.cos(a)).toFixed(1)} ${(16 + r * Math.sin(a)).toFixed(1)}`; return `<path d="M${p(11)}L${p(14.6)}" fill="none" ${INKS}/>`; }).join('')}<circle cx="16" cy="16" r="8.4" fill="#FFD447" ${INKS}/><circle cx="13.2" cy="15" r="1.3" fill="#2A3350"/><circle cx="18.8" cy="15" r="1.3" fill="#2A3350"/><path d="M13 18.4q3 2.6 6 0" fill="none" ${INKS} stroke-width="1.6"/></svg>`,
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25.5 4.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" fill="#FFFFFF" ${INKS} stroke-width="1.1"/><path d="M8.5 25a7.5 7.5 0 0 1 15 0Z" fill="#FFF1B0" ${INKS} stroke-dasharray="2.6 2.4"/>${sleepy(21.5)}<path d="M2.5 25h27" fill="none" ${INKS}/></svg>`,
+];
+const NIGHT_ICON = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#3E4C7E" ${INKS}/><path d="M17.5 7.5A9 9 0 1 0 23.5 21.5A7.4 7.4 0 0 1 17.5 7.5Z" fill="#FFE27A" ${INKS} stroke-width="1.4"/><path d="M23.5 8.5l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7Z" fill="#FFF7D6"/></svg>`;
 
 /* ---------- sounds ---------- */
 const SOUNDS = {
@@ -46971,19 +47839,21 @@ function placeCan(x, y, tilt) {
 }
 function drawAll() { drawPots(); drawVaseNow(); drawCal(); drawIcons(); markJob(); }
 function drawPots() {
-  const t = G.t;
+  const t = G.t, rq = request();
   [...G.potsEl.children].forEach((b, i) => {
     const pl = G.g.pots[i], cv = b.firstChild, bw = parseFloat(b.style.width), bh = parseFloat(b.style.height), u = G.u;
     const c = fitCanvas(cv, bw, bh);
     c.clearRect(0, 0, bw, bh);
     c.save();
     c.translate(bw / 2, bh - u * 0.06);
-    const wet = pl && pl.w.includes(t), st = pl ? stageOf(pl, t) : -1;
+    const wet = pl && pl.w.includes(t), st = pl ? stageOf(pl, t) : -1, wish = wished(pl, rq);
     if (pl) { c.save(); c.translate(0, -0.86 * u); drawPlant(c, pl.k, pl.c, st, u); c.restore(); }
     drawPot(c, u, wet, pl ? (wet ? 'happy' : 'calm') : 'sleep');
+    if (wish) drawWish(c, u);
     c.restore();
     b.dataset.stage = st;
     b.dataset.wet = wet ? 1 : 0;
+    b.dataset.wish = wish ? 1 : 0;
     b.classList.toggle('bloom', st === MAX);
     b.classList.toggle('empty', !pl);
     b.classList.toggle('thirsty', !!pl && !wet && st < MAX);
@@ -47039,19 +47909,32 @@ function drawBunnyNow() {
   c.restore();
 }
 // The calendar: yesterday, today and tomorrow, each card showing the plant she's looking after on that day. Tomorrow
-// shows what it will be if it gets its water today.
+// shows what it will be if it gets its water today. Pictures say which day is which (the sun going down, up, and not
+// up yet), with a moon between them for the night's sleep; the date and the day's word are for grown-ups.
 function drawCal() {
   const t = G.t, H0 = parseFloat(G.cal.style.height) || 80, W0 = parseFloat(G.cal.style.width) || 300;
-  const ch = Math.round(H0), cw = Math.round(Math.min(ch * 0.82, (W0 - 24) / 3.15));
-  if (!G.cal.children.length) for (let k = 0; k < 3; k++) { const d = document.createElement('div'); d.className = 'wg-card'; d.innerHTML = '<b>1<span></span></b><canvas></canvas>'; G.cal.append(d); }
+  const ch = Math.round(H0), ns = Math.round(Math.max(20, Math.min(34, ch * 0.24))), ic = Math.round(Math.max(24, Math.min(44, ch * 0.25)));
+  const cw = Math.round(Math.min(ch * 0.82, (W0 - 24 - 2 * (ns + 10)) / 3.15));
+  G.cal.style.setProperty('--ic', `${ic}px`);
+  if (!G.cards) {
+    G.cards = DAY_ICON.map((icon, k) => {
+      const d = document.createElement('div');
+      d.className = 'wg-card ' + ['yesterday', 'today', 'tomorrow'][k];
+      d.innerHTML = `<b><span>${icon}<em></em></span><small></small></b><canvas></canvas>`;
+      return d;
+    });
+    const night = () => { const n = document.createElement('i'); n.className = 'wg-night'; n.innerHTML = NIGHT_ICON; return n; };
+    G.cal.append(G.cards[0], night(), G.cards[1], night(), G.cards[2]);
+  }
+  G.cal.querySelectorAll('.wg-night').forEach((n) => { n.style.width = n.style.height = `${ns}px`; });
   const i = focusPot(), pl = i >= 0 ? G.g.pots[i] : null;
-  [...G.cal.children].forEach((card, k) => {
+  G.cards.forEach((card, k) => {
     const day = t - 1 + k, big = k === 1, w = Math.round(cw * (big ? 1.1 : 0.95)), h = Math.round(ch * (big ? 1 : 0.88));
-    card.className = 'wg-card' + (big ? ' today' : '') + (k === 2 ? ' tomorrow' : '');
     Object.assign(card.style, { width: `${w}px`, height: `${h}px` });
-    card.querySelector('b').firstChild.textContent = dayOfMonth(day);
-    card.querySelector('span').textContent = tr(W_.days[k]);
-    const s = Math.round(Math.min(w - 6, h - 40)), c = fitCanvas(card.querySelector('canvas'), s, s);
+    card.dataset.day = dayOfMonth(day);
+    card.querySelector('em').textContent = dayOfMonth(day);
+    card.querySelector('small').textContent = tr(W_.days[k]);
+    const s = Math.round(Math.min(w - 6, h - ic - 18)), c = fitCanvas(card.querySelector('canvas'), s, s);
     c.clearRect(0, 0, s, s);
     const u = s * 0.3;
     c.save();
@@ -47084,9 +47967,10 @@ function focusPot() {
   return best;
 }
 function markJob() {
-  const done = G.g.job === G.t;
+  const done = G.g.job === G.t, w = kept(jobToday(G.t));
   G.jobBtn.classList.toggle('done', done);
   G.jobBtn.dataset.job = jobToday(G.t);
+  G.jobBtn.dataset.n = done ? '' : w ? w.n : 0;   // how far she got, for tests
 }
 
 /* ---------- a visit ---------- */
@@ -47135,7 +48019,7 @@ function tapPot(i) {
     if (G.g.planted === G.t) {
       // one seed a day: the calendar's tomorrow card says when
       sfx.miss();
-      nudge(G.cal.children[2]);
+      nudge(G.cards[2]);
       say(W_.oneSeed);
       drawCal();
       return;
@@ -47179,6 +48063,12 @@ function plant(i, k, col) {
     checkDay();
   };
 }
+// A bloom she grew over days and picked (into the vase, or for the neighbour) earns a sticker for her sticker book,
+// once the app has one. Called once for each flower, as it leaves its pot; data-earned counts them, for tests.
+function earned() {
+  G.el.stage.dataset.earned = (+G.el.stage.dataset.earned || 0) + 1;
+  if (typeof earnSticker === 'function') earnSticker('windowsill-garden');
+}
 function pick(i) {
   const pl = G.g.pots[i];
   G.g.pots[i] = null;
@@ -47187,6 +48077,7 @@ function pick(i) {
   G.g.vase = [...G.g.vase, f].slice(-5);
   G.g.book = [...G.g.book, f].slice(-300);
   save();
+  earned();
   // the flower flies to the vase
   const b = G.potsEl.children[i].getBoundingClientRect(), st = G.el.stage.getBoundingClientRect(), v = G.vase.getBoundingClientRect();
   const S = Math.round(G.u * 0.9), fly = document.createElement('canvas');
@@ -47304,7 +48195,7 @@ function water(i) {
     drawPots();
     drawCal();
     sparkleAt(i, 5);
-    boing(G.cal.children[2], 'none', 1.1);
+    boing(G.cards[2], 'none', 1.1);
     checkDay();
   }, 350);
 }
@@ -47336,7 +48227,8 @@ function hint() {
   idle();
   if (!G.over.hidden) { const p = G.over.querySelector('.pulse'); if (p) nudge(p); return; }
   const t = G.t, g = G.g, empty = g.pots.findIndex((p) => !p), th = thirsty(), bloom = g.pots.findIndex((p) => p && stageOf(p, t) === MAX);
-  if (bloom >= 0) nudge(G.potsEl.children[bloom]);
+  if (bloom >= 0 && g.pots.some((p) => wished(p, request()) && stageOf(p, t) === MAX)) nudge(G.bunny);   // the neighbour's flower is ready
+  else if (bloom >= 0) nudge(G.potsEl.children[bloom]);
   else if (empty >= 0 && g.planted !== t) nudge(G.potsEl.children[empty]);
   else if (th.length) nudge(G.can);
   else if (g.job !== t) nudge(G.jobBtn);
@@ -47481,18 +48373,33 @@ function jobDone() {
   if (!G.job) return;
   G.job = null;
   G.g.job = G.t;
+  G.g.wip = null;
   save();
   sfx.fanfare();
   later(() => { closeOver(); markJob(); drawIcons(); sparkle(...mid(G.jobBtn), SPARKS, 12, 60); say(W_.thanks); checkDay(); }, 1300);
 }
+// Closing a job half done keeps it: each step is saved, and the same day it opens again where she left off.
+// kept(k): today's job k as far as she got, or null. keep(s): save how far she got, with what the job needs (s).
+const kept = (k) => { const w = G.g.wip; return w && w.d === G.t && w.lv === G.level && w.k === k ? w : null; };
+function keep(s) {
+  G.g.wip = { d: G.t, lv: G.level, k: G.job.k, n: G.job.n, s };
+  G.jobBtn.dataset.n = G.job.n;
+  save();
+}
 const rand = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const mixed = (list, R) => list.map((v) => [R(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 // Three ladybugs wander over a leaf; a tap catches one, and off it flies.
 function jobLadybug(body, t) {
   const P = panelSize(), S = Math.round(Math.min(P - 20, 520)), cv = document.createElement('canvas');
   cv.className = 'wg-leaf';
   body.append(cv);
   const R = rand(t * 31 + 7), bugs = Array.from({ length: 3 }, (_, i) => { const k = 0.28 + 0.22 * i, off = (R() - 0.5) * 0.16; return { x: S * (k + off), y: S * (1 - k + off), a: R() * 6.28, v: S * (0.05 + R() * 0.03), caught: 0 }; });
-  const job = G.job;
+  const job = G.job, w = kept('ladybug');
+  // the ones she caught before closing it have flown off already
+  let got = w ? [...new Set(w.s)].filter((i) => i < 3) : [];
+  if (got.length >= 3) got = [];
+  got.forEach((i) => { bugs[i].caught = -1e9; });
+  job.n = got.length;
   let last = performance.now();
   const frame = (now) => {
     if (G.job !== job) return;
@@ -47529,8 +48436,10 @@ function jobLadybug(body, t) {
     });
     G.raf = requestAnimationFrame(frame);
   };
-  G.raf = requestAnimationFrame(frame);
-  cv.dataset.bugs = 3;
+  // the first frame at once, so the panel opens at its full size: drawn a frame later, the leaf would grow and move
+  // the close button onto it
+  frame(last);
+  cv.dataset.bugs = 3 - job.n;
   cv.addEventListener('pointerdown', (e) => {
     if (G.job !== job) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -47539,11 +48448,12 @@ function jobLadybug(body, t) {
     if (!best) return;
     best.caught = performance.now();
     job.n++;
+    got.push(bugs.indexOf(best));
     cv.dataset.bugs = 3 - job.n;
     sfx.wgCount(job.n + 3);
     sparkle(r.left + best.x, r.top + best.y, ['#EF3E5C', ...SPARKS], 7, 40);
     say(String(job.n));
-    if (job.n === 3) jobDone();
+    if (job.n === 3) jobDone(); else keep(got.slice());
   });
   // for tests and keyboards: the ladybugs' places
   cv.bugsAt = () => bugs.filter((b) => !b.caught).map((b) => ({ x: b.x, y: b.y }));
@@ -47556,7 +48466,11 @@ function jobPetals(body, t) {
   wrap.className = 'wg-petals';
   wrap.style.width = wrap.style.height = `${S}px`;
   body.append(wrap);
-  const job = G.job, on = new Array(n).fill(false), cv = document.createElement('canvas');
+  // on[i]: the number she counted petal i as (0: not yet), carried on from before she closed it
+  const job = G.job, on = new Array(n).fill(0), cv = document.createElement('canvas'), w = kept('petals');
+  const was = w && w.s.length === n ? w.s.filter(Boolean) : [];
+  if (was.length && new Set(was).size === was.length && Math.max(...was) === was.length && (was.length < n || lv > 4)) w.s.forEach((v, i) => { on[i] = v; });
+  job.n = on.filter(Boolean).length;
   wrap.append(cv);
   const draw = () => {
     const c = fitCanvas(cv, S, S);
@@ -47580,6 +48494,8 @@ function jobPetals(body, t) {
   };
   draw();
   wrap.dataset.n = n;
+  wrap.dataset.on = job.n;
+  if (job.n === n) numberChoice(body, n, job);
   cv.addEventListener('pointerdown', (e) => {
     if (G.job !== job || job.n >= n) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left - S / 2, y = e.clientY - r.top - S / 2;
@@ -47592,13 +48508,13 @@ function jobPetals(body, t) {
     if (best < 0) return;
     job.n++;
     on[best] = job.n;
+    wrap.dataset.on = job.n;
     sfx.wgCount(job.n - 1);
     say(String(job.n));
     draw();
-    if (job.n === n) {
-      if (lv === 4) jobDone();
-      else later(() => numberChoice(body, n, job), 700);
-    }
+    if (job.n === n && lv === 4) { jobDone(); return; }
+    keep(on.slice());
+    if (job.n === n) later(() => numberChoice(body, n, job), 700);
   });
 }
 function numberChoice(body, n, job) {
@@ -47630,7 +48546,9 @@ function jobHeights(body, t) {
   const plants = Array.from({ length: n }, (_, i) => ({ h: i, k: kinds[Math.floor(R() * 3)], c: cols[Math.floor(R() * cols.length)] }));
   let order = shuffle(plants.slice());
   if (order.every((p, i) => p.h === i)) order = order.reverse();
-  const job = G.job, top = document.createElement('div'), shelf = document.createElement('div');
+  const job = G.job, top = document.createElement('div'), shelf = document.createElement('div'), w = kept('heights');
+  // reopened: the same order, and the ones on the shelf already stay there
+  if (w && w.s.length === n && w.s.slice().sort((a, b) => a - b).every((h, i) => h === i)) { order = w.s.map((h) => plants[h]); job.n = Math.min(w.n, n - 1); }
   top.className = 'wg-row wg-heights';
   shelf.className = 'wg-row wg-shelf';
   // the plants make an even staircase: the shortest about a third of the card, the tallest nearly all of it
@@ -47656,6 +48574,7 @@ function jobHeights(body, t) {
   });
   order.forEach((p) => {
     const b = cvBtn('wg-tall pulse', slot, Math.round(slot * 1.7), pic(p));
+    if (p.h < job.n) { slots[p.h].append(b.firstChild); return; }
     b.dataset.h = p.h;
     b.addEventListener('click', () => {
       if (G.job !== job || b.disabled) return;
@@ -47666,7 +48585,7 @@ function jobHeights(body, t) {
         sfx.snap(job.n + 3);
         sparkle(...mid(slots[job.n]), SPARKS, 6, 40);
         job.n++;
-        if (job.n === n) jobDone();
+        if (job.n === n) jobDone(); else keep(order.map((q) => q.h));
       } else {
         sfx.oops();
         const right = top.querySelector(`[data-h="${job.n}"]`);
@@ -47682,7 +48601,8 @@ function jobPattern(body, t) {
   const lv = G.level, R = rand(t * 11 + 5);
   const units = lv === 6 ? [['A', 'B', 'C'], ['A', 'A', 'B'], ['A', 'B', 'B'], ['A', 'B', 'C']] : [['A', 'B'], ['A', 'B'], ['A', 'A', 'B'], ['A', 'B', 'B']];
   const unit = units[Math.floor(R() * units.length)], len = unit.length * 2 + (lv === 6 ? 2 : 1);
-  const pool = shuffle([['tulip', 'red'], ['daisy', 'yellow'], ['poppy', 'blue'], ['tulip', 'purple'], ['daisy', 'pink'], ['poppy', 'orange']]);
+  // the day's own flowers, so the same pattern is there if she closes it and comes back
+  const pool = mixed([['tulip', 'red'], ['daisy', 'yellow'], ['poppy', 'blue'], ['tulip', 'purple'], ['daisy', 'pink'], ['poppy', 'orange']], R);
   const map = { A: pool[0], B: pool[1], C: pool[2] }, seq = Array.from({ length: len }, (_, i) => map[unit[i % unit.length]]);
   const gaps = lv === 6 ? 2 : 1, P = panelSize(), cell = Math.floor(Math.min(84, (P - 30) / len - 4));
   const job = G.job, box = document.createElement('div'), choices = document.createElement('div');
@@ -47698,8 +48618,15 @@ function jobPattern(body, t) {
     box.append(s);
     return s;
   });
-  const first = len - gaps;
-  spots[first].classList.add('next');
+  const first = len - gaps, w = kept('pattern');
+  job.n = w ? Math.min(w.n, gaps - 1) : 0;
+  for (let k = 0; k < job.n; k++) {
+    const cv = document.createElement('canvas');
+    flower(seq[first + k])(fitCanvas(cv, cell, Math.round(cell * 1.5)), cell, Math.round(cell * 1.5));
+    spots[first + k].classList.remove('gap');
+    spots[first + k].append(cv);
+  }
+  spots[first + job.n].classList.add('next');
   const opts = shuffle([...new Set(Object.values(map).slice(0, unit.includes('C') ? 3 : 2).concat([pool[3]]))]);
   opts.forEach((f) => {
     const b = cvBtn('wg-pick pulse', Math.round(cell * 1.2), Math.round(cell * 1.7), flower(f));
@@ -47716,7 +48643,7 @@ function jobPattern(body, t) {
         sparkle(...mid(spots[at]), SPARKS, 6, 40);
         job.n++;
         if (job.n === gaps) jobDone();
-        else spots[at + 1].classList.add('next');
+        else { spots[at + 1].classList.add('next'); keep([]); }
       } else { sfx.oops(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
     });
     choices.append(b);
@@ -47774,12 +48701,19 @@ function flyBee(i) {
   G.beeBtn.animate([{ translate: '0 0' }, { translate: `${dx * 0.5}px ${dy * 0.5 - 40}px`, offset: 0.4 }, { translate: `${dx}px ${dy}px`, offset: 0.7 }, { translate: '0 0' }], { duration: 1400, easing: 'ease-in-out' });
 }
 // The neighbour's request: a flower of a kind and color, kept until she's given one. A new one comes the next day.
+// It's always one she can grow in a few days: one growing in a pot if there is one (the pot gets a heart), else one
+// she can plant now, in a new color only once she has its seeds. An old request she couldn't meet makes way for one.
+const canGrow = (g, k, c) => ['tulip', 'daisy', 'poppy', ...g.kinds].includes(k) && (BASE.includes(c) || g.colors.includes(c));
+const wished = (pl, rq) => !!(pl && rq && pl.k === rq.k && pl.c === rq.c);
 function request() {
   if (G.level !== 6) return null;
   const g = G.g, t = G.t;
+  if (g.req && !canGrow(g, g.req.k, g.req.c)) g.req = null;
   if (!g.req && g.reqDone < t) {
-    const kinds = ['tulip', 'daisy', 'poppy'], cols = ['orange', 'pink', 'purple', 'red', 'sky', 'yellow', 'blue', 'white'];
-    g.req = { k: kinds[t % 3], c: cols[(t * 5) % cols.length], d: t };
+    const growing = g.pots.filter((p) => p && stageOf(p, t) < MAX && canGrow(g, p.k, p.c));
+    const all = growing.length ? growing : ['tulip', 'daisy', 'poppy'].flatMap((k) => [...BASE, ...g.colors].map((c) => ({ k, c })));
+    const f = all[(t * 5) % all.length];
+    g.req = { k: f.k, c: f.c, d: t };
     save();
   }
   return g.req;
@@ -47789,8 +48723,16 @@ function tapBunny() {
   idle();
   const rq = request();
   if (!rq) { sfx.hello(4); boing(G.bunny, 'none', 1.08); return; }
-  const i = G.g.pots.findIndex((p) => p && p.k === rq.k && p.c === rq.c && stageOf(p, G.t) === MAX);
-  if (i < 0) { sfx.hello(2); nudge(G.bunny); say(W_.ask); return; }
+  const i = G.g.pots.findIndex((p) => wished(p, rq) && stageOf(p, G.t) === MAX);
+  if (i < 0) {
+    // not ready yet: she asks again, and the pot it's growing in gives a little hop
+    sfx.hello(2);
+    nudge(G.bunny);
+    say(W_.ask);
+    const w = G.g.pots.findIndex((p) => wished(p, rq));
+    if (w >= 0) later(() => nudge(G.potsEl.children[w]), 600);
+    return;
+  }
   // a matching flower: off it goes across the street
   const pl = G.g.pots[i];
   G.g.pots[i] = null;
@@ -47801,6 +48743,7 @@ function tapBunny() {
   const gift = !G.g.kinds.includes('sunflower');
   if (gift) G.g.kinds = ['sunflower'];
   save();
+  earned();
   drawPots();
   drawBunnyNow();
   sfx.match();
@@ -47835,11 +48778,16 @@ addGame({
       box-shadow: 0 0 0 3px #2A3350, var(--shadow); color: #2A3350; overflow: hidden; opacity: .78;
     }
     #game-windowsill-garden .wg-card.today { opacity: 1; box-shadow: 0 0 0 3px #2A3350, 0 0 0 7px #FFC83D, var(--shadow); }
-    #game-windowsill-garden .wg-card b { align-self: stretch; display: flex; flex-direction: column; align-items: center; background: #C9D6EA; font: 800 18px/1.1 var(--font-display); padding: 3px 2px 2px; }
-    #game-windowsill-garden .wg-card.today b { background: #FFD447; }
+    #game-windowsill-garden .wg-card b { align-self: stretch; display: flex; flex-direction: column; align-items: center; background: #FFD9B8; padding: 2px 2px 1px; }
+    #game-windowsill-garden .wg-card.today b { background: #BFE6FF; }
     #game-windowsill-garden .wg-card.tomorrow b { background: #D9C8FF; }
+    #game-windowsill-garden .wg-card b span { display: flex; align-items: center; gap: 2px; font: 800 calc(var(--ic) * .6)/1 var(--font-display); }
+    #game-windowsill-garden .wg-card b svg { width: var(--ic); height: var(--ic); flex: none; }
+    #game-windowsill-garden .wg-card em { font-style: normal; }
+    #game-windowsill-garden .wg-card small { font: 700 9px/1.25 var(--font-body); opacity: .72; white-space: nowrap; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
     #game-windowsill-garden .wg-card canvas { flex: 1; min-height: 0; }
-    #game-windowsill-garden .wg-card b span { font: 700 10px/1.2 var(--font-body); white-space: nowrap; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
+    #game-windowsill-garden .wg-night { flex: none; align-self: center; margin-top: 8px; filter: drop-shadow(0 2px 2px rgba(30,41,68,.25)); }
+    #game-windowsill-garden .wg-night svg { display: block; width: 100%; height: 100%; }
     #game-windowsill-garden button { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; }
     #game-windowsill-garden .wg-icon svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 2px rgba(30,41,68,.25)); }
     #game-windowsill-garden .wg-job, #game-windowsill-garden .wg-bee, #game-windowsill-garden .wg-bunny { z-index: 2; }
