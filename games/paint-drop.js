@@ -542,6 +542,7 @@ function saveFree() {
 
 // A new board: puzzle i of the level, or the sandbox. Saved parts come back if they still fit.
 function setup(lv, i, saved) {
+  if (G.drag) cancelDrag();
   stopRun();
   G.level = lv;
   G.done.hide();
@@ -684,7 +685,9 @@ function layout() {
   if (!G || !G.open) return;
   const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
   if (W < 80 || H < 80) return;
-  if (G.drag) cancelDrag();
+  // a new size (the iPad turned) puts back a part she's moving; the same size again (the stage's resize reported a frame
+  // after a new puzzle laid it out) leaves her drag alone
+  if (G.drag && (W !== G.W || H !== G.H)) cancelDrag();
   const tall = H > W * 1.05, pad = 8;
   let cell, panel;
   if (tall) {
