@@ -52,6 +52,15 @@ const INKS = [
   { c: '#5A3420', name: { en: 'Chocolate icing pen', pt: 'Manga de cobertura de chocolate' } },
 ];
 const PEN = { strokes: 24, points: 480, step: 3 };   // at most 24 lines and 480 points on a cake; a point every 3 hundredths
+// Birthdays: how old a birthday customer is at each level (as many candles), and where a party hat sits on each
+// customer: its brim's middle and its tilt, in the art's 100 x 100.
+const AGES = { 4: [2, 3, 4, 5], 5: [3, 4, 5, 6], 6: [4, 5, 6, 7, 8] };
+const HATS = { bunny: [61, 27, 26], bear: [50, 27, 0], cat: [50, 27, 0], fox: [50, 28, 0], panda: [50, 27, 0], princess: [68, 30, 34], unicorn: [68, 30, 32], dragon: [68, 30, 32] };
+// Happy Birthday (the tune is in the public domain): [frequency, beats], in 3/4; and a bass note under some of them.
+const TUNE = [[392, 0.75], [392, 0.25], [440, 1], [392, 1], [523.25, 1], [493.88, 2], [392, 0.75], [392, 0.25], [440, 1], [392, 1], [587.33, 1], [523.25, 2],
+  [392, 0.75], [392, 0.25], [783.99, 1], [659.25, 1], [523.25, 1], [493.88, 1], [440, 2], [698.46, 0.75], [698.46, 0.25], [659.25, 1], [523.25, 1], [587.33, 1], [523.25, 2.5]];
+const BASS = { 2: 130.81, 5: 98, 8: 98, 11: 130.81, 14: 130.81, 17: 174.61, 21: 130.81, 23: 98, 24: 130.81 };
+const BEAT = 0.26, TUNE_MS = Math.round(TUNE.reduce((s, n) => s + n[1], 0) * BEAT * 1000) + 300;
 const ROUND = { 4: 3, 5: 3, 6: 2 };              // customers in a round
 const MAX_TOPS = 30;
 const INKC = '#2A3350', CREAM = '#FFFDF6';
@@ -72,6 +81,9 @@ const T = {
   shape: { en: 'Cake tin', pt: 'Forma' },
   tiers: { en: 'Layers', pt: 'Andares' },
   sponge: { en: 'Sponge', pt: 'Massa' },
+  helloBday: { en: "Hello! It's my birthday! Can you make me this cake?", pt: 'Olá! Hoje faço anos! Fazes-me este bolo?' },
+  blow: { en: 'Blow out the candles!', pt: 'Sopra as velas!' },
+  bday: { en: 'Happy birthday!', pt: 'Parabéns!' },
   pen: { en: 'Icing pen', pt: 'Manga de pasteleiro' },
   undo: { en: 'Take the last line off', pt: 'Tirar a última linha' },
   frost: { en: 'Icing', pt: 'Cobertura' },
@@ -116,7 +128,7 @@ function goodCake(o) {
   c.baked = o.baked === true;
   if (Array.isArray(o.tops)) {
     c.tops = o.tops.filter((t) => t && TOP_IDS.includes(t.k) && Number.isFinite(t.u) && Number.isFinite(t.v) && Math.abs(t.u) < 1 && t.v > -1.2 && t.v < 0.5)
-      .slice(0, MAX_TOPS).map((t) => ({ k: t.k, u: t.u, v: t.v }));
+      .slice(0, MAX_TOPS).map((t) => (t.k === 'candle' && t.o === 1 ? { k: t.k, u: t.u, v: t.v, o: 1 } : { k: t.k, u: t.u, v: t.v }));   // o: blown out
   }
   const pen = goodPen(o.pen, PEN.strokes, PEN.points);
   if (pen.length) c.pen = pen;
@@ -145,7 +157,10 @@ function goodOrder(o) {
   const tops = {};
   if (o.tops && typeof o.tops === 'object') ORDER_TOPS.forEach((k) => { const n = o.tops[k]; if (Number.isInteger(n) && n > 0 && n <= 6) tops[k] = n; });
   const need = Array.isArray(o.need) ? o.need.filter((x) => ['shape', 'tiers', 'sponge', 'frost', 'tops'].includes(x)) : [];
-  return { shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, tops, need };
+  const out = { shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, tops, need };
+  // a birthday: how old, and as many candles
+  if (Number.isInteger(o.bday) && o.bday >= 1 && o.bday <= 9) { out.bday = o.bday; tops.candle = o.bday; if (!need.includes('tops')) need.push('tops'); }
+  return out;
 }
 // A customer part way through paying: at levels 4 and 5 the coins still to come (due); at 6 the price, the change,
 // the coins in the jar and given back so far, and which coins are still on the counter (left).
@@ -181,7 +196,8 @@ function loadState() {
 // the counter wants).
 function mark() {
   const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
-  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0 });
+  Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0,
+    blow: G.blowable && G.phase === 'party' ? 1 : 0, friends: G.friendEls ? G.friendEls.filter((e) => !e.hidden).length : 0 });
   d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, baked: c.baked, pen: (c.pen || []).length, penPts: penPoints(c.pen), tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
   d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
   d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
@@ -205,8 +221,11 @@ function save(now) {
 }
 
 /* ---------- orders: what a customer wants, and whether the cake is it ---------- */
-function makeOrder(level, avoid) {
+// A customer's order at a level; avoid: the other customer's, whose icing it mostly won't share; bday: a birthday,
+// whose cake has as many candles as they are old (candles are for birthdays now, so other orders don't ask for them).
+function makeOrder(level, avoid, bday) {
   const o = { shape: 'round', tiers: 1, sponge: 0, frost: -1, tops: {}, need: [] };
+  const TOPS_ASKED = ORDER_TOPS.filter((k) => k !== 'candle');
   const colour = () => { let f; do { f = (Math.random() * FROSTS.length) | 0; } while (avoid && f === avoid.frost && Math.random() < 0.8); return f; };
   if (level === 4) {
     const what = pick(['shape', 'tiers', 'frost', 'frost', 'tops', 'tops']);
@@ -214,11 +233,11 @@ function makeOrder(level, avoid) {
     if (what === 'shape') o.shape = pick(['square', 'heart']);
     else if (what === 'tiers') o.tiers = pick([2, 3]);
     else if (what === 'frost') o.frost = colour();
-    else o.tops[pick(ORDER_TOPS)] = 1;
+    else o.tops[pick(TOPS_ASKED)] = 1;
   } else if (level === 5) {
     o.need = ['frost', 'tops'];
     o.frost = colour();
-    o.tops[pick(ORDER_TOPS)] = 2 + ((Math.random() * 4) | 0);
+    o.tops[pick(TOPS_ASKED)] = 2 + ((Math.random() * 4) | 0);
     const more = pick(['', 'shape', 'tiers', 'sponge']);
     if (more === 'shape') { o.shape = pick(['square', 'heart']); o.need.push('shape'); }
     if (more === 'tiers') { o.tiers = 2; o.need.push('tiers'); }
@@ -229,12 +248,24 @@ function makeOrder(level, avoid) {
     o.tiers = pick([1, 2, 2, 3]);
     o.sponge = pick([0, 1, 2]);
     o.frost = colour();
-    const kinds = shuffle(ORDER_TOPS.slice()).slice(0, Math.random() < 0.5 ? 1 : 2);
+    const kinds = shuffle(TOPS_ASKED.slice()).slice(0, Math.random() < 0.5 ? 1 : 2);
     let left = 2 + ((Math.random() * 5) | 0);
     kinds.forEach((k, i) => { const n = i === kinds.length - 1 ? left : Math.max(1, Math.min(left - 1, 1 + ((Math.random() * (left - 1)) | 0))); o.tops[k] = n; left -= n; });
   }
+  if (bday) {
+    // the candles are the thing to count: at 4 they're all that's asked, at 5 they're the toppings, at 6 there may be
+    // one more topping, one or two of it
+    o.bday = pick(AGES[level]);
+    if (level === 4) Object.assign(o, { shape: 'round', tiers: 1, sponge: 0, frost: -1, need: ['tops'] });
+    const other = level === 6 && Math.random() < 0.5 ? Object.keys(o.tops)[0] : null;
+    o.tops = { candle: o.bday };
+    if (other) o.tops[other] = 1 + ((Math.random() * 2) | 0);
+    if (!o.need.includes('tops')) o.need.push('tops');
+  }
   return o;
 }
+// Now and then a customer has a birthday: about one in four, never two waiting at once, never two in a row.
+const birthday = () => Math.random() < 0.25 && !G.queue.some((q) => q.order.bday) && !G.lastBday;
 const countOf = (cake, k) => cake.tops.filter((t) => t.k === k).length;
 // Which parts of the order the cake gets right. Easy orders only look at what they ask for; the others want the
 // cake to look just like the picture, so a topping nobody asked for counts against it.
@@ -249,7 +280,7 @@ function checkOrder(cake, o, level) {
   ORDER_TOPS.concat(strict ? TOP_IDS.filter((k) => !ORDER_TOPS.includes(k)) : []).forEach((k) => {
     const want = o.tops[k] || 0, have = countOf(cake, k);
     if (!want && !strict) return;
-    const ok = strict ? have === want : have >= 1;
+    const ok = strict || (k === 'candle' && o.bday) ? have === want : have >= 1;   // a birthday's candles are counted at every level
     st.tops[k] = ok;
     if (want) st.parts.push(ok);
     else if (!ok) st.parts.push(false);
@@ -440,7 +471,7 @@ function drawCake(c, cake, W, o = {}) {
     }
   });
   if (cake.pen) drawPen(c, cake.pen, ts[ts.length - 1], W);
-  cake.tops.slice().sort((a, b) => a.v - b.v).forEach((t) => { if (t !== o.skip) drawTop(c, t.k, t.u * W, t.v * W, W * TOP_SIZE[t.k] * (o.big || 1), o.lit); });
+  cake.tops.slice().sort((a, b) => a.v - b.v).forEach((t) => { if (t !== o.skip) drawTop(c, t.k, t.u * W, t.v * W, W * TOP_SIZE[t.k] * (o.big || 1), o.lit && !t.o); });
   c.restore();
 }
 
@@ -676,6 +707,10 @@ const SOUNDS_BK = {
   bkBell: (m, t0) => { bell(m, t0, 1318.51, 0.08, 0.9); bell(m, t0 + 0.26, 1046.5, 0.08, 1.1); },
   bkHum: (m, t0) => hiss(m, t0, { filter: 'lowpass', f: 380, to: 620, vol: 0.06, dur: 1.7, rise: 0.4 }),
   bkNod: (m, t0) => { mallet(m, t0, 783.99, 0.1, 0.25); mallet(m, t0 + 0.1, 1046.5, 0.1, 0.35); },
+  // a candle blown out: a breath, and a note a little lower for each one
+  bkBlow: (m, t0, i) => { hiss(m, t0, { filter: 'lowpass', f: 2400, to: 500, vol: 0.13, dur: 0.32, rise: 0.04 }); mallet(m, t0 + 0.08, penta(9 - (i % 8)), 0.09, 0.4); },
+  // a candle lit again: the strike of a match and a twinkle
+  bkLight: (m, t0) => { hiss(m, t0, { filter: 'highpass', f: 3000, to: 5000, vol: 0.06, dur: 0.1, rise: 0.005 }); bell(m, t0 + 0.06, 1567.98, 0.05, 0.6); },
   // the icing pen squeezed: a soft squish and a little bubble, a note higher as the line goes on
   bkPipe: (m, t0, i) => { hiss(m, t0, { f: 650 + (i % 7) * 70, to: 950, q: 2, vol: 0.05, dur: 0.12, rise: 0.02 }); bubble(m, t0 + 0.02, penta(i % 8) * 0.5, 0.05); },
 };
@@ -738,6 +773,10 @@ addGame({
     #game-bakery .bk-pulse { animation: bk-pulse 0.9s ease-in-out 3; }
     @keyframes bk-pulse { 50% { transform: scale(1.14); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
     #game-bakery .bk-steam { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.85); pointer-events: none; }
+    #game-bakery .bk-sway canvas { animation: bk-sway .78s ease-in-out infinite alternate; }
+    @keyframes bk-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    #game-bakery .bk-note { position: absolute; left: 0; top: 0; pointer-events: none; font: 800 30px/1 var(--font-display); text-shadow: 0 0 3px #fff, 0 0 6px #fff; z-index: 6; }
+    #game-bakery .bk-steam.bk-puff { background: rgba(140, 150, 172, .7); }
     #game-bakery .bk-spot { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0;
       background: radial-gradient(ellipse at 50% 100%, rgba(255, 248, 200, .75), rgba(255, 248, 200, 0) 70%); }
     #game-bakery .tray { padding-block: 0 10px; }
@@ -789,6 +828,8 @@ function build(el) {
   G.jar = mk('canvas', 'bk-layer');
   G.spot = mk('div', 'bk-spot');
   G.cakeCv = mk('canvas', 'bk-layer');
+  // a birthday's friends, in front of the counter
+  G.friendEls = [0, 1].map(() => { const w = mk('div', 'bk-who bk-friend'); w.append(document.createElement('canvas')); w.hidden = true; return w; });
   G.glow = mk('div', 'bk-glow');
   G.bubble = mk('div', 'bk-bubble');
   G.bubble.innerHTML = '<canvas></canvas><div class="bk-hearts"></div><div class="bk-think"><b></b><b></b><b></b></div><i></i><i></i>';
@@ -870,7 +911,7 @@ function anim(elm, frames, opts) {
 // in the oven, coins in the jar), since what's left after an animation is placed by the layout.
 function snapAnims() {
   G.anims.filter((a) => a.playState === 'running').forEach((a) => { try { a.finish(); } catch (err) { /* one that never ends: none here */ } });
-  G.el.stage.querySelectorAll('i.bk-coin, .bk-steam').forEach((e) => e.remove());
+  G.el.stage.querySelectorAll('i.bk-coin, .bk-steam, .bk-note').forEach((e) => e.remove());
 }
 
 function show() {
@@ -883,6 +924,7 @@ function show() {
     if (G.phase === 'roundDone') hideCustomers();
     else if (!G.queue.length) newRound(false);
     else if (G.paying) resumePay();
+    else if (partyDue()) resumeParty();
     else { G.phase = 'build'; hideCustomers(); showCustomers('still'); }
   } else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; hideCustomers(); }
   syncDone();
@@ -897,6 +939,8 @@ function pause() {
   if (G.phase === 'baking') { G.phase = 'build'; cake().baked = false; }
   if (G.phase === 'showoff') G.phase = 'shown';
   G.inOven = false;
+  hushTune();
+  unsway();
   stopTimers();
   document.getAnimations().forEach((a) => {
     const t = a.effect && a.effect.target;
@@ -906,7 +950,7 @@ function pause() {
   G.owed = 0;   // coins on their way to the jar are counted in it already
   G.cakeCv.style.opacity = '';
   G.cakeCv.style.transform = '';
-  G.el.stage.querySelectorAll('.bk-coin, .bk-steam').forEach((e) => e.remove());
+  G.el.stage.querySelectorAll('.bk-coin, .bk-steam, .bk-note').forEach((e) => e.remove());
   G.tag.hidden = true;
   G.glow.classList.remove('on');
   hideHand();
@@ -948,12 +992,12 @@ function setMode(m) {
   hideCustomers();
   G.tab = 'shape';
   if (m === 'free') { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
-  else if (!G.paying) G.phase = 'build';
+  else if (!G.paying) G.phase = partyDue() ? 'party' : 'build';
   renderBar();
   renderKit();
   layout();
   // back to the customers: one that was paying goes on paying
-  if (m === 'orders') { if (G.paying) resumePay(); else if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
+  if (m === 'orders') { if (G.paying) resumePay(); else if (partyDue()) resumeParty(); else if (!G.queue.length) newRound(true); else { showCustomers('walk'); later(900, greet); } }
   syncDone();
   armHint();
   save(true);
@@ -1116,8 +1160,9 @@ function newRound(fresh) {
   G.served = 0;
   G.paying = false;
   const first = shuffle(CUSTOMERS.slice());
-  G.queue = [{ who: first[0], order: makeOrder(G.level) }];
-  if (G.level === 6) G.queue.push({ who: first[1], order: makeOrder(G.level, G.queue[0].order) });
+  G.queue = [];
+  G.queue.push({ who: first[0], order: makeOrder(G.level, null, birthday()) });
+  if (G.level === 6) G.queue.push({ who: first[1], order: makeOrder(G.level, G.queue[0].order, birthday()) });
   G.cakes.orders = plainCake();
   G.phase = 'build';
   G.tab = 'shape';
@@ -1133,10 +1178,10 @@ function newRound(fresh) {
 }
 function greet() {
   if (G.mode !== 'orders' || !G.queue.length || G.phase !== 'build') return;
-  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : T.hello);
+  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : G.queue[0].order.bday ? T.helloBday : T.hello);
 }
 function hideCustomers() {
-  G.whoEl.forEach((w) => { w.hidden = true; });
+  G.whoEl.concat(G.friendEls).forEach((w) => { w.hidden = true; });
   G.whoBtn.forEach((b) => { b.hidden = true; });
   G.bubble.hidden = true;
 }
@@ -1174,7 +1219,68 @@ function paintCustomer(i) {
   if (!q || !P) return;
   const box = i ? P.cust2 : P.cust;
   w.dataset.who = q.who;
+  w.dataset.bday = q.order.bday || '';
   paintArt(w.firstChild, q.who + (q.happy ? '-happy' : ''), box.w, box.cut, box.cut);
+  if (q.order.bday) partyHat(w.firstChild, q.who, box.w, q.order.bday);
+}
+// A party hat on a customer drawn w wide on canvas cv, and with age, a rosette on their front saying how old they are.
+function partyHat(cv, who, w, age) {
+  const r = cv.width / parseFloat(cv.style.width), c = cv.getContext('2d'), [x, y, deg] = HATS[who] || [50, 25, 0];
+  c.save();
+  c.setTransform((r * w) / 100, 0, 0, (r * w) / 100, 0, 0);
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = 1.25;
+  c.save();
+  c.translate(x, y);
+  c.rotate((deg * Math.PI) / 180);
+  const cone = new Path2D('M-10 0L0-22 10 0Q0 3.6-10 0Z');
+  c.fillStyle = '#FFD447'; c.fill(cone);
+  c.save(); c.clip(cone); c.strokeStyle = '#FF6FA0'; c.lineWidth = 3.4;
+  for (let k = -26; k < 10; k += 7) { c.beginPath(); c.moveTo(-14, k + 7); c.lineTo(14, k - 4); c.stroke(); }
+  c.restore();
+  c.stroke(cone);
+  c.fillStyle = '#4BA6E6';
+  [[-5, -2.5], [3, -8.5], [-1, -15]].forEach(([a, b]) => { c.beginPath(); c.arc(a, b, 1.4, 0, 7); c.fill(); });
+  c.beginPath(); c.arc(0, -23, 3.6, 0, 7); c.fillStyle = '#FF6FA0'; c.fill(); c.stroke();
+  c.restore();
+  if (age) {
+    // the rosette: ribbons, a ring of petals, and the number
+    c.fillStyle = '#4BA6E6';
+    [[-1, 1], [1, 1]].forEach(([sx]) => { c.beginPath(); c.moveTo(50, 86); c.lineTo(50 + sx * 7, 99); c.lineTo(50 + sx * 2.5, 97); c.closePath(); c.fill(); c.stroke(); });
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; c.beginPath(); c.arc(50 + Math.cos(a) * 7.4, 84 + Math.sin(a) * 7.4, 3.2, 0, 7); c.fillStyle = '#FFD447'; c.fill(); c.stroke(); }
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; c.beginPath(); c.arc(50 + Math.cos(a) * 7.4, 84 + Math.sin(a) * 7.4, 2.6, 0, 7); c.fill(); }
+    c.beginPath(); c.arc(50, 84, 7, 0, 7); c.fillStyle = '#FFFFFF'; c.fill(); c.stroke();
+    c.fillStyle = INKC;
+    c.font = '800 11px Grandstander, "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(age), 50, 84.8);
+  }
+  c.restore();
+}
+// A birthday's age in the thought bubble, at (x, y), s tall: a big number, and under it as many dots in rows of five.
+function ageCard(c, age, x, y, s) {
+  c.save();
+  c.lineJoin = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = Math.max(1.5, s * 0.03);
+  c.fillStyle = '#FFD447';
+  c.beginPath(); c.arc(x, y + s * 0.22, s * 0.22, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = INKC;
+  c.font = `800 ${Math.round(s * 0.3)}px Grandstander, "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(String(age), x, y + s * 0.235);
+  const d = s * 0.11, rows = Math.ceil(age / 5);
+  for (let k = 0; k < age; k++) {
+    const row = Math.floor(k / 5), inRow = Math.min(5, age - row * 5), col = k % 5;
+    c.beginPath();
+    c.arc(x + (col - (inRow - 1) / 2) * d * 1.25, y + s * 0.56 + row * d * 1.3, d * 0.48, 0, 7);
+    c.fillStyle = '#FF6FA0'; c.fill(); c.lineWidth = Math.max(1, s * 0.018); c.stroke();
+  }
+  c.restore();
+  return rows;
 }
 function showBubble(i, delay) {
   if (!G.queue[i]) return;
@@ -1222,12 +1328,15 @@ function drawBubble() {
   G.bubble.querySelector('.bk-think').hidden = !closed;
   G.bubble.querySelector('.bk-hearts').hidden = closed;
   if (closed) return;
-  const w = b.w - 20, h = b.h - 30 - 24 * P.s, oc = orderCake(q.order);
+  const w = b.w - 20, h = b.h - 30 - 24 * P.s, oc = orderCake(q.order), age = q.order.bday;
   const up = oc.tiers * TIER_H + TIER_W[oc.tiers - 1] * K * 0.5 + (q.order.tops.candle ? 0.2 : 0.1), down = 0.25;
-  const c = fitCanvas(cv, w, h), W = Math.min(w * 0.74, h / (up + down));
+  const c = fitCanvas(cv, w, h), W = Math.min(w * (age ? 0.62 : 0.74), h / (up + down));
   c.clearRect(0, 0, w, h);
-  c.translate(w / 2, h / 2 + ((up - down) * W) / 2);
-  drawCake(c, oc, W, { stand: true, big: 1.4 });
+  G.bubble.dataset.age = age || '';
+  // a birthday: how old, on the left, and the cake beside it
+  if (age) ageCard(c, age, w * 0.13, h * 0.04, Math.min(h * 0.62, w * 0.3));
+  c.translate(w / 2 + (age ? w * 0.12 : 0), h / 2 + ((up - down) * W) / 2);
+  drawCake(c, oc, W, { stand: true, big: 1.4, lit: !!age });
   cv.style.marginBottom = 22 * P.s + 'px';
   renderHearts();
 }
@@ -1269,12 +1378,13 @@ function react(what, k) {
   if (q.happy) { q.happy = false; paintCustomer(0); clearPulses(); }
   const want = q.order.tops[k] || 0, have = k ? countOf(cake(), k) : 0;
   let good;
+  const counted = k === 'candle' && q.order.bday;   // a birthday's candles are counted at every level
   if (what === 'tops') {
-    if (G.level === 4) { if (want) { sfx.bkNod(); hop(0, 0.5); } return; }   // easy orders don't mind extras
+    if (G.level === 4 && !counted) { if (want) { sfx.bkNod(); hop(0, 0.5); } return; }   // easy orders don't mind extras
     good = want > 0 && have <= want;
     if (good) say(num(have));
   } else if (what === 'off') {
-    if (G.level === 4 || have < want) return;
+    if ((G.level === 4 && !counted) || have < want) return;
     good = true;
   } else {
     if (G.level === 4 && !q.order.need.includes(what)) return;
@@ -1345,7 +1455,7 @@ function bake() {
       const r = G.cakeCv.getBoundingClientRect();
       sparkle(r.left + r.width / 2, r.top + r.height * 0.4, ['#FFD447', '#FFFFFF', '#FF9CC2'], 10, r.width * 0.45);
       save();
-      if (G.mode === 'free') showOff(); else serve();
+      if (G.mode === 'free') showOff(); else if (G.queue[0] && G.queue[0].order.bday) party(); else serve();
     });
   });
 }
@@ -1363,6 +1473,175 @@ function steam() {
   }
 }
 
+/* ---------- birthdays: candles lit, friends gather, Happy Birthday, and she blows the candles out ---------- */
+const candles = () => cake().tops.filter((t) => t.k === 'candle');
+const litCandles = () => candles().filter((t) => !t.o);
+// A birthday cake out of the oven, at the customers, waiting to be blown out (she may have left and come back).
+const partyDue = () => G.mode === 'orders' && !G.paying && !!G.queue[0] && !!G.queue[0].order.bday && G.cakes.orders.baked;
+// The birthday customer's cake is out of the oven: its candles are lit, two friends pop up in party hats, everyone
+// sways to Happy Birthday with notes floating up, and then she blows the candles out, one flame at a time.
+function party() {
+  G.phase = 'party';
+  G.blowable = false;
+  G.bubble.hidden = true;
+  G.queue[0].happy = true;
+  paintCustomer(0);
+  renderKit();
+  friendsIn(true);
+  tune();
+  sing(TUNE_MS);
+  later(TUNE_MS, readyToBlow);
+  save();
+  armHint();
+}
+function readyToBlow() {
+  G.blowable = true;
+  unsway();
+  say(T.blow);
+  mark();
+  armHint();
+  later(500, hint);   // the hand shows her at once: a tap on a flame
+}
+// Back to a birthday cake waiting to be blown out (back to the game, to the customers, or after a reload): the
+// friends are there and the candles as she left them, and she can blow them out at once.
+function resumeParty() {
+  G.phase = 'party';
+  hideCustomers();
+  G.queue.forEach((q, i) => { q.happy = i === 0; G.whoEl[i].hidden = G.whoBtn[i].hidden = false; paintCustomer(i); });
+  renderKit();
+  if (!litCandles().length) { serve(); return; }   // all blown out already: the customer takes the cake
+  friendsIn(false);
+  G.blowable = true;
+  mark();
+  later(600, () => say(T.blow));
+  armHint();
+}
+function friendsIn(pop) {
+  const used = new Set(G.queue.map((q) => q.who));
+  if (!G.friends || G.friends.some((f) => used.has(f))) G.friends = shuffle(CUSTOMERS.filter((w) => !used.has(w))).slice(0, 2);
+  G.friendEls.forEach((e, i) => {
+    e.hidden = false;
+    paintFriend(i);
+    if (pop) anim(e, [{ transform: 'translateY(85%)' }, { transform: 'translateY(-6%)', offset: 0.7 }, { transform: 'none' }], { duration: 600, delay: 250 + i * 300, easing: 'ease-out', fill: 'backwards' });
+  });
+  if (pop) { later(250, () => sfx.hello(3)); later(550, () => sfx.hello(6)); }
+  mark();
+}
+function paintFriend(i) {
+  const P = G.P, f = P && P.friends[i], who = G.friends && G.friends[i], e = G.friendEls[i];
+  if (!f || !who || e.hidden) return;
+  e.dataset.who = who;
+  paintArt(e.firstChild, who + '-happy', f.w, f.w);
+  partyHat(e.firstChild, who, f.w, 0);
+}
+function unsway() { G.whoEl.concat(G.friendEls).forEach((e) => e.classList.remove('bk-sway')); }
+// Everyone sways for ms, and notes float up from the singers.
+function sing(ms) {
+  const singers = [G.whoEl[0], ...G.friendEls];
+  singers.forEach((e) => e.classList.add('bk-sway'));
+  later(ms, unsway);
+  if (REDUCED) return;
+  for (let t = 250; t < ms - 500; t += 520) later(t, () => {
+    const P = G.P, e = pick(singers), r = e.getBoundingClientRect(), st = G.el.stage.getBoundingClientRect(), n = document.createElement('i');
+    n.className = 'bk-note';
+    n.textContent = pick(['♪', '♫']);
+    n.style.color = pick(['#FF6FA0', '#4BA6E6', '#3DBB5A', '#9B6BF0', '#FF8A33']);
+    const x = r.left - st.left + r.width * (0.25 + Math.random() * 0.5), y = Math.max(10, r.top - st.top + r.height * 0.12);
+    G.el.stage.append(n);
+    const a = anim(n, [{ transform: `translate(${x}px, ${y}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x + 10}px, ${y - 30 * P.s}px) scale(1)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(${x - 8}px, ${y - 90 * P.s}px) scale(1.1)`, opacity: 0 }], { duration: 1500, easing: 'ease-out' });
+    if (a) a.onfinish = a.oncancel = () => n.remove(); else n.remove();
+  });
+}
+// Happy Birthday on the game's mallets, through a volume of its own that hushTune() turns down.
+let tuneMix = null;
+function tune() {
+  hushTune();
+  play((m, t0) => {
+    const out = m.a.createGain(), room = m.a.createGain();
+    out.connect(m.out);
+    room.connect(m.room);
+    const mix = tuneMix = { a: m.a, out, room, noise: m.noise };
+    let t = t0 + 0.05;
+    TUNE.forEach(([f, b], i) => {
+      mallet(mix, t, f, 0.16, Math.max(0.35, b * BEAT * 1.3));
+      bell(mix, t, f * 2, 0.02, 0.5);
+      if (BASS[i]) mallet(mix, t, BASS[i], 0.12, 0.7);
+      t += b * BEAT;
+    });
+  });
+}
+function hushTune() {
+  const x = tuneMix;
+  tuneMix = null;
+  if (!x) return;
+  try {
+    const t = x.a.currentTime;
+    [x.out, x.room].forEach((g) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.05); });
+    setTimeout(() => { try { x.out.disconnect(); x.room.disconnect(); } catch (e) { /* already gone */ } }, 150);
+  } catch (e) { /* no sound to stop */ }
+}
+// Each candle's flame on the stage, and whether it's burning.
+function flames() {
+  const P = G.P, sz = P.cake.W * TOP_SIZE.candle;
+  return candles().map((t) => ({ t, x: P.cake.cx + t.u * P.cake.W, y: P.cake.y + t.v * P.cake.W - sz * 0.86, base: P.cake.y + t.v * P.cake.W, lit: !t.o }));
+}
+// A tap on a baked cake's candles: the nearest flame (or candle) within reach is blown out, or in free mode lit again.
+// Returns whether it was near a candle.
+function tapFlame(pt) {
+  const c = cake();
+  if (!c.baked || !G.P) return false;
+  const reach = Math.max(30, G.P.cake.W * TOP_SIZE.candle * 1.1);
+  const near = flames().filter((f) => G.phase !== 'party' || f.lit)
+    .map((f) => ({ f, d: Math.hypot(pt.x - f.x, Math.max(0, pt.y - f.base, f.y - pt.y)) }))
+    .filter((n) => n.d < reach).sort((a, b) => a.d - b.d)[0];
+  if (!near) return false;
+  const f = near.f;
+  if (G.phase === 'party' && !G.blowable) { boingCake(); return true; }   // not yet: everyone's still singing
+  if (f.lit) blowOut(f);
+  else if (G.mode === 'free') { delete f.t.o; sfx.bkLight(); sparkleAt(f, ['#FFD447', '#FF8A33', '#FFFFFF']); renderCake(); save(); }
+  return true;
+}
+function sparkleAt(f, cols) { const r = G.el.stage.getBoundingClientRect(); sparkle(r.left + f.x, r.top + f.y, cols, 5, 24); }
+function blowOut(f) {
+  f.t.o = 1;
+  sfx.bkBlow(candles().length - litCandles().length);
+  puff(f.x, f.y);
+  renderCake();
+  save();
+  hideHand();
+  armHint();
+  if (!litCandles().length) allOut();
+}
+// A little grey puff of smoke rising from a flame just blown out.
+function puff(x, y) {
+  if (REDUCED) return;
+  const P = G.P;
+  for (let i = 0; i < 3; i++) {
+    const e = document.createElement('i');
+    e.className = 'bk-steam bk-puff';
+    G.el.stage.append(e);
+    const dx = (i - 1) * 6 * P.s;
+    const a = anim(e, [{ transform: `translate(${x - 9}px, ${y - 9}px) scale(.3)`, opacity: 0.9 }, { transform: `translate(${x - 9 + dx}px, ${y - 9 - 50 * P.s}px) scale(${1.4 + i * 0.3})`, opacity: 0 }],
+      { duration: 900 + i * 150, delay: i * 90, easing: 'ease-out', fill: 'backwards' });
+    if (a) a.onfinish = a.oncancel = () => e.remove(); else e.remove();
+  }
+}
+// Every candle out: hooray. At a birthday, everyone cheers and the customer takes the cake.
+function allOut() {
+  const r = G.cakeCv.getBoundingClientRect();
+  sparkle(r.left + r.width / 2, r.top + r.height * 0.3, SPARKS, 12, r.width * 0.4);
+  later(250, () => say(T.bday));
+  if (G.phase !== 'party') { sfx.magic(); return; }
+  G.blowable = false;
+  mark();
+  sfx.fanfare();
+  confetti(['#FFD447', '#FF6FA0', '#4BA6E6', '#57C15A', '#B98CFF']);
+  hop(0);
+  G.friendEls.forEach((e, i) => later(120 * (i + 1), () => anim(e, [{ transform: 'none' }, { transform: 'translateY(-12%)', offset: 0.4 }, { transform: 'none' }], { duration: 450, easing: 'ease-out' })));
+  later(1900, () => { if (G.phase === 'party') serve(); });
+}
+
 /* ---------- free mode: show it off, and it goes on the shelf ---------- */
 function showOff() {
   G.phase = 'showoff';
@@ -1371,7 +1650,7 @@ function showOff() {
   save();
   anim(G.spot, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2600 });
   anim(G.cakeCv, [{ transform: 'none' }, { transform: 'translateY(-5%) rotate(-3deg) scale(1.05)', offset: 0.3 }, { transform: 'translateY(-5%) rotate(3deg) scale(1.05)', offset: 0.6 }, { transform: 'none' }], { duration: 1400, easing: 'ease-in-out' });
-  sfx.fanfare();
+  if (c.tops.some((t) => t.k === 'candle')) tune(); else sfx.fanfare();   // candles: Happy Birthday, and she can blow them out
   confetti(['#FF9CC2', '#FFD447', '#9BE3C1', '#A3CCFF', '#D2B7F8', c.frost >= 0 ? FROSTS[c.frost].top : '#F8C985']);
   later(400, () => say(T.showOff));
   later(1500, () => {
@@ -1385,6 +1664,7 @@ function newFreeCake() {
   G.cakes.free = plainCake();
   G.phase = 'build';
   G.tab = 'shape';
+  hushTune();
   sfx.whoosh();
   stopCakeAnims();
   renderCake();
@@ -1552,13 +1832,13 @@ function finishCustomer() {
   looseCoins().forEach((b) => b.remove());
   G.tag.hidden = true;
   G.served++;
-  G.queue.shift();
+  G.lastBday = !!G.queue.shift().order.bday;
   G.cakes.orders = plainCake();
   stopCakeAnims();
   let fresh = false;
   if (G.served + G.queue.length < roundSize()) {
     const used = new Set(G.queue.map((q) => q.who));
-    G.queue.push({ who: pick(CUSTOMERS.filter((w) => !used.has(w) && w !== G.lastWho)), order: makeOrder(G.level) });
+    G.queue.push({ who: pick(CUSTOMERS.filter((w) => !used.has(w) && w !== G.lastWho)), order: makeOrder(G.level, null, birthday()) });
     fresh = G.queue.length === 1;
   }
   G.lastWho = null;
@@ -1633,9 +1913,13 @@ function layout() {
   P.coin = Math.max(30, Math.round(34 * s));
   P.coinRow = { x: Math.max(8, P.cust.cx - P.cust.w * 0.42), y: front - P.coin * 0.95 };
   P.priceAt = { x: X(D.price.cx), y: Y(D.price.y) };
+  // a birthday's friends: in front of the counter, either side of the cake, heads up over its front edge
+  const fw = 130 * s;
+  P.friends = [-1, 1].map((sd) => { const cx = Math.max(fw / 2, Math.min(W - fw / 2, P.cake.cx + sd * P.cake.W * 0.66)); return { cx, w: fw, x: cx - fw / 2, top: P.front - fw * 0.22 }; });
   drawBg();
   const place = (e, x, y, w, h) => { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w + 'px'; e.style.height = h + 'px'; };
   [P.cust, P.cust2].forEach((c, i) => { place(G.whoEl[i], c.x, c.top, c.w, c.cut); place(G.whoBtn[i], c.x + c.w * 0.1, c.top, c.w * 0.8, c.cut); paintCustomer(i); });
+  P.friends.forEach((f, i) => { place(G.friendEls[i], f.x, f.top, f.w, f.w); paintFriend(i); });
   place(G.ovenBtn, P.oven.x, P.oven.y, P.oven.w, P.oven.h);
   place(G.glow, P.ovenWin.x, P.ovenWin.y, P.ovenWin.w, P.ovenWin.h);
   place(G.spot, P.cake.cx - P.cake.W, 0, P.cake.W * 2, P.cake.y + P.cake.W * 0.2);
@@ -1774,6 +2058,7 @@ function renderCake() {
   // for tests: the top layer's top, its middle and half its width and height, on the stage
   const ts = tiersOf(cake(), P.cake.W), t = ts[ts.length - 1];
   G.cakeCv.dataset.top = JSON.stringify([P.cake.cx, P.cake.y + t.top, t.w / 2, (t.w / 2) * K].map(Math.round));
+  G.cakeCv.dataset.flames = JSON.stringify(cake().baked ? flames().map((f) => [Math.round(f.x), Math.round(f.y), f.lit ? 1 : 0]) : []);
 }
 function drawJar() {
   const P = G.P;
@@ -1840,6 +2125,11 @@ function hint() {
     if (b) { pulse(b); showHow(midOf(b), G.paid < G.price ? midOf(G.jar) : midOf(G.whoEl[0])); }
     return;
   }
+  if (G.phase === 'party') {
+    const f = flames().find((x) => x.lit);
+    if (G.blowable && f) showHand({ tap: [st.left + f.x, st.top + f.y], size: G.handW });
+    return;
+  }
   if (G.phase !== 'build') return;
   const goTab = (id, opt) => {
     if (G.tab !== id) { pulse(G.tabsEl.querySelector(`[data-tab="${id}"]`)); return; }
@@ -1902,6 +2192,7 @@ function stageDown(e) {
     return;
   }
   if (e.target.closest && e.target.closest('button')) return;
+  if (G.phase === 'party' || G.phase === 'shown') { if (tapFlame(stagePt(e))) e.preventDefault(); return; }
   if (G.phase !== 'build') return;
   const P = G.P, pt = stagePt(e), c = cake();
   // the icing pen: a line from where she touches the top

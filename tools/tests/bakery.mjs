@@ -39,13 +39,30 @@ async function makeCake(b, o) {
     }
   }
 }
-// Serve the customer at the counter: make their cake, bake it, and (level 6) pay with the right coins.
+// The candles' flames on the screen: [x, y, burning].
+const FLAMES = `(() => { const c = document.querySelectorAll('#game-bakery canvas.bk-layer')[1], s = document.querySelector('#game-bakery .play-stage').getBoundingClientRect();
+  return JSON.parse(c.dataset.flames || '[]').map(([x, y, l]) => [x + s.left, y + s.top, l]); })()`;
+// Once the oven has the cake: a birthday customer's party comes first, and its candles are blown out one by one.
+async function throughParty(b) {
+  await b.until(`['party', 'serving', 'change'].includes(${SCREEN}.dataset.phase)`, 8000);
+  if ((await data(b, 'phase')) !== 'party') return;
+  await b.until(`${SCREEN}.dataset.blow === '1'`, 12000);
+  for (let i = 0; i < 12; i++) {
+    const f = (await b.ev(FLAMES)).find((x) => x[2]);
+    if (!f) break;
+    await (b.view.mobile ? b.tap(f[0], f[1]) : b.click(f[0], f[1]));
+    await b.frames(2);
+  }
+}
+// Serve the customer at the counter: make their cake, bake it, blow out a birthday's candles, and (level 6) pay with
+// the right coins.
 async function serveOne(b) {
   const o = await json(b, 'order'), served = +(await data(b, 'served'));
   await makeCake(b, o);
   const ok = (await json(b, 'cake'));
   await press(b, '#game-bakery .bk-oven');
   if (await b.until(`${SCREEN}.dataset.phase !== 'build'`, 2000) < 0) return `the oven didn't take ${JSON.stringify(ok)} for ${JSON.stringify(o)}`;
+  if (o.bday) await throughParty(b);
   if (+(await data(b, 'level')) === 6) {
     if (await b.until(`${SCREEN}.dataset.phase === 'change' && document.querySelectorAll('#game-bakery button.bk-coin').length > 0`, 9000) < 0) return 'no coins to count';
     for (let i = 0; i < 12 && await b.ev(`document.querySelectorAll('#game-bakery button.bk-coin').length`); i++) await press(b, '#game-bakery button.bk-coin');
@@ -236,6 +253,7 @@ export default {
       const c0 = +(await data(b, 'coins'));
       await makeCake(b, await json(b, 'order'));
       await press(b, '#game-bakery .bk-oven');
+      await throughParty(b);
       await b.until(`${SCREEN}.dataset.phase === 'serving' && +${SCREEN}.dataset.coins === ${c0 + 1}`, 9000);
       await leave();
       const away = await state();
@@ -248,6 +266,7 @@ export default {
       // switching to free baking mid-payment, and back
       await makeCake(b, await json(b, 'order'));
       await press(b, '#game-bakery .bk-oven');
+      await throughParty(b);
       await b.until(`${SCREEN}.dataset.phase === 'serving' && +${SCREEN}.dataset.coins === ${c0 + 3}`, 9000);
       await press(b, '#game-bakery .game-tools .size[data-n="0"]');
       await b.until(`${SCREEN}.dataset.mode === 'free'`, 3000);
@@ -267,6 +286,7 @@ export default {
       const c6 = +(await data(b, 'coins'));
       await makeCake(b, await json(b, 'order'));
       await press(b, '#game-bakery .bk-oven');
+      await throughParty(b);
       await change();
       const price = +(await data(b, 'price')), n0 = await b.ev(coins);
       await press(b, '#game-bakery button.bk-coin');
@@ -320,7 +340,8 @@ export default {
       const out = await where();
       b.check('turned as the cake goes into the oven, it bakes in the oven where it now is; turned as it comes out, it is at once on the counter where that now is',
         goingIn.moving && inside.inOven && !inside.moving && goingOut.moving && out.home && !out.moving, JSON.stringify({ goingIn, inside, goingOut, out }));
-      // a coin on its way to the jar
+      // a coin on its way to the jar (after a birthday's candles, if it's a birthday)
+      await throughParty(b);
       await b.until(`!!document.querySelector('#game-bakery i.bk-coin')`, 6000);
       const flying = await b.ev(`document.querySelectorAll('#game-bakery i.bk-coin').length`);
       await turn();
@@ -335,4 +356,4 @@ export default {
 };
 
 // for the tests in bakery-more.mjs
-export { SCREEN, data, json, KEY, sleep, READY, GRAB, press, tab, makeCake, serveOne };
+export { SCREEN, data, json, KEY, sleep, READY, GRAB, FLAMES, press, tab, makeCake, serveOne, throughParty };

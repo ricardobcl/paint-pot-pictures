@@ -1,6 +1,6 @@
 // Paint Pot Bakery (games/bakery.js), the second round: sponge flavours, the new customers and toppings, the icing pen,
 // birthdays, and cupcakes and cookies. The helpers are bakery.mjs's.
-import { SCREEN, data, json, KEY, sleep, READY, press, tab, makeCake } from './bakery.mjs';
+import { SCREEN, data, json, KEY, READY, FLAMES, press, tab, makeCake } from './bakery.mjs';
 
 // Saved state put in before the bakery opens: leave it first (it saves as it closes), then write each key.
 async function put(b, keys) {
@@ -23,6 +23,16 @@ async function wave(b, fx = -0.6, tx = 0.5) {
   await b.swipe(pts, 3);
 }
 const pens = async (b) => { const c = await json(b, 'cake'); return [c.pen, c.penPts]; };
+const lit = async (b) => (await b.ev(FLAMES)).filter((f) => f[2]).length;
+// A finger on the first flame still burning; how many burn then.
+async function blowOne(b) {
+  const f = (await b.ev(FLAMES)).find((x) => x[2]);
+  if (f) await b.tap(f[0], f[1]);
+  await b.frames(2);
+  return lit(b);
+}
+async function blowAll(b) { for (let i = 0; i < 12 && await lit(b); i++) await blowOne(b); }
+const ready = (b) => b.until(`${SCREEN}.dataset.phase === 'party' && ${SCREEN}.dataset.blow === '1'`, 12000);
 
 export default {
   'bakery-flavours': {
@@ -166,6 +176,94 @@ export default {
       const kept = await pens(b);
       b.check('a cake saved with 40 lines keeps at most 24 and 480 points, takes no more, and junk lines are dropped (one good one kept)',
         capped[0] <= 24 && capped[1] <= 480 && capped[0] >= 15 && JSON.stringify(more) === JSON.stringify(capped) && kept[0] === 1 && kept[1] === 2, JSON.stringify({ capped, more, kept }));
+    },
+  },
+  'bakery-birthday': {
+    about: 'Bakery: a birthday customer wears a party hat and shows their age; one candle short gets "not yet" (at level 4 too); out of the oven the candles light, friends gather and the tune plays, then each flame is blown out by finger and they pay; left, reloaded or turned mid-party it carries on; at level 6 with change; in free mode candles blow out and light again',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('?a#');
+      // level 4: the bear is 3
+      await put(b, { level: 4, mode: 'orders', coins: 0, orders: order('bear', { ...plain, tops: { candle: 3 }, bday: 3, need: ['tops'] }) });
+      await b.open('?b#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      const dressed = await b.ev(`[document.querySelector('#game-bakery .bk-who:not(.second)').dataset.bday, document.querySelector('#game-bakery .bk-bubble').dataset.age]`);
+      await tab(b, 'tops');
+      await press(b, '#game-bakery .bk-opt[data-top="candle"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.frames(4);
+      const short = await data(b, 'phase');
+      await press(b, '#game-bakery .bk-opt[data-top="candle"]');
+      await press(b, '#game-bakery .bk-opt[data-top="candle"]');
+      await press(b, '#game-bakery .bk-oven');
+      const partying = await b.until(`${SCREEN}.dataset.phase === 'party'`, 8000) >= 0;
+      const friends = +(await data(b, 'friends')), lit0 = await lit(b);
+      const early = await blowOne(b);   // still singing: nothing blows out yet
+      const blowable = await ready(b) >= 0;
+      const left = [await blowOne(b), await blowOne(b), await blowOne(b)];
+      const paid = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0, coins = +(await data(b, 'coins'));
+      b.check('level 4: the bear in a party hat is 3, one candle gets "not yet", three are baked, the candles light, two friends gather, the flames wait for the song, then each blows out by finger and the bear pays',
+        dressed[0] === '3' && dressed[1] === '3' && short === 'build' && partying && friends === 2 && lit0 === 3 && early === 3 && blowable && left.join() === '2,1,0' && paid && coins === 2 && +(await data(b, 'friends')) === 0,
+        JSON.stringify({ dressed, short, partying, friends, lit0, early, blowable, left, paid, coins }));
+      // level 5: the fox is 5, iced; left, reloaded and turned mid-party
+      const fox = { ...plain, frost: 2, tops: { candle: 5 }, bday: 5, need: ['frost', 'tops'] };
+      await put(b, { level: 5, mode: 'orders', coins: 2, orders: order('fox', fox, 5) });
+      await b.open('?c#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      await makeCake(b, { ...fox, tops: { candle: 4 } });
+      await press(b, '#game-bakery .bk-oven');
+      await b.frames(4);
+      const four = await data(b, 'phase');
+      await press(b, '#game-bakery .bk-opt[data-top="candle"]');
+      await press(b, '#game-bakery .bk-oven');
+      await ready(b);
+      await blowOne(b);
+      await blowOne(b);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
+      await b.ev(`location.hash = 'bakery'`);
+      const backAt = await ready(b) >= 0 ? await lit(b) : -1;
+      const backFriends = +(await data(b, 'friends'));
+      await b.reload();
+      const reloadAt = await ready(b) >= 0 ? await lit(b) : -1;
+      await b.rotate();
+      await b.frames(3);
+      const turnedAt = await blowOne(b);
+      await blowAll(b);
+      const paid5 = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0;
+      b.check('level 5: four candles get "not yet"; left mid-party she comes back to the friends and the three candles still burning, a reload too, and turned, the flames are where the cake now is; the fox pays',
+        four === 'build' && backAt === 3 && backFriends === 2 && reloadAt === 3 && turnedAt === 2 && paid5 && +(await data(b, 'coins')) === 5, JSON.stringify({ four, backAt, backFriends, reloadAt, turnedAt, paid5 }));
+      // level 6: a birthday, then change
+      const dragon = { shape: 'heart', tiers: 2, sponge: 1, frost: 4, tops: { candle: 6 }, bday: 6, need: ['shape', 'tiers', 'sponge', 'frost', 'tops'] };
+      await put(b, { level: 6, mode: 'orders', coins: 0, orders: { level: 6, served: 0, queue: [{ who: 'dragon', order: dragon }, { who: 'cat', order: { ...plain, frost: 1, need: ['shape', 'tiers', 'sponge', 'frost', 'tops'], tops: { star: 2 } } }] } });
+      await b.open('?d#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order2`, 8000);
+      await makeCake(b, dragon);
+      await press(b, '#game-bakery .bk-oven');
+      await ready(b);
+      await blowAll(b);
+      const change = await b.until(`${SCREEN}.dataset.phase === 'change' && document.querySelectorAll('#game-bakery button.bk-coin').length > 0`, 12000) >= 0;
+      for (let i = 0; i < 12 && await b.ev(`document.querySelectorAll('#game-bakery button.bk-coin').length`); i++) await press(b, '#game-bakery button.bk-coin');
+      const paid6 = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0;
+      b.check('level 6: the dragon\'s six candles on its heart-shaped chocolate cake, blown out, and then the coins and the change', change && paid6, JSON.stringify({ change, paid6 }));
+      // free mode: two candles, blown out and lit again
+      await put(b, { mode: 'free', 'cake-free': { shape: 'round', tiers: 1, frost: 0, tops: [{ k: 'candle', u: -0.1, v: -0.3 }, { k: 'candle', u: 0.15, v: -0.3 }], baked: false } });
+      await b.open('?e#bakery');
+      await b.until(READY, 8000);
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'shown'`, 12000);
+      const f0 = await lit(b), f1 = await blowOne(b);
+      const out = (await b.ev(FLAMES)).find((f) => !f[2]);
+      await b.tap(out[0], out[1]);
+      await b.frames(2);
+      const f2 = await lit(b);
+      await blowAll(b);
+      const f3 = await lit(b);
+      await b.reload();
+      await b.until(`!!${SCREEN} && ${SCREEN}.dataset.phase === 'shown'`, 8000);
+      const f4 = await lit(b), flames = (await b.ev(FLAMES)).length;
+      b.check('free mode: a baked cake\'s two candles burn, one blows out and lights again, both blow out, and they stay out after a reload', [f0, f1, f2, f3, f4, flames].join() === '2,1,2,0,0,2', [f0, f1, f2, f3, f4, flames].join());
     },
   },
 };
