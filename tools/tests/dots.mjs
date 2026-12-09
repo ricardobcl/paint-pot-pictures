@@ -1,4 +1,4 @@
-// Dot to Dot's bigger sizes: 30 and 50 dots, round harder pictures too.
+// Dot to Dot's bigger sizes (30 and 50 dots, round harder pictures too), and painting the picture found.
 // The game's first tests, at 10 and 20 dots, are in tools/test.mjs (dots, persist, touch, rotate, storage, races).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -176,6 +176,48 @@ export default {
         starred.push(await b.ev(`[...document.querySelectorAll('#dots-shelf .card')].filter((c) => c.querySelector('.badge')).map((c) => c.dataset.pic).sort().join()`));
       }
       b.check('pictures found before keep their star, at 10 dots and at 50', starred[0] === 'cat' && starred[1] === 'castle,cat', starred.join(' | '));
+    },
+  },
+  'dots-paint': {
+    about: 'A finished dot to dot\'s paint button, a picture named in both languages, opens that picture to colour by number, and leads back to the dots',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await openShelf(b, { dots: 10 }, 'paint');
+      const id = (await cards(b))[2];
+      await openPic(b, id);
+      const btn = `document.getElementById('dot-paint')`, label = () => b.ev(`[${btn}.getAttribute('aria-label'), ${btn}.title, !!${btn}.querySelector('svg'), ${btn}.textContent.trim()]`);
+      b.check('no paint button while the dots are being joined', await b.ev(`${btn}.getClientRects().length === 0`));
+      await join(b);
+      await b.until(DONE, 5000);
+      const en = await label();
+      await b.ev(`document.getElementById('lang').click()`);
+      const pt = await label();
+      b.check('when the picture shows, a paint button: a picture, no words, named in English and in Portuguese',
+        en.join() === 'Paint this picture,Paint this picture,true,' && pt.join() === 'Pintar este desenho,Pintar este desenho,true,', `${en.join(' / ')} | ${pt.join(' / ')}`);
+      const p = await b.at('#dot-paint');
+      b.check('it is big enough for a finger', p && p.w >= 56 && p.h >= 56, p ? `${p.w} x ${p.h}` : 'not shown');
+      await b.tap(p.x, p.y);
+      const painting = await b.showing('board', 20000) >= 0 && (await b.ev('location.hash')) === `#${id}`;
+      const back = await b.ev(`[document.getElementById('back').getAttribute('aria-label'), document.querySelector('#back .lbl').textContent]`);
+      b.check('it opens that picture to paint, with the way back to the dots', painting && back.join() === 'Todos os liga os pontos,Pontos', `${await b.ev('location.hash')}, back: ${back.join(' / ')}`);
+      await b.ev(`document.getElementById('cv').focus()`);
+      for (let i = 0; i < 3; i++) await b.key('Enter');
+      const m = await b.meter();
+      const bk = await b.at('#back');
+      await b.tap(bk.x, bk.y);
+      const shelfBack = await b.showing('dots', 10000) >= 0 && await b.until(`!!document.querySelector('#dots-shelf .card[data-pic="${id}"] .badge')`, 10000) >= 0;
+      b.check('back goes to the dots, where the picture is found', shelfBack, await b.ev('location.hash'));
+      b.check('one sticker for the dot to dot, none for opening its painting', await earned(b) === 1, `${await earned(b)}`);
+      // the same picture opened from the paintings: its way back is to the pictures, and it kept her paint
+      await b.ev(`location.hash = 'paint'`);
+      await b.showing('shelf', 20000);
+      await b.ev(`location.hash = '${id}'`);
+      await b.showing('board', 20000);
+      const back2 = await b.ev(`document.querySelector('#back .lbl').textContent`);
+      await b.ev(`document.getElementById('back').click()`);
+      b.check('opened from the paintings, the painting keeps her paint and goes back to the pictures', m > 0 && (await b.meter()) === m && back2 === 'Desenhos' && await b.until(`location.hash === '#paint'`, 5000) >= 0,
+        `${m}%, back: ${back2}, ${await b.ev('location.hash')}`);
     },
   },
 };

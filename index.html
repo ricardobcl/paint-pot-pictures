@@ -372,6 +372,8 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   animation: ping 1.2s ease-out infinite;
 }
 .dot-next.nudge { border-color: var(--warn); }
+.btn.dot-paint { min-width: 68px; min-height: 56px; padding: 0 12px; }
+.btn.dot-paint svg { width: 40px; height: 40px; }
 @keyframes ping { 0% { transform: scale(.55); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
 .card .mystery { position: absolute; right: 12px; bottom: 10px; font: 800 30px/1 var(--font-display); color: var(--accent); }
 
@@ -695,6 +697,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
       </div>
       <div class="done-actions">
         <button id="dot-again" class="btn primary" type="button"><span data-t="nextOne"></span><span data-i="arrow"></span></button>
+        <button id="dot-paint" class="btn dot-paint" type="button" data-t-aria="paintIt" data-t-title="paintIt"></button>
         <a class="btn" href="#dots"><span data-t="moreDots"></span></a>
       </div>
     </div>
@@ -24556,7 +24559,16 @@ $('#next').addEventListener('click', () => {
   go(shelfMates[(i + 1) % shelfMates.length].id);
 });
 $('#again').addEventListener('click', () => { if (cur) clearPicture(); });
-$('#back').addEventListener('click', () => go('paint'));
+// The way back from a painting: to the dot to dots when she came from one to paint its picture, else to the pictures.
+let paintFrom = null;
+function boardBack() {
+  const back = $('#back'), lbl = back.querySelector('.lbl');
+  back.dataset.tAria = paintFrom ? 'allDots' : 'allPictures';
+  lbl.dataset.t = paintFrom ? 'dots' : 'pictures';
+  back.setAttribute('aria-label', t(back.dataset.tAria));
+  lbl.textContent = t(lbl.dataset.t);
+}
+$('#back').addEventListener('click', () => go(paintFrom ? 'dots' : 'paint'));
 
 function confetti(colors) {
   if (REDUCED) return;
@@ -25673,6 +25685,15 @@ $('#dot-again').addEventListener('click', () => {
   const after = list.slice(i + 1).concat(list.slice(0, i + 1));
   go('dots/' + (after.find((p) => !dotsDone.has(p.id)) || after[0]).id);
 });
+// Paint it: the picture she found, to colour by number, and back here after.
+$('#dot-paint').innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 43c4-3.5 9-4.5 14-2.5" fill="none" stroke="#FF5FA2" stroke-width="5" stroke-linecap="round"/>` +
+  `<g transform="rotate(40 24 24)" stroke="#2A3350" stroke-width="2.4" stroke-linejoin="round"><rect x="20" y="1" width="8" height="21" rx="4" fill="#FF8A33"/>` +
+  `<rect x="18.5" y="21" width="11" height="7" rx="1.5" fill="#C9D2E3"/><path d="M18.5 28h11v3c0 5-3 9-5.5 13-2.5-4-5.5-8-5.5-13z" fill="#FF5FA2"/></g></svg>`;
+$('#dot-paint').addEventListener('click', () => {
+  if (!dotGame || !dotGame.done) return;
+  paintFrom = dotGame.p.id;
+  go(dotGame.p.id);
+});
 
 /* ---------- stickers ---------- */
 const stickersScreen = $('#stickers-screen');
@@ -26331,6 +26352,7 @@ const UI = {
   dotsHelp: { en: 'Join the dots, 1, 2, 3, to find the hidden picture.', pt: 'Liga os pontos, 1, 2, 3, e descobre o desenho escondido.' },
   dots: { en: 'Dots', pt: 'Pontos' },
   dotsN: { en: '{n} dots', pt: '{n} pontos' },
+  paintIt: { en: 'Paint this picture', pt: 'Pintar este desenho' },
   allDots: { en: 'All dot to dots', pt: 'Todos os liga os pontos' },
   hidden: { en: 'Hidden pictures', pt: 'Desenhos escondidos' },
   hiddenNote: { en: 'Each one is a surprise until all its dots are joined.', pt: 'Cada um é uma surpresa até ligares todos os pontos.' },
@@ -48723,6 +48745,7 @@ function route() {
   const dotsPic = id.startsWith('dots/') && PICS.find((q) => q.id === id.slice(5));
   if (!puzzle) stopJigsaw();
   if (!dotsPic) stopDots();
+  if (!p || p.id !== paintFrom) paintFrom = null;
   if (id !== 'memory') stopMemory();
   if (stk && id !== 'stickers') {
     if (stk.drag) dropSticker(stk, null);
@@ -48734,7 +48757,7 @@ function route() {
   }
   const slash = id.indexOf('/'), game = GAMES.get(slash < 0 ? id : id.slice(0, slash));
   if (curGame && curGame !== game) leaveGame();
-  if (p) { openBoard(p); return; }
+  if (p) { boardBack(); openBoard(p); return; }
   leaveBoard();
   if (game) openGame(game, slash < 0 ? '' : id.slice(slash + 1));
   else if (id === 'paint') showShelf();
