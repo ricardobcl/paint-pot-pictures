@@ -78,18 +78,18 @@ export default {
       // the gate: a wrong sum keeps it shut, the right one opens the names
       let g = await b.at(`${S} .pmn-gate-btn`);
       await b.tap(g.x, g.y);
-      await b.until(`!!document.querySelector('${S} .pmn-q')`, 2000);
+      await b.until(`!!document.querySelector('${S} .gate-q')`, 2000);
       for (const k of ['1', 'ok']) await b.ev(`document.querySelector('${S} [data-k="${k}"]').click()`);
-      const shut = await b.ev(`!!document.querySelector('${S} .pmn-q') && !document.querySelector('${S} .pmn-gate input')`);
-      const sum = await b.ev(`document.querySelector('${S} .pmn-q').textContent.match(/\\d+/g).map(Number).reduce((a, c) => a + c, 0)`);
+      const shut = await b.ev(`!!document.querySelector('${S} .gate-q') && !document.querySelector('${S} .gate input')`);
+      const sum = await b.ev(`document.querySelector('${S} .gate-q').textContent.match(/\\d+/g).map(Number).reduce((a, c) => a + c, 0)`);
       for (const k of [...String(sum), 'ok']) await b.ev(`document.querySelector('${S} [data-k="${k}"]').click()`);
-      const open = await b.until(`!!document.querySelector('${S} .pmn-gate input')`, 2000) >= 0;
+      const open = await b.until(`!!document.querySelector('${S} .gate input')`, 2000) >= 0;
       b.check('the grown-ups\' gate opens only for the right sum', shut && open);
-      await b.ev(`(() => { const i = document.querySelector('${S} .pmn-gate input'); i.value = ' ana  lu! 7'; i.dispatchEvent(new Event('input')); })()`);
+      await b.ev(`(() => { const i = document.querySelector('${S} .gate input'); i.value = ' ana  lu! 7'; i.dispatchEvent(new Event('input')); })()`);
       await b.ev(`document.querySelector('${S} .pmn-add').click()`);
-      await b.ev(`(() => { const i = [...document.querySelectorAll('${S} .pmn-gate input')].at(-1); i.value = 'Zoë'; i.dispatchEvent(new Event('input')); })()`);
+      await b.ev(`(() => { const i = [...document.querySelectorAll('${S} .gate input')].at(-1); i.value = 'Zoë'; i.dispatchEvent(new Event('input')); })()`);
       await b.ev(`document.querySelector('${S} .pmn-save').click()`);
-      await b.until(`document.querySelector('${S} .pmn-gate').hidden && !!${STROKE}`, 3000);
+      await b.until(`!document.querySelector('${S} .gate') && !!${STROKE}`, 3000);
       const saved = await b.ev(`localStorage.getItem('${K('names')}')`);
       b.check('names are kept to their letters, and her first letter is the one to paint', saved === '["Ana Lu","Zoe"]' &&
         await b.ev(`${flags()} === 5 && ${nowFlag} === 0 && ${flags('print')} === 4`), saved);

@@ -37595,7 +37595,6 @@ const AHEAD = 30;                           // how far along a stroke one move m
 const BRUSH = `<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(40 6 58)" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round">
   <rect x="0.5" y="-6" width="11" height="34" rx="5.5" fill="#FFD447"/><rect x="-0.5" y="26" width="13" height="10" fill="#C3CAD6"/>
   <path class="tip" d="M-0.5 36h13c1 9-2 16-6.5 22c-4.5-6-7.5-13-6.5-22z" fill="#EF3E5C"/></g></svg>`;
-const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const GATE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5 1.6 0 3 .5 4.1 1.3"/><path d="m14 21 1-3.6 5-5a1.8 1.8 0 0 1 2.6 2.6l-5 5z"/></svg>`;
 function levelIcon(n) {
@@ -37650,20 +37649,6 @@ const CSS = `
 #game-paint-my-name .size { padding: 6px 8px; }
 #game-paint-my-name .tools .size svg { width: 46px; height: 30px; }
 #game-paint-my-name .pmn-gate-btn { flex: none; }
-#game-paint-my-name .pmn-gate { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px;
-  background: color-mix(in srgb, var(--mat) 82%, transparent); overflow-y: auto; touch-action: pan-y; }
-#game-paint-my-name .pmn-card { position: relative; width: min(440px, 100%); padding: 22px 20px 20px; border-radius: 22px; background: var(--card); color: var(--ink);
-  box-shadow: var(--shadow); text-align: center; -webkit-user-select: text; user-select: text; }
-#game-paint-my-name .pmn-card h3 { margin: 0 44px 6px; font: 800 24px/1.15 var(--font-display); }
-#game-paint-my-name .pmn-card p { margin: 0 0 12px; color: var(--ink-soft); font-size: 15px; }
-#game-paint-my-name .pmn-close { position: absolute; right: 10px; top: 10px; }
-#game-paint-my-name .pmn-q { font: 800 30px/1.2 var(--font-display); color: var(--ink); margin: 6px 0; }
-#game-paint-my-name .pmn-typed { min-height: 46px; margin: 4px auto 12px; width: 120px; border-radius: 12px; background: var(--paper); color: #1E2944;
-  font: 800 30px/46px var(--font-display); box-shadow: inset 0 0 0 2px var(--edge); }
-#game-paint-my-name .pmn-typed.no { animation: pmn-shake .4s ease; }
-@keyframes pmn-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-#game-paint-my-name .pmn-keys { display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; justify-content: center; }
-#game-paint-my-name .pmn-keys .btn { height: 56px; font: 800 24px/1 var(--font-display); }
 #game-paint-my-name .pmn-row { display: flex; gap: 8px; margin-bottom: 10px; }
 #game-paint-my-name .pmn-row input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--paper); color: #1E2944;
   font: 700 20px/1 var(--font-body); box-shadow: inset 0 0 0 2px var(--edge); -webkit-user-select: text; user-select: text; }
@@ -37692,14 +37677,13 @@ addGame({
     G = { el, names: savedNames(), level: savedLevel(), at: savedAt(), abc: savedAbc(), round: null, drag: null, raf: 0, timers: new Set(), anims: [] };
     const st = el.stage;
     st.innerHTML = `<div class="pmn-banner"></div><div class="pmn-paper"></div><canvas class="pmn-cv"></canvas><div class="pmn-pic" hidden></div>
-      <span class="pmn-start" hidden></span><span class="pmn-brush">${BRUSH}</span><div class="pmn-gate" hidden></div>`;
+      <span class="pmn-start" hidden></span><span class="pmn-brush">${BRUSH}</span>`;
     G.banner = st.querySelector('.pmn-banner');
     G.paper = st.querySelector('.pmn-paper');
     G.cv = st.querySelector('.pmn-cv');
     G.pic = st.querySelector('.pmn-pic');
     G.start = st.querySelector('.pmn-start');
     G.brush = st.querySelector('.pmn-brush');
-    G.gate = st.querySelector('.pmn-gate');
     // the level buttons and the grown-ups' button
     el.tools.innerHTML = `<div class="sizes pmn-sizes" role="radiogroup"></div><button class="btn has-lbl pmn-gate-btn" type="button">${GATE_ICON}<span class="lbl"></span></button>`;
     G.sizes = el.tools.querySelector('.pmn-sizes');
@@ -37710,7 +37694,6 @@ addGame({
       G.gateBtn.setAttribute('aria-label', tr(T.grownupsLong));
       G.sizes.setAttribute('aria-label', tr(T.level));
       renderLevels();
-      if (G.gateOpen) renderGate();
     };
     words();
     onLang(words);
@@ -37726,7 +37709,6 @@ addGame({
       if (t === 'pointerup') move(e);
       if (G.drag) endDrag();
     }));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G && G.gateOpen && curGame && curGame.id === 'paint-my-name') closeGate(); });
   },
   show() {
     G.names = savedNames();
@@ -37735,7 +37717,7 @@ addGame({
     else { layout(); armHint(); }
   },
   hide() {
-    closeGate();
+    if (G.gate) G.gate.close();
     stopAll();
   },
   layout() { layout(); },
@@ -37753,8 +37735,6 @@ const T = {
   hintDot: { en: 'Start at the green dot.', pt: 'Começa no ponto verde.' },
   wellDone: { en: '{w}! Well done!', pt: '{w}! Muito bem!' },
   painted: { en: 'You painted {w}!', pt: 'Pintaste {w}!' },
-  forGrownups: { en: 'For grown-ups', pt: 'Para adultos' },
-  sum: { en: 'What is {a} + {b}?', pt: 'Quanto é {a} + {b}?' },
   sumNote: { en: 'Answer to type the names to paint.', pt: 'Responde para escreveres os nomes a pintar.' },
   namesTitle: { en: 'Names to paint', pt: 'Nomes para pintar' },
   namesNote: { en: "The child's own name first, then the family's. Letters only. Kept on this device, and nowhere else.",
@@ -37763,7 +37743,6 @@ const T = {
   familyName: { en: 'Mum, Dad, Grandma…', pt: 'Mãe, Pai, Avó…' },
   addName: { en: 'Add a name', pt: 'Juntar um nome' },
   save: { en: 'Done', pt: 'Feito' },
-  close: { en: 'Close', pt: 'Fechar' },
   remove: { en: 'Remove this name', pt: 'Tirar este nome' },
 };
 
@@ -38067,7 +38046,7 @@ function draw() {
 }
 function placeStart() {
   const Lt = curLetter(), st = curStroke();
-  if (!Lt || !st || G.gateOpen || G.round.hold) { G.start.hidden = true; return; }
+  if (!Lt || !st || G.gate || G.round.hold) { G.start.hidden = true; return; }
   const i = Math.floor(Lt.prog), [x, y] = toStage(Lt, st.pts[Math.min(st.pts.length - 1, i)]), d = Math.max(30, Math.min(54, G.road * G.s * 0.72));
   // it glides from stroke to stroke, but jumps when everything is laid out again (the iPad turned)
   const jump = G.start.hidden || G.start.dataset.geo !== `${G.s}:${G.px}:${G.py}`;
@@ -38138,8 +38117,7 @@ const stagePt = (e) => { const b = G.el.stage.getBoundingClientRect(); return [e
 // a stage point in the current letter's units
 function toUnits(Lt, p) { return [(p[0] - gx(Lt)) / G.s, (p[1] - G.py - G.gy) / G.s]; }
 function down(e) {
-  if (!G || !G.round || G.gateOpen || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  if (e.target.closest('.pmn-gate')) return;
+  if (!G || !G.round || G.gate || (e.pointerType === 'mouse' && e.button !== 0)) return;
   if (G.drag && e.isPrimary) endDrag();   // the first finger of a new touch: the last one's lift got lost
   if (G.drag) return;                      // a second finger: only one brush
   const Lt = curLetter(), st = curStroke();
@@ -38315,7 +38293,7 @@ function wordDone(quiet) {
 /* ---------- showing how: the brush paints the stroke by itself ---------- */
 function demo() {
   const Lt = curLetter(), st = curStroke();
-  if (!Lt || !st || G.drag || G.gateOpen || G.el.screen.hidden || REDUCED) return;
+  if (!Lt || !st || G.drag || G.gate || G.el.screen.hidden || REDUCED) return;
   stopDemo();
   const from = Math.floor(Lt.prog), pts = st.pts.slice(from);
   const frames = (st.dot ? [st.pts[0], st.pts[0]] : pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1)).map((p) => {
@@ -38345,7 +38323,7 @@ function armHint() {
   if (!G.round || G.round.done) return;
   G.hint = later(() => {
     const Lt = curLetter();
-    if (!Lt || G.drag || G.gateOpen || G.el.screen.hidden) { armHint(); return; }
+    if (!Lt || G.drag || G.gate || G.el.screen.hidden) { armHint(); return; }
     Lt.alpha = 1;
     draw();
     say(G.round.level === 4 ? T.hint : T.hintDot);
@@ -38355,88 +38333,46 @@ function armHint() {
   }, G.hintMs || 12000);
 }
 
-/* ---------- for grown-ups: a sum, then the names ---------- */
+/* ---------- for grown-ups: the kit's gate, then the names ---------- */
 function openGate() {
-  if (!G) return;
+  if (!G || G.gate) return;
   if (G.drag) endDrag();
   stopDemo();
-  G.gateOpen = 'ask';
-  G.sum = { a: 11 + Math.floor(Math.random() * 9), b: 4 + Math.floor(Math.random() * 6), typed: '' };
-  renderGate();
-  G.gate.hidden = false;
+  G.gate = grownUpGate({ within: G.el.stage, note: T.sumNote, pass: renderNames, closed: () => { if (!G) return; G.gate = null; G.draft = null; placeStart(); armHint(); } });
   placeStart();
 }
-function closeGate() {
-  if (!G || !G.gateOpen) return;
-  G.gateOpen = null;
-  const f = G.gate.querySelector(':focus');
-  if (f) f.blur();
-  G.gate.hidden = true;
-  G.gate.textContent = '';
-  placeStart();
-  armHint();
-}
-function renderGate() {
-  const g = G.gate;
-  if (G.gateOpen === 'ask') {
-    const S0 = G.sum;
-    g.innerHTML = `<div class="pmn-card" role="dialog" aria-modal="true"><button class="btn icon pmn-close" type="button" aria-label="${tr(T.close)}">${CLOSE}</button>
-      <h3>${tr(T.forGrownups)}</h3><p>${tr(T.sumNote)}</p><div class="pmn-q">${tr(T.sum, { a: S0.a, b: S0.b })}</div><div class="pmn-typed" aria-live="polite">${S0.typed}</div>
-      <div class="pmn-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button class="btn" type="button" data-k="${d}">${d}</button>`).join('')}
-      <button class="btn" type="button" data-k="del" aria-label="⌫">⌫</button><button class="btn" type="button" data-k="0">0</button>
-      <button class="btn primary" type="button" data-k="ok" aria-label="OK">${ICON.check}</button></div></div>`;
-    g.querySelector('.pmn-close').onclick = closeGate;
-    g.querySelector('.pmn-keys').onclick = (e) => {
-      const b = e.target.closest('button'), S = G.sum;   // the sum shown now: a wrong answer brings a new one
-      if (!b || !S) return;
-      const k = b.dataset.k, typed = g.querySelector('.pmn-typed');
-      if (k === 'del') S.typed = S.typed.slice(0, -1);
-      else if (k === 'ok') {
-        if (+S.typed === S.a + S.b) { G.gateOpen = 'names'; renderGate(); return; }
-        sfx.oops();
-        typed.classList.remove('no');
-        void typed.offsetWidth;
-        typed.classList.add('no');
-        G.sum = { a: 11 + Math.floor(Math.random() * 9), b: 4 + Math.floor(Math.random() * 6), typed: '' };
-        g.querySelector('.pmn-q').textContent = tr(T.sum, { a: G.sum.a, b: G.sum.b });
-        typed.textContent = '';
-        return;
-      } else if (S.typed.length < 3) S.typed += k;
-      typed.textContent = S.typed;
-    };
-    return;
-  }
-  // the names: as typed so far (kept while the gate is open), or as saved
+// Behind the gate: the names, as typed so far (kept while the gate is open), or as saved.
+function renderNames(q) {
+  if (q) G.namesIn = q;
+  const { title, body, close } = G.namesIn;
   if (!G.draft) G.draft = G.names.length ? G.names.map(proper) : [''];
   const rows = G.draft.map((v, i) => `<div class="pmn-row"><input type="text" maxlength="16" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"
       enterkeyhint="done" data-i="${i}" aria-label="${tr(i ? T.familyName : T.childName)}" placeholder="${tr(i ? T.familyName : T.childName)}">
       <button class="btn icon" type="button" data-rm="${i}" aria-label="${tr(T.remove)}">${ICON.trash}</button></div>`).join('');
-  g.innerHTML = `<div class="pmn-card" role="dialog" aria-modal="true"><button class="btn icon pmn-close" type="button" aria-label="${tr(T.close)}">${CLOSE}</button>
-    <h3>${tr(T.namesTitle)}</h3><p>${tr(T.namesNote)}</p><div class="pmn-list">${rows}</div>
+  title.textContent = tr(T.namesTitle);
+  body.innerHTML = `<p>${tr(T.namesNote)}</p><div class="pmn-list">${rows}</div>
     <div class="pmn-acts">${G.draft.length < 6 ? `<button class="btn pmn-add" type="button">${ICON.plus}<span>${tr(T.addName)}</span></button>` : ''}
-    <button class="btn primary pmn-save" type="button">${ICON.check}<span>${tr(T.save)}</span></button></div></div>`;
-  g.querySelectorAll('input').forEach((inp) => {
+    <button class="btn primary pmn-save" type="button">${ICON.check}<span>${tr(T.save)}</span></button></div>`;
+  body.querySelectorAll('input').forEach((inp) => {
     inp.value = G.draft[+inp.dataset.i] || '';
     inp.addEventListener('input', () => { G.draft[+inp.dataset.i] = inp.value; });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
   });
-  g.querySelector('.pmn-close').onclick = () => { G.draft = null; closeGate(); };
-  g.querySelector('.pmn-list').onclick = (e) => {
+  body.querySelector('.pmn-list').onclick = (e) => {
     const b = e.target.closest('[data-rm]');
     if (!b) return;
     G.draft.splice(+b.dataset.rm, 1);
     if (!G.draft.length) G.draft.push('');
-    renderGate();
+    renderNames();
   };
-  const add = g.querySelector('.pmn-add');
-  if (add) add.onclick = () => { G.draft.push(''); renderGate(); const all = g.querySelectorAll('input'); all[all.length - 1].focus(); };
-  g.querySelector('.pmn-save').onclick = () => {
+  const add = body.querySelector('.pmn-add');
+  if (add) add.onclick = () => { G.draft.push(''); renderNames(); const all = body.querySelectorAll('input'); all[all.length - 1].focus(); };
+  body.querySelector('.pmn-save').onclick = () => {
     const names = G.draft.map(cleanName).filter(Boolean).map(proper).slice(0, 6);
-    G.draft = null;
     const changed = names.join('|') !== G.names.join('|');
     G.names = names;
     store.set('names', names);
-    closeGate();
+    close();
     if (changed) {
       G.at = { 4: 0, 5: 0, 6: 0 };
       store.set('at', G.at);
