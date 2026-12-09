@@ -845,6 +845,7 @@ function wear(k) {
   if (!R || R.phase !== 'pick' || performance.now() < G.busy) return;
   R.phase = 'worn';
   R.wear = k;
+  E.done.won();   // the sticker is hers now, even if she leaves before the panel shows
   G.busy = performance.now() + 900;
   const list = jewels();
   list.unshift({ k, b: onString(R).filter(Boolean) });

@@ -1066,6 +1066,8 @@ function endRun(R) {
 }
 function win() {
   G.won = true;
+  // the last part of the picture: it's finished, and its sticker hers, even if she leaves before it's painted in
+  if (G.part === G.pic.parts.length - 1) G.done.won();
   mark('won');
   markGhosts();
   const pot = G.pz.pots.find((p) => p.target);

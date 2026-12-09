@@ -635,6 +635,8 @@ function roundDone(quiet) {
   store.set('round', null);
   F.Q = null;
   markDots();
+  // she answered the last one: the sticker is hers, even when leaving finished the round quietly
+  F.done.won();
   F.done.show(T.done, !quiet);
   // every picture of the round, all together, popping up one by one
   F.parade.textContent = '';

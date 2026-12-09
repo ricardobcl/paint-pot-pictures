@@ -86,7 +86,45 @@ async function playLevels(b, levels) {
   }
 }
 
+// How many stickers in her book came from Tidy-Up Baskets.
+const earned = (b) => b.ev(`(() => { try { return (JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'tidy-up').length; } catch (e) { return -1; } })()`);
+// A round at 4 played up to the odd one out, which is tapped: true if it was found.
+async function findOdd(b, tag) {
+  await openAt(b, 4, tag);
+  await sortAll(b);
+  if (await b.until(`(${STATE}).picks.length === 4`, 5000) < 0) return false;
+  const s = await ready(b), i = oddOne(s.picks);
+  if (i < 0) return false;
+  await b.tap(s.picks[i].x, s.picks[i].y);
+  return true;
+}
+
 export default {
+  'tidy-up-sticker': {
+    about: 'Tidy-Up Baskets: the iPad turned, or the game left, between finding the odd one out and the celebration, and the round still earns one sticker',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      // turned at once: the done row comes with the new layout, and its sticker pops up over it
+      const found = await findOdd(b, 'turn');
+      await b.rotate();
+      const done = await b.until(`(${STATE}).done`, 4000) >= 0;
+      const pops = await b.until(`!!document.querySelector('.earned')`, 3000) >= 0;
+      await b.until(`!document.querySelector('.earned')`, 5000);
+      await sleep(1200);
+      b.check('turned in the moment after the odd one out is found, the round earns its sticker, once, and it pops up', found && done && pops && await earned(b) === 1, `found ${found}, done ${done}, pops ${pops}, ${await earned(b)} earned`);
+      await b.rotate();
+      // left at once, and back
+      const found2 = await findOdd(b, 'leave');
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const kept = await earned(b);
+      await b.ev(`location.hash = 'tidy-up'`);
+      const back = await b.until(`(${STATE}).done`, 5000) >= 0;
+      await sleep(1500);
+      b.check('left in that moment, the sticker is in her book already, and coming back to the finished round earns no more', found2 && kept === 1 && back && await earned(b) === 1, `found ${found2}, ${kept} on leaving, back ${back}, ${await earned(b)} after`);
+    },
+  },
   'tidy-up': {
     about: 'Tidy-Up Baskets at 4 and 5 by finger: a wrong basket bounces back, the rule switches at 5, and the odd one out ends the round',
     quick: true,

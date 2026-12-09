@@ -35,7 +35,30 @@ const inStage = `(() => { const s = document.querySelector('#game-bead-patterns 
   return [...document.querySelectorAll('#game-bead-patterns .bp-ring, #game-bead-patterns .bp-opt, #game-bead-patterns .bp-pick')].filter((e) => !e.hidden && e.getClientRects().length).every((e) => {
     const r = e.getBoundingClientRect(); return r.left > s.left - 1 && r.right < s.right + 1 && r.top > s.top - 1 && r.bottom < s.bottom + 1; }); })()`;
 
+// How many stickers in her book came from Bead Patterns.
+const earned = (b) => b.ev(`(() => { try { return (JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'bead-patterns').length; } catch (e) { return -1; } })()`);
+
 export default {
+  'bead-patterns-sticker': {
+    about: 'Bead Patterns: leaving the moment she picks a necklace, before the done row shows, still earns the string its sticker; coming back earns no more',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      let s = await openAt(b, 4, 'sticker');
+      for (let i = 0; i < 10 && s.rings.length; i++) s = await place(b);
+      const choice = await b.until(`(${STATE}).picks.length === 2`, 6000) >= 0;
+      s = await ready(b);
+      const p = s.picks.find((q) => q.k === 'n');
+      await b.tap(p.x, p.y);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const kept = await earned(b);
+      await b.ev(`location.hash = 'bead-patterns'`);
+      const back = await b.until(`(${STATE}).done`, 5000) >= 0;
+      await sleep(1500);
+      b.check('left as she picks the necklace, the string earns its sticker, once, and is finished on coming back', choice && kept === 1 && back && await earned(b) === 1, `choice ${choice}, ${kept} on leaving, back ${back}, ${await earned(b)} after`);
+    },
+  },
   'bead-patterns': {
     about: 'Bead Patterns at each level by finger: a wrong bead hops back, the string fills, and becomes a necklace or crown kept in the jewellery box; "your turn" too',
     quick: true,

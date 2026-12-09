@@ -24316,9 +24316,10 @@ function paintRegion(r, x, y) {
   if (cur.left[t] === 0) {
     const next = nextLeft(cur.left, t);
     if (next < 0) {
-      const pic = cur.pic;
+      // finished: the sticker is hers now, even if she leaves before the celebration
+      const pic = cur.pic, won = earnSticker('paint', false);
       clearTimeout(hintTimer);
-      setTimeout(() => { if (cur && cur.pic === pic && isDone()) celebrate(); }, DUR + 150);
+      setTimeout(() => { if (cur && cur.pic === pic && isDone()) celebrate(won); }, DUR + 150);
     } else {
       setTimeout(sfx.chime, 150);
       cur.sel = next;
@@ -24541,12 +24542,12 @@ function showDone(fresh) {
   $('#done-title').textContent = t('youColored', { name: theName(cur.pic) });
 }
 function hideDone() { doneEl.hidden = true; potsEl.hidden = false; layoutPots(); }
-function celebrate() {
+function celebrate(won) {
   animateView({ z: 1, x: 0, y: 0 });
   sfx.fanfare();
   showDone(true);
   confetti(cur.pic.colors);
-  earnSticker('paint', doneEl);
+  popSticker(won, doneEl);
 }
 $('#next').addEventListener('click', () => {
   if (!cur) return;
@@ -25045,7 +25046,7 @@ function dropPiece(J) {
     sparkle(b.left + pc.hx, b.top + pc.hy, SPARKS, 8, J.T * 0.6);
     J.left--;
     sfx.snap(J.n - J.left);
-    if (!J.left) setTimeout(() => finishJigsaw(J), 250);
+    if (!J.left) { J.won = earnSticker('puzzles', false); setTimeout(() => finishJigsaw(J), 250); }  // hers, even if she leaves now
     else armJigHint(J);
     return;
   }
@@ -25068,7 +25069,7 @@ function finishJigsaw(J) {
   jigGlow.setAttribute('hidden', '');
   sfx.fanfare();
   confetti(J.p.colors);
-  earnSticker('puzzles', jigDone);
+  popSticker(J.won, jigDone);
 }
 // Left alone a while, a loose piece wiggles and its place on the board lights up.
 function armJigHint(J) {
@@ -25200,7 +25201,7 @@ function flipCard(M, card) {
     sfx.match();
     [a, b].forEach((c) => sparkle(...mid(c.el), SPARKS, 8, c.el.offsetWidth * 0.6));
   }, 250);
-  if (M.found === M.n) { M.done = true; setTimeout(() => winMemory(M), 900); }
+  if (M.found === M.n) { M.done = true; M.won = earnSticker('memory', false); setTimeout(() => winMemory(M), 900); }  // hers, even if she leaves now
 }
 function closeCards(M) {
   clearTimeout(M.timer);
@@ -25214,7 +25215,7 @@ function winMemory(M) {
   memDone.classList.add('fresh');
   sfx.fanfare();
   confetti([...new Set(M.cards.flatMap((c) => c.p.colors.slice(1, 4)))]);
-  earnSticker('memory', memDone);
+  popSticker(M.won, memDone);
 }
 $('#mem-again').addEventListener('click', newMemory);
 
@@ -25536,7 +25537,14 @@ function joinDot(D) {
   sfx.dot(D.k);
   sparkle(b.left + D.ox + d.x * D.s, b.top + D.oy + d.y * D.s, SPARKS, 5, 30);
   D.k++;
-  if (D.k === D.dots.length) { D.done = true; setTimeout(() => revealDots(D), 350); }
+  if (D.k === D.dots.length) {
+    // joined up: it counts as done, with its sticker, even if she leaves before the picture shows
+    D.done = true;
+    dotsDone.add(D.p.id);
+    store.set(DOTS_DONE, JSON.stringify([...dotsDone]));
+    D.won = earnSticker('dots', false);
+    setTimeout(() => revealDots(D), 350);
+  }
   drawDots(D);
 }
 function revealDots(D) {
@@ -25553,8 +25561,6 @@ function revealDots(D) {
   D.raf = requestAnimationFrame(step);
 }
 function finishDots(D) {
-  dotsDone.add(D.p.id);
-  store.set(DOTS_DONE, JSON.stringify([...dotsDone]));
   $('#dot-name').textContent = nameOf(D.p);
   $('#dot-title').textContent = itsName(D.p);
   setTimeout(() => { if (dotGame === D) say(itsName(D.p)); }, 700);
@@ -25562,7 +25568,7 @@ function finishDots(D) {
   dotDone.classList.add('fresh');
   sfx.fanfare();
   confetti(D.p.colors);
-  earnSticker('dots', dotDone);
+  popSticker(D.won, dotDone);
 }
 $('#dot-again').addEventListener('click', () => {
   if (!dotGame) return;
@@ -26363,9 +26369,12 @@ const gameStore = (id) => ({
   set(key, value) { store.set(`paintpots:v2:game:${id}:${key}`, JSON.stringify(value)); },
 });
 // The "well done" row under a game: stars, a message and buttons, like the other games'.
-// buttons: [{ label: { en, pt }, icon: 'reset' | 'arrow', primary, onClick }]. Returns { el, show(message), hide() }.
+// buttons: [{ label: { en, pt }, icon: 'reset' | 'arrow', primary, onClick }]. Returns { el, show(message), hide(), won() }.
 // show(message) on a hidden panel is a round just finished, and earns her a sticker (earnSticker below);
-// show(message, false) puts a finished round back as it was, such as on coming back to the game, and earns nothing.
+// show(message, false) puts a finished round back as it was, such as on coming back to the game, and earns nothing;
+// show(message, true, false) celebrates a round finished again that earns nothing, such as a replay.
+// won(): she has just won the round, and the panel shows a moment later. The sticker is hers at once, so leaving or
+// turning the iPad before the panel shows can't lose it; it pops up when the panel next shows, and earns no other.
 function donePanel(parent, buttons) {
   const el = document.createElement('div');
   el.className = 'done';
@@ -26386,19 +26395,22 @@ function donePanel(parent, buttons) {
     el.querySelector('.done-actions').append(btn);
   });
   parent.append(el);
-  let msg = null;
+  let msg = null, owed = null;  // owed: { id } of the sticker won() earned, to pop up when the panel shows
   onLang(() => { if (msg) el.querySelector('h3').textContent = tr(msg); });
+  const from = () => (parent.closest('.game-screen')?.id || '').slice(5) || curGame?.id || 'game';
   return {
     el,
-    show(message, fresh = true) {
-      const earned = fresh && el.hidden;
+    show(message, fresh = true, earn = fresh) {
+      const was = el.hidden;
       msg = message;
       el.querySelector('h3').textContent = tr(message);
       el.hidden = false;
       el.classList.toggle('fresh', fresh);
-      if (earned) earnSticker((parent.closest('.game-screen')?.id || '').slice(5) || curGame?.id || 'game', el);
+      if (owed) { if (was) popSticker(owed.id, el); owed = null; }
+      else if (earn && was) earnSticker(from(), el);
     },
-    hide() { el.hidden = true; el.classList.remove('fresh'); msg = null; },
+    hide() { el.hidden = true; el.classList.remove('fresh'); msg = null; owed = null; },
+    won() { if (el.hidden && !owed) owed = { id: earnSticker(from(), false) }; },
   };
 }
 // A game's screen: a bar with the way back, its name, its tools and the sound switch; a stage to play on; and a
@@ -26582,6 +26594,8 @@ const BOOK_ART = `<svg viewBox="0 0 120 120" aria-hidden="true">
 // The sticker just earned, over the game: it pops up with a twinkle, wiggles, then drops into the book, and both go.
 const EARN_WAIT = 900;  // ms: the finish itself (its fanfare and stars) comes first
 let earning = null;
+// A sticker earned a moment ago with earnSticker(from, false), when she finished, pops up now with the celebration.
+function popSticker(id, where) { const a = id && STICKS.get(id); if (a) showEarned(a, where); }
 function showEarned(a, where) {
   stopEarned();
   const E = earning = { a, where, screen: screens.find((s) => !s.hidden) || null, timers: [], anims: [], el: null };
@@ -32118,6 +32132,7 @@ function wear(k) {
   if (!R || R.phase !== 'pick' || performance.now() < G.busy) return;
   R.phase = 'worn';
   R.wear = k;
+  E.done.won();   // the sticker is hers now, even if she leaves before the panel shows
   G.busy = performance.now() + 900;
   const list = jewels();
   list.unshift({ k, b: onString(R).filter(Boolean) });
@@ -33559,6 +33574,8 @@ function roundDone(quiet) {
   store.set('round', null);
   F.Q = null;
   markDots();
+  // she answered the last one: the sticker is hers, even when leaving finished the round quietly
+  F.done.won();
   F.done.show(T.done, !quiet);
   // every picture of the round, all together, popping up one by one
   F.parade.textContent = '';
@@ -36973,6 +36990,8 @@ function endRun(R) {
 }
 function win() {
   G.won = true;
+  // the last part of the picture: it's finished, and its sticker hers, even if she leaves before it's painted in
+  if (G.part === G.pic.parts.length - 1) G.done.won();
   mark('won');
   markGhosts();
   const pot = G.pz.pots.find((p) => p.target);
@@ -42511,6 +42530,7 @@ async function runShow(SH) {
   if (!alive()) return;
   SH.end = true;
   SH.stage = 'end';
+  if (newTelling(SH.story)) showPanel().won();   // a sticker for a story told for the first time this way
   mark();
   sfx.ssClap();
   later(300, () => sfx.fanfare());
@@ -42585,15 +42605,36 @@ function endShow(quiet, done) {
   SH.over.remove();
   covered();
   mark();
-  if (done && !quiet) showDone(S.story.lvl === 6 ? S.doneShow6 : S.doneShow, T.bravo);
+  if (done && !quiet) showDone(showPanel(), T.bravo);
 }
+function showPanel() { return S.story.lvl === 6 ? S.doneShow6 : S.doneShow; }
 
 /* ---------- the done row under the stage, in place of the tray ---------- */
+// A sticker comes only from won(), at the moment a new show or puzzle is finished: the show again, unchanged, or a
+// puzzle she has put in order before, celebrates without one.
 function showDone(panelObj, msg) {
-  hideDone();
+  [S.doneShow, S.doneShow6, S.donePz].forEach((d) => { if (d !== panelObj) d.hide(); });
   S.tray.hidden = true;
   S.done = panelObj;
-  panelObj.show(msg);
+  panelObj.show(msg, true, false);
+}
+// Whether the story, as it is now, is a new telling: not yet shown to the end like this. The last telling of each story
+// is kept, so the same show again after a reload is no new one either.
+function newTelling(st) {
+  const told = saved.get('told', {}), was = told && typeof told === 'object' && !Array.isArray(told) ? told : {}, now = JSON.stringify(st.panels);
+  if (was[st.id] === now) return false;
+  const keep = {};
+  S.stories.forEach((x) => { if (typeof was[x.id] === 'string') keep[x.id] = was[x.id]; });
+  keep[st.id] = now;
+  saved.set('told', keep);
+  return true;
+}
+// Whether a puzzle is new to her: these pictures, this many, never put in order before.
+function newPuzzle(P) {
+  const list = saved.get('ordered', []), done = Array.isArray(list) ? list.filter((k) => typeof k === 'string') : [], key = `${P.seq}:${P.n}`;
+  if (done.includes(key)) return false;
+  saved.set('ordered', [...done, key].slice(-40));
+  return true;
 }
 function hideDone() {
   [S.doneShow, S.doneShow6, S.donePz].forEach((d) => d.hide());
@@ -42809,7 +42850,8 @@ function pzLetGo(e) {
     sfx.snap(P.filled.filter(Boolean).length + 2);
     const r = cd.el.getBoundingClientRect();
     later(200, () => sparkle(r.left + r.width / 2, r.top + r.height / 2, SPARKS, 8, r.width * 0.5));
-    if (P.filled.every(Boolean)) later(500, () => pzWin(P));
+    // all in order: a new puzzle's sticker is hers now, even if she leaves before the celebration
+    if (P.filled.every(Boolean)) { if (newPuzzle(P)) S.donePz.won(); later(500, () => pzWin(P)); }
     armHint();
     return;
   }
@@ -45484,6 +45526,7 @@ function pickOdd(i) {
     return;
   }
   R.phase = 'done';
+  E.done.won();   // the sticker is hers now, even if the iPad turns or she leaves before the panel shows
   saved.set('found', Math.min(1e6, (+saved.get('found', 0) || 0) + 1));
   save();
   clearTimeout(G.hint);

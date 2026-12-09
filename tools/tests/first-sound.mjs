@@ -63,7 +63,34 @@ async function pickLevel(b, n) {
   return (await b.until(`document.querySelector('${S} .size[aria-checked="true"]').dataset.n === '${n}' && !(${DONE})`, 3000)) >= 0;
 }
 
+// How many stickers in her book came from First-Sound Hunt.
+const earned = (b) => b.ev(`(() => { try { return (JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'first-sound').length; } catch (e) { return -1; } })()`);
+
 export default {
+  'first-sound-sticker': {
+    about: 'First-Sound Hunt: leaving right after the last answer of a round, before it ends, still earns the round its sticker; coming back to it earns no more',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      await openFresh(b);
+      await silent(b);
+      let last = false;
+      for (let i = 0; i < 8 && !last; i++) {
+        await b.until(IDLE, 12000);
+        last = await b.ev(`(() => { const d = document.querySelectorAll('${S} .fs-dots i'); return d.length > 0 && d[d.length - 1].classList.contains('now'); })()`);
+        const q = await answer(b);
+        if (!last) await b.until(`${DONE} || document.querySelector('${S} .fs-target').dataset.w !== ${JSON.stringify(q.w)}`, 8000);
+      }
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const kept = await earned(b);
+      await b.ev(`location.hash = 'first-sound'`);
+      const done = await b.until(DONE, 5000) >= 0;
+      await b.ev(`new Promise((r) => setTimeout(r, 1500))`);
+      b.check('left right after the last answer, the round is done and its sticker is in her book, once', last && kept === 1 && done && await earned(b) === 1, `last ${last}, ${kept} on leaving, done ${done}, ${await earned(b)} after`);
+    },
+  },
   'first-sound': {
     about: 'First-Sound Hunt level 4: the drum shows a missed count, a rhyme takes a wrong card softly, and the round ends in a celebration',
     quick: true,

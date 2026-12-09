@@ -938,6 +938,7 @@ function pickOdd(i) {
     return;
   }
   R.phase = 'done';
+  E.done.won();   // the sticker is hers now, even if the iPad turns or she leaves before the panel shows
   saved.set('found', Math.min(1e6, (+saved.get('found', 0) || 0) + 1));
   save();
   clearTimeout(G.hint);

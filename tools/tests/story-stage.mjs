@@ -40,6 +40,26 @@ async function makePanel(b, scene, ids) {
   for (const id of ids) await press(b, `.ss-item[data-id="${id}"]`);
 }
 const showDone = (b, ms = 30000) => b.until(`${SCREEN}.dataset.show === '' && !!document.querySelector('${Q('.done:not([hidden])')}')`, ms);
+// How many stickers in her book came from Story Stage.
+const earned = (b) => b.ev(`(() => { try { return (JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'story-stage').length; } catch (e) { return -1; } })()`);
+// The show played to the end, and its done row: the stickers from Story Stage then.
+async function playToEnd(b, start = '.ss-big.play') {
+  await press(b, start);
+  await b.until(`${SCREEN}.dataset.show !== ''`, 6000);
+  return (await showDone(b)) >= 0 ? earned(b) : -1;
+}
+// The puzzle put in order, card by card: the stickers from Story Stage then.
+async function solvePuzzle(b) {
+  await b.until(`${SCREEN}.dataset.puzzle === 'on' && document.querySelectorAll('${Q('.ss-card')}').length >= 3`, 4000);
+  await b.settle(`[...document.querySelectorAll('${Q('.ss-card')}')].map((e) => e.getBoundingClientRect().left)`);
+  const n = await b.ev(`document.querySelectorAll('${Q('.ss-card')}').length`);
+  for (let i = 0; i < n; i++) {
+    const c = await b.ev(`(() => { const r = document.querySelector('${Q(`.ss-card[data-i="${i}"]`)}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await move(b, c, await b.at(Q('.ss-slot'), i));
+    await b.settle(`document.querySelector('${Q(`.ss-card[data-i="${i}"]`)}').getBoundingClientRect().top`);
+  }
+  return (await b.until(`${SCREEN}.dataset.puzzle === 'done' && !!document.querySelector('${Q('.done:not([hidden])')}')`, 6000)) >= 0 ? earned(b) : -1;
+}
 
 export default {
   'story-stage': {
@@ -132,6 +152,41 @@ export default {
       await press(b, '.ss-story:not(.add):not(.cur)');
       const old = await b.until(`${SCREEN}.dataset.level === '5' && ${SCREEN}.dataset.panels === ${JSON.stringify(five)} && !document.querySelector('${Q('.ss-gallery')}')`, 3000) >= 0;
       b.check('my stories shows both, and opens the old one as it was', cards === 2 && old, `${cards} stories`);
+    },
+  },
+  'story-stage-stickers': {
+    about: 'Story Stage earns a sticker for each new show or puzzle she finishes: the same show again (even after a reload) and a puzzle done before celebrate without one',
+    quick: true,
+    async run(b) {
+      await b.open('');
+      await b.ev(`localStorage.clear()`);
+      await b.open('?stickers#story-stage');
+      await b.until(OPEN, 8000);
+      await makePanel(b, 'castle', ['princess']);
+      const first = await playToEnd(b);
+      const again = await playToEnd(b, '.done:not([hidden]) .btn.primary');
+      await b.reload();
+      await b.until(OPEN, 8000);
+      const reloaded = await playToEnd(b);
+      // a tap on the picture puts the done row away, and the tray is back: a bunny joins the princess
+      const box = await b.at(Q('.ss-panel'));
+      await b.click(box.x - box.w * 0.42, box.y - box.h * 0.4);
+      await b.until(`!document.querySelector('${Q('.ss-tray')}').hidden`, 2000);
+      await press(b, '.ss-item[data-id="bunny"]');
+      const changed = await playToEnd(b);
+      b.check('a show earns a sticker; "Again", or the same show after a reload, earns none; once the story changes, its show earns one',
+        first === 1 && again === 1 && reloaded === 1 && changed === 2, `${first}, again ${again}, reloaded ${reloaded}, changed ${changed}`);
+      // the puzzles at 6+: every one done before earns nothing; then, with none done, a new one earns one
+      const all = ['flower', 'snowman', 'chick', 'icecream', 'day'].flatMap((q) => [`${q}:3`, `${q}:4`]);
+      await b.ev(`localStorage.setItem('${KEY('ordered')}', ${JSON.stringify(JSON.stringify(all))})`);
+      await press(b, '.game-tools .size[data-n="6"]');
+      await b.until(`${SCREEN}.dataset.level === '6'`, 4000);
+      await press(b, '.ss-big.pz');
+      const known = await solvePuzzle(b);
+      await b.ev(`localStorage.removeItem('${KEY('ordered')}')`);
+      await press(b, '.done:not([hidden]) .btn.primary');
+      const fresh = await solvePuzzle(b);
+      b.check('a puzzle she has put in order before earns nothing; a new one earns one', known === 2 && fresh === 3, `done before ${known}, new ${fresh}`);
     },
   },
   'story-stage-robust': {

@@ -26,8 +26,75 @@ async function memoryRound(b) {
   return (await b.until(`!document.getElementById('mem-done').hidden`, 4000)) >= 0;
 }
 const SLOTS = `[...document.querySelectorAll('${S} .sb-slot')].filter((s) => !s.hidden)`;
+// How many stickers in her book came from a game.
+const fromGame = (b, g) => b.ev(`(() => { try { return (JSON.parse(localStorage.getItem('${BOOK}')) || []).filter((x) => x.from === '${g}').length; } catch (e) { return -1; } })()`);
+// Off to the games screen, at once.
+async function away(b) { await b.ev(`location.hash = ''`); return (await b.showing('hub', 5000)) >= 0; }
+// Drag the topmost loose jigsaw piece to its place on the board, by mouse. False if none is left.
+async function fitPiece(b) {
+  await b.settle(`[...document.querySelectorAll('.piece')].map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); }).join()`);
+  const m = await b.ev(`(() => {
+    const all = [...document.querySelectorAll('.piece')], pcs = all.filter((e) => e.style.zIndex !== '1' && !e.hidden);
+    if (!pcs.length) return null;
+    const cols = Math.max(...all.map((e) => +e.dataset.c)) + 1, rows = Math.max(...all.map((e) => +e.dataset.r)) + 1;
+    const e = pcs.sort((a, b) => b.style.zIndex - a.style.zIndex)[0], r = e.getBoundingClientRect(), bd = document.getElementById('jig-board').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, tx: bd.left + (+e.dataset.c + 0.5) * bd.width / cols, ty: bd.top + (+e.dataset.r + 0.5) * bd.height / rows };
+  })()`);
+  if (!m) return false;
+  await b.drag(m.x, m.y, m.tx, m.ty, 6);
+  return true;
+}
 
 export default {
+  'sticker-book-moments': {
+    about: 'A round finished a moment before she leaves keeps its sticker, once: a dot to dot, a painting, a puzzle and memory left between the finish and the celebration',
+    quick: true,
+    async run(b) {
+      await b.open('');
+      await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:settings', JSON.stringify({ pieces: 4, pairs: 3, dots: 10 }))`);
+      await b.open('?moments#dots');
+      await b.until(`!!document.querySelector('#dots-shelf .card') && !document.querySelector('#dots-shelf .card').classList.contains('is-loading')`, 30000);
+      const pic = await b.ev(`document.querySelector('#dots-shelf .card').dataset.pic`);
+      // the dot to dot: the last dot joined, and away before the picture shows (350 ms, then 1.1 s of reveal)
+      await b.ev(`location.hash = 'dots/${pic}'`);
+      await b.showing('dotplay', 20000);
+      for (let k = 0; k < 30; k++) {
+        const at = await b.ev(`(() => { const e = document.getElementById('dot-next'); if (e.hidden) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+        if (!at) break;
+        await b.click(at.x, at.y);
+      }
+      const gone = await away(b);
+      const dots = { n: await fromGame(b, 'dots'), starred: await b.ev(`JSON.parse(localStorage.getItem('paintpots:v2:dots') || '[]').includes('${pic}')`) };
+      b.check('a dot to dot left as its last dot joins keeps its sticker, and counts as done', gone && dots.n === 1 && dots.starred, JSON.stringify(dots));
+      // a painting: the last section painted, and away before the celebration (0.5 s)
+      await b.ev(`location.hash = '${pic}'`);
+      await b.showing('board', 20000);
+      await b.ev(`document.getElementById('cv').focus()`);
+      for (let i = 0; i < 600 && (await b.meter()) < 100; i++) await b.key('Enter');
+      const painted = (await b.meter()) === 100 && await away(b);
+      b.check('a painting left as its last section is painted keeps its sticker', painted && await fromGame(b, 'paint') === 1, `${await fromGame(b, 'paint')} from painting`);
+      await b.ev(`new Promise((r) => setTimeout(r, 800))`);   // (back sooner, and the celebration it missed still comes)
+      await b.ev(`location.hash = '${pic}'`);
+      await b.showing('board', 20000);
+      await b.until(`!document.getElementById('done').hidden`, 3000);
+      await b.ev(`new Promise((r) => setTimeout(r, 1500))`);
+      const again = { n: await fromGame(b, 'paint'), pops: await b.ev(`!!document.querySelector('.earned')`) };
+      b.check('coming back to it finished earns no more', again.n === 1 && !again.pops, JSON.stringify(again));
+      // a puzzle of it: the last piece in, and away before the celebration (0.25 s)
+      await b.ev(`location.hash = 'puzzle/${pic}'`);
+      await b.showing('jigsaw', 20000);
+      for (let i = 0; i < 4 && await fitPiece(b); i++);
+      const puzzled = await away(b);
+      b.check('a puzzle left as its last piece goes in keeps its sticker', puzzled && await fromGame(b, 'puzzles') === 1, `${await fromGame(b, 'puzzles')} from puzzles`);
+      // memory: the last pair turned over, and away before the celebration (0.9 s)
+      await b.ev(`location.hash = 'memory'`);
+      await b.showing('memory', 10000);
+      await b.ev(`(() => { const cards = [...document.querySelectorAll('.mcard')]; new Set(cards.map((c) => c.dataset.pic)).forEach((p) => cards.filter((c) => c.dataset.pic === p).forEach((c) => c.click())); return true; })()`);
+      const left = await away(b);
+      b.check('a game of memory left as its last pair turns over keeps its sticker', left && await fromGame(b, 'memory') === 1, `${await fromGame(b, 'memory')} from memory`);
+      b.check('nothing pops up on the games screen, and each one earned one sticker', !(await b.ev(`!!document.querySelector('.earned')`)) && (await book(b)).length === 4);
+    },
+  },
   'sticker-book': {
     about: 'Each finished round earns one new sticker (not a round put back on return), the celebration stays clear of the done panel, and the book pages through them',
     quick: true,

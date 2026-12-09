@@ -1085,6 +1085,7 @@ async function runShow(SH) {
   if (!alive()) return;
   SH.end = true;
   SH.stage = 'end';
+  if (newTelling(SH.story)) showPanel().won();   // a sticker for a story told for the first time this way
   mark();
   sfx.ssClap();
   later(300, () => sfx.fanfare());
@@ -1159,15 +1160,36 @@ function endShow(quiet, done) {
   SH.over.remove();
   covered();
   mark();
-  if (done && !quiet) showDone(S.story.lvl === 6 ? S.doneShow6 : S.doneShow, T.bravo);
+  if (done && !quiet) showDone(showPanel(), T.bravo);
 }
+function showPanel() { return S.story.lvl === 6 ? S.doneShow6 : S.doneShow; }
 
 /* ---------- the done row under the stage, in place of the tray ---------- */
+// A sticker comes only from won(), at the moment a new show or puzzle is finished: the show again, unchanged, or a
+// puzzle she has put in order before, celebrates without one.
 function showDone(panelObj, msg) {
-  hideDone();
+  [S.doneShow, S.doneShow6, S.donePz].forEach((d) => { if (d !== panelObj) d.hide(); });
   S.tray.hidden = true;
   S.done = panelObj;
-  panelObj.show(msg);
+  panelObj.show(msg, true, false);
+}
+// Whether the story, as it is now, is a new telling: not yet shown to the end like this. The last telling of each story
+// is kept, so the same show again after a reload is no new one either.
+function newTelling(st) {
+  const told = saved.get('told', {}), was = told && typeof told === 'object' && !Array.isArray(told) ? told : {}, now = JSON.stringify(st.panels);
+  if (was[st.id] === now) return false;
+  const keep = {};
+  S.stories.forEach((x) => { if (typeof was[x.id] === 'string') keep[x.id] = was[x.id]; });
+  keep[st.id] = now;
+  saved.set('told', keep);
+  return true;
+}
+// Whether a puzzle is new to her: these pictures, this many, never put in order before.
+function newPuzzle(P) {
+  const list = saved.get('ordered', []), done = Array.isArray(list) ? list.filter((k) => typeof k === 'string') : [], key = `${P.seq}:${P.n}`;
+  if (done.includes(key)) return false;
+  saved.set('ordered', [...done, key].slice(-40));
+  return true;
 }
 function hideDone() {
   [S.doneShow, S.doneShow6, S.donePz].forEach((d) => d.hide());
@@ -1383,7 +1405,8 @@ function pzLetGo(e) {
     sfx.snap(P.filled.filter(Boolean).length + 2);
     const r = cd.el.getBoundingClientRect();
     later(200, () => sparkle(r.left + r.width / 2, r.top + r.height / 2, SPARKS, 8, r.width * 0.5));
-    if (P.filled.every(Boolean)) later(500, () => pzWin(P));
+    // all in order: a new puzzle's sticker is hers now, even if she leaves before the celebration
+    if (P.filled.every(Boolean)) { if (newPuzzle(P)) S.donePz.won(); later(500, () => pzWin(P)); }
     armHint();
     return;
   }
