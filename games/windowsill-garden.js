@@ -487,7 +487,7 @@ const SOUNDS = {
 };
 
 /* ---------- the game ---------- */
-const LEVELS = [{ n: 4, shown: ' ' }, { n: 5, shown: ' ' }, { n: 6, shown: ' ' }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const LEVEL_ICON = {
   4: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 26h16l-2 11H14Z" fill="#E57A4E" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 26V15" stroke="#4FB548" stroke-width="3.4" stroke-linecap="round"/><path d="M20 19c-4-5-8-4-9-2 2 3 6 4 9 2Zm0-1c4-5 8-4 9-2-2 3-6 4-9 2Z" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/><path d="M31 6c-3 5-4 7-4 9a4 4 0 0 0 8 0c0-2-1-4-4-9Z" fill="#7FC8F8" stroke="#2A3350" stroke-width="2"/></svg>`,
   5: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="8" cy="10" r="5" fill="#EF3E5C" stroke="#2A3350" stroke-width="2"/><circle cx="20" cy="10" r="5" fill="#FFD447" stroke="#2A3350" stroke-width="2"/><circle cx="32" cy="10" r="5" fill="#EF3E5C" stroke="#2A3350" stroke-width="2"/><rect x="5" y="30" width="6" height="7" rx="1.5" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/><rect x="17" y="25" width="6" height="12" rx="1.5" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/><rect x="29" y="20" width="6" height="17" rx="1.5" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/></svg>`,
@@ -1761,7 +1761,6 @@ addGame({
     @keyframes wg-pulse { 50% { transform: scale(1.12); } }
     #game-windowsill-garden .wg-spot canvas { display: block; }
     #game-windowsill-garden .wg-sizes .size { padding: 4px 8px; }
-    #game-windowsill-garden .wg-sizes .size span { display: none; }
   `,
   sounds: SOUNDS,
   build,

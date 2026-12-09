@@ -509,7 +509,7 @@ const levelIcon = (lv) => {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${card(1, 4, 22, 'right')}<g transform="translate(19 17) scale(.2)">${repSvg(3).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '​' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     hideHand();
     openLevel(n);
@@ -1467,7 +1467,6 @@ addGame({
 #game-arrow-trail .at-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
 #game-arrow-trail .at-hand svg { display: block; width: 100%; height: auto; }
 #game-arrow-trail .tools .size { padding: 4px 8px; }
-#game-arrow-trail .tools .size span { display: none; }
 `,
   sounds: {
     // a step: a wooden clip-clop and a note that climbs as the trail goes on

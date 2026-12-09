@@ -502,7 +502,7 @@ const SOUNDS = {
 };
 
 /* ---------- the game: state, layout and drawing ---------- */
-const LEVELS = [{ n: 4, shown: ' ' }, { n: 5, shown: ' ' }, { n: 6, shown: ' ' }, { n: 0, shown: ' ' }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }, { n: 0, shown: '' }];
 const LEVEL_NAME = { 4: { en: 'Easy: one part', pt: 'Fácil: uma peça' }, 5: { en: 'Medium: two or three parts', pt: 'Médio: duas ou três peças' },
   6: { en: 'Hard: two drops mix', pt: 'Difícil: duas gotas misturam-se' }, 0: { en: 'Free play', pt: 'Brincar à vontade' } };
 const WORDS = {
@@ -1443,7 +1443,6 @@ addGame({
     #game-paint-drop .pd-hand { pointer-events: none; z-index: 6; overflow: visible; filter: drop-shadow(0 3px 3px rgba(30, 41, 68, .3)); }
     #game-paint-drop .pd-blob { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: 0 0 0 3px #2A3350; z-index: 7; pointer-events: none; }
     #game-paint-drop .pd-sizes .size { padding: 4px 8px; }
-    #game-paint-drop .pd-sizes .size span { display: none; }
     @media (max-width: 600px) { #game-paint-drop .pd-sizes { gap: 4px; flex-wrap: nowrap; } #game-paint-drop .pd-sizes .size { padding: 3px 5px; } }
   `,
   sounds: SOUNDS,

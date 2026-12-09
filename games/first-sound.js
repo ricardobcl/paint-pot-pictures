@@ -176,7 +176,6 @@ function levelIcon(n) {
 
 const CSS = `
 #game-first-sound .size { padding: 6px 8px; }
-#game-first-sound .size span { display: none; }
 #game-first-sound .tools .size svg { width: 46px; height: 30px; }
 #game-first-sound .fs-el { position: absolute; left: 0; top: 0; }
 #game-first-sound .fs-dots { display: flex; justify-content: center; gap: 10px; width: 100%; top: 8px; pointer-events: none; }
@@ -243,7 +242,7 @@ const SOUNDS_FS = {
 };
 
 /* ---------- the game ---------- */
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const KINDS = { 4: ['syl', 'rhyme', 'syl', 'rhyme', 'syl', 'rhyme'], 5: ['first', 'first', 'first', 'first', 'first', 'first'], 6: ['spell', 'spell', 'spell', 'spell', 'spell'] };
 const T = {
   level: { en: 'Level', pt: 'Nível' },

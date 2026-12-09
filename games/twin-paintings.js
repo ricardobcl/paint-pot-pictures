@@ -21,7 +21,7 @@ const MEMORY = [
   { n: 5, shown: '5', need: 2, part: [1.8, 24, 7], deco: [6, 30], stick: 21, base: 1 },
   { n: 6, shown: '6+', need: 3, part: [1.1, 18, 5.5], deco: [4.5, 26], stick: 18, base: 2 },
 ];
-const MODES = [{ n: 0, shown: '​' }, { n: 1, shown: '​' }];   // 0: two copies, 1: memory
+const MODES = [{ n: 0, shown: '' }, { n: 1, shown: '' }];   // 0: two copies, 1: memory
 // Which pictures suit a round, by picture level (1 to 6): her own finished paintings within mine first, then any within
 // pool. Busier pictures at 6+; simple ones to remember.
 const PICK = {
@@ -1123,7 +1123,6 @@ addGame({
     ${P} .tp-pip svg { width: 28px; height: 28px; }
     ${P} .tp-pip.on { color: var(--sun); animation: tp-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
     @keyframes tp-pop { from { transform: scale(.3) rotate(-40deg); } }
-    ${P} .tp-modes .size span { display: none; }
     ${P} .tp-modes .size { padding: 6px 8px; }
     ${P} .tp-gap { width: 4px; flex: none; }
   `,

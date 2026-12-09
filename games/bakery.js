@@ -28,7 +28,7 @@ const TOPS = [
 const TOP_IDS = TOPS.map((t) => t.id);
 const ORDER_TOPS = ['strawberry', 'cherry', 'candle', 'star', 'sprinkles'];
 const CUSTOMERS = ['bunny', 'bear', 'cat', 'fox', 'panda'];
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];   // about her age: 4, 5, 6 and up
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];   // about her age: 4, 5, 6 and up
 const ROUND = { 4: 3, 5: 3, 6: 2 };              // customers in a round
 const MAX_TOPS = 30;
 const SPONGE = { top: '#FFF1CC', side: '#FBE0A4' }, BAKED = { top: '#F8C985', side: '#E8A257' };
@@ -587,7 +587,6 @@ addGame({
     @keyframes bk-new { 50% { transform: translateY(-8px) rotate(-6deg); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
     #game-bakery .game-tools .sizes { flex-wrap: nowrap; gap: 6px; }
     #game-bakery .game-tools .size { padding: 6px 7px; min-width: 46px; justify-content: center; }
-    #game-bakery .game-tools .size span { display: none; }
     #game-bakery .bk-gap { width: 6px; flex: none; }
     #game-bakery .bk-reset.armed { background: var(--warn); color: var(--on-warn); }
     @media (max-width: 600px) { #game-bakery .bk-tab { width: 54px; height: 54px; } #game-bakery .bk-opt { width: 66px; height: 66px; } }
@@ -763,7 +762,7 @@ function levelIcon(n) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${cakeAt(11, 25, 0.95, [-3, 3])}${cakeAt(29, 25, 0.95, [0])}<circle cx="20" cy="8" r="5" fill="#FFD447" stroke="#2A3350" stroke-width="2"/></svg>`;
 }
 function renderBar() {
-  renderSizes(G.modeEl, [{ n: 0 }, { n: 1 }], G.mode === 'orders' ? 1 : 0, (x) => modeIcon(x.n), (x) => tr(x.n ? T.orders : T.free), (n) => setMode(n ? 'orders' : 'free'));
+  renderSizes(G.modeEl, [{ n: 0, shown: '' }, { n: 1, shown: '' }], G.mode === 'orders' ? 1 : 0, (x) => modeIcon(x.n), (x) => tr(x.n ? T.orders : T.free), (n) => setMode(n ? 'orders' : 'free'));
   renderSizes(G.levelEl, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T['lv' + x.n]), setLevel);
   G.levelEl.hidden = G.mode !== 'orders';
   G.resetBtn.setAttribute('aria-label', tr(G.armed ? T.resetArmed : T.reset));

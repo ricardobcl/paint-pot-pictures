@@ -414,7 +414,7 @@ function levelIcon(n) {
       : one(4, 2, 15, '#EF3E5C') + one(21, 2, 15, '#57C15A') + one(4, 21, 15, '#4BA6E6') + one(21, 21, 15, '#FFD447');
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 }
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const LEVEL_NAMES = { 4: { en: 'Two baskets', pt: 'Dois cestos' }, 5: { en: 'Three baskets, and a switch', pt: 'Três cestos e uma troca' }, 6: { en: 'Four baskets, two things at once', pt: 'Quatro cestos, duas coisas ao mesmo tempo' } };
 const WORDS = {
   start: { en: 'Put each toy in its basket!', pt: 'Põe cada brinquedo no seu cesto!' },
@@ -426,7 +426,6 @@ const WORDS = {
 const CSS = `
 #game-tidy-up .play-stage { isolation: isolate; }
 #game-tidy-up .size { padding: 4px 8px; }
-#game-tidy-up .size span { display: none; }
 #game-tidy-up .tu-rug { position: absolute; left: 0; top: 0; border-radius: 34px; background: #FDF0D6; z-index: 0;
   box-shadow: inset 0 0 0 10px #F9E2B8, inset 0 0 0 13px #FDF0D6, inset 0 0 0 16px #F3CF94, 0 10px 24px -16px rgba(30,41,68,.5); }
 #game-tidy-up .tu-box { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }

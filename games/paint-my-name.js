@@ -184,7 +184,7 @@ function savedNames() {
   const v = store.get('names', []);
   return (Array.isArray(v) ? v : []).map(cleanName).filter(Boolean).slice(0, 6);
 }
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 function savedLevel() { const v = store.get('level', 4); return [4, 5, 6].includes(v) ? v : 4; }
 function savedAt() {
   const v = store.get('at', {}), out = {};
@@ -279,7 +279,6 @@ const CSS = `
 #game-paint-my-name .pmn-fly { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 6; transform-origin: 0 0; }
 #game-paint-my-name .size { padding: 6px 8px; }
 #game-paint-my-name .tools .size svg { width: 46px; height: 30px; }
-#game-paint-my-name .size span { display: none; }
 #game-paint-my-name .pmn-gate-btn { flex: none; }
 #game-paint-my-name .pmn-gate { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px;
   background: color-mix(in srgb, var(--mat) 82%, transparent); overflow-y: auto; touch-action: pan-y; }

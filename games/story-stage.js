@@ -5,7 +5,7 @@
 const saved = gameStore('story-stage');
 let S = null;   // this game's state once built
 
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const COUNT = { 4: 1, 5: 3, 6: 3 };
 const MAX_STORIES = 6, MAX_ITEMS = 14, MAX_REC = 20000;
 const PRINCESS_H = 46;   // the princess's height at size 1, in scene units (a scene is 100 x 75)
@@ -420,7 +420,6 @@ addGame({
     #game-story-stage .ss-item:active { scale: .9; }
     #game-story-stage .game-tools .sizes { flex-wrap: nowrap; gap: 6px; }
     #game-story-stage .game-tools .size { padding: 6px 7px; min-width: 46px; justify-content: center; }
-    #game-story-stage .game-tools .size span { display: none; }
   `,
   sounds: {
     ssCurtain: (m, t0) => { hiss(m, t0, { f: 400, to: 1600, q: 0.7, vol: 0.12, dur: 0.9, rise: 0.25, echo: 0.2 }); },

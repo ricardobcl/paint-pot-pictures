@@ -31,7 +31,7 @@ function colors(n) {
 /* ---------- patterns ----------
    A round is plain data, saved as it goes: the beads the string should have, which places are gaps, which gaps
    are filled, and the beads in the tray. */
-const MODES = [{ n: 4 }, { n: 5 }, { n: 6 }, { n: 1 }];   // 1: your turn
+const MODES = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }, { n: 1, shown: '' }];   // 1: your turn
 const FREE = 1, FREE_LEN = 12;
 // Letters to positions: 'AAB' x 4 -> 0,0,1,0,0,1,...
 const unitOf = (u, len) => Array.from({ length: len }, (_, i) => u.charCodeAt(i % u.length) - 65);
@@ -280,7 +280,6 @@ const WORDS = {
 const CSS = `
 #game-bead-patterns .play-stage { isolation: isolate; }
 #game-bead-patterns .size { padding: 4px 8px; }
-#game-bead-patterns .size span { display: none; }
 #game-bead-patterns .bp-felt { position: absolute; inset: 6px; z-index: 0; border-radius: 34px; background: #FBE3F1;
   box-shadow: inset 0 0 0 9px #F6CDE4, inset 0 0 0 12px #FBE3F1, inset 0 0 0 14px #EBB3D2, 0 10px 24px -16px rgba(30,41,68,.5); }
 #game-bead-patterns .bp-cv { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }

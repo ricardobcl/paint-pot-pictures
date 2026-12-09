@@ -24670,8 +24670,11 @@ function gridIcon(cols, rows, fill) {
   }
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 }
+// Each button shows icon(x) and the words x.shown (else x.n) beside it; shown: '' leaves the picture alone. label(x) is
+// the button's name for a screen reader.
 function renderSizes(el, list, chosen, icon, label, pick) {
-  el.innerHTML = list.map((x) => `<button class="size" type="button" role="radio" aria-checked="${x.n === chosen}" aria-label="${label(x)}" data-n="${x.n}">${icon(x)}<span>${x.shown || x.n}</span></button>`).join('');
+  const words = (x) => { const w = x.shown ?? x.n; return w === '' ? '' : `<span>${w}</span>`; };
+  el.innerHTML = list.map((x) => `<button class="size" type="button" role="radio" aria-checked="${x.n === chosen}" aria-label="${label(x)}" data-n="${x.n}">${icon(x)}${words(x)}</button>`).join('');
   el.onclick = (e) => { const b = e.target.closest('.size'); if (b && +b.dataset.n !== chosen) pick(+b.dataset.n); };
 }
 const sizeOf = (list, n, fallback) => list.find((x) => x.n === n) || list.find((x) => x.n === fallback);
@@ -27455,7 +27458,7 @@ const levelIcon = (lv) => {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${card(1, 4, 22, 'right')}<g transform="translate(19 17) scale(.2)">${repSvg(3).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '​' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     hideHand();
     openLevel(n);
@@ -28413,7 +28416,6 @@ addGame({
 #game-arrow-trail .at-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
 #game-arrow-trail .at-hand svg { display: block; width: 100%; height: auto; }
 #game-arrow-trail .tools .size { padding: 4px 8px; }
-#game-arrow-trail .tools .size span { display: none; }
 `,
   sounds: {
     // a step: a wooden clip-clop and a note that climbs as the trail goes on
@@ -28559,7 +28561,7 @@ const TOPS = [
 const TOP_IDS = TOPS.map((t) => t.id);
 const ORDER_TOPS = ['strawberry', 'cherry', 'candle', 'star', 'sprinkles'];
 const CUSTOMERS = ['bunny', 'bear', 'cat', 'fox', 'panda'];
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];   // about her age: 4, 5, 6 and up
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];   // about her age: 4, 5, 6 and up
 const ROUND = { 4: 3, 5: 3, 6: 2 };              // customers in a round
 const MAX_TOPS = 30;
 const SPONGE = { top: '#FFF1CC', side: '#FBE0A4' }, BAKED = { top: '#F8C985', side: '#E8A257' };
@@ -29118,7 +29120,6 @@ addGame({
     @keyframes bk-new { 50% { transform: translateY(-8px) rotate(-6deg); box-shadow: 0 0 0 4px var(--sun), var(--shadow); } }
     #game-bakery .game-tools .sizes { flex-wrap: nowrap; gap: 6px; }
     #game-bakery .game-tools .size { padding: 6px 7px; min-width: 46px; justify-content: center; }
-    #game-bakery .game-tools .size span { display: none; }
     #game-bakery .bk-gap { width: 6px; flex: none; }
     #game-bakery .bk-reset.armed { background: var(--warn); color: var(--on-warn); }
     @media (max-width: 600px) { #game-bakery .bk-tab { width: 54px; height: 54px; } #game-bakery .bk-opt { width: 66px; height: 66px; } }
@@ -29294,7 +29295,7 @@ function levelIcon(n) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${cakeAt(11, 25, 0.95, [-3, 3])}${cakeAt(29, 25, 0.95, [0])}<circle cx="20" cy="8" r="5" fill="#FFD447" stroke="#2A3350" stroke-width="2"/></svg>`;
 }
 function renderBar() {
-  renderSizes(G.modeEl, [{ n: 0 }, { n: 1 }], G.mode === 'orders' ? 1 : 0, (x) => modeIcon(x.n), (x) => tr(x.n ? T.orders : T.free), (n) => setMode(n ? 'orders' : 'free'));
+  renderSizes(G.modeEl, [{ n: 0, shown: '' }, { n: 1, shown: '' }], G.mode === 'orders' ? 1 : 0, (x) => modeIcon(x.n), (x) => tr(x.n ? T.orders : T.free), (n) => setMode(n ? 'orders' : 'free'));
   renderSizes(G.levelEl, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T['lv' + x.n]), setLevel);
   G.levelEl.hidden = G.mode !== 'orders';
   G.resetBtn.setAttribute('aria-label', tr(G.armed ? T.resetArmed : T.reset));
@@ -31275,7 +31276,7 @@ function colors(n) {
 /* ---------- patterns ----------
    A round is plain data, saved as it goes: the beads the string should have, which places are gaps, which gaps
    are filled, and the beads in the tray. */
-const MODES = [{ n: 4 }, { n: 5 }, { n: 6 }, { n: 1 }];   // 1: your turn
+const MODES = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }, { n: 1, shown: '' }];   // 1: your turn
 const FREE = 1, FREE_LEN = 12;
 // Letters to positions: 'AAB' x 4 -> 0,0,1,0,0,1,...
 const unitOf = (u, len) => Array.from({ length: len }, (_, i) => u.charCodeAt(i % u.length) - 65);
@@ -31524,7 +31525,6 @@ const WORDS = {
 const CSS = `
 #game-bead-patterns .play-stage { isolation: isolate; }
 #game-bead-patterns .size { padding: 4px 8px; }
-#game-bead-patterns .size span { display: none; }
 #game-bead-patterns .bp-felt { position: absolute; inset: 6px; z-index: 0; border-radius: 34px; background: #FBE3F1;
   box-shadow: inset 0 0 0 9px #F6CDE4, inset 0 0 0 12px #FBE3F1, inset 0 0 0 14px #EBB3D2, 0 10px 24px -16px rgba(30,41,68,.5); }
 #game-bead-patterns .bp-cv { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
@@ -33121,7 +33121,6 @@ function levelIcon(n) {
 
 const CSS = `
 #game-first-sound .size { padding: 6px 8px; }
-#game-first-sound .size span { display: none; }
 #game-first-sound .tools .size svg { width: 46px; height: 30px; }
 #game-first-sound .fs-el { position: absolute; left: 0; top: 0; }
 #game-first-sound .fs-dots { display: flex; justify-content: center; gap: 10px; width: 100%; top: 8px; pointer-events: none; }
@@ -33188,7 +33187,7 @@ const SOUNDS_FS = {
 };
 
 /* ---------- the game ---------- */
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const KINDS = { 4: ['syl', 'rhyme', 'syl', 'rhyme', 'syl', 'rhyme'], 5: ['first', 'first', 'first', 'first', 'first', 'first'], 6: ['spell', 'spell', 'spell', 'spell', 'spell'] };
 const T = {
   level: { en: 'Level', pt: 'Nível' },
@@ -34273,7 +34272,7 @@ const levelIcon = (lv) => {
     `<path d="${route}" fill="none" stroke="#F7E6BE" stroke-width="${lv.n === 1 ? 8 : 6.5}" stroke-linecap="round" stroke-linejoin="round"/>${extra}</svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '​' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     openLevel(n);
     renderLevels();
@@ -34934,7 +34933,6 @@ addGame({
 #game-hedge-maze .hm-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
 #game-hedge-maze .hm-hand svg { display: block; width: 100%; height: auto; }
 #game-hedge-maze .tools .size { padding: 4px 8px; }
-#game-hedge-maze .tools .size span { display: none; }
 `,
   sounds: {
     // the path grows: a soft note a cell, climbing and falling round the scale
@@ -36475,7 +36473,7 @@ const SOUNDS = {
 };
 
 /* ---------- the game: state, layout and drawing ---------- */
-const LEVELS = [{ n: 4, shown: ' ' }, { n: 5, shown: ' ' }, { n: 6, shown: ' ' }, { n: 0, shown: ' ' }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }, { n: 0, shown: '' }];
 const LEVEL_NAME = { 4: { en: 'Easy: one part', pt: 'Fácil: uma peça' }, 5: { en: 'Medium: two or three parts', pt: 'Médio: duas ou três peças' },
   6: { en: 'Hard: two drops mix', pt: 'Difícil: duas gotas misturam-se' }, 0: { en: 'Free play', pt: 'Brincar à vontade' } };
 const WORDS = {
@@ -37416,7 +37414,6 @@ addGame({
     #game-paint-drop .pd-hand { pointer-events: none; z-index: 6; overflow: visible; filter: drop-shadow(0 3px 3px rgba(30, 41, 68, .3)); }
     #game-paint-drop .pd-blob { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: 0 0 0 3px #2A3350; z-index: 7; pointer-events: none; }
     #game-paint-drop .pd-sizes .size { padding: 4px 8px; }
-    #game-paint-drop .pd-sizes .size span { display: none; }
     @media (max-width: 600px) { #game-paint-drop .pd-sizes { gap: 4px; flex-wrap: nowrap; } #game-paint-drop .pd-sizes .size { padding: 3px 5px; } }
   `,
   sounds: SOUNDS,
@@ -37648,7 +37645,7 @@ function savedNames() {
   const v = store.get('names', []);
   return (Array.isArray(v) ? v : []).map(cleanName).filter(Boolean).slice(0, 6);
 }
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 function savedLevel() { const v = store.get('level', 4); return [4, 5, 6].includes(v) ? v : 4; }
 function savedAt() {
   const v = store.get('at', {}), out = {};
@@ -37743,7 +37740,6 @@ const CSS = `
 #game-paint-my-name .pmn-fly { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 6; transform-origin: 0 0; }
 #game-paint-my-name .size { padding: 6px 8px; }
 #game-paint-my-name .tools .size svg { width: 46px; height: 30px; }
-#game-paint-my-name .size span { display: none; }
 #game-paint-my-name .pmn-gate-btn { flex: none; }
 #game-paint-my-name .pmn-gate { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 12px;
   background: color-mix(in srgb, var(--mat) 82%, transparent); overflow-y: auto; touch-action: pan-y; }
@@ -41632,7 +41628,7 @@ addGame({
 const saved = gameStore('story-stage');
 let S = null;   // this game's state once built
 
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const COUNT = { 4: 1, 5: 3, 6: 3 };
 const MAX_STORIES = 6, MAX_ITEMS = 14, MAX_REC = 20000;
 const PRINCESS_H = 46;   // the princess's height at size 1, in scene units (a scene is 100 x 75)
@@ -42047,7 +42043,6 @@ addGame({
     #game-story-stage .ss-item:active { scale: .9; }
     #game-story-stage .game-tools .sizes { flex-wrap: nowrap; gap: 6px; }
     #game-story-stage .game-tools .size { padding: 6px 7px; min-width: 46px; justify-content: center; }
-    #game-story-stage .game-tools .size span { display: none; }
   `,
   sounds: {
     ssCurtain: (m, t0) => { hiss(m, t0, { f: 400, to: 1600, q: 0.7, vol: 0.12, dur: 0.9, rise: 0.25, echo: 0.2 }); },
@@ -45228,7 +45223,7 @@ function levelIcon(n) {
       : one(4, 2, 15, '#EF3E5C') + one(21, 2, 15, '#57C15A') + one(4, 21, 15, '#4BA6E6') + one(21, 21, 15, '#FFD447');
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 }
-const LEVELS = [{ n: 4 }, { n: 5 }, { n: 6 }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const LEVEL_NAMES = { 4: { en: 'Two baskets', pt: 'Dois cestos' }, 5: { en: 'Three baskets, and a switch', pt: 'Três cestos e uma troca' }, 6: { en: 'Four baskets, two things at once', pt: 'Quatro cestos, duas coisas ao mesmo tempo' } };
 const WORDS = {
   start: { en: 'Put each toy in its basket!', pt: 'Põe cada brinquedo no seu cesto!' },
@@ -45240,7 +45235,6 @@ const WORDS = {
 const CSS = `
 #game-tidy-up .play-stage { isolation: isolate; }
 #game-tidy-up .size { padding: 4px 8px; }
-#game-tidy-up .size span { display: none; }
 #game-tidy-up .tu-rug { position: absolute; left: 0; top: 0; border-radius: 34px; background: #FDF0D6; z-index: 0;
   box-shadow: inset 0 0 0 10px #F9E2B8, inset 0 0 0 13px #FDF0D6, inset 0 0 0 16px #F3CF94, 0 10px 24px -16px rgba(30,41,68,.5); }
 #game-tidy-up .tu-box { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
@@ -45903,7 +45897,7 @@ const MEMORY = [
   { n: 5, shown: '5', need: 2, part: [1.8, 24, 7], deco: [6, 30], stick: 21, base: 1 },
   { n: 6, shown: '6+', need: 3, part: [1.1, 18, 5.5], deco: [4.5, 26], stick: 18, base: 2 },
 ];
-const MODES = [{ n: 0, shown: '​' }, { n: 1, shown: '​' }];   // 0: two copies, 1: memory
+const MODES = [{ n: 0, shown: '' }, { n: 1, shown: '' }];   // 0: two copies, 1: memory
 // Which pictures suit a round, by picture level (1 to 6): her own finished paintings within mine first, then any within
 // pool. Busier pictures at 6+; simple ones to remember.
 const PICK = {
@@ -47005,7 +46999,6 @@ addGame({
     ${P} .tp-pip svg { width: 28px; height: 28px; }
     ${P} .tp-pip.on { color: var(--sun); animation: tp-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
     @keyframes tp-pop { from { transform: scale(.3) rotate(-40deg); } }
-    ${P} .tp-modes .size span { display: none; }
     ${P} .tp-modes .size { padding: 6px 8px; }
     ${P} .tp-gap { width: 4px; flex: none; }
   `,
@@ -47579,7 +47572,7 @@ const SOUNDS = {
 };
 
 /* ---------- the game ---------- */
-const LEVELS = [{ n: 4, shown: ' ' }, { n: 5, shown: ' ' }, { n: 6, shown: ' ' }];
+const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const LEVEL_ICON = {
   4: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 26h16l-2 11H14Z" fill="#E57A4E" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 26V15" stroke="#4FB548" stroke-width="3.4" stroke-linecap="round"/><path d="M20 19c-4-5-8-4-9-2 2 3 6 4 9 2Zm0-1c4-5 8-4 9-2-2 3-6 4-9 2Z" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/><path d="M31 6c-3 5-4 7-4 9a4 4 0 0 0 8 0c0-2-1-4-4-9Z" fill="#7FC8F8" stroke="#2A3350" stroke-width="2"/></svg>`,
   5: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="8" cy="10" r="5" fill="#EF3E5C" stroke="#2A3350" stroke-width="2"/><circle cx="20" cy="10" r="5" fill="#FFD447" stroke="#2A3350" stroke-width="2"/><circle cx="32" cy="10" r="5" fill="#EF3E5C" stroke="#2A3350" stroke-width="2"/><rect x="5" y="30" width="6" height="7" rx="1.5" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/><rect x="17" y="25" width="6" height="12" rx="1.5" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/><rect x="29" y="20" width="6" height="17" rx="1.5" fill="#6CCB5F" stroke="#2A3350" stroke-width="1.8"/></svg>`,
@@ -48853,7 +48846,6 @@ addGame({
     @keyframes wg-pulse { 50% { transform: scale(1.12); } }
     #game-windowsill-garden .wg-spot canvas { display: block; }
     #game-windowsill-garden .wg-sizes .size { padding: 4px 8px; }
-    #game-windowsill-garden .wg-sizes .size span { display: none; }
   `,
   sounds: SOUNDS,
   build,

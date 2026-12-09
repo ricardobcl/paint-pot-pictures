@@ -337,7 +337,7 @@ const levelIcon = (lv) => {
     `<path d="${route}" fill="none" stroke="#F7E6BE" stroke-width="${lv.n === 1 ? 8 : 6.5}" stroke-linecap="round" stroke-linejoin="round"/>${extra}</svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '​' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     openLevel(n);
     renderLevels();
@@ -998,7 +998,6 @@ addGame({
 #game-hedge-maze .hm-hand { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; transform-origin: 0 0; filter: drop-shadow(0 4px 4px rgba(30, 41, 68, .3)); }
 #game-hedge-maze .hm-hand svg { display: block; width: 100%; height: auto; }
 #game-hedge-maze .tools .size { padding: 4px 8px; }
-#game-hedge-maze .tools .size span { display: none; }
 `,
   sounds: {
     // the path grows: a soft note a cell, climbing and falling round the scale
