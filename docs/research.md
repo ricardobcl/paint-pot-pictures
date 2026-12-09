@@ -157,7 +157,8 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Levels:
   - 4: two big changes.
   - 5: three to five.
-  - 6+: six or seven small changes.
+  - 6+: six or seven small changes, on busier paintings.
+- Memory mode: one painting to look at for as long as she likes; she taps the eye, it turns over, and it comes back with one, two or three things changed at 4, 5 and 6+. That's about as much as she can hold in mind at those ages. Faces and skin never change, in either mode.
 
 **Sticker Seek (I-spy).** A busy sticker scene and a card of things to find.
 - Why it fits: categories and words that describe things. At 5, children recognise rhymes [10].
@@ -234,7 +235,7 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Levels:
   - 4: 1 to 10, with a die of 1 to 3.
   - 5: 1 to 20, and she taps each hop herself.
-  - 6+: 1 to 50 in rows of ten, two dice added up, and she picks which snail goes.
+  - 6+: 1 to 100 on a hundred board, read like the hundred chart at school, two dice added up, and she picks which snail goes. It's played in two rounds, with a picnic at 50.
 
 **Paint My Name.** Trace the letters of her name, and later her family's names, with a paint brush.
 - Why it fits: writing some letters of her name is a milestone at 5 [6], and her name's first letter is the one she knows best [11]. Names are typed by a parent behind a grown-up gate. Tracing is forgiving, and the letter shapes follow the simple print taught in schools.

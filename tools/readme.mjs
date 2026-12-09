@@ -281,6 +281,8 @@ const STAGES = {
     for (let i = 0; i < 20; i++) { await tap('#dot-next'); await sleep(120); }
     await until(`!document.getElementById('dot-done').hidden`);
     await sleep(1500);
+    // the sticker it earned pops up over the picture just then; the Sticker Book has a picture of its own
+    await ev(`document.querySelectorAll('.earned').forEach((e) => e.remove())`);
   },
   'shadow-fill': async () => {
     await open('shadow-fill');
@@ -340,9 +342,20 @@ const STAGES = {
     await until(`!!document.querySelector('#game-windowsill-garden .wg-pot canvas')?.width`);
     await sleep(1500);
   },
+  'sticker-book': async () => {
+    // the first page with six stickers earned and two still to come, all seen already so nothing is landing
+    await open('sticker-book');
+    await until(`[...document.querySelectorAll('#game-sticker-book .sb-slot')].filter((s) => s.dataset.id).length === 8`);
+    const ids = await ev(`[...document.querySelectorAll('#game-sticker-book .sb-slot')].map((s) => s.dataset.id)`);
+    const got = ids.filter((_, i) => i !== 3 && i !== 6), book = got.map((id, i) => ({ id, from: 'paint', at: Date.now() - (got.length - i) * 864e5 }));
+    await open('sticker-book', { saved: { 'paintpots:v2:sticker-book': JSON.stringify(book), 'paintpots:v2:game:sticker-book:seen': JSON.stringify(got) } });
+    await until(`document.querySelector('#game-sticker-book [data-got]:not(.sb-slot)')?.dataset.got === '${got.length}'`);
+    await sleep(800);
+  },
 };
 const GAME_IDS = ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage', 'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek',
-  'shadow-fill', 'hedge-maze', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'tea-count', 'snail-parade', 'paint-my-name', 'first-sound', 'windowsill-garden'];
+  'shadow-fill', 'hedge-maze', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'tea-count', 'snail-parade', 'paint-my-name', 'first-sound', 'windowsill-garden',
+  'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).

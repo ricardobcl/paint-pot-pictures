@@ -10,12 +10,12 @@
   <b>24 games</b> · <b>161 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
-On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. In the top corner of the games screen, **EN | PT** switches the language, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
+On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. In the top corner of the games screen, **EN | PT** switches the language, the grown-ups' button opens a corner for backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
 
 ## 🎨 Tap, tap, tap, and the picture comes alive
 
 <p align="center">
-  <img src="docs/readme/film.webp" alt="A rainbow unicorn painted color by color: the rainbow and the unicorn's mane, then the sky and the clouds, until confetti falls and it says You colored the rainbow unicorn!">
+  <img src="docs/readme/film.webp" alt="A rainbow unicorn painted color by color: the rainbow and the unicorn's mane, then the sky and the clouds, until confetti falls, it says You colored the rainbow unicorn!, and a sticker for her book pops up">
 </p>
 
 Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 161 pictures:
@@ -26,7 +26,7 @@ Pick a paint pot, then tap every section with its number. Painting, puzzles, mem
 
 ## 🧸 The games
 
-They sit on five shelves, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons; Stickers and Dress Up are free play. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
+They sit on five shelves, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
 
 ### 🖍️ Paint and make
 
@@ -106,10 +106,10 @@ They sit on five shelves, as on the games screen. Most have easy, medium and har
 </tr>
 <tr>
 <td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#twin-paintings"><img src="docs/readme/twin-paintings.webp" alt="Twin Paintings: two heart paintings side by side, one red and one white"></a>
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#twin-paintings"><img src="docs/readme/twin-paintings.webp" alt="Twin Paintings: two copies of a heart painting side by side, with a frog and a mermaid sticker on only one"></a>
 <br><b>Twin Paintings</b> · <i>Pinturas Gémeas</i>
-<br>Spot the differences between two copies of a painting, your own paintings first.
-<br><sub>Careful looking</sub>
+<br>Spot the differences between two copies of a painting, your own paintings first. Or look at one painting, turn it over, and find what changed.
+<br><sub>Careful looking, visual memory</sub>
 </td>
 <td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#sticker-seek"><img src="docs/readme/sticker-seek.webp" alt="Sticker Seek: a snowy night scene full of stickers, and a card of three to find"></a>
@@ -184,9 +184,9 @@ They sit on five shelves, as on the games screen. Most have easy, medium and har
 <br><sub>Counting, comparing, sharing</sub>
 </td>
 <td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#snail-parade"><img src="docs/readme/snail-parade.webp" alt="Snail Parade: a snail at the start of a pink number track from 1 to 10, with a die to roll"></a>
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#snail-parade"><img src="docs/readme/snail-parade.webp" alt="Snail Parade: two snails at the start of a pink number track from 1 to 10, with a die to roll"></a>
 <br><b>Snail Parade</b> · <i>Desfile de Caracóis</i>
-<br>A board game for one or two along a number track to 10, 20 or 50; everyone reaches the party.
+<br>A board game for one or two along a number track to 10 or 20, or across a hundred board; everyone reaches the party.
 <br><sub>Number sense, taking turns</sub>
 </td>
 <td width="33%" valign="top">
@@ -216,8 +216,15 @@ They sit on five shelves, as on the games screen. Most have easy, medium and har
 <br>Plant, water and look after flowers that grow a little each real day, and press the ones you pick.
 <br><sub>Caring, patience, days of the week</sub>
 </td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#sticker-book"><img src="docs/readme/sticker-book.webp" alt="Sticker Book: a page of six stickers in color and two soft shapes still to come"></a>
+<br><b>Sticker Book</b> · <i>Caderneta</i>
+<br>Every round finished, in any game, brings a new sticker for the book, until all 40 are there.
+<br><sub>Finishing things, naming</sub>
+</td>
 <td valign="top">
-The one game that runs on real days. Each day brings one seed to plant and one small job. A seed planted and watered today is a sprout tomorrow; a plant grows one stage for each day it was watered, and a day without water just waits: nothing wilts. Picked flowers go in a vase and then into a pressed-flower book. At 6+, crossing two flowers gives seeds of a new color, and the bunny across the street asks for a flower.
+The garden is the one game that runs on real days. Each day brings one seed to plant and one small job. A seed planted and watered today is a sprout tomorrow; a plant grows one stage for each day it was watered, and a day without water just waits: nothing wilts. Picked flowers go in a vase and then into a pressed-flower book, and each one picked brings a sticker. At 6+, crossing two flowers gives seeds of a new color, and the bunny across the street wishes for a flower.
+<br><br>The sticker book has no locks and no count: the stickers still to come are soft shapes in their places.
 </td>
 </tr>
 </table>
@@ -250,7 +257,7 @@ In short:
 - Rounds are short and end with a celebration.
 - Nothing nags to come back: there are no streaks, and nothing in the garden ever dies.
 
-Progress, stickers, outfits and names stay in the browser's storage on that iPad. The page makes no requests except for its fonts, and clearing Safari's website data clears everything.
+Progress, stickers, outfits and names stay in the browser's storage on that iPad. The page makes no requests except for its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (the button by **EN | PT**, behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
 
 ## 🛠️ Making it
 
@@ -258,7 +265,7 @@ Everything ships as one file, `index.html`, built by `tools/build.py` from these
 
 | Path | What it is |
 |---|---|
-| `index.html` | The app: the games screen, the first six games, the sound engine, the game kit and both languages. The build fills in its data. |
+| `index.html` | The app: the games screen, the first six games, the sound engine, the game kit, the sticker book's stickers, the grown-ups' corner and both languages. The build fills in its data. |
 | `games/<id>.js` | Each of the other games, written against the kit in [GAMES.md](GAMES.md). |
 | `tools/gen/` | Python that draws the pictures, the stickers, the scenes, the dress-up princess and the games' own art. `pt.json` holds the Portuguese names. |
 | `tools/build.py` | Builds and checks everything; `--fast` skips cutting the pictures, `--lock` locks newly published pictures. |
