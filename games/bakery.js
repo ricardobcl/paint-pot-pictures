@@ -1,6 +1,9 @@
-// games/bakery.js: Paint Pot Bakery. She makes a cake at a counter (a tin shape, layers, icing and toppings dragged
-// on) and bakes it in the oven. In free mode she shows it off and it joins the shelf; with customers, an animal shows
-// the cake it wants in a thought bubble, is delighted when it gets it, and pays coins into a jar. Coins unlock toppings.
+// games/bakery.js: Paint Pot Bakery. She makes a cake at a counter (a tin shape, layers, a sponge flavour, icing,
+// toppings dragged on, and lines piped with an icing pen) and bakes it in the oven; or cupcakes or cookies, baked first,
+// then iced and topped one by one, with a bell rung when they're done. In free mode she shows it off and it joins the
+// shelf; with customers, each shows what it wants in a thought bubble, is delighted when it gets it, and pays coins into
+// a jar. Now and then a customer has a birthday: candles to count, a song, and the flames to blow out. Coins unlock
+// toppings.
 const store = gameStore('bakery');
 let G = null;   // this game's state once built
 
@@ -40,6 +43,7 @@ const SPONGES = [
 ];
 const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];   // about her age: 4, 5, 6 and up
 const TABS = ['shape', 'tiers', 'sponge', 'frost', 'tops', 'pen'];   // the tray's tabs, for a cake
+const ALL_TABS = ['shape', 'tiers', 'sponge', 'batter', 'cutter', 'frost', 'tops', 'pen'];   // and for cupcakes and cookies too
 // The icing pen's colours. Its lines are kept with the cake as strokes, { c: colour, p: [x0, y0, x1, y1, …] }, in
 // hundredths of the top layer's half width, seen from straight above (so they stay on the top when the cake changes
 // shape or layers). A few, so a cake stays small in storage.
@@ -51,6 +55,17 @@ const INKS = [
   { c: '#3C8FE8', name: { en: 'Blue icing pen', pt: 'Manga de cobertura azul' } },
   { c: '#5A3420', name: { en: 'Chocolate icing pen', pt: 'Manga de cobertura de chocolate' } },
 ];
+// Cupcakes and cookies (see "cupcakes and cookies" below): what she can bake in free mode; the cookie cutters; the six
+// places on the tin or tray, in bottom-tier widths from the cake's place (two rows of three, the back row higher), and
+// the order they fill in (the front row first); the paper cases' colours; how flat cookies look (less squashed than a
+// cake's top, so their shapes read); and cookie dough, raw and baked.
+const KINDS = ['cake', 'cupcakes', 'cookies'];
+const CUTTERS = ['round', 'heart', 'star', 'man'];
+const SLOT_AT = [[-0.34, -0.26], [0, -0.26], [0.34, -0.26], [-0.34, 0], [0, 0], [0.34, 0]];
+const FILL = [3, 4, 5, 0, 1, 2];
+const LINERS = ['#FF9CC2', '#A3CCFF', '#FFE48A', '#9BE3C1', '#D2B7F8', '#FFC59E'];
+const KC = 0.68;
+const DOUGH = { raw: { top: '#F3D6A4', side: '#DDB57B' }, baked: { top: '#E9A65A', side: '#C4823F' } };
 const PEN = { strokes: 24, points: 480, step: 3 };   // at most 24 lines and 480 points on a cake; a point every 3 hundredths
 // Birthdays: how old a birthday customer is at each level (as many candles), and where a party hat sits on each
 // customer: its brim's middle and its tilt, in the art's 100 x 100.
@@ -85,6 +100,33 @@ const T = {
   blow: { en: 'Blow out the candles!', pt: 'Sopra as velas!' },
   bday: { en: 'Happy birthday!', pt: 'Parabéns!' },
   pen: { en: 'Icing pen', pt: 'Manga de pasteleiro' },
+  batter: { en: 'Cupcake cases', pt: 'Formas de cupcakes' },
+  cutter: { en: 'Cookie cutters', pt: 'Cortadores de bolachas' },
+  bell: { en: 'Ring the bell: all done', pt: 'Tocar a campainha: está pronto' },
+  kind_cake: { en: 'A cake', pt: 'Um bolo' },
+  kind_cupcakes: { en: 'Cupcakes', pt: 'Cupcakes' },
+  kind_cookies: { en: 'Cookies', pt: 'Bolachas' },
+  cup0: { en: 'Vanilla cupcake', pt: 'Cupcake de baunilha' },
+  cup1: { en: 'Chocolate cupcake', pt: 'Cupcake de chocolate' },
+  cup2: { en: 'Strawberry cupcake', pt: 'Cupcake de morango' },
+  cut_round: { en: 'Round cookie', pt: 'Bolacha redonda' },
+  cut_heart: { en: 'Heart cookie', pt: 'Bolacha em coração' },
+  cut_star: { en: 'Star cookie', pt: 'Bolacha em estrela' },
+  cut_man: { en: 'Gingerbread person', pt: 'Boneco de gengibre' },
+  startCupcakes: { en: 'Fill the cases, bake them, then ice them!', pt: 'Enche as formas, põe-nas no forno e depois decora!' },
+  startCookies: { en: 'Cut out cookies, bake them, then decorate them!', pt: 'Corta bolachas, põe-nas no forno e depois decora-as!' },
+  helloCupcakes: { en: 'Hello! Can you make me these cupcakes?', pt: 'Olá! Fazes-me estes cupcakes?' },
+  helloCookies: { en: 'Hello! Can you make me these cookies?', pt: 'Olá! Fazes-me estas bolachas?' },
+  bakeCupcakes: { en: 'Yes! Now bake them!', pt: 'Isso! Agora põe-nos no forno!' },
+  bakeCookies: { en: 'Yes! Now bake them!', pt: 'Isso! Agora põe-nas no forno!' },
+  iceCupcakes: { en: 'Now ice the cupcakes!', pt: 'Agora decora os cupcakes!' },
+  iceCookies: { en: 'Now ice the cookies!', pt: 'Agora decora as bolachas!' },
+  ringIt: { en: 'Perfect! Now ring the bell!', pt: 'Perfeito! Agora toca a campainha!' },
+  notYetTreat: { en: 'Not yet! Look at my picture.', pt: 'Ainda não! Olha para o meu desenho.' },
+  showOffCupcakes: { en: 'Ta-da! What beautiful cupcakes!', pt: 'Tcharan! Que cupcakes tão bonitos!' },
+  showOffCookies: { en: 'Ta-da! What beautiful cookies!', pt: 'Tcharan! Que bolachas tão bonitas!' },
+  wowCupcakes: { en: 'What cupcakes!', pt: 'Que cupcakes!' },
+  wowCookies: { en: 'What cookies!', pt: 'Que bolachas!' },
   undo: { en: 'Take the last line off', pt: 'Tirar a última linha' },
   frost: { en: 'Icing', pt: 'Cobertura' },
   tops: { en: 'Toppings', pt: 'Decorações' },
@@ -153,6 +195,7 @@ function goodPen(list, n, pts) {
 const penPoints = (pen) => (pen || []).reduce((n, s) => n + s.p.length / 2, 0);
 function goodOrder(o) {
   if (!o || typeof o !== 'object') return null;
+  if (isTreat(o)) return goodTreatOrder(o);
   const c = goodCake({ shape: o.shape, tiers: o.tiers, sponge: o.sponge, frost: o.frost });
   const tops = {};
   if (o.tops && typeof o.tops === 'object') ORDER_TOPS.forEach((k) => { const n = o.tops[k]; if (Number.isInteger(n) && n > 0 && n <= 6) tops[k] = n; });
@@ -177,7 +220,10 @@ function loadState() {
   const level = [4, 5, 6].includes(store.get('level')) ? store.get('level') : 4;
   const mode = store.get('mode') === 'free' ? 'free' : 'orders';
   const coins = Number.isInteger(store.get('coins')) ? Math.max(0, Math.min(9999, store.get('coins'))) : 0;
-  const past = (Array.isArray(store.get('past')) ? store.get('past') : []).map(goodCake).filter(Boolean).slice(0, 4);
+  const past = (Array.isArray(store.get('past')) ? store.get('past') : []).map(goodBake).filter(Boolean).slice(0, 4);
+  const kind = KINDS.includes(store.get('kind')) ? store.get('kind') : 'cake';
+  const treats = { cupcakes: plainTreat('cupcakes'), cookies: plainTreat('cookies') };
+  ['cupcakes', 'cookies'].forEach((k) => { const t = store.get('treat-' + k); if (t && typeof t === 'object' && t.kind === k) treats[k] = goodTreat(t); });
   const raw = store.get('orders');
   let queue = [], served = 0, pay = null;
   if (raw && typeof raw === 'object' && Array.isArray(raw.queue)) {
@@ -186,10 +232,10 @@ function loadState() {
     if (raw.level !== level) { queue = []; served = 0; }
     else if (queue.length) pay = goodPay(raw.pay, level);
   }
-  return {
-    level, mode, coins, past, queue, served, pay,
-    cakes: { free: goodCake(store.get('cake-free')) || plainCake(), orders: goodCake(store.get('cake-orders')) || plainCake() },
-  };
+  const cakes = { free: goodCake(store.get('cake-free')) || plainCake(), orders: goodBake(store.get('cake-orders')) || plainCake() };
+  // the counter has what the customer at it wants: a cake, cupcakes or cookies
+  if (queue[0] && (isTreat(queue[0].order) ? queue[0].order.kind : 'cake') !== (cakes.orders.kind || 'cake')) { cakes.orders = freshFor(queue[0].order); pay = null; }
+  return { level, mode, coins, past, queue, served, pay, kind, treats, cakes };
 }
 // What is going on, on the screen element, for tests: data-phase, data-mode, data-level, data-coins, data-served,
 // data-paying (a customer part way through paying), data-cake (the cake as it is) and data-order (what the customer at
@@ -198,7 +244,9 @@ function mark() {
   const d = G.el.screen.dataset, c = cake(), q = G.queue[0];
   Object.assign(d, { phase: G.phase, mode: G.mode, level: G.level, coins: G.coins, served: G.served, paying: G.paying ? 1 : 0, price: G.phase === 'change' ? G.price : 0,
     blow: G.blowable && G.phase === 'party' ? 1 : 0, friends: G.friendEls ? G.friendEls.filter((e) => !e.hidden).length : 0 });
-  d.cake = JSON.stringify({ shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, baked: c.baked, pen: (c.pen || []).length, penPts: penPoints(c.pen), tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
+  d.kind = G.mode === 'free' ? G.kind : c.kind || 'cake';
+  d.cake = JSON.stringify(isTreat(c) ? { kind: c.kind, baked: c.baked, done: c.done, n: c.items.length, items: inFill(c).map((it) => ({ b: it.b, f: it.f, t: it.t, pen: (it.pen || []).length })), ...trayPen(c) }
+    : { kind: 'cake', shape: c.shape, tiers: c.tiers, sponge: c.sponge, frost: c.frost, baked: c.baked, pen: (c.pen || []).length, penPts: penPoints(c.pen), tops: Object.fromEntries(TOP_IDS.map((k) => [k, countOf(c, k)]).filter(([, n]) => n)) });
   d.order = G.mode === 'orders' && q ? JSON.stringify(q.order) : '';
   d.order2 = G.mode === 'orders' && G.queue[1] ? JSON.stringify(G.queue[1].order) : '';
 }
@@ -214,6 +262,9 @@ function save(now) {
     store.set('past', G.past);
     store.set('cake-free', G.cakes.free);
     store.set('cake-orders', G.cakes.orders);
+    store.set('kind', G.kind);
+    store.set('treat-cupcakes', G.treats.cupcakes);
+    store.set('treat-cookies', G.treats.cookies);
     store.set('orders', { level: G.level, served: G.served, queue: G.queue.map((q) => ({ who: q.who, order: q.order })),
       pay: G.paying ? { due: G.due, price: G.price, back: G.back, paid: G.paid, given: G.given, left: G.left } : null });
   };
@@ -226,7 +277,10 @@ function save(now) {
 function makeOrder(level, avoid, bday) {
   const o = { shape: 'round', tiers: 1, sponge: 0, frost: -1, tops: {}, need: [] };
   const TOPS_ASKED = ORDER_TOPS.filter((k) => k !== 'candle');
-  const colour = () => { let f; do { f = (Math.random() * FROSTS.length) | 0; } while (avoid && f === avoid.frost && Math.random() < 0.8); return f; };
+  const colour = () => { let f; do { f = (Math.random() * FROSTS.length) | 0; } while (avoid && f === (isTreat(avoid) ? avoid.f : avoid.frost) && Math.random() < 0.8); return f; };
+  // half the customers want a cake (every birthday does), a quarter cupcakes and a quarter cookies
+  const kind = bday ? 'cake' : pick(['cake', 'cake', 'cupcakes', 'cookies']);
+  if (kind !== 'cake') return makeTreatOrder(level, kind, colour, TOPS_ASKED);
   if (level === 4) {
     const what = pick(['shape', 'tiers', 'frost', 'frost', 'tops', 'tops']);
     o.need = [what];
@@ -711,6 +765,8 @@ const SOUNDS_BK = {
   bkBlow: (m, t0, i) => { hiss(m, t0, { filter: 'lowpass', f: 2400, to: 500, vol: 0.13, dur: 0.32, rise: 0.04 }); mallet(m, t0 + 0.08, penta(9 - (i % 8)), 0.09, 0.4); },
   // a candle lit again: the strike of a match and a twinkle
   bkLight: (m, t0) => { hiss(m, t0, { filter: 'highpass', f: 3000, to: 5000, vol: 0.06, dur: 0.1, rise: 0.005 }); bell(m, t0 + 0.06, 1567.98, 0.05, 0.6); },
+  // a cookie cutter pressed into the dough: a soft thud and a little pop
+  bkCut: (m, t0, i) => { blip(m, t0, { f: 220, to: 140, vol: 0.2, dur: 0.09, rise: 0.002 }); bubble(m, t0 + 0.05, penta(2 + (i % 8)), 0.08); },
   // the icing pen squeezed: a soft squish and a little bubble, a note higher as the line goes on
   bkPipe: (m, t0, i) => { hiss(m, t0, { f: 650 + (i % 7) * 70, to: 950, q: 2, vol: 0.05, dur: 0.12, rise: 0.02 }); bubble(m, t0 + 0.02, penta(i % 8) * 0.5, 0.05); },
 };
@@ -790,7 +846,9 @@ addGame({
     #game-bakery .bk-kit.narrow .bk-opts { justify-content: safe center; }
     #game-bakery .bk-opt { appearance: none; border: 0; cursor: pointer; flex: none; width: 76px; height: 76px; padding: 4px; border-radius: 18px;
       background: var(--paper); box-shadow: var(--shadow); touch-action: manipulation; transition: scale .12s ease; }
-    #game-bakery .bk-opt.top { touch-action: pan-x; }
+    #game-bakery .bk-opt.drag { touch-action: pan-x; }
+    #game-bakery .bk-bell { margin-left: 8px; background: #FFF6D6; box-shadow: 0 0 0 3px #E8B400, var(--shadow); }
+    #game-bakery .bk-tab[hidden] { display: none; }
     #game-bakery .bk-opt[aria-checked="true"] { box-shadow: 0 0 0 3px var(--sun), 0 0 0 6px var(--ink), var(--shadow); }
     #game-bakery .bk-tab canvas, #game-bakery .bk-opt canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
     #game-bakery .bk-tab:active, #game-bakery .bk-opt:active { scale: .9; }
@@ -817,7 +875,7 @@ function build(el) {
   // left); owed: coins flying to the jar, counted already but not drawn in it yet; inOven: the cake is in the oven
   G = {
     el, ...s, open: false, phase: 'build', tab: 'shape', timers: new Set(), anims: [], drag: null, press: null,
-    P: null, armed: 0, spoke: false, ink: 1, peek: -1, paying: !!pay, due: 0, paid: 0, back: 0, price: 0, given: 0, left: [], owed: 0, inOven: false, ...pay,
+    P: null, armed: 0, spoke: false, ink: 1, penStack: [], peek: -1, paying: !!pay, due: 0, paid: 0, back: 0, price: 0, given: 0, left: [], owed: 0, inOven: false, ...pay,
   };
   const st = el.stage;
   const mk = (tag, cls, parent = st) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
@@ -860,7 +918,10 @@ function build(el) {
   G.resetBtn.className = 'btn icon bk-reset';
   G.resetBtn.innerHTML = ICON.reset;
   G.resetBtn.addEventListener('click', tapReset);
-  el.tools.append(G.modeEl, gap, G.levelEl, G.resetBtn);
+  G.kindEl = document.createElement('div');
+  G.kindEl.className = 'sizes bk-kinds';
+  G.kindEl.setAttribute('role', 'radiogroup');
+  el.tools.append(G.modeEl, gap, G.levelEl, G.kindEl, G.resetBtn);
   // the tray: four picture tabs, and the choices for the one that is open
   G.kit = document.createElement('div');
   G.kit.className = 'bk-kit';
@@ -868,7 +929,7 @@ function build(el) {
   el.tray.append(G.kit);
   G.tabsEl = G.kit.querySelector('.bk-tabs');
   G.optsEl = G.kit.querySelector('.bk-opts');
-  TABS.forEach((id, i) => {
+  ALL_TABS.forEach((id, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'bk-tab';
@@ -878,6 +939,14 @@ function build(el) {
     b.addEventListener('click', () => { if (G.tab !== id) { G.tab = id; sfx.pick(i + 2); renderKit(); armHint(); } });
     G.tabsEl.append(b);
   });
+  // cupcakes and cookies, iced and topped: the bell that says they're done
+  G.bellBtn = document.createElement('button');
+  G.bellBtn.type = 'button';
+  G.bellBtn.className = 'bk-tab bk-bell';
+  G.bellBtn.append(document.createElement('canvas'));
+  G.bellBtn.addEventListener('click', ring);
+  G.tabsEl.append(G.bellBtn);
+  iconBell(G.bellBtn.firstChild);
   G.doneFree = donePanel(el.tray, [{ label: T.bakeAnother, icon: 'reset', primary: true, onClick: newFreeCake }]);
   G.doneOrders = donePanel(el.tray, [{ label: T.playAgain, icon: 'reset', primary: true, onClick: () => newRound(true) }]);
   // pointers: on the stage, toppings on the cake and coins; from the tray, toppings pulled up
@@ -925,10 +994,10 @@ function show() {
     else if (!G.queue.length) newRound(false);
     else if (G.paying) resumePay();
     else if (partyDue()) resumeParty();
-    else { G.phase = 'build'; hideCustomers(); showCustomers('still'); }
-  } else { G.phase = G.cakes.free.baked ? 'shown' : 'build'; hideCustomers(); }
+    else { G.phase = restPhase(); hideCustomers(); showCustomers('still'); }
+  } else { G.phase = restPhase(); hideCustomers(); }
   syncDone();
-  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(T.freeStart); else if (!G.paying) greet(); }); }
+  if (!G.spoke) { G.spoke = true; later(500, () => { if (G.mode === 'free') say(startWords()); else if (!G.paying) greet(); }); }
   armHint();
 }
 // Stops whatever is under way, for leaving the game or switching mode: a cake in the oven comes out unbaked, ready to
@@ -977,8 +1046,47 @@ function renderBar() {
   renderSizes(G.modeEl, [{ n: 0, shown: '' }, { n: 1, shown: '' }], G.mode === 'orders' ? 1 : 0, (x) => modeIcon(x.n), (x) => tr(x.n ? T.orders : T.free), (n) => setMode(n ? 'orders' : 'free'));
   renderSizes(G.levelEl, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T['lv' + x.n]), setLevel);
   G.levelEl.hidden = G.mode !== 'orders';
+  renderSizes(G.kindEl, KINDS.map((k, n) => ({ n, shown: '' })), KINDS.indexOf(G.kind), (x) => kindIcon(KINDS[x.n]), (x) => tr(T['kind_' + KINDS[x.n]]), (n) => setKind(KINDS[n]));
+  G.kindEl.hidden = G.mode !== 'free';
+  G.bellBtn.setAttribute('aria-label', tr(T.bell));
   G.resetBtn.setAttribute('aria-label', tr(G.armed ? T.resetArmed : T.reset));
   G.resetBtn.title = tr(T.reset);
+}
+const kindIcon = (k) => k === 'cake' ? modeIcon(0)
+  : k === 'cupcakes' ? `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 22h20l-3 14H13z" fill="#A3CCFF" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 23l1 12M24 23l-1 12" stroke="#2A3350" stroke-width="1.2" opacity=".4"/><path d="M9 23c0-6 5-9 11-9s11 3 11 9z" fill="#FF9CC2" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 16c1-5 4-7 7-7s6 2 7 7" fill="#FF9CC2" stroke="#2A3350" stroke-width="2.2"/><circle cx="20" cy="8" r="4" fill="#D92B43" stroke="#2A3350" stroke-width="2"/></svg>`
+  : `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l4.2 8.6 9.4 1.3-6.8 6.6 1.6 9.4L20 27.5l-8.4 4.4 1.6-9.4-6.8-6.6 9.4-1.3z" fill="#E9A65A" stroke="#2A3350" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 11l2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.8z" fill="#FF9CC2"/><circle cx="20" cy="20" r="2" fill="#FFFFFF" stroke="#2A3350" stroke-width="1.4"/></svg>`;
+// Free mode: what she bakes. Each keeps its own, half made or done, to come back to.
+function setKind(k) {
+  if (G.mode !== 'free' || G.kind === k) return;
+  pause();
+  G.kind = k;
+  sfx.whoosh();
+  G.phase = restPhase();
+  G.tab = tabsNow()[0];
+  renderBar();
+  renderKit();
+  layout();
+  syncDone();
+  anim(G.cakeCv, [{ transform: 'translateX(-30%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: 'ease-out' });
+  say(startWords());
+  armHint();
+  save(true);
+}
+const startWords = () => (G.kind === 'cupcakes' ? T.startCupcakes : G.kind === 'cookies' ? T.startCookies : T.freeStart);
+// The phase the bake on the counter is in when she comes to it: being made, baked (a cake on show in free mode, at a
+// birthday party at the customers'), or cupcakes or cookies being decorated or done.
+function restPhase() {
+  const c = cake();
+  if (isTreat(c)) return c.done && G.mode === 'free' ? 'shown' : c.baked ? 'decorate' : 'build';
+  if (G.mode === 'free') return c.baked ? 'shown' : 'build';
+  return partyDue() ? 'party' : 'build';
+}
+// The tray's tabs for what's on the counter now.
+function tabsNow() {
+  const c = cake();
+  if (!isTreat(c)) return TABS;
+  if (c.baked) return c.kind === 'cookies' ? ['frost', 'tops', 'pen'] : ['frost', 'tops'];
+  return [c.kind === 'cupcakes' ? 'batter' : 'cutter'];
 }
 function labelHits() {
   G.ovenBtn.setAttribute('aria-label', tr(T.oven));
@@ -990,9 +1098,9 @@ function setMode(m) {
   G.mode = m;
   sfx.whoosh();
   hideCustomers();
-  G.tab = 'shape';
-  if (m === 'free') { G.phase = G.cakes.free.baked ? 'shown' : 'build'; say(T.freeStart); }
-  else if (!G.paying) G.phase = partyDue() ? 'party' : 'build';
+  if (m === 'free') { G.phase = restPhase(); say(startWords()); }
+  else if (!G.paying) G.phase = restPhase();
+  G.tab = tabsNow()[0];
   renderBar();
   renderKit();
   layout();
@@ -1016,7 +1124,7 @@ function disarm() {
   G.resetBtn.setAttribute('aria-label', tr(T.reset));
 }
 function tapReset() {
-  if (!['build', 'shown'].includes(G.phase)) return;
+  if (!['build', 'shown', 'decorate'].includes(G.phase)) return;
   if (!G.armed) {
     G.armed = setTimeout(disarm, 3000);
     G.resetBtn.classList.add('armed');
@@ -1025,11 +1133,12 @@ function tapReset() {
   }
   disarm();
   if (G.mode === 'free') newFreeCake();
-  else { G.cakes.orders = plainCake(); G.phase = 'build'; sfx.clear(); renderCake(); renderKit(); reactAll(); save(); }
+  else { G.cakes.orders = freshFor(G.queue[0] && G.queue[0].order); G.phase = 'build'; G.tab = tabsNow()[0]; sfx.clear(); renderCake(); renderKit(); reactAll(); save(); }
 }
 
 /* ---------- the tray ---------- */
-const cake = () => G.cakes[G.mode];
+// What is on the counter: the customer's cake, cupcakes or cookies; in free mode, what she chose to bake.
+const cake = () => (G.mode === 'orders' ? G.cakes.orders : G.kind === 'cake' ? G.cakes.free : G.treats[G.kind]);
 function iconCake(cv, w, h, c, W, y) {
   const x = fitCanvas(cv, w, h);
   x.clearRect(0, 0, w, h);
@@ -1038,17 +1147,24 @@ function iconCake(cv, w, h, c, W, y) {
 }
 function renderKit() {
   G.kit.hidden = ['shown', 'roundDone'].includes(G.phase);
-  G.kit.style.visibility = G.phase === 'build' ? '' : 'hidden';
-  const ck = cake();
-  G.tabsEl.querySelectorAll('.bk-tab').forEach((b) => {
+  G.kit.style.visibility = ['build', 'decorate'].includes(G.phase) ? '' : 'hidden';
+  const ck = cake(), treat = isTreat(ck), shown = tabsNow();
+  if (!shown.includes(G.tab)) G.tab = shown[0];
+  G.bellBtn.hidden = G.phase !== 'decorate';
+  G.tabsEl.querySelectorAll('.bk-tab[data-tab]').forEach((b) => {
     const id = b.dataset.tab, cv = b.firstChild;
+    b.hidden = !shown.includes(id);
     b.setAttribute('aria-selected', String(id === G.tab));
     b.setAttribute('aria-label', tr(T[id]));
-    if (b.dataset.drawn) return;
-    b.dataset.drawn = '1';
+    const look = id === 'frost' ? ck.kind || 'cake' : '1';
+    if (b.dataset.drawn === look) return;
+    b.dataset.drawn = look;
     if (id === 'shape') iconCake(cv, 54, 54, { ...plainCake(), shape: 'heart' }, 40, 34);
     else if (id === 'tiers') iconCake(cv, 54, 54, { ...plainCake(), tiers: 3 }, 40, 44);
     else if (id === 'sponge') iconCake(cv, 54, 54, { ...plainCake(), tiers: 2, sponge: 1 }, 42, 40);
+    else if (id === 'batter') iconTreat(cv, 'cupcakes', { s: 1, b: 0, f: -1, t: '' }, false, 54);
+    else if (id === 'cutter') iconCutter(cv, 'star');
+    else if (id === 'frost' && treat) iconTreat(cv, ck.kind, { s: 0, b: ck.kind === 'cupcakes' ? 0 : 'round', f: 0, t: '' }, true, 54);
     else if (id === 'frost') iconCake(cv, 54, 54, { ...plainCake(), frost: 0 }, 40, 36);
     else if (id === 'pen') { const c = fitCanvas(cv, 54, 54); c.clearRect(0, 0, 54, 54); squiggle(c, 6, 46, 30, 6, INKS[1].c); drawBag(c, 18, 40, 38, INKS[1].c); }
     else { const c = fitCanvas(cv, 54, 54); c.clearRect(0, 0, 54, 54); drawTop(c, 'strawberry', 27, 29, 40); }
@@ -1069,7 +1185,18 @@ function renderKit() {
     opts.append(b);
     return b;
   };
-  if (G.tab === 'shape') SHAPES.forEach((s) => { const b = add(T[s], ck.shape === s, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: s }, 54, 44), () => setShape(s)); b.dataset.opt = s; });
+  // a choice she can tap or pull up and drop where she likes: a topping, a cupcake case, a cookie cutter, an icing
+  const drag = (label, draw, what, k) => {
+    const b = add(label, null, draw, (e) => { if (e.detail === 0) applyTap(what, k); }, 'drag' + (what === 'top' && G.fresh === k ? ' new' : ''));
+    b.dataset.drag = what;
+    b.dataset.k = k;
+    if (what === 'top') b.dataset.top = k; else b.dataset.opt = k;
+    return b;
+  };
+  if (G.tab === 'batter') SPONGES.forEach((f, i) => drag(T['cup' + i], (cv) => iconTreat(cv, 'cupcakes', { s: i, b: i, f: -1, t: '' }, true), 'batter', i));
+  else if (G.tab === 'cutter') CUTTERS.forEach((k) => drag(T['cut_' + k], (cv) => iconCutter(cv, k), 'cutter', k));
+  else if (G.tab === 'frost' && treat) FROSTS.forEach((f, i) => drag(f.name, (cv) => iconTreat(cv, ck.kind, { s: 0, b: ck.kind === 'cupcakes' ? 0 : 'round', f: i, t: '' }, true), 'frost', i));
+  else if (G.tab === 'shape') SHAPES.forEach((s) => { const b = add(T[s], ck.shape === s, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: s }, 54, 44), () => setShape(s)); b.dataset.opt = s; });
   else if (G.tab === 'tiers') [1, 2, 3].forEach((n) => { const b = add(T['tier' + n], ck.tiers === n, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: n }, 50, 56), () => setTiers(n)); b.dataset.opt = n; });
   else if (G.tab === 'sponge') SPONGES.forEach((f, i) => { const b = add(f.name, ck.sponge === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, tiers: 2, sponge: i }, 52, 50), () => setSponge(i)); b.dataset.opt = i; });
   else if (G.tab === 'pen') {
@@ -1080,16 +1207,13 @@ function renderKit() {
     const u = add(T.undo, null, (cv) => drawEraser(cv), undoPen, 'bk-undo');
     u.dataset.opt = 'undo';
   } else if (G.tab === 'frost') FROSTS.forEach((f, i) => { const b = add(f.name, ck.frost === i, (cv) => iconCake(cv, 68, 68, { ...plainCake(), shape: ck.shape, frost: i }, 54, 44), () => setFrost(i)); b.dataset.opt = i; });
-  else TOPS.filter((t) => G.coins >= t.at).forEach((t) => {
-    const b = add(t.name, null, (cv) => { const c = fitCanvas(cv, 68, 68); c.clearRect(0, 0, 68, 68); drawTop(c, t.id, 34, t.id === 'candle' ? 42 : 36, 52, false); }, null, 'top' + (G.fresh === t.id ? ' new' : ''));
-    b.dataset.top = t.id;
-  });
-  if (G.tab === 'tops' && G.phase === 'build') G.fresh = null;   // seen: only once the tray shows it
+  else TOPS.filter((t) => G.coins >= t.at).forEach((t) => drag(t.name, (cv) => { const c = fitCanvas(cv, 68, 68); c.clearRect(0, 0, 68, 68); drawTop(c, t.id, 34, t.id === 'candle' ? 42 : 36, 52, false); }, 'top', t.id));
+  if (G.tab === 'tops' && ['build', 'decorate'].includes(G.phase)) G.fresh = null;   // seen: only once the tray shows it
   layoutKit();
   mark();
 }
 function layoutKit() {
-  G.kit.classList.toggle('narrow', G.el.tray.clientWidth < G.tabsEl.children.length * 70 + 6 * 86 + 40);
+  G.kit.classList.toggle('narrow', G.el.tray.clientWidth < [...G.tabsEl.children].filter((b) => !b.hidden).length * 70 + 6 * 86 + 40);
 }
 
 /* ---------- changing the cake ---------- */
@@ -1163,9 +1287,9 @@ function newRound(fresh) {
   G.queue = [];
   G.queue.push({ who: first[0], order: makeOrder(G.level, null, birthday()) });
   if (G.level === 6) G.queue.push({ who: first[1], order: makeOrder(G.level, G.queue[0].order, birthday()) });
-  G.cakes.orders = plainCake();
+  G.cakes.orders = freshFor(G.queue[0].order);
   G.phase = 'build';
-  G.tab = 'shape';
+  G.tab = tabsNow()[0];
   renderBar();
   renderKit();
   syncDone();
@@ -1178,7 +1302,8 @@ function newRound(fresh) {
 }
 function greet() {
   if (G.mode !== 'orders' || !G.queue.length || G.phase !== 'build') return;
-  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : G.queue[0].order.bday ? T.helloBday : T.hello);
+  const o = G.queue[0].order;
+  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : o.bday ? T.helloBday : o.kind === 'cupcakes' ? T.helloCupcakes : o.kind === 'cookies' ? T.helloCookies : T.hello);
 }
 function hideCustomers() {
   G.whoEl.concat(G.friendEls).forEach((w) => { w.hidden = true; });
@@ -1195,7 +1320,9 @@ function showCustomers(how) {
     w.hidden = false;
     G.whoBtn[i].hidden = false;
     q.happy = false;
-    q.all = checkOrder(cake(), q.order, G.level).all;
+    const st = orderCheck(cake(), q.order, G.level);
+    q.all = st.all;
+    q.pre = st.pre;
     paintCustomer(i);
     if (how === 'walk') anim(w, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(5%) translateY(-5%)', offset: 0.7 }, { transform: 'none' }], { duration: 700 + i * 300, easing: 'ease-out' });
     if (how === 'step' && i === 0) {
@@ -1299,7 +1426,7 @@ function showBubble(i, delay) {
 }
 // Level 6: the bubble shrinks to thinking dots over the customer at the counter.
 function closeBubble() {
-  if (G.level !== 6 || G.phase !== 'build' || !G.queue.length) return;
+  if (G.level !== 6 || !['build', 'decorate'].includes(G.phase) || !G.queue.length) return;
   G.peek = 0;
   G.bubble.dataset.who = 0;
   G.bubble.classList.add('closed');
@@ -1310,7 +1437,7 @@ function tapCustomer(i) {
   if (G.mode !== 'orders' || !G.queue[i]) return;
   hop(i, 0.7);
   sfx.hello(i * 3 + 1);
-  if (G.phase !== 'build') return;
+  if (!['build', 'decorate'].includes(G.phase)) return;
   if (G.level === 6) {
     showBubble(i, 0);
     clearTimeout(G.peekTimer);
@@ -1328,6 +1455,19 @@ function drawBubble() {
   G.bubble.querySelector('.bk-think').hidden = !closed;
   G.bubble.querySelector('.bk-hearts').hidden = closed;
   if (closed) return;
+  if (isTreat(q.order)) {
+    // cupcakes or cookies: just them, on a plate
+    const pl = plateOf(q.order.n), cup = q.order.kind === 'cupcakes';
+    const w = b.w - 20, h = b.h - 30 - 24 * P.s, c = fitCanvas(cv, w, h), up = (pl.back ? 0.12 : 0) * pl.big + (cup ? 0.3 : 0.12) * pl.big + 0.04, down = pl.rx * K + 0.06;
+    const W = Math.min(w / (2 * pl.rx + 0.08), h / (up + down));
+    c.clearRect(0, 0, w, h);
+    G.bubble.dataset.age = '';
+    c.translate(w / 2, h / 2 + ((up - down) * W) / 2);
+    drawTreat(c, orderTreat(q.order), W, { plate: true });
+    cv.style.marginBottom = 22 * P.s + 'px';
+    renderHearts();
+    return;
+  }
   const w = b.w - 20, h = b.h - 30 - 24 * P.s, oc = orderCake(q.order), age = q.order.bday;
   const up = oc.tiers * TIER_H + TIER_W[oc.tiers - 1] * K * 0.5 + (q.order.tops.candle ? 0.2 : 0.1), down = 0.25;
   const c = fitCanvas(cv, w, h), W = Math.min(w * (age ? 0.62 : 0.74), h / (up + down));
@@ -1344,12 +1484,13 @@ function drawBubble() {
 function renderHearts() {
   const who = +G.bubble.dataset.who || 0, q = G.queue[who], el = G.bubble.querySelector('.bk-hearts');
   if (!q) return;
-  const parts = G.level === 4 ? 1 : orderParts(q.order);
-  const ok = who === 0 ? countOk(checkOrder(cake(), q.order, G.level), q.order) : 0;
+  const parts = G.level === 4 ? 1 : isTreat(q.order) ? q.order.need.length : orderParts(q.order);
+  const ok = who === 0 ? countOk(orderCheck(cake(), q.order, G.level), q.order, parts) : 0;
   el.innerHTML = Array.from({ length: parts }, (_, i) => `<svg viewBox="0 0 24 24"><path d="M12 21C3 15 1 9 5 5.5c2.6-2.2 5.6-1.2 7 1 1.4-2.2 4.4-3.2 7-1C23 9 21 15 12 21z" fill="${i < ok ? '#FF6FA0' : '#fff'}" stroke="#2A3350" stroke-width="2"/></svg>`).join('');
 }
-function countOk(st, o) {
+function countOk(st, o, parts) {
   if (G.level === 4) return st.all ? 1 : 0;
+  if (isTreat(o)) { const n = o.need.filter((k) => st[k]).length; return st.all ? parts : Math.min(n, parts - 1); }
   let n = 0;
   PARTS.forEach((p) => { if (o.need.includes(p) && st[p]) n++; });
   Object.keys(o.tops).forEach((k) => { if (st.tops[k]) n++; });
@@ -1392,7 +1533,7 @@ function react(what, k) {
   }
   if (good) { sfx.bkNod(); hop(0, 0.5); } else shake(0);
 }
-function reactAll() { const q = G.queue[0]; if (q) { q.all = checkOrder(cake(), q.order, G.level).all; q.happy = false; paintCustomer(0); renderHearts(); } }
+function reactAll() { const q = G.queue[0]; if (q) { const st = orderCheck(cake(), q.order, G.level); q.all = st.all; q.pre = st.pre; q.happy = false; paintCustomer(0); renderHearts(); } }
 function hop(i, k = 1) { anim(G.whoEl[i], [{ transform: 'none' }, { transform: `translateY(${-9 * k}%) scale(${1 + 0.03 * k}, ${1 - 0.03 * k})`, offset: 0.35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
 function shake(i) {
   sfx.oops();
@@ -1412,13 +1553,21 @@ function ovenAt(k) {
 function bake() {
   if (!G.open || G.phase !== 'build' || G.drag) return;
   const c = cake();
+  if (isTreat(c) && !c.items.length) {
+    // nothing in the tin or cut out yet
+    sfx.oops();
+    anim(G.ovenBtn, [0, -3, 3, -2, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 400 });
+    pulse(G.tabsEl.querySelector(`[data-tab="${tabsNow()[0]}"]`));
+    armHint();
+    return;
+  }
   if (G.mode === 'orders') {
-    const q = G.queue[0];
-    if (!q || !checkOrder(c, q.order, G.level).all) {
+    const q = G.queue[0], st = q && orderCheck(c, q.order, G.level);
+    if (!q || !(isTreat(c) ? st.pre : st.all)) {
       // the oven waits for the cake the customer wants
       shake(0);
       anim(G.ovenBtn, [0, -3, 3, -2, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 400 });
-      say(T.notYet);
+      say(isTreat(c) ? T.notYetTreat : T.notYet);
       if (G.level === 6) tapCustomer(0);
       armHint();
       return;
@@ -1455,7 +1604,7 @@ function bake() {
       const r = G.cakeCv.getBoundingClientRect();
       sparkle(r.left + r.width / 2, r.top + r.height * 0.4, ['#FFD447', '#FFFFFF', '#FF9CC2'], 10, r.width * 0.45);
       save();
-      if (G.mode === 'free') showOff(); else if (G.queue[0] && G.queue[0].order.bday) party(); else serve();
+      if (isTreat(c)) treatBaked(); else if (G.mode === 'free') showOff(); else if (G.queue[0] && G.queue[0].order.bday) party(); else serve();
     });
   });
 }
@@ -1645,14 +1794,15 @@ function allOut() {
 /* ---------- free mode: show it off, and it goes on the shelf ---------- */
 function showOff() {
   G.phase = 'showoff';
+  G.doneFree.won();   // the sticker is hers now, even if she leaves before the panel shows
   const c = cake();
   G.past = [JSON.parse(JSON.stringify(c)), ...G.past].slice(0, 4);
   save();
   anim(G.spot, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2600 });
   anim(G.cakeCv, [{ transform: 'none' }, { transform: 'translateY(-5%) rotate(-3deg) scale(1.05)', offset: 0.3 }, { transform: 'translateY(-5%) rotate(3deg) scale(1.05)', offset: 0.6 }, { transform: 'none' }], { duration: 1400, easing: 'ease-in-out' });
-  if (c.tops.some((t) => t.k === 'candle')) tune(); else sfx.fanfare();   // candles: Happy Birthday, and she can blow them out
-  confetti(['#FF9CC2', '#FFD447', '#9BE3C1', '#A3CCFF', '#D2B7F8', c.frost >= 0 ? FROSTS[c.frost].top : '#F8C985']);
-  later(400, () => say(T.showOff));
+  if (!isTreat(c) && c.tops.some((t) => t.k === 'candle')) tune(); else sfx.fanfare();   // candles: Happy Birthday, and she can blow them out
+  confetti(['#FF9CC2', '#FFD447', '#9BE3C1', '#A3CCFF', '#D2B7F8', !isTreat(c) && c.frost >= 0 ? FROSTS[c.frost].top : '#F8C985']);
+  later(400, () => say(c.kind === 'cupcakes' ? T.showOffCupcakes : c.kind === 'cookies' ? T.showOffCookies : T.showOff));
   later(1500, () => {
     G.phase = 'shown';
     drawBg();
@@ -1661,9 +1811,10 @@ function showOff() {
 }
 function newFreeCake() {
   if (G.mode !== 'free') return;
-  G.cakes.free = plainCake();
+  if (G.kind === 'cake') G.cakes.free = plainCake(); else G.treats[G.kind] = plainTreat(G.kind);
   G.phase = 'build';
-  G.tab = 'shape';
+  G.tab = tabsNow()[0];
+  G.penStack = [];
   hushTune();
   sfx.whoosh();
   stopCakeAnims();
@@ -1676,7 +1827,7 @@ function newFreeCake() {
 }
 function syncDone(fresh) {
   const free = G.mode === 'free' && G.phase === 'shown', round = G.mode === 'orders' && G.phase === 'roundDone';
-  if (free) G.doneFree.show(T.wow, !!fresh); else G.doneFree.hide();
+  if (free) G.doneFree.show(G.kind === 'cupcakes' ? T.wowCupcakes : G.kind === 'cookies' ? T.wowCookies : T.wow, !!fresh); else G.doneFree.hide();
   if (round) G.doneOrders.show(roundSize() === 2 ? T.done2 : T.done3, !!fresh); else G.doneOrders.hide();
   renderKit();
 }
@@ -1833,7 +1984,7 @@ function finishCustomer() {
   G.tag.hidden = true;
   G.served++;
   G.lastBday = !!G.queue.shift().order.bday;
-  G.cakes.orders = plainCake();
+  G.penStack = [];
   stopCakeAnims();
   let fresh = false;
   if (G.served + G.queue.length < roundSize()) {
@@ -1842,8 +1993,9 @@ function finishCustomer() {
     fresh = G.queue.length === 1;
   }
   G.lastWho = null;
+  G.cakes.orders = freshFor(G.queue[0] && G.queue[0].order);
   G.phase = G.queue.length ? 'build' : 'roundDone';
-  G.tab = 'shape';
+  G.tab = tabsNow()[0];
   const settle = () => {
     G.whoEl[0].getAnimations().forEach((a) => a.cancel());
     hideCustomers();
@@ -1998,7 +2150,7 @@ function drawBg() {
     G.past.forEach((pc, i) => {
       c.save();
       c.translate(sh.x + sh.w * ((i + 0.5) / 4), sh.y - cw * 0.04);
-      drawCake(c, pc, cw * 0.8, { lit: true });
+      if (isTreat(pc)) { c.translate(0, -cw * 0.1); drawTreat(c, pc, cw * 0.78); } else drawCake(c, pc, cw * 0.8, { lit: true });
       c.restore();
     });
   }
@@ -2054,7 +2206,16 @@ function renderCake() {
   const b = P.cakeBox, c = fitCanvas(G.cakeCv, b.w, b.h);
   c.clearRect(0, 0, b.w, b.h);
   c.translate(P.cake.cx - b.x, P.cake.y - b.y);
+  if (isTreat(cake())) {
+    const tr = cake();
+    drawTreat(c, tr, P.cake.W, { skip: G.drag && G.drag.item, skipTop: G.drag && G.drag.onItem });
+    // for tests: where each cupcake or cookie is on the stage, in the order they fill
+    G.cakeCv.dataset.items = JSON.stringify(inFill(tr).map((it) => itemCentre(tr, it).map(Math.round)));
+    G.cakeCv.dataset.flames = '[]';
+    return;
+  }
   drawCake(c, cake(), P.cake.W, { stand: true, lit: cake().baked, skip: G.drag && G.drag.from });
+  G.cakeCv.dataset.items = '[]';
   // for tests: the top layer's top, its middle and half its width and height, on the stage
   const ts = tiersOf(cake(), P.cake.W), t = ts[ts.length - 1];
   G.cakeCv.dataset.top = JSON.stringify([P.cake.cx, P.cake.y + t.top, t.w / 2, (t.w / 2) * K].map(Math.round));
@@ -2130,12 +2291,13 @@ function hint() {
     if (G.blowable && f) showHand({ tap: [st.left + f.x, st.top + f.y], size: G.handW });
     return;
   }
-  if (G.phase !== 'build') return;
+  if (!['build', 'decorate'].includes(G.phase)) return;
   const goTab = (id, opt) => {
     if (G.tab !== id) { pulse(G.tabsEl.querySelector(`[data-tab="${id}"]`)); return; }
     const b = opt == null ? null : G.optsEl.querySelector(`[data-opt="${opt}"], [data-top="${opt}"]`);
-    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.top) showHow(midOf(b), cakeAt); }
+    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); pulse(b); if (b.dataset.drag) showHow(midOf(b), cakeAt); }
   };
+  if (isTreat(c)) { treatHint(c, goTab, cakeAt); return; }
   if (G.mode === 'free') {
     if (G.tab === 'pen' && !c.pen) {
       // the pen open and nothing drawn yet: a wave across the top
@@ -2150,7 +2312,7 @@ function hint() {
   const q = G.queue[0];
   if (!q) return;
   if (G.level === 6 && G.bubble.classList.contains('closed')) { hop(0, 0.6); }
-  const o = q.order, s = checkOrder(c, o, G.level);
+  const o = q.order, s = orderCheck(c, o, G.level);
   if (s.all) { pulse(G.ovenBtn); showHow(cakeAt, midOf(G.ovenBtn)); return; }
   if (s.shape === false) return goTab('shape', o.shape);
   if (s.tiers === false) return goTab('tiers', o.tiers);
@@ -2170,14 +2332,18 @@ function hint() {
 /* ---------- dragging toppings and coins ---------- */
 const stagePt = (e) => { const r = G.el.stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 function makeFloat(k, size) {
+  const w = size * 1.2, h = size * 1.5;
+  return makeFloatWith((c) => drawTop(c, k, w / 2, h * 0.62, size, !isTreat(cake()) && cake().baked), w, h, 0.62);
+}
+// A picture that follows her finger: draw(c) on a canvas w x h, held at its middle, ay of the way down.
+function makeFloatWith(draw, w, h, ay) {
   const f = document.createElement('canvas');
   f.className = 'bk-float';
-  const w = size * 1.2, h = size * 1.5, c = fitCanvas(f, w, h);
-  drawTop(c, k, w / 2, h * 0.62, size, cake().baked);
+  draw(fitCanvas(f, w, h));
   G.el.screen.append(f);
-  return { el: f, w, h };
+  return { el: f, w, h, ay };
 }
-function moveFloat(d, x, y) { d.f.el.style.transform = `translate(${x - d.f.w / 2}px, ${y - d.f.h * 0.62}px)`; }
+function moveFloat(d, x, y) { d.f.el.style.transform = `translate(${x - d.f.w / 2}px, ${y - d.f.h * d.f.ay}px)`; }
 function stageDown(e) {
   if (!G.open || (e.pointerType === 'mouse' && e.button !== 0)) return;
   if (e.isPrimary && G.drag) dropAll();   // a new touch: the old one's lift got lost
@@ -2192,11 +2358,12 @@ function stageDown(e) {
     return;
   }
   if (e.target.closest && e.target.closest('button')) return;
-  if (G.phase === 'party' || G.phase === 'shown') { if (tapFlame(stagePt(e))) e.preventDefault(); return; }
+  if (G.phase === 'party' || (G.phase === 'shown' && !isTreat(cake()))) { if (tapFlame(stagePt(e))) e.preventDefault(); return; }
+  if (isTreat(cake()) && ['build', 'decorate'].includes(G.phase)) { treatDown(e, stagePt(e)); return; }
   if (G.phase !== 'build') return;
   const P = G.P, pt = stagePt(e), c = cake();
   // the icing pen: a line from where she touches the top
-  if (G.tab === 'pen' && penDown(e, c, pt)) return;
+  if (G.tab === 'pen' && penStart(e, c, (q) => penAt(c, q), () => ({ strokes: (c.pen || []).length, points: penPoints(c.pen) }))) return;
   // a topping on the cake: pick it up to move it, or to take it off
   const hit = c.tops.slice().sort((a, b) => b.v - a.v).find((t) => Math.hypot(pt.x - (P.cake.cx + t.u * P.cake.W), pt.y - (P.cake.y + t.v * P.cake.W)) < P.cake.W * Math.max(0.09, TOP_SIZE[t.k] * 0.6));
   if (!hit) {
@@ -2229,28 +2396,32 @@ function topPoint(c, x, y) {
   const P = G.P, st = G.el.stage.getBoundingClientRect(), ts = tiersOf(c, P.cake.W), t = ts[ts.length - 1], hw = t.w / 2;
   return [st.left + P.cake.cx + (x / 100) * hw, st.top + P.cake.y + t.top + (y / 100) * hw * K];
 }
-function penDown(e, c, pt) {
-  const at = penAt(c, pt);
-  if (!at.on) return false;
+// A line from where she touches: holder is the cake (on its top) or a cookie; at(pt) says where pt is on it, and used()
+// how many lines and points the bake has already.
+function penStart(e, holder, at, used) {
+  const a = at(stagePt(e));
+  if (!a.on) return false;
   e.preventDefault();
-  if ((c.pen || []).length >= PEN.strokes || penPoints(c.pen) >= PEN.points) {
-    // the cake is full of lines: the rubber takes one off
+  const u = used();
+  if (u.strokes >= PEN.strokes || u.points >= PEN.points) {
+    // full of lines: the rubber takes one off
     sfx.oops();
     pulse(G.optsEl.querySelector('.bk-undo'));
     return true;
   }
   try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
-  const s = { c: G.ink, p: [at.x, at.y] };
-  c.pen = (c.pen || []).concat([s]);
-  G.drag = { id: e.pointerId, pen: s, last: [at.x, at.y], n: 0 };
+  const s = { c: G.ink, p: [a.x, a.y] };
+  holder.pen = (holder.pen || []).concat([s]);
+  G.penStack.push(holder);
+  G.drag = { id: e.pointerId, pen: s, last: [a.x, a.y], n: 0, at, used };
   sfx.bkPipe(G.ink);
   renderCake();
   hideHand();
   return true;
 }
 function penMove(d, e) {
-  const c = cake(), at = penAt(c, stagePt(e));
-  if (Math.hypot(at.x - d.last[0], at.y - d.last[1]) < PEN.step || penPoints(c.pen) >= PEN.points) return;
+  const at = d.at(stagePt(e));
+  if (Math.hypot(at.x - d.last[0], at.y - d.last[1]) < PEN.step || d.used().points >= PEN.points) return;
   d.pen.p.push(at.x, at.y);
   d.last = [at.x, at.y];
   if (++d.n % 14 === 0) sfx.bkPipe(G.ink + d.n / 14);
@@ -2258,10 +2429,14 @@ function penMove(d, e) {
 }
 function undoPen() {
   const c = cake();
-  if (G.phase !== 'build' || G.drag) return;
-  if (!c.pen) { sfx.oops(); return; }
-  c.pen.pop();
-  if (!c.pen.length) delete c.pen;
+  if (!['build', 'decorate'].includes(G.phase) || G.drag) return;
+  // the last line drawn: on the cake, or on the cookie that had one last
+  const holders = isTreat(c) ? c.items : [c];
+  while (G.penStack.length && !(holders.includes(G.penStack[G.penStack.length - 1]) && G.penStack[G.penStack.length - 1].pen)) G.penStack.pop();
+  const h = G.penStack.pop() || inFill({ items: holders.filter((x) => x.pen) }).pop() || holders.find((x) => x.pen);
+  if (!h || !h.pen) { sfx.oops(); return; }
+  h.pen.pop();
+  if (!h.pen.length) delete h.pen;
   sfx.bin();
   renderCake();
   renderKit();
@@ -2269,23 +2444,562 @@ function undoPen() {
   armHint();
 }
 
+/* ---------- cupcakes and cookies ---------- */
+// A tray of them: { kind, items, baked, done }, each item { s: its place on the tray, b: its batter (a SPONGES index)
+// or cutter, f: its icing (-1 none), t: its topping ('' none), and on a cookie pen: icing pen lines }. They're made
+// (cases filled, cookies cut out), baked, then iced and topped one by one; a ring of the bell says they're done.
+const plainTreat = (kind) => ({ kind, items: [], baked: false, done: false });
+const isTreat = (b) => !!b && (b.kind === 'cupcakes' || b.kind === 'cookies');
+const freshFor = (o) => (isTreat(o) ? plainTreat(o.kind) : plainCake());
+const goodBake = (o) => (o && typeof o === 'object' && isTreat(o) ? goodTreat(o) : goodCake(o));
+function goodTreat(o) {
+  const t = plainTreat(o.kind), cup = o.kind === 'cupcakes', used = new Set();
+  let strokes = PEN.strokes, pts = PEN.points;
+  (Array.isArray(o.items) ? o.items : []).forEach((it) => {
+    if (!it || typeof it !== 'object' || !Number.isInteger(it.s) || it.s < 0 || it.s >= SLOT_AT.length || used.has(it.s)) return;
+    const b = cup ? (Number.isInteger(it.b) && it.b >= 0 && it.b < SPONGES.length ? it.b : null) : CUTTERS.includes(it.b) ? it.b : null;
+    if (b === null) return;
+    used.add(it.s);
+    const item = { s: it.s, b, f: Number.isInteger(it.f) && it.f >= -1 && it.f < FROSTS.length ? it.f : -1, t: TOP_IDS.includes(it.t) ? it.t : '' };
+    if (!cup) { const pen = goodPen(it.pen, strokes, pts); if (pen.length) { item.pen = pen; strokes -= pen.length; pts -= penPoints(pen); } }
+    t.items.push(item);
+  });
+  t.baked = o.baked === true && t.items.length > 0;
+  t.done = t.baked && o.done === true;
+  if (!t.baked) t.items.forEach((it) => { it.f = -1; it.t = ''; delete it.pen; });   // icing and toppings go on once baked
+  return t;
+}
+// The items in the order they're filled: the front row, left to right, then the back row.
+const inFill = (tr) => tr.items.slice().sort((a, b) => FILL.indexOf(a.s) - FILL.indexOf(b.s));
+// A free place on the tray: the first in filling order, or the nearest to at ([u, v] in bottom-tier widths); -1 if full.
+function freeSlot(tr, at) {
+  const free = FILL.filter((s) => !tr.items.some((it) => it.s === s));
+  if (!free.length) return -1;
+  if (!at) return free[0];
+  const d = (s) => Math.hypot(SLOT_AT[s][0] - at[0], SLOT_AT[s][1] - at[1]);
+  return free.sort((a, b) => d(a) - d(b))[0];
+}
+// The icing pen lines on a tray of cookies, all together (the same limits as a cake's).
+const trayPen = (tr) => ({ strokes: tr.items.reduce((n, it) => n + (it.pen || []).length, 0), points: tr.items.reduce((n, it) => n + penPoints(it.pen), 0) });
+
+/* ---------- orders for cupcakes and cookies ---------- */
+// At 4, one thing to get right: "a cupcake with a cherry", "a pink cupcake", "a heart cookie". At 5, counting, and
+// always iced so a wrong icing can be iced over: "three pink cupcakes with cherries", "four blue star cookies". At 6,
+// two to four of them with everything asked: flavour or cutter, icing and topping (and two customers, and change).
+function makeTreatOrder(level, kind, colour, asked) {
+  const cup = kind === 'cupcakes', o = { kind, n: 1, b: cup ? 0 : 'round', f: -1, t: '', need: [] };
+  if (level === 4) {
+    const what = cup ? pick(['t', 't', 'f']) : pick(['b', 'b', 'f', 't']);
+    o.need = [what];
+    if (what === 't') o.t = pick(asked);
+    else if (what === 'f') o.f = colour();
+    else o.b = pick(['heart', 'star', 'man']);
+  } else if (level === 5) {
+    o.n = 2 + ((Math.random() * 4) | 0);
+    o.f = colour();
+    if (cup) { o.need = ['n', 'f', 't']; o.t = pick(asked); }
+    else { o.need = ['n', 'b', 'f']; o.b = pick(CUTTERS); if (Math.random() < 0.4) { o.t = pick(asked); o.need.push('t'); } }
+  } else {
+    o.n = 2 + ((Math.random() * 3) | 0);
+    o.need = ['n', 'b', 'f', 't'];
+    o.b = cup ? pick([0, 1, 2]) : pick(CUTTERS);
+    o.f = colour();
+    o.t = pick(asked);
+  }
+  return o;
+}
+function goodTreatOrder(o) {
+  const cup = o.kind === 'cupcakes';
+  const b = cup ? (Number.isInteger(o.b) && o.b >= 0 && o.b < SPONGES.length ? o.b : 0) : CUTTERS.includes(o.b) ? o.b : 'round';
+  const need = Array.isArray(o.need) ? [...new Set(o.need.filter((x) => ['n', 'b', 'f', 't'].includes(x)))] : [];
+  return { kind: o.kind, n: Number.isInteger(o.n) && o.n >= 1 && o.n <= SLOT_AT.length ? o.n : 1, b, f: Number.isInteger(o.f) && o.f >= -1 && o.f < FROSTS.length ? o.f : -1,
+    t: ORDER_TOPS.includes(o.t) ? o.t : '', need: need.length ? need : ['n'] };
+}
+// Which parts of the order the tray gets right, and whether it's ready for the oven (pre: how many, and their batter or
+// cutter). At 4 only the one thing asked counts, on any of them; from 5 there must be just as many, every one like the
+// picture in what was asked, and in icing and topping.
+function checkTreat(tr, o, level) {
+  const st = { parts: [] }, items = tr.items;
+  const part = (k, ok) => { st[k] = ok; st.parts.push(ok); };
+  if (!isTreat(tr) || tr.kind !== o.kind) return { parts: [false], all: false, pre: false };
+  if (level === 4) {
+    const k = o.need[0];
+    st.n = items.length > 0;
+    if (k === 'n') part('n', st.n);
+    else part(k, items.some((it) => it[k] === o[k]));
+    st.pre = st.n && (k !== 'b' || st.b);
+    st.all = st.n && st.parts.every(Boolean);
+    return st;
+  }
+  part('n', items.length === o.n);
+  ['b', 'f', 't'].forEach((k) => { if (k !== 'b' || o.need.includes('b')) part(k, items.length > 0 && items.every((it) => it[k] === o[k])); });
+  st.pre = st.n && st.b !== false;
+  st.all = st.parts.every(Boolean);
+  return st;
+}
+// The order as a tray, for the bubble: just the treats it asks for, baked and decorated.
+function orderTreat(o) {
+  return { kind: o.kind, baked: true, done: true, items: FILL.slice(0, o.n).map((s) => ({ s, b: o.b, f: o.f, t: o.t })) };
+}
+// An order against what's on the counter, of any kind; a second customer at level 6 may want another kind than the
+// first, whose bake is on the counter, and gets nothing right yet.
+const orderCheck = (c, o, level) => (isTreat(o) ? checkTreat(c, o, level) : isTreat(c) ? { parts: [false], all: false, pre: false, tops: {} } : checkOrder(c, o, level));
+
+/* ---------- drawing cupcakes and cookies ---------- */
+// The bubble's plate: n treats in one row, or two rows with the longer in front; few of them are drawn bigger. Their
+// places, how big, and the plate's half width, in bottom-tier widths.
+function plateOf(n) {
+  const big = n <= 1 ? 1.9 : n <= 2 ? 1.6 : n <= 3 ? 1.35 : 1.2, front = n <= 3 ? n : Math.ceil(n / 2), back = n - front, at = [];
+  const row = (k, y) => { for (let i = 0; i < k; i++) at.push([(i - (k - 1) / 2) * 0.3 * big, y]); };
+  row(back, -0.12 * big);
+  row(front, back ? 0.06 * big : 0);
+  return { at, big, back, rx: Math.max(0.42, ((front - 1) / 2) * 0.3 * big + 0.24 * big) };
+}
+function rrectPath(x, y, w, h, r) { const p = new Path2D(); if (p.roundRect) p.roundRect(x, y, w, h, r); else p.rect(x, y, w, h); return p; }
+// A tray of cupcakes or cookies round (0, 0), sized as a cake whose bottom tier is W wide. o: { plate (the order's
+// picture: just the treats, on a plate), skip (an item being carried), skipTop (an item whose topping is carried) }.
+function drawTreat(c, tr, W, o = {}) {
+  const lw = Math.max(1.2, W * 0.011), cup = tr.kind === 'cupcakes';
+  c.save();
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = lw;
+  let places;
+  let big = 1;
+  if (o.plate) {
+    const pl = plateOf(tr.items.length);
+    big = pl.big;
+    places = tr.items.map((it, i) => [it, pl.at[i]]);
+    c.fillStyle = '#CFE0F6';
+    c.beginPath(); c.ellipse(0, W * 0.05, W * pl.rx, W * pl.rx * K, 0, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#F4F8FF';
+    c.beginPath(); c.ellipse(0, W * 0.02, W * pl.rx, W * pl.rx * K, 0, 0, 7); c.fill(); c.stroke();
+  } else {
+    places = tr.items.slice().sort((a, b) => a.s - b.s).map((it) => [it, SLOT_AT[it.s]]);
+    drawTray(c, W, lw, cup, tr.baked);
+  }
+  places.forEach(([it, [x, y]]) => {
+    if (it === o.skip) return;
+    if (cup) drawCupcake(c, it, x * W, y * W, W * 0.27 * big, tr.baked, o.skipTop === it);
+    else drawCookie(c, it, x * W, y * W, W * 0.3 * big, tr.baked, o.skipTop === it);
+  });
+  c.restore();
+}
+// The muffin tin with its six holes, or the baking sheet (with the rolled-out dough on it until it's baked).
+function drawTray(c, W, lw, cup, baked) {
+  const x = -0.58 * W, y = -0.45 * W, w = 1.16 * W, h = 0.58 * W, d = 0.05 * W;
+  const side = rrectPath(x, y + d, w, h, 0.08 * W), top = rrectPath(x, y, w, h, 0.08 * W);
+  c.fillStyle = cup ? '#A9B4C9' : '#AEB9CC'; c.fill(side); c.stroke(side);
+  c.fillStyle = cup ? '#C9D2E3' : '#D9E0EB'; c.fill(top); c.stroke(top);
+  if (cup) {
+    SLOT_AT.forEach(([u, v]) => { c.beginPath(); c.ellipse(u * W, v * W, 0.15 * W, 0.055 * W, 0, 0, 7); c.fillStyle = '#8F9AB3'; c.fill(); c.stroke(); });
+    return;
+  }
+  if (baked) return;
+  const sheet = rrectPath(x + 0.05 * W, y + 0.04 * W, w - 0.1 * W, h - 0.1 * W, 0.12 * W), under = rrectPath(x + 0.05 * W, y + 0.065 * W, w - 0.1 * W, h - 0.1 * W, 0.12 * W);
+  c.fillStyle = DOUGH.raw.side; c.fill(under); c.stroke(under);
+  c.fillStyle = '#FAE7C4'; c.fill(sheet); c.stroke(sheet);
+}
+// An icing swirl: three rings and a curl, its bottom at (x, by), s across.
+function drawSwirl(c, f, x, by, s) {
+  [[0, 0.47, 0.14], [-0.15, 0.36, 0.13], [-0.29, 0.24, 0.11]].forEach(([dy, rx, ry]) => {
+    c.beginPath(); c.ellipse(x, by + dy * s, rx * s, ry * s, 0, 0, 7); c.fillStyle = f.top; c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(x, by + dy * s + ry * s * 0.45, rx * s * 0.8, ry * s * 0.4, 0, 0.15, Math.PI - 0.15); c.strokeStyle = f.side; c.stroke(); c.strokeStyle = INKC;
+  });
+  const tip = new Path2D();
+  tip.moveTo(x - 0.11 * s, by - 0.36 * s);
+  tip.quadraticCurveTo(x - 0.06 * s, by - 0.52 * s, x + 0.06 * s, by - 0.5 * s);
+  tip.quadraticCurveTo(x + 0.02 * s, by - 0.42 * s, x + 0.11 * s, by - 0.36 * s);
+  tip.closePath();
+  c.fillStyle = f.top; c.fill(tip); c.stroke(tip);
+  c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(x - 0.16 * s, by - 0.04 * s, 0.07 * s, 0.035 * s, -0.3, 0, 7); c.fill();
+}
+// A cupcake standing in its hole at (x, y), s across: its paper case, the batter or (baked) its dome, its icing and its
+// topping.
+function drawCupcake(c, it, x, y, s, baked, noTop) {
+  const fl = SPONGES[it.b] || SPONGES[0], sp = baked ? fl.baked : fl.raw, ht = 0.42 * s, tw = 0.47 * s, bw = 0.33 * s;
+  const cas = new Path2D();
+  cas.moveTo(x - tw, y - ht); cas.lineTo(x + tw, y - ht); cas.lineTo(x + bw, y); cas.quadraticCurveTo(x, y + 0.06 * s, x - bw, y); cas.closePath();
+  c.fillStyle = LINERS[it.s % LINERS.length]; c.fill(cas);
+  c.save(); c.clip(cas); c.strokeStyle = 'rgba(42,51,80,.25)';
+  for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(x + (k / 3.5) * tw, y - ht); c.lineTo(x + (k / 3.5) * bw, y + 0.05 * s); c.stroke(); }
+  c.restore();
+  c.stroke(cas);
+  const dome = new Path2D();
+  if (baked) { dome.moveTo(x - tw * 1.05, y - ht); dome.bezierCurveTo(x - tw, y - ht - 0.38 * s, x + tw, y - ht - 0.38 * s, x + tw * 1.05, y - ht); dome.closePath(); }
+  else dome.ellipse(x, y - ht, tw * 0.97, 0.1 * s, 0, 0, 7);
+  c.fillStyle = baked ? sp.side : sp.top; c.fill(dome);
+  if (fl.specks) { c.save(); c.clip(dome); c.fillStyle = fl.specks; [[-0.25, -0.05], [0.1, -0.12], [0.3, -0.03], [-0.05, -0.02]].forEach(([a, b]) => { c.beginPath(); c.arc(x + a * s, y - ht + b * s, 0.025 * s, 0, 7); c.fill(); }); c.restore(); }
+  c.stroke(dome);
+  let top = y - ht - (baked ? 0.29 * s : 0.08 * s);
+  // the swirl sits up on the dome, so a band of sponge shows under it: its flavour, by colour
+  if (it.f >= 0) { drawSwirl(c, FROSTS[it.f], x, y - ht - 0.14 * s, s * 0.86); top = y - ht - 0.6 * s; }
+  if (it.t && !noTop) drawTop(c, it.t, x, top - 0.04 * s, s * 0.55, false);
+}
+// The outline of a cookie cutter, about a unit across, seen from above.
+const COOKIE = {};
+function chaikin(pts, n) {
+  let p = pts;
+  for (let k = 0; k < n; k++) p = p.flatMap(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; return [[ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]]; });
+  return p;
+}
+function cookieShape(b) {
+  if (COOKIE[b]) return COOKIE[b];
+  let pts = [];
+  if (b === 'heart') {
+    for (let i = 0; i < 48; i++) {
+      const t = (i / 48) * 2 * Math.PI, x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      pts.push([(x / 16) * 0.98, ((y - 5) / 12) * 0.9]);
+    }
+  } else if (b === 'star') {
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 0.5 : 1.06; pts.push([r * Math.cos(a), r * Math.sin(a) + 0.06]); }
+    pts = chaikin(pts, 1);
+  } else if (b === 'man') {
+    const half = [[0, -1.02], [0.2, -0.98], [0.31, -0.84], [0.32, -0.66], [0.22, -0.5], [0.5, -0.46], [0.78, -0.4], [0.88, -0.28], [0.82, -0.16], [0.66, -0.14], [0.4, -0.14],
+      [0.42, 0.2], [0.6, 0.62], [0.64, 0.84], [0.54, 0.98], [0.34, 0.98], [0.22, 0.8], [0.04, 0.42], [0, 0.42]];
+    pts = chaikin(half.concat(half.slice(1, -1).reverse().map(([x, y]) => [-x, y])), 2);
+  } else for (let i = 0; i < 40; i++) { const a = (i / 40) * 2 * Math.PI; pts.push([0.92 * Math.cos(a), 0.92 * Math.sin(a)]); }
+  return (COOKIE[b] = pts);
+}
+// Where a cookie's own point (x, y), in hundredths of its half width seen from above, is on the screen.
+const cookieXY = (cx, cy, r) => (x, y) => [cx + (x / 100) * r, cy + (y / 100) * r * KC];
+// A cookie lying on the tray at (x, y), s across: its edge, its top (raw dough, or baked golden), its icing, the pen's
+// lines, a gingerbread person's face, and its topping.
+function drawCookie(c, it, x, y, s, baked, noTop) {
+  const pts = cookieShape(it.b), r = s / 2, d = baked ? DOUGH.baked : DOUGH.raw, th = 0.07 * s;
+  const at = (sc, dy = 0) => pts.map(([a, b]) => [x + a * r * sc, y + b * r * KC * sc + dy]);
+  const side = pathOf(at(1, th)), top = pathOf(at(1));
+  c.fillStyle = d.side; c.fill(side); c.stroke(side);
+  c.fillStyle = d.top; c.fill(top); c.stroke(top);
+  if (!baked) { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x - r * 0.3, y - r * KC * 0.35, r * 0.18, r * 0.08, -0.3, 0, 7); c.fill(); }
+  const icing = it.f >= 0 ? pathOf(at(0.82, -0.01 * s)) : null;
+  if (icing) { const f = FROSTS[it.f]; c.fillStyle = f.top; c.fill(icing); c.lineWidth *= 0.7; c.strokeStyle = f.side; c.stroke(icing); c.strokeStyle = INKC; c.lineWidth /= 0.7; }
+  if (it.pen) { c.save(); c.clip(icing || top); penLines(c, it.pen, cookieXY(x, y, r), Math.max(1.2, s * 0.045)); c.restore(); }
+  if (it.b === 'man' && baked) {
+    c.fillStyle = INKC;
+    [-1, 1].forEach((sd) => { c.beginPath(); c.arc(x + sd * 0.12 * r, y - 0.74 * r * KC, Math.max(1, 0.05 * r), 0, 7); c.fill(); });
+    c.beginPath(); c.arc(x, y - 0.66 * r * KC, 0.12 * r, 0.3, Math.PI - 0.3); c.stroke();
+    if (it.f < 0) { c.fillStyle = '#FFFFFF'; [-0.1, 0.12].forEach((b) => { c.beginPath(); c.arc(x, y + b * r * KC, Math.max(1.2, 0.06 * r), 0, 7); c.fill(); c.stroke(); }); }
+  }
+  if (it.t && !noTop) drawTop(c, it.t, x, y - 0.04 * s, s * 0.44, false);
+}
+// For the tray's pictures: a cupcake of each batter, a cutter's cookie, and a cupcake or cookie iced in each colour.
+function iconTreat(cv, kind, it, baked, n = 68) {
+  const c = fitCanvas(cv, n, n), k = n / 68;
+  c.clearRect(0, 0, n, n);
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = 1.6;
+  if (kind === 'cupcakes') drawCupcake(c, it, 34 * k, 62 * k, 50 * k, baked, false);
+  else drawCookie(c, it, 34 * k, 34 * k, 58 * k, baked, false);
+}
+// A cookie cutter: the shape's outline in shiny metal.
+function iconCutter(cv, b) {
+  const c = fitCanvas(cv, 68, 68), pts = cookieShape(b).map(([x, y]) => [34 + x * 25, 36 + y * 25]);
+  c.clearRect(0, 0, 68, 68);
+  c.lineJoin = 'round';
+  const p = pathOf(pts);
+  c.strokeStyle = INKC; c.lineWidth = 7.5; c.stroke(p);
+  c.strokeStyle = '#C9D2E3'; c.lineWidth = 4.5; c.stroke(p);
+  c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.4; c.stroke(p);
+}
+// The counter bell she rings when the treats are done.
+function iconBell(cv) {
+  const c = fitCanvas(cv, 54, 54);
+  c.clearRect(0, 0, 54, 54);
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INKC;
+  c.lineWidth = 2.4;
+  c.fillStyle = '#C9D2E3';
+  c.beginPath(); c.ellipse(27, 44, 21, 5, 0, 0, 7); c.fill(); c.stroke();
+  const dome = new Path2D('M9 41C9 25 17 17 27 17S45 25 45 41Z');
+  c.fillStyle = '#FFD447'; c.fill(dome); c.stroke(dome);
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(19, 30, 3, 7, 0.4, 0, 7); c.fill();
+  c.fillStyle = '#FFD447'; c.beginPath(); c.arc(27, 14, 4, 0, 7); c.fill(); c.stroke();
+}
+
+/* ---------- making, icing and topping them ---------- */
+// The centre of an item on the stage, and the item nearest pt within reach (in bottom-tier widths).
+function itemCentre(tr, it) {
+  const P = G.P, [u, v] = SLOT_AT[it.s];
+  return [P.cake.cx + u * P.cake.W, P.cake.y + (v - (tr.kind === 'cupcakes' ? 0.2 : 0)) * P.cake.W];
+}
+function itemAt(tr, pt, reach = 0.17) {
+  let best = null, bd = reach * G.P.cake.W;
+  tr.items.forEach((it) => { const [x, y] = itemCentre(tr, it), d = Math.hypot(pt.x - x, pt.y - y); if (d < bd) { bd = d; best = it; } });
+  return best;
+}
+// Filling a case or cutting a cookie: into the place nearest at, or the next free one.
+function addItem(b, at) {
+  const tr = cake();
+  if (G.phase !== 'build' || !isTreat(tr)) return false;
+  const s = freeSlot(tr, at);
+  if (s < 0) { sfx.oops(); boingCake(); return false; }   // the tray is full
+  const it = { s, b, f: -1, t: '' };
+  tr.items.push(it);
+  if (tr.kind === 'cookies') sfx.bkCut(tr.items.length); else sfx.bkSquish(tr.items.length);
+  renderCake();
+  sparkleItem(tr, it, ['#FFFFFF', '#FFE48A', '#FF9CC2']);
+  treatChanged('n', it);
+  return true;
+}
+function sparkleItem(tr, it, cols) { const [x, y] = itemCentre(tr, it), r = G.el.stage.getBoundingClientRect(); sparkle(r.left + x, r.top + y, cols, 5, G.P.cake.W * 0.1); }
+// What a tap on an icing colour or a topping in the tray does: the next one without any gets it; once they all have
+// some, the next one with another.
+function nextItem(tr, k, val) {
+  const list = inFill(tr);
+  return list.find((it) => (k === 'f' ? it.f < 0 : !it.t)) || list.find((it) => it[k] !== val);
+}
+function setItemFrost(it, f) {
+  if (it.f === f) { sfx.bkSquish(2); return; }
+  it.f = f;
+  sfx.bkSplat(f);
+  renderCake();
+  sparkleItem(cake(), it, [FROSTS[f].top, '#FFFFFF', FROSTS[f].side]);
+  treatChanged('f', it);
+}
+function setItemTop(it, k) {
+  if (it.t === k) { sfx.bkSquish(2); return; }
+  it.t = k;
+  sfx.bkSquish(cake().items.length);
+  renderCake();
+  sparkleItem(cake(), it, SPARKS);
+  treatChanged('t', it);
+}
+function treatChanged(what, it) {
+  renderCake();
+  save();
+  if (G.mode === 'orders') reactTreat(what, it);
+  armHint();
+}
+// A tap on a choice in the tray (or Enter on it): a topping on the cake, a case filled or a cookie cut, an icing or a
+// topping on the next cupcake or cookie.
+function applyTap(what, k) {
+  const c = cake();
+  if (what === 'top' && !isTreat(c)) { if (G.phase === 'build') { const p = autoSpot(c, k); addTop(k, p[0], p[1], 'tap'); } return; }
+  if (!isTreat(c)) return;
+  if (what === 'batter') addItem(+k);
+  else if (what === 'cutter') addItem(k);
+  else if (G.phase === 'decorate') {
+    const key = what === 'frost' ? 'f' : 't', val = what === 'frost' ? +k : k, it = nextItem(c, key, val);
+    if (!it) { sfx.oops(); return; }
+    if (key === 'f') setItemFrost(it, val); else setItemTop(it, val);
+  }
+}
+// How the customer takes a change to their cupcakes or cookies: a nod when it's what they wanted, a gentle shake when
+// it isn't; when the tray is ready for the oven, "bake them"; and delight when they're just right.
+function reactTreat(what, it) {
+  const q = G.queue[0], tr = cake();
+  if (!q || !isTreat(tr) || !['build', 'decorate'].includes(G.phase)) return;
+  const o = q.order, st = checkTreat(tr, o, G.level), was = q.all, wasPre = q.pre;
+  q.all = st.all;
+  q.pre = st.pre;
+  if (+G.bubble.dataset.who === 0) renderHearts();
+  if (G.phase === 'decorate' && st.all) { if (!was) delight(T.ringIt, G.bellBtn); return; }
+  if (what === 'baked') return;   // just out of the oven: nothing changed yet
+  if (q.happy) { q.happy = false; paintCustomer(0); clearPulses(); }
+  if (G.phase === 'build' && st.pre) {
+    if (!wasPre) { sfx.bkNod(); hop(0, 0.7); say(o.kind === 'cupcakes' ? T.bakeCupcakes : T.bakeCookies); later(600, () => { if (G.phase === 'build') pulse(G.ovenBtn, true); }); }
+    return;
+  }
+  if (what === 'off') { if (G.level > 4) { sfx.bkNod(); hop(0, 0.5); } return; }
+  let good;
+  if (what === 'n') {
+    if (G.level === 4) { if (o.need[0] !== 'b' || it.b === o.b) { sfx.bkNod(); hop(0, 0.5); } else shake(0); return; }
+    good = tr.items.length <= o.n && (!o.need.includes('b') || it.b === o.b);
+    if (good) say(num(tr.items.length));
+  } else {
+    if (G.level === 4 && o.need[0] !== what) return;
+    good = !!it && it[what] === o[what];
+  }
+  if (good) { sfx.bkNod(); hop(0, 0.5); } else shake(0);
+}
+// The customer at the counter delighted: their happy face, a hop, a word, and the button to press next pulsing.
+function delight(words, btn) {
+  const q = G.queue[0];
+  q.happy = true;
+  paintCustomer(0);
+  hop(0);
+  sfx.bkYum();
+  say(words);
+  later(600, () => { if (['build', 'decorate'].includes(G.phase)) pulse(btn, true); });
+}
+// Out of the oven: now they're iced and topped.
+function treatBaked() {
+  const tr = cake();
+  G.phase = 'decorate';
+  G.tab = 'frost';
+  renderKit();
+  save();
+  if (G.mode === 'orders') {
+    const q = G.queue[0];
+    if (q) { q.all = false; q.pre = true; reactTreat('baked'); }
+  } else say(tr.kind === 'cupcakes' ? T.iceCupcakes : T.iceCookies);
+  armHint();
+}
+// The bell: done. In free mode they're shown off and go on the shelf; a customer takes them if they're just right.
+function ring() {
+  if (!G.open || G.phase !== 'decorate' || G.drag) return;
+  sfx.bkDing();
+  anim(G.bellBtn, [0, -8, 8, -5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 420 });
+  const tr = cake();
+  if (G.mode === 'orders') {
+    const q = G.queue[0];
+    if (!q || !checkTreat(tr, q.order, G.level).all) {
+      shake(0);
+      say(T.notYetTreat);
+      if (G.level === 6) tapCustomer(0);
+      armHint();
+      return;
+    }
+    clearPulses();
+    hideHand();
+    serve();
+    return;
+  }
+  clearPulses();
+  hideHand();
+  tr.done = true;
+  showOff();
+}
+// Picked up on the tray: before baking, a cupcake or cookie (to move it, or off the tray and away); after, the topping on
+// one (to put it on another, or off). With the pen, a line on the cookie under her finger.
+function treatDown(e, pt) {
+  const tr = cake(), it = itemAt(tr, pt);
+  if (G.phase === 'decorate' && G.tab === 'pen' && tr.kind === 'cookies') {
+    const on = tr.items.slice().sort((a, b) => b.s - a.s).find((x) => cookiePenAt(x, pt).on);   // the front row first
+    if (on && penStart(e, on, (p) => cookiePenAt(on, p), () => trayPen(tr))) return;
+  }
+  if (!it) {
+    const u = (pt.x - G.P.cake.cx) / G.P.cake.W, v = (pt.y - G.P.cake.y) / G.P.cake.W;
+    if (Math.abs(u) < 0.6 && v > -0.5 && v < 0.25) { boingCake(); sfx.bkSquish(3); }
+    return;
+  }
+  if (G.phase === 'decorate' && !it.t) { boingCake(); sfx.bkSquish(3); return; }
+  e.preventDefault();
+  try { G.el.stage.setPointerCapture(e.pointerId); } catch (err) { /* works without */ }
+  const W = G.P.cake.W;
+  if (G.phase === 'build') G.drag = { id: e.pointerId, item: it, f: itemFloat(tr.kind, it, false), moved: false, x0: e.clientX, y0: e.clientY };
+  else G.drag = { id: e.pointerId, k: it.t, onItem: it, f: makeFloat(it.t, W * 0.27 * 0.55), moved: false, x0: e.clientX, y0: e.clientY };
+  moveFloat(G.drag, e.clientX, e.clientY);
+  renderCake();
+  sfx.lift();
+  armHint();
+}
+// A picture of one cupcake or cookie that follows her finger.
+function itemFloat(kind, it, baked) {
+  const W = G.P.cake.W, s = W * (kind === 'cupcakes' ? 0.27 : 0.3), w = s * 1.3, h = s * 1.4;
+  return makeFloatWith((c) => {
+    c.lineJoin = c.lineCap = 'round';
+    c.strokeStyle = INKC;
+    c.lineWidth = Math.max(1.2, W * 0.011);
+    if (kind === 'cupcakes') drawCupcake(c, { ...it, s: it.s || 0 }, w / 2, h * 0.8, s, baked, false);
+    else drawCookie(c, { ...it, s: it.s || 0 }, w / 2, h * 0.55, s, baked, false);
+  }, w, h, kind === 'cupcakes' ? 0.6 : 0.55);
+}
+// A dollop of icing that follows her finger.
+function dollopFloat(f) {
+  const s = G.P.cake.W * 0.27, w = s * 1.1, h = s * 0.9;
+  return makeFloatWith((c) => { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INKC; c.lineWidth = Math.max(1.2, G.P.cake.W * 0.011); drawSwirl(c, FROSTS[f], w / 2, h * 0.8, s); }, w, h, 0.6);
+}
+// Let go of something on a tray of treats.
+function treatDrop(d, e) {
+  if (d.f) d.f.el.remove();
+  const tr = cake();
+  if (!e || !isTreat(tr) || !['build', 'decorate'].includes(G.phase)) { renderCake(); return; }
+  const P = G.P, pt = stagePt(e), u = (pt.x - P.cake.cx) / P.cake.W, v = (pt.y - P.cake.y) / P.cake.W;
+  const onTray = Math.abs(u) < 0.66 && v > -0.6 && v < 0.3;
+  if (d.item) {
+    if (!d.moved) { renderCake(); boingCake(); sfx.bkSquish(3); return; }
+    if (onTray) {
+      const s = freeSlot(tr, [u, v + 0.15]);
+      if (s >= 0 && Math.hypot(SLOT_AT[s][0] - u, SLOT_AT[s][1] - v - 0.1) < Math.hypot(SLOT_AT[d.item.s][0] - u, SLOT_AT[d.item.s][1] - v - 0.1)) d.item.s = s;
+      sfx.drop();
+      renderCake();
+      save();
+      return;
+    }
+    tr.items.splice(tr.items.indexOf(d.item), 1);
+    sparkle(e.clientX, e.clientY, ['#FFFFFF', '#D5DCE8', '#AEB9CC'], 6, 34);
+    sfx.bin();
+    treatChanged('off');
+    return;
+  }
+  if (d.onItem) {
+    if (!d.moved) { renderCake(); sfx.bkSquish(3); return; }
+    const to = itemAt(tr, pt, 0.2);
+    d.onItem.t = '';
+    if (to) { to.t = d.k; sfx.drop(); treatChanged('t', to); }
+    else { sparkle(e.clientX, e.clientY, ['#FFFFFF', '#D5DCE8', '#AEB9CC'], 6, 34); sfx.bin(); treatChanged('t', d.onItem); }
+    return;
+  }
+  if (d.what === 'batter' || d.what === 'cutter') {
+    if (G.phase === 'build' && onTray) addItem(d.what === 'batter' ? +d.k : d.k, [u, v + 0.1]); else sfx.drop();
+    return;
+  }
+  const to = G.phase === 'decorate' && itemAt(tr, pt, 0.22);
+  if (!to) { sfx.drop(); renderCake(); return; }
+  if (d.what === 'frost') setItemFrost(to, +d.k); else setItemTop(to, d.k);
+}
+// A point on the stage on a cookie: in hundredths of its half width seen from above, and whether it's on it.
+function cookiePenAt(it, pt) {
+  const P = G.P, [u, v] = SLOT_AT[it.s], r = P.cake.W * 0.15, x = (pt.x - (P.cake.cx + u * P.cake.W)) / r, y = (pt.y - (P.cake.y + v * P.cake.W)) / (r * KC);
+  const lim = (n) => Math.max(-150, Math.min(150, Math.round(n * 100)));
+  return { x: lim(x), y: lim(y), on: inPoly(cookieShape(it.b), x * 0.95, y * 0.95) };
+}
+// Hints for a tray of treats: what to make, the oven, the icing and the toppings they want, then the bell.
+function treatHint(tr, goTab, trayAt) {
+  const pre = tr.kind === 'cupcakes' ? 'batter' : 'cutter', st = G.el.stage.getBoundingClientRect();
+  const offTray = [st.left + G.P.cake.cx + G.P.cake.W * 0.95, st.top + G.P.cake.y - G.P.cake.W * 0.5];
+  const carryOff = (it) => { const [x, y] = itemCentre(tr, it); showHow([st.left + x, st.top + y], offTray); };
+  if (G.mode === 'free') {
+    if (G.phase === 'build') { if (!tr.items.length) goTab(pre, tr.kind === 'cupcakes' ? 0 : 'heart'); else { pulse(G.ovenBtn); showHow(trayAt, midOf(G.ovenBtn)); } }
+    else if (!tr.items.some((it) => it.f >= 0)) goTab('frost', 0);
+    else if (!tr.items.some((it) => it.t)) goTab('tops', 'cherry');
+    else pulse(G.bellBtn);
+    return;
+  }
+  const q = G.queue[0];
+  if (!q) return;
+  if (G.level === 6 && G.bubble.classList.contains('closed')) hop(0, 0.6);
+  const o = q.order, s = checkTreat(tr, o, G.level), want = G.level === 4 ? 1 : o.n;
+  if (G.phase === 'build') {
+    if (s.pre) { pulse(G.ovenBtn); showHow(trayAt, midOf(G.ovenBtn)); return; }
+    const needB = G.level === 4 ? o.need[0] === 'b' : o.need.includes('b');
+    const wrong = needB && tr.items.find((it) => it.b !== o.b);
+    if (wrong && (G.level > 4 || tr.items.length >= SLOT_AT.length)) carryOff(wrong);
+    else if (tr.items.length > want && G.level > 4) carryOff(inFill(tr)[tr.items.length - 1]);
+    else goTab(pre, o.b);
+    return;
+  }
+  if (s.all) { pulse(G.bellBtn); return; }
+  if (s.f === false) { goTab('frost', o.f); return; }
+  if (s.t === false) {
+    const extra = tr.items.find((it) => it.t && it.t !== o.t);
+    if (!o.t && extra) { const [x, y] = itemCentre(tr, extra); showHow([st.left + x, st.top + y - G.P.cake.W * 0.1], offTray); }
+    else goTab('tops', o.t);
+  }
+}
+
 function trayDown(e) {
-  const b = e.target.closest('.bk-opt.top');
-  if (!b || !G.open || G.phase !== 'build') return;
+  const b = e.target.closest('.bk-opt.drag');
+  if (!b || !G.open || !['build', 'decorate'].includes(G.phase)) return;
   if (e.isPrimary && G.drag) dropAll();
   if (G.drag) return;
-  G.press = { id: e.pointerId, k: b.dataset.top, x: e.clientX, y: e.clientY, b };
+  G.press = { id: e.pointerId, what: b.dataset.drag, k: b.dataset.k, x: e.clientX, y: e.clientY, b };
 }
 function moveAny(e) {
   if (!G || !G.open) return;
   const T0 = G.press;
   if (T0 && T0.id === e.pointerId && !G.drag) {
     const dx = e.clientX - T0.x, dy = e.clientY - T0.y;
-    // pulled up out of the tray: the topping follows the finger
+    // pulled up out of the tray: the topping (or case, cutter or icing) follows the finger
     if (dy < -14 && Math.abs(dy) > Math.abs(dx)) {
       G.press = null;
-      const size = G.P.cake.W * TOP_SIZE[T0.k];
-      G.drag = { id: e.pointerId, k: T0.k, from: null, f: makeFloat(T0.k, size), moved: true };
+      const W = G.P.cake.W, k = T0.k, treat = isTreat(cake());
+      const f = T0.what === 'batter' ? itemFloat('cupcakes', { s: +k, b: +k, f: -1, t: '' }, false) : T0.what === 'cutter' ? itemFloat('cookies', { s: 0, b: k, f: -1, t: '' }, false)
+        : T0.what === 'frost' ? dollopFloat(+k) : makeFloat(k, treat ? W * 0.27 * 0.55 : W * TOP_SIZE[k]);
+      G.drag = { id: e.pointerId, what: T0.what, k, from: null, f, moved: true };
       moveFloat(G.drag, e.clientX, e.clientY);
       sfx.lift();
     }
@@ -2303,11 +3017,8 @@ function upAny(e) {
   const T0 = G.press;
   if (T0 && T0.id === e.pointerId) {
     G.press = null;
-    // a tap on a topping in the tray puts it on the cake
-    if (e.type === 'pointerup' && Math.hypot(e.clientX - T0.x, e.clientY - T0.y) < 12 && G.phase === 'build') {
-      const p = autoSpot(cake(), T0.k);
-      addTop(T0.k, p[0], p[1], 'tap');
-    }
+    // a tap on a choice in the tray: on the cake, or on the next cupcake or cookie
+    if (e.type === 'pointerup' && Math.hypot(e.clientX - T0.x, e.clientY - T0.y) < 12) applyTap(T0.what, T0.k);
     return;
   }
   const d = G.drag;
@@ -2334,6 +3045,7 @@ function drop(e) {
     else sfx.drop();
     return;
   }
+  if (isTreat(cake())) { treatDrop(d, e); return; }
   d.f.el.remove();
   const c = cake();
   if (d.from) c.tops.splice(c.tops.indexOf(d.from), 1);

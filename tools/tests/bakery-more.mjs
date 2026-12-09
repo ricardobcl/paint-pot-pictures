@@ -1,6 +1,6 @@
 // Paint Pot Bakery (games/bakery.js), the second round: sponge flavours, the new customers and toppings, the icing pen,
 // birthdays, and cupcakes and cookies. The helpers are bakery.mjs's.
-import { SCREEN, data, json, KEY, READY, FLAMES, press, tab, makeCake } from './bakery.mjs';
+import { SCREEN, data, json, KEY, sleep, READY, FLAMES, press, tab, makeCake, serveOne } from './bakery.mjs';
 
 // Saved state put in before the bakery opens: leave it first (it saves as it closes), then write each key.
 async function put(b, keys) {
@@ -32,6 +32,21 @@ async function blowOne(b) {
   return lit(b);
 }
 async function blowAll(b) { for (let i = 0; i < 12 && await lit(b); i++) await blowOne(b); }
+// Cupcakes and cookies on the counter, on the screen, in the order they fill; the tray's tabs showing; and a mouse drag.
+const ITEMS = `(() => { const c = document.querySelectorAll('#game-bakery canvas.bk-layer')[1], s = document.querySelector('#game-bakery .play-stage').getBoundingClientRect();
+  return JSON.parse(c.dataset.items || '[]').map(([x, y]) => [x + s.left, y + s.top]); })()`;
+const TABS = `[...document.querySelectorAll('#game-bakery .bk-tab')].filter((e) => !e.hidden).map((e) => e.dataset.tab || 'bell')`;
+async function mouseDrag(b, pts) {
+  await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pts[0][0], y: pts[0][1], button: 'left', buttons: 1, clickCount: 1 });
+  for (const [x, y] of pts.slice(1)) await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+  const [x, y] = pts[pts.length - 1];
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+}
+// A choice in the tray pulled up and dropped at [x, y].
+async function pull(b, sel, [x, y]) { const o = await b.at(sel); await mouseDrag(b, [[o.x, o.y], [o.x, o.y - 30], [(o.x + x) / 2, (o.y + y) / 2], [x, y]]); }
+const items = async (b) => (await json(b, 'cake')).items.map((it) => `${it.b}/${it.f}/${it.t || '-'}`).join(' ');
+// How many stickers in her book came from the Bakery.
+const stickers = (b) => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book') || '[]') || []).filter((x) => x.from === 'bakery').length`);
 const ready = (b) => b.until(`${SCREEN}.dataset.phase === 'party' && ${SCREEN}.dataset.blow === '1'`, 12000);
 
 export default {
@@ -86,6 +101,11 @@ export default {
       await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
       await press(b, '#game-bakery .bk-oven');
       await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000);
+      // the next customer may want cupcakes or cookies, whose toppings come after the oven: free mode's cake then
+      if (!(await b.ev(`!!document.querySelector('#game-bakery .bk-tab[data-tab="tops"]:not([hidden])')`))) {
+        await press(b, '#game-bakery .game-tools .size[data-n="0"]');
+        await b.until(`${READY} && ${SCREEN}.dataset.kind === 'cake'`, 4000);
+      }
       await tab(b, 'tops');
       const after = await b.ev(tops), fresh = await b.ev(`!!document.querySelector('#game-bakery .bk-opt.new[data-top="gummy"]')`);
       await put(b, { coins: 100, mode: 'free' });
@@ -264,6 +284,212 @@ export default {
       await b.until(`!!${SCREEN} && ${SCREEN}.dataset.phase === 'shown'`, 8000);
       const f4 = await lit(b), flames = (await b.ev(FLAMES)).length;
       b.check('free mode: a baked cake\'s two candles burn, one blows out and lights again, both blow out, and they stay out after a reload', [f0, f1, f2, f3, f4, flames].join() === '2,1,2,0,0,2', [f0, f1, f2, f3, f4, flames].join());
+    },
+  },
+  'bakery-treats': {
+    about: 'Bakery, free mode: cupcakes (cases filled by tap and by pulling one onto the tin, one carried off, baked, iced and topped by tap and by drag, a topping carried off, the bell) and cookies (cut with each cutter, baked, iced, drawn on with the pen); the sticker earned once; each kind kept while she bakes another; a reload, a turn mid-drag',
+    quick: true,
+    async run(b) {
+      await b.open('?a#');
+      await put(b, { mode: 'free', coins: 0 });
+      await b.open('?b#bakery');
+      await b.until(`${READY} && ${SCREEN}.dataset.mode === 'free'`, 8000);
+      await press(b, '#game-bakery .bk-kinds .size[data-n="1"]');
+      await b.until(`${READY} && ${SCREEN}.dataset.kind === 'cupcakes'`, 4000);
+      const tabs0 = await b.ev(TABS);
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      const tin = await b.at('#game-bakery canvas.bk-layer', 1);
+      await pull(b, '#game-bakery .bk-opt[data-opt="2"]', [tin.x, tin.y]);
+      const three = await items(b);
+      let its = await b.ev(ITEMS);
+      await mouseDrag(b, [its[0], [its[0][0] + 6, its[0][1] - 20], [its[0][0] - 120, its[0][1] - 40], [12, its[0][1] - 40]]);
+      const two = await items(b);
+      b.check('cupcakes: two cases filled by tap and a strawberry one pulled onto the tin, then one carried off the tin', JSON.stringify(tabs0) === '["batter"]' && three === '0/-1/- 0/-1/- 2/-1/-' && two === '0/-1/- 2/-1/-', JSON.stringify({ tabs0, three, two }));
+      // turned while carrying one: it lands or goes back, and nothing is left floating
+      its = await b.ev(ITEMS);
+      await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: its[1][0], y: its[1][1], button: 'left', buttons: 1, clickCount: 1 });
+      await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: its[1][0] - 30, y: its[1][1] - 30, button: 'left', buttons: 1 });
+      await b.rotate();
+      await b.frames(3);
+      const t2 = await b.at('#game-bakery canvas.bk-layer', 1);
+      await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: t2.x, y: t2.y, button: 'left', buttons: 1 });
+      await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: t2.x, y: t2.y, button: 'left', buttons: 0, clickCount: 1 });
+      const turned = await items(b), floating = await b.ev(`!!document.querySelector('.bk-float')`);
+      await b.rotate();
+      await b.frames(3);
+      // baked: now iced and topped, by tap and by drag
+      await press(b, '#game-bakery .bk-oven');
+      const decorating = await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000) >= 0, tabs1 = await b.ev(TABS);
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      its = await b.ev(ITEMS);
+      await pull(b, '#game-bakery .bk-opt[data-opt="4"]', its[1]);
+      await tab(b, 'tops');
+      await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
+      await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
+      await pull(b, '#game-bakery .bk-opt[data-top="star"]', [its[0][0], its[0][1] - 10]);
+      const topped = await items(b);
+      await mouseDrag(b, [[its[1][0], its[1][1] - 6], [its[1][0] + 8, its[1][1] - 30], [its[1][0] + 200, its[1][1] - 80], [b.view.width - 10, 40]]);
+      const off = await items(b);
+      b.check('baked, the cupcakes are iced by tap and by an icing pulled onto one, topped by tap, a star dropped on one in place of its cherry, and a cherry carried off; a turn mid-carry leaves nothing floating',
+        turned === two && !floating && decorating && JSON.stringify(tabs1) === '["frost","tops","bell"]' && topped === '0/0/star 2/4/cherry' && off === '0/0/star 2/4/-', JSON.stringify({ turned, floating, tabs1, topped, off }));
+      const s0 = await stickers(b);
+      await press(b, '#game-bakery .bk-bell');
+      const shown = await b.until(`${SCREEN}.dataset.phase === 'shown' && !!document.querySelector('#game-bakery .done:not([hidden])')`, 8000) >= 0, s1 = await stickers(b);
+      await b.reload();
+      const kept = await b.until(`!!${SCREEN} && ${SCREEN}.dataset.phase === 'shown' && ${SCREEN}.dataset.kind === 'cupcakes'`, 8000) >= 0;
+      const after = await items(b), s2 = await stickers(b), shelf = await b.ev(`JSON.parse(localStorage.getItem('${KEY('past')}'))[0].kind`);
+      b.check('the bell shows them off, earns one sticker, and they stay done after a reload (no sticker again), on the shelf', shown && s1 === s0 + 1 && kept && after === off && s2 === s1 && shelf === 'cupcakes', JSON.stringify({ shown, s0, s1, s2, kept, after, shelf }));
+      // cookies: one of each cutter, kept while she makes a cake, baked, iced and drawn on
+      await press(b, '#game-bakery .bk-kinds .size[data-n="2"]');
+      await b.until(`${READY} && ${SCREEN}.dataset.kind === 'cookies'`, 4000);
+      for (const k of ['heart', 'star', 'man', 'round']) await press(b, `#game-bakery .bk-opt[data-opt="${k}"]`);
+      const cut = await items(b);
+      await press(b, '#game-bakery .bk-kinds .size[data-n="0"]');
+      await b.until(`${SCREEN}.dataset.kind === 'cake'`, 4000);
+      await press(b, '#game-bakery .bk-kinds .size[data-n="2"]');
+      await b.until(`${READY} && ${SCREEN}.dataset.kind === 'cookies'`, 4000);
+      const still = await items(b);
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000);
+      for (const f of [0, 4, 2]) await press(b, `#game-bakery .bk-opt[data-opt="${f}"]`);
+      await tab(b, 'pen');
+      its = await b.ev(ITEMS);
+      const [cx, cy] = its[0];
+      await mouseDrag(b, Array.from({ length: 9 }, (_, i) => [cx - 24 + i * 6, cy + (i % 2 ? 5 : -5)]));
+      const drawn = await json(b, 'cake');
+      await press(b, '#game-bakery .bk-bell');
+      await b.until(`${SCREEN}.dataset.phase === 'shown'`, 8000);
+      await b.reload();
+      await b.until(`!!${SCREEN} && ${SCREEN}.dataset.phase === 'shown' && ${SCREEN}.dataset.kind === 'cookies'`, 8000);
+      const back = await json(b, 'cake');
+      b.check('cookies: one cut with each cutter (kept while she switched to a cake), baked, three iced, a line drawn on the heart, rung, and all there after a reload',
+        cut === 'heart/-1/- star/-1/- man/-1/- round/-1/-' && still === cut && drawn.strokes === 1 && drawn.items[0].pen === 1 && back.strokes === 1 && back.items.map((it) => it.f).join() === '0,4,2,-1', JSON.stringify({ cut, still, drawn, back }));
+      // rung, and she leaves before the well-done row comes up: the sticker is hers all the same, and only once
+      await press(b, '#game-bakery .done .btn.primary');
+      await press(b, '#game-bakery .bk-opt[data-opt="star"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000);
+      const k0 = await stickers(b);
+      await press(b, '#game-bakery .bk-bell');
+      await b.until(`${SCREEN}.dataset.phase === 'showoff'`, 2000);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
+      const k1 = await stickers(b);
+      await b.ev(`location.hash = 'bakery'`);
+      const again = await b.until(`${SCREEN}.dataset.phase === 'shown' && !!document.querySelector('#game-bakery .done:not([hidden])')`, 5000) >= 0;
+      await sleep(400);
+      b.check('rung and left before the well-done row shows, the sticker is hers at once; back, the row is there and no second one comes', k1 === k0 + 1 && again && (await stickers(b)) === k1, JSON.stringify({ k0, k1, again }));
+    },
+  },
+  'bakery-treat-orders': {
+    about: 'Bakery: customers order cupcakes and cookies by picture, by finger at each level: an empty tin, the wrong cutter, too few and the wrong topping or icing get "not yet"; left, reloaded and turned mid-decorating it carries on; level 6 with two customers wanting different kinds, and change',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('?a#');
+      // level 4: a cupcake with a cherry
+      await put(b, { level: 4, mode: 'orders', coins: 0, orders: order('bear', { kind: 'cupcakes', n: 1, b: 0, f: -1, t: 'cherry', need: ['t'] }) });
+      await b.open('?b#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      await press(b, '#game-bakery .bk-oven');
+      await b.frames(4);
+      const empty = await data(b, 'phase');
+      await press(b, '#game-bakery .bk-opt[data-opt="1"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000);
+      await press(b, '#game-bakery .bk-bell');
+      await b.frames(4);
+      const bare = await data(b, 'phase');
+      await tab(b, 'tops');
+      await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
+      await press(b, '#game-bakery .bk-bell');
+      const paid4 = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0;
+      b.check('level 4: "a cupcake with a cherry": an empty tin stays out of the oven, a plain one rung gets "not yet", and with a cherry the bear takes it and pays',
+        empty === 'build' && bare === 'decorate' && paid4 && +(await data(b, 'coins')) === 2, JSON.stringify({ empty, bare, paid4 }));
+      // level 4: a heart cookie
+      await put(b, { level: 4, mode: 'orders', coins: 0, orders: order('cat', { kind: 'cookies', n: 1, b: 'heart', f: -1, t: '', need: ['b'] }) });
+      await b.open('?c#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      await press(b, '#game-bakery .bk-opt[data-opt="round"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.frames(4);
+      const round = await data(b, 'phase');
+      await press(b, '#game-bakery .bk-opt[data-opt="heart"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000);
+      await press(b, '#game-bakery .bk-bell');
+      const paidHeart = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0;
+      b.check('level 4: "a heart cookie": a round one stays out of the oven, and with a heart one too, it is baked and taken', round === 'build' && paidHeart, JSON.stringify({ round, paidHeart }));
+      // level 5: three pink cupcakes with cherries
+      await put(b, { level: 5, mode: 'orders', coins: 0, orders: order('princess', { kind: 'cupcakes', n: 3, b: 0, f: 0, t: 'cherry', need: ['n', 'f', 't'] }, 5) });
+      await b.open('?d#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      const hearts = await b.ev(`document.querySelectorAll('#game-bakery .bk-hearts svg').length`);
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.frames(4);
+      const two = await data(b, 'phase');
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000);
+      for (let i = 0; i < 3; i++) await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      await tab(b, 'tops');
+      await press(b, '#game-bakery .bk-opt[data-top="star"]');
+      await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
+      await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
+      await press(b, '#game-bakery .bk-bell');
+      await b.frames(4);
+      const star = await data(b, 'phase');
+      await press(b, '#game-bakery .bk-opt[data-top="cherry"]');
+      const fixed = await items(b);
+      await press(b, '#game-bakery .bk-bell');
+      const paid5 = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0;
+      b.check('level 5: "three pink cupcakes with cherries" (three hearts): two stay out of the oven, a star among the cherries gets "not yet", a cherry tapped on goes in its place, and the princess pays',
+        hearts === 3 && two === 'build' && star === 'decorate' && fixed === '0/0/cherry 0/0/cherry 0/0/cherry' && paid5 && +(await data(b, 'coins')) === 3, JSON.stringify({ hearts, two, star, fixed, paid5 }));
+      // level 5: four blue star cookies; one iced pink, then left, reloaded and turned while decorating
+      await put(b, { level: 5, mode: 'orders', coins: 0, orders: order('dragon', { kind: 'cookies', n: 4, b: 'star', f: 4, t: '', need: ['n', 'b', 'f'] }, 5) });
+      await b.open('?e#bakery');
+      await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+      for (let i = 0; i < 4; i++) await press(b, '#game-bakery .bk-opt[data-opt="star"]');
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 8000);
+      await press(b, '#game-bakery .bk-opt[data-opt="0"]');
+      for (let i = 0; i < 3; i++) await press(b, '#game-bakery .bk-opt[data-opt="4"]');
+      const iced = await items(b);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
+      await b.ev(`location.hash = 'bakery'`);
+      await b.until(`${SCREEN}.dataset.phase === 'decorate'`, 5000);
+      const left = await items(b);
+      await b.reload();
+      await b.until(`!!${SCREEN} && ${SCREEN}.dataset.phase === 'decorate' && !!document.querySelector('#game-bakery .bk-opt')`, 8000);
+      const reloaded = await items(b);
+      await b.rotate();
+      await b.frames(3);
+      await tab(b, 'frost');
+      await press(b, '#game-bakery .bk-opt[data-opt="4"]');
+      const turned = await items(b);
+      await press(b, '#game-bakery .bk-bell');
+      const paidStars = await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 12000) >= 0;
+      b.check('level 5: "four blue star cookies": iced one pink and three blue, left, reloaded and turned they are still so, blue tapped on goes on the pink one, and the dragon pays',
+        iced === 'star/0/- star/4/- star/4/- star/4/-' && left === iced && reloaded === iced && turned === 'star/4/- star/4/- star/4/- star/4/-' && paidStars, JSON.stringify({ iced, left, reloaded, turned, paidStars }));
+      // level 6: two customers wanting different things (cupcakes, then a cake; cookies, then cupcakes), and change
+      await b.rotate();
+      const cups = { kind: 'cupcakes', n: 2, b: 1, f: 3, t: 'sprinkles', need: ['n', 'b', 'f', 't'] };
+      const rounds = [[cups, { shape: 'square', tiers: 2, sponge: 2, frost: 4, tops: { star: 2 }, need: ['shape', 'tiers', 'sponge', 'frost', 'tops'] }],
+        [{ kind: 'cookies', n: 3, b: 'man', f: 0, t: 'heart', need: ['n', 'b', 'f', 't'] }, { ...cups, n: 3, b: 2, f: 2, t: 'cherry' }]];
+      const why6 = [];
+      for (const [i, [o1, o2]] of rounds.entries()) {
+        await put(b, { level: 6, mode: 'orders', coins: 0, orders: { level: 6, served: 0, queue: [{ who: 'unicorn', order: o1 }, { who: 'fox', order: o2 }] } });
+        await b.open(`?f${i}#bakery`);
+        await b.until(`${READY} && !!${SCREEN}.dataset.order2`, 8000);
+        why6.push(await serveOne(b), await serveOne(b));
+        if (await b.until(`${SCREEN}.dataset.phase === 'roundDone' && !!document.querySelector('#game-bakery .done:not([hidden])')`, 8000) < 0) why6.push(`round ${i + 1} did not end`);
+      }
+      b.check('level 6: two chocolate cupcakes with mint icing and sprinkles, then a cake; three iced gingerbread people with hearts, then strawberry cupcakes; each paid for with change, and each round ends',
+        why6.every((w) => !w), why6.filter(Boolean).join('; '));
     },
   },
 };
