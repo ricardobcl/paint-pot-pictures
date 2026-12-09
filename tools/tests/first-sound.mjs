@@ -65,7 +65,7 @@ async function pickLevel(b, n) {
 
 export default {
   'first-sound': {
-    about: 'First-Sound Hunt: the drum shows a missed count, rhymes and first sounds take a wrong card softly, spelling takes tiles, and each round ends in a celebration',
+    about: 'First-Sound Hunt level 4: the drum shows a missed count, a rhyme takes a wrong card softly, and the round ends in a celebration',
     quick: true,
     async run(b) {
       await b.ipad();
@@ -92,9 +92,21 @@ export default {
       b.check('level 4 ends in a celebration with every picture of the round', r4 && await b.ev(`${DOTS} === 6 && document.querySelectorAll('${S} .fs-mini').length === 6`));
       await tapEl(b, `${S} .done .btn.primary`);
       b.check('play again starts a new round', await b.until(`!(${DONE}) && ${DOTS} === 0 && !!document.querySelector('${S} .fs-target:not([hidden])')`, 3000) >= 0);
+    },
+  },
+  // Levels 5 and 6 on their own: each question waits for the one before to be cheered, so a test of every level in a
+  // row takes most of a minute; two run side by side.
+  'first-sound-levels': {
+    about: 'First-Sound Hunt levels 5 and 6: first sounds all the way through, spelling takes tiles and sends a wrong letter back, and the level is kept',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      await openFresh(b);
+      await silent(b);
       // level 5: first sounds
       await pickLevel(b, 5);
-      q = await b.ev(Q);
+      let q = await b.ev(Q);
       const first = q.kind === 'first' && await b.ev(`(() => { const o = [...document.querySelectorAll('${S} .fs-opts .fs-card')].map((c) => c.dataset.w); return o.length === 3 && o.includes(${JSON.stringify(q.a)}) && !o.includes(${JSON.stringify(q.w)}); })()`);
       b.check('level 5: first sounds, all the way through', first && await playRound(b));
       // level 6: spelling
