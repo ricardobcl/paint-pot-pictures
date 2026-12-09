@@ -367,7 +367,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 /* ---------- Dot to dot ---------- */
 .sheet-cv { position: absolute; left: 0; top: 0; border-radius: 10px; box-shadow: var(--shadow); background: var(--paper); }
 .dot-next {
-  position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; box-sizing: border-box;
   border-radius: 50%; border: 5px solid var(--accent); pointer-events: none;
   animation: ping 1.2s ease-out infinite;
 }
@@ -25230,17 +25230,39 @@ const dotBoard = $('#dot-board');
 const dotNext = $('#dot-next');
 const dotLoading = $('#dot-loading');
 const dotDone = $('#dot-done');
-const DOT_SIZES = [{ n: 10 }, { n: 20 }];
+// How many dots: 10 and 20 round the easy pictures (about ages 4 and 5), 30 and 50 for 6 and up, round harder pictures
+// too.
+const DOT_SIZES = [{ n: 10 }, { n: 20 }, { n: 30 }, { n: 50 }];
 const DOTS_DONE = 'paintpots:v2:dots';
 const DOT_INK = '#2F6BFF';
-// Pictures whose outline makes a poor dot to dot, picked out by eye.
+// Pictures whose outline makes a poor dot to dot at 10 and 20 dots, picked out by eye.
 const NO_DOTS = ['rocket', 'unicorn-face', 'snowman', 'reindeer', 'heart-balloons', 'long-neck', 'sea-turtle', 'little-castle'];
+// The pictures for 30 dots and for 50, picked by eye from the outlines they make with that many dots:
+// the easy ones that still make a good dot to dot, and harder ones (level 3, and 4 at 50) that are new to find.
+const DOTS_30 = ['heart', 'fish', 'flower', 'ice-cream', 'mushroom', 'cat', 'duck', 'house', 'dino', 'butterfly', 'castle', 'crown', 'slipper',
+  'magic-wand', 'frog-prince', 'little-castle', 'ball-gown', 'little-dragon', 'princess-face', 'tiara', 'rainbow-unicorn', 'swans', 'stocking',
+  'present', 'snowman', 'christmas-penguin', 'christmas-tree', 'teddy', 'honey-bear', 'bunny-face', 'carrot-bunny', 'easter-bunny', 'piggy',
+  'happy-whale', 'octopus', 'ladybug', 'snail', 'dino-egg', 'stegosaurus', 'lollipop', 'donut', 'spinning-top', 'toy-train', 'birdhouse',
+  'mushroom-house', 'treehouse', 'astronaut', 'happy-kid', 'mom-and-baby', 'dad-and-me'];
+const DOTS_50 = ['mushroom', 'cat', 'dino', 'castle', 'crown', 'slipper', 'magic-wand', 'frog-prince', 'little-castle', 'ball-gown',
+  'princess-face', 'tiara', 'rainbow-unicorn', 'swans', 'fairy', 'princess-pony', 'stocking', 'snowman', 'christmas-penguin', 'christmas-tree',
+  'snow-globe', 'teddy', 'bear-face', 'honey-bear', 'bunny-face', 'carrot-bunny', 'piggy', 'happy-whale', 'octopus', 'dino-egg', 'stegosaurus',
+  'donut', 'birthday-cake', 'toy-train', 'dollhouse', 'mushroom-house', 'happy-kid', 'mom-and-baby'];
+const BIG_DOTS = { 30: DOTS_30, 50: DOTS_50 };
 const dotCount = () => sizeOf(DOT_SIZES, settings.dots, 10).n;
+const dotLabel = (D, i) => String(i + 1);
 const dotsDone = new Set((() => {
   try { const v = JSON.parse(store.get(DOTS_DONE) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; }
 })());
 const dotCache = new Map();
-const dotPics = () => PICS.filter((p) => p.level <= 2 && !NO_DOTS.includes(p.id));
+// The pictures for n dots: at the bigger sizes, the ones she can't find with fewer dots come first.
+const easyDots = (p) => p.level <= 2 && !NO_DOTS.includes(p.id);
+function dotPics(n) {
+  const list = BIG_DOTS[n];
+  if (!list) return PICS.filter(easyDots);
+  const pics = PICS.filter((p) => list.includes(p.id));
+  return [...pics.filter((p) => !easyDots(p)), ...pics.filter(easyDots)];
+}
 let dotsKey = null, dotGame = null, dotsWatch = null;
 
 function subjectMask(g) {
@@ -25300,9 +25322,15 @@ function traceOuter(m, L) {
   }
   return out;
 }
-// n dots round the outline, clockwise from the top, each with a spot just outside it for its number.
+// The labels' font size, as a part of the board's width: at 30 dots and more they're smaller, and placed one by one
+// (see placeLabels) where they fit.
+const dotFont = (n) => (n > 20 ? 1 / 38 : 1 / 32);
+// At 30 dots and more, as parts of the board: at least this much outline per dot, no two dots in a row nearer than
+// this, and no two others nearer than that.
+const DOT_ROOM = 0.05, DOT_GAP = 0.04, DOT_NEAR = 0.02;
+// n dots round the outline, clockwise from the top, each with a spot just outside it for its label.
 function dotsOf(g, n) {
-  const L = g.L, sm = subjectMask(g);
+  const L = g.L, sm = subjectMask(g), big = n > 20;
   if (!sm || sm.n < L * L * 0.04 || sm.n > L * L * 0.85) return null;
   const raw = traceOuter(sm.m, L), k = raw.length / 2;
   if (k < 60) return null;
@@ -25316,7 +25344,9 @@ function dotsOf(g, n) {
   }
   const cum = [0];
   for (let i = 1; i <= k; i++) cum.push(cum[i - 1] + Math.hypot(sx[i % k] - sx[i - 1], sy[i % k] - sy[i - 1]));
-  const M = 240, total = cum[k], dense = [];
+  const M = big ? Math.max(240, 8 * n) : 240, total = cum[k], dense = [];
+  // too little outline for this many dots: they'd sit on top of each other
+  if (big && total / n < L * DOT_ROOM) return null;
   for (let t = 0, i = 0; t < M; t++) {
     const at = (t * total) / M;
     while (cum[i + 1] < at) i++;
@@ -25335,16 +25365,21 @@ function dotsOf(g, n) {
   // no two dots crowded together: move a crowded one into the middle of the longest gap
   const dist = (a, b) => Math.hypot(dense[a][0] - dense[b][0], dense[a][1] - dense[b][1]);
   const gapAt = (i) => dist(keep[i], keep[(i + 1) % keep.length]);
-  for (let t = 0; t < 3 * n; t++) {
+  const minGap = L * (big ? DOT_GAP : n > 12 ? 0.07 : 0.11);
+  for (let t = 0; t < (big ? 6 : 3) * n; t++) {
     let si = 0;
     for (let i = 1; i < keep.length; i++) if (gapAt(i) < gapAt(si)) si = i;
-    if (gapAt(si) >= L * (n > 12 ? 0.07 : 0.11)) break;
+    if (gapAt(si) >= minGap) break;
     keep.splice((si + 1) % keep.length, 1);
     let li = 0;
     for (let i = 1; i < keep.length; i++) if (gapAt(i) > gapAt(li)) li = i;
     const a = keep[li], b = keep[(li + 1) % keep.length], span = (b - a + M) % M;
     keep.splice(li + 1, 0, (a + Math.round(span / 2)) % M);
+    if (big) keep.sort((x, y) => x - y);  // a point put in the gap that goes round past the start
   }
+  // at 30 dots and more, an outline that stays crowded, or comes back on itself too close for a finger, is left out
+  if (big && (keep.some((_, i) => gapAt(i) < minGap * 0.9) ||
+    keep.some((a, i) => keep.some((b, j) => j > i + 1 && !(i === 0 && j === keep.length - 1) && dist(a, b) < L * DOT_NEAR)))) return null;
   let pts = keep.map((i) => dense[i]);
   let area = 0;
   for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; area += x1 * y2 - x2 * y1; }
@@ -25352,6 +25387,7 @@ function dotsOf(g, n) {
   let top = 0;
   pts.forEach((p, i) => { if (p[1] < pts[top][1] - 0.5 || (Math.abs(p[1] - pts[top][1]) <= 0.5 && p[0] < pts[top][0])) top = i; });
   pts = pts.slice(top).concat(pts.slice(0, top));
+  if (big) return placeLabels(pts, L, L * dotFont(n));
   const off = L * 0.05;
   return pts.map((p, i) => {
     const a = pts[(i - 1 + pts.length) % pts.length], b = pts[(i + 1) % pts.length];
@@ -25362,6 +25398,54 @@ function dotsOf(g, n) {
     const clamp = (v) => Math.max(L * 0.035, Math.min(L * 0.965, v));
     return { x: p[0], y: p[1], lx: clamp(p[0] + nx * off), ly: clamp(p[1] + ny * off) };
   });
+}
+// Whether the segment a-b crosses the box x0, y0, x1, y1 (Liang-Barsky).
+function crossesBox(a, b, x0, y0, x1, y1) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - x0], [dx, x1 - a[0]], [-dy, a[1] - y0], [dy, y1 - a[1]]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return true;
+}
+// Each label beside its dot, one by one: the spot nearest straight out from the outline that covers no dot, no other
+// label and no line, and is nearer its own dot than any other. Then each again, with all the others in place.
+// fs is the labels' font size in the picture's units; a label is sized for two digits (a capital is no wider).
+function placeLabels(pts, L, fs) {
+  const N = pts.length, hw = fs * 0.66, hh = fs * 0.46, rd = fs * 0.42, pad = fs * 0.14, out = new Array(N).fill(null);
+  const normal = pts.map((p, i) => { const a = pts[(i - 1 + N) % N], b = pts[(i + 1) % N]; return Math.atan2(-(b[0] - a[0]), b[1] - a[1]); });
+  const cost = (i, x, y) => {
+    let c = x - hw < 0 || x + hw > L || y - hh < 0 || y + hh > L ? 1000 : 0;
+    const own = Math.hypot(x - pts[i][0], y - pts[i][1]);
+    for (let j = 0; j < N; j++) {
+      const [px, py] = pts[j], o = out[j];
+      if (Math.hypot(Math.max(Math.abs(px - x) - hw, 0), Math.max(Math.abs(py - y) - hh, 0)) < rd) c += 100;
+      if (j === i) continue;
+      if (Math.hypot(px - x, py - y) < own * 1.1) c += 100;
+      if (o && Math.abs(o.lx - x) < 2 * hw + pad && Math.abs(o.ly - y) < 2 * hh + pad) c += 100;
+      if (crossesBox(pts[j], pts[(j + 1) % N], x - hw * 0.8, y - hh * 0.8, x + hw * 0.8, y + hh * 0.8)) c += 25;
+    }
+    if (crossesBox(pts[i], pts[(i + 1) % N], x - hw * 0.8, y - hh * 0.8, x + hw * 0.8, y + hh * 0.8)) c += 25;
+    return c;
+  };
+  const ANG = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.3, -2.3, 2.8, -2.8, Math.PI];
+  const place = (i) => {
+    let top = null;
+    for (const da of ANG) for (const more of [0.12, 0.45, 0.9]) {
+      const a = normal[i] + da, cx = Math.cos(a), cy = Math.sin(a);
+      const r = Math.min(cx ? hw / Math.abs(cx) : Infinity, cy ? hh / Math.abs(cy) : Infinity) + rd + more * fs;
+      const x = pts[i][0] + cx * r, y = pts[i][1] + cy * r, c = cost(i, x, y) + Math.abs(da) * 6 + more * 8;
+      if (!top || c < top.c) top = { lx: x, ly: y, c };
+    }
+    return top;
+  };
+  for (let i = 0; i < N; i++) out[i] = place(i);
+  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < N; i++) { out[i] = null; out[i] = place(i); }
+  const dots = pts.map((p, i) => ({ x: p[0], y: p[1], lx: out[i].lx, ly: out[i].ly }));
+  dots.fs = fs;
+  return dots;
 }
 function dotsFor(p, n) {
   const key = p.id + ':' + n;
@@ -25377,20 +25461,20 @@ function dotIcon(n) {
   let out = '';
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    out += `<circle cx="${(20 + 15 * Math.cos(a)).toFixed(1)}" cy="${(20 + 15 * Math.sin(a)).toFixed(1)}" r="${n > 12 ? 1.9 : 2.8}" fill="currentColor"/>`;
+    out += `<circle cx="${(20 + 15 * Math.cos(a)).toFixed(1)}" cy="${(20 + 15 * Math.sin(a)).toFixed(1)}" r="${n > 30 ? 0.9 : n > 20 ? 1.35 : n > 12 ? 1.9 : 2.8}" fill="currentColor"/>`;
   }
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 }
 function renderDotSizes() {
   renderSizes($('#dot-sizes'), DOT_SIZES, dotCount(), (x) => dotIcon(x.n), (x) => t('dotsN', { n: x.n }),
-    (n) => { settings.dots = n; saveSettings(); renderDotSizes(); showDots(); });
+    (n) => { settings.dots = n; saveSettings(); showDots(); });
 }
 function drawDotThumb(cv, dots) {
-  const c = fitCanvas(cv, 150), s = 150 / dots.L;
+  const c = fitCanvas(cv, 150), s = 150 / dots.L, r = dots.length > 30 ? 1.7 : dots.length > 20 ? 2.1 : 2.6;
   c.fillStyle = PAPER;
   c.fillRect(0, 0, 150, 150);
   c.fillStyle = INK;
-  dots.forEach((d) => { c.beginPath(); c.arc(d.x * s, d.y * s, 2.6, 0, Math.PI * 2); c.fill(); });
+  dots.forEach((d) => { c.beginPath(); c.arc(d.x * s, d.y * s, r, 0, Math.PI * 2); c.fill(); });
 }
 function showDots() {
   showScreen(dotsScreen);
@@ -25404,7 +25488,7 @@ function showDots() {
   sec.innerHTML = `<div class="level-head"><h2>${t('hidden')}</h2><p>${t('hiddenNote')}</p></div><div class="shelf"></div>`;
   dotsShelf.append(sec);
   const byCard = new Map();
-  dotPics().forEach((p) => {
+  dotPics(n).forEach((p) => {
     const done = dotsDone.has(p.id), known = dotCache.get(p.id + ':' + n);
     if (known === null) return;  // its outline doesn't make good dots
     const b = document.createElement('button');
@@ -25478,7 +25562,10 @@ function layoutDots() {
 }
 new ResizeObserver(() => layoutDots()).observe(dotStage);
 function drawDots(D) {
-  const c = fitCanvas(dotBoard, D.B), s = D.s, a = D.reveal, fs = Math.round(Math.max(15, Math.min(22, D.B / 32)));
+  const c = fitCanvas(dotBoard, D.B), s = D.s, a = D.reveal, big = !!D.dots.fs;
+  // at 30 dots and more, the labels as big as they were placed for (smaller on a big board, never tiny) and smaller dots
+  const fs = Math.round(big ? Math.max(12, Math.min(20, D.dots.fs * s)) : Math.max(15, Math.min(22, D.B / 32)));
+  const r = big ? 4.5 : 5.5, rNext = big ? 6.5 : 7;
   c.fillStyle = PAPER;
   c.fillRect(0, 0, D.B, D.B);
   if (a) { c.globalAlpha = a; c.drawImage(D.img, 0, 0, D.B, D.B); }
@@ -25492,16 +25579,24 @@ function drawDots(D) {
   c.stroke();
   c.textAlign = 'center';
   c.textBaseline = 'middle';
+  const boxes = [], at = (v) => Math.round(v * 10) / 10;
   D.dots.forEach((d, i) => {
     c.fillStyle = i < D.k ? DOT_INK : INK;
     c.beginPath();
-    c.arc(d.x * s, d.y * s, i === D.k ? 7 : 5.5, 0, Math.PI * 2);
+    c.arc(d.x * s, d.y * s, i === D.k ? rNext : r, 0, Math.PI * 2);
     c.fill();
     c.fillStyle = i === D.k ? DOT_INK : NUM_INK;
     c.font = `${i === D.k ? 800 : 700} ${fs}px "Atkinson Hyperlegible", system-ui, sans-serif`;
-    c.fillText(String(i + 1), d.lx * s, d.ly * s);
+    const label = dotLabel(D, i), x = d.lx * s, y = d.ly * s;
+    c.fillText(label, x, y);
+    if (!a) { const m = c.measureText(label); boxes.push([at(x - m.actualBoundingBoxLeft), at(y - m.actualBoundingBoxAscent), at(x + m.actualBoundingBoxRight), at(y + m.actualBoundingBoxDescent)]); }
   });
   c.globalAlpha = 1;
+  // for the tests: where the dots and their labels are on the board, in px
+  if (!a) {
+    dotBoard.dataset.layout = JSON.stringify({ pic: D.p.id, n: D.dots.length, k: D.k, text: D.dots.map((_, i) => dotLabel(D, i)).join(' '), r, fs,
+      dots: D.dots.map((d) => [at(d.x * s), at(d.y * s)]), labels: boxes });
+  }
   const nx = D.dots[D.k];
   dotNext.hidden = D.done || !nx;
   // left and top, not transform: the pulse animation owns transform
@@ -25522,8 +25617,10 @@ dotStage.addEventListener('pointermove', (e) => { if (dotGame && dotPress === e.
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => dotStage.addEventListener(t, (e) => { if (dotPress === e.pointerId) dotPress = null; }));
 function reachDot(D, pt, tap) {
   if (!D.ready || D.done) return;
-  const near = (d, r) => Math.hypot(D.ox + d.x * D.s - pt.x, D.oy + d.y * D.s - pt.y) < r;
-  if (near(D.dots[D.k], 32)) { joinDot(D); return; }
+  const far = (d) => Math.hypot(D.ox + d.x * D.s - pt.x, D.oy + d.y * D.s - pt.y), near = (d, r) => far(d) < r;
+  // at 30 dots and more they're close: a finger still on a joined dot doesn't join the next one too
+  const mine = !D.dots.fs || D.dots.every((d, i) => i >= D.k || far(d) > far(D.dots[D.k]));
+  if (near(D.dots[D.k], 32) && mine) { joinDot(D); return; }
   if (tap && D.dots.some((d, i) => i > D.k && near(d, 26))) {
     sfx.oops();
     dotNext.classList.remove('nudge');
@@ -25572,7 +25669,7 @@ function finishDots(D) {
 }
 $('#dot-again').addEventListener('click', () => {
   if (!dotGame) return;
-  const list = dotPics().filter((p) => !NO_DOTS.includes(p.id)), i = list.indexOf(dotGame.p);
+  const list = dotPics(dotGame.n), i = list.indexOf(dotGame.p);
   const after = list.slice(i + 1).concat(list.slice(0, i + 1));
   go('dots/' + (after.find((p) => !dotsDone.has(p.id)) || after[0]).id);
 });
