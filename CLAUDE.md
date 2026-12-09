@@ -34,3 +34,9 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
 - **2026-12-04: all 18 built, with the app in English and Portuguese.**
   - Portugal's Portuguese ("tu" forms, "autocolante", "ecrã") was assumed, not stated.
   - The home screen was redesigned: a mascot, a rainbow title, and tiles on coloured shelves.
+- **2026-12-09: tried on her iPad, and a second round.** The owner tried the hub on the iPad ("seems to work well"), then asked for all of the next steps:
+  - a backup of her progress. It was built as a file saved through the share sheet, from a grown-ups' corner behind a sum;
+  - a sticker book that rewards finishing. It was built to give a random sticker she hasn't got for each finished round, with no locks or counts; garden flowers earn them too;
+  - the rough edges in six games, Twin Paintings' memory mode and Snail Parade's track to 100;
+  - shared kit pieces (the demonstrating hand, her outfit, the page-hidden hooks), and the flaky and slow tests.
+  - Commits carry no credit to Claude.
