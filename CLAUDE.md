@@ -43,3 +43,6 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
 - **2026-12-09: more of her two favourites.** The owner said the Bakery and Dot to Dot are the ones she likes, and picked from a list:
   - Dot to Dot: 30 and 50 dots with harder pictures, ABC dots, and painting the picture afterwards. Not counting in steps;
   - the Bakery: cupcakes and cookies, birthday cakes with candles, an icing pen, and more customers and toppings.
+- **2026-12-11: six more painting shelves.** The owner asked for more pictures to paint, "be creative for kids". Six shelves of six, a level 1 to a level 6 each: Pets, Forest Friends, Safari, Bakery (after her favourite game), At the Fair and Things That Go.
+  - The level 1 and 2 pictures joined Dot to Dot's 10 and 20 by themselves. Thirteen were added to `DOTS_30` and eight to `DOTS_50`, after a look at their dots.
+  - The English names follow the app's US spelling (cotton candy, harbor). The pet shop's sign is a paw print, not a word.

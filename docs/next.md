@@ -1,6 +1,6 @@
 # What's still open
 
-This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit) and a third for her two favourites, Dot to Dot and the Bakery. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
+This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit) a third for her two favourites, Dot to Dot and the Bakery, and six more painting shelves. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
 
 ## Not yet tried on a real iPad
 
@@ -58,6 +58,11 @@ The research page offered these as later steps, and the games stop short of them
 
 ### By game
 
+- **Painting, the six shelves from 2026-12-11:**
+  - The little deer stands stiffly, like a table on four legs, and the waterhole's animals are small and blocky.
+  - The macaron pyramid on the tea-time cake stand looks a little like a burger.
+  - The six level 6 scenes have 532 to 588 sections, near the bottom of the level's 520 to 820.
+  - Macaron Tower at 10 dots makes a shape that's hard to read. It's fine at 20 and 30.
 - **Dot to Dot:**
   - At 50 dots some parts are fiddly: the whale's spout, the castle's windows and the snowman's arms. The dots there are close, and the ring guides her.
   - Most pictures at levels 3 to 6 make no dot to dot. The outline comes from the biggest patch that isn't background, which in a scene is a box. Picking a subject per picture would add more.
