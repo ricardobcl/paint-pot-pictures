@@ -450,12 +450,35 @@ const STAGES = {
     await tap('#game-teddy-clinic .tc-cure[data-cure="plaster"]');
     await sleep(1800);
   },
+  'cookie-peek': async () => {
+    // the tray of ten, three under the towel, and the cards to answer with
+    const key = (k) => `paintpots:v2:game:cookie-peek:${k}`, list = [3, 6, 2, 8, 5].map((hide) => ({ kind: 'peek', total: 10, hide, choices: [hide - 1, hide, hide + 1] }));
+    await open('cookie-peek', { saved: { [key('level')]: '5', [key('round')]: JSON.stringify({ level: 5, i: 0, tried: [], seen: 0, list }) } });
+    await until(`document.querySelector('#game-cookie-peek .play-stage').dataset.phase === 'ask'`);
+    await sleep(600);
+  },
+  'bakery-scales': async () => {
+    // three chocolate cookies and two pink ones on one pan, three of hers on the other: not level yet
+    const key = (k) => `paintpots:v2:game:bakery-scales:${k}`, tasks = [{ kind: 'level', load: ['choc', 'choc', 'choc', 'pink', 'pink'] }, { kind: 'level', load: ['cupcake'] },
+      { kind: 'level', load: ['choc', 'choc', 'pink'] }, { kind: 'level', load: ['cupcake', 'gold'] }];
+    await open('bakery-scales', { saved: { [key('level')]: '5', [key('round')]: JSON.stringify({ level: 5, i: 0, st: { right: 3 }, facts: [], tasks }) } });
+    await until(`document.querySelector('#game-bakery-scales .play-stage').dataset.phase === 'play'`);
+    await sleep(1800);
+  },
+  'tiered-cake': async () => {
+    // five layers: three on the stand, the two smallest still on the shelf
+    const key = (k) => `paintpots:v2:game:tiered-cake:${k}`, stack = (order) => ({ kind: 'stack', n: 5, order, colors: [0, 1, 2, 3, 4] });
+    const line = { kind: 'line', n: 4, order: [2, 0, 3, 1], looks: [{ me: true }, { dress: 'tutu', dc: 3, hc: 2, sc: 1 }, { dress: 'stars', dc: 8, hc: 0, sc: 4 }, { dress: 'puffy', dc: 5, hc: 7, sc: 2 }] };
+    await open('tiered-cake', { saved: { [key('level')]: '5', [key('round')]: JSON.stringify({ level: 5, i: 0, k: 3, tasks: [stack([4, 1, 3, 0, 2]), line, stack([2, 0, 4, 1, 3])] }) } });
+    await until(`document.querySelector('#game-tiered-cake .play-stage').dataset.phase === 'play'`);
+    await sleep(1500);
+  },
 };
 const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
-  'snail-parade', 'paint-my-name', 'first-sound', 'where-kitten', 'feelings-friends', 'peekaboo-farm',
-  'windowsill-garden', 'sticker-book'];
+  'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
+  'feelings-friends', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
