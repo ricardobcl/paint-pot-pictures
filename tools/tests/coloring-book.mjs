@@ -132,6 +132,12 @@ export default {
       await tool(b, 'eraser');
       await stroke(b, [[heart.x - 10, heart.y + 10], [heart.x + 10, heart.y + 10]]);
       b.check('the eraser rubs the color out, back to the paper', paper(await px(b, heart.x, heart.y + 10)) && near(await px(b, heart.x, heart.y - 10), RED, 12));
+      // a tap at 4 with the rainbow fills the shape with all its colors, corner to corner (the fill style keeps its size)
+      await level(b, 4);
+      await tool(b, 'rainbow');
+      await tapSheet(b, heart.x, heart.y);
+      const [bx0, by0, bx1, by1] = heart.box, lobe = await px(b, bx0 + (bx1 - bx0) * 0.25, by0 + (by1 - by0) * 0.35), tip = await px(b, heart.x, by0 + (by1 - by0) * 0.8);
+      b.check('a rainbow tap at 4 fills the shape with the rainbow across it', !paper(lobe) && !paper(tip) && lobe.some((v, i) => Math.abs(v - tip[i]) > 60), `${lobe} and ${tip}`);
       await b.ev(`location.hash = ''`);
     },
   },

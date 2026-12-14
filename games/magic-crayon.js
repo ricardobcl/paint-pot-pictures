@@ -346,8 +346,7 @@ function afterStroke() {
   status();
   if (now.length && left() === 0) finale();
 }
-// A shape filled in its own color, with the crayon, all over. (In its own color rather than with pad.colorImage: the
-// kit fills a shape in its grid's units, which would scale the picture's colors too.)
+// A shape filled in its own color, with the crayon, all over.
 function fillArea(a) {
   const pad = G.pad, A = G.areas, was = [pad.tool, pad.color, pad.colorImage];
   G.filling = true;
