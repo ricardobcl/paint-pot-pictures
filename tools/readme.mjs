@@ -203,6 +203,37 @@ const STAGES = {
     for (let i = 0; i < 60 && (await ev(`+document.querySelector('#pots [aria-checked="true"]').dataset.t`)) <= 7; i++) { await ev(PAINT_SOME(40)); await sleep(150); }
     await sleep(1200);
   },
+  // the cat half colored, as a child would, with a different tool for each part
+  'coloring-book': async () => {
+    const S = '#game-coloring-book', key = (k) => `paintpots:v2:game:coloring-book:${k}`;
+    await open('coloring-book/cat', { saved: { [key('level')]: '5', [key('taught')]: 'true' } });
+    await until(`document.querySelector('${S} .play-stage').dataset.state === 'color'`, 30000);
+    // each area: [x, y] well inside it, its share of the sheet, the sides it touches, its paint, and its box
+    const areas = JSON.parse(await ev(`document.querySelector('${S} .play-stage').dataset.areas`));
+    const r = await ev(`(() => { const b = document.querySelector('${S} .cpad').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width }; })()`);
+    const pt = (x, y) => [r.x + (x * r.w) / 100, r.y + (y * r.w) / 100];
+    const find = (paint, f = () => true) => areas.filter((a) => a[4] === paint && f(a)).sort((p, q) => q[2] - p[2]);
+    const scribble = async (a, rows, part = 1) => {
+      const [x, y, , , , x0, y0, x1, y1] = a, pts = [pt(x, y)];
+      for (let i = 0; i <= rows * part; i++) { const yy = y0 + ((y1 - y0) * (i + 0.5)) / (rows + 1); pts.push(pt(i % 2 ? x1 - 1 : x0 + 1, yy)); }
+      await swipe(pts, 3);
+    };
+    const use = async (tool, color) => { await tap(`${S} .pc-tool[data-tool="${tool}"]`); await tap(`${S} .pc-swatch[data-color="${color}"]`); };
+    await use('crayon', '#FF7FB6');
+    for (const ear of find('#FF8FA8', (a) => a[1] < 40)) await scribble(ear, 6);
+    await use('crayon', '#FF8A1F');
+    await scribble(find('#F6A23F', (a) => a[1] < 70)[0], 16);
+    await use('fill', '#8BD346');
+    for (const eye of find('#7ACC5A')) await tap({ x: pt(eye[0], eye[1])[0], y: pt(eye[0], eye[1])[1] });
+    await use('brush', '#5BC4F1');
+    await scribble(find('#4BA6E6')[0], 4);
+    await use('glitter', '#FFD21F');
+    const bell = find('#FFD447')[0];
+    await scribble(bell, 3);
+    await use('marker', '#FF8A1F');
+    await scribble(find('#F6A23F', (a) => a[1] > 80)[0], 8, 0.6);
+    await sleep(900);
+  },
   stickers: async () => {
     await open('stickers');
     await until(`document.querySelectorAll('.tray-sticker').length > 30`);
@@ -522,7 +553,7 @@ const STAGES = {
     await sleep(1500);
   },
 };
-const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
+const GAME_IDS = ['paint', 'coloring-book', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
   'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',

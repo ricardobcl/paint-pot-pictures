@@ -118,8 +118,29 @@ Things to know:
 | `DU`, `drawDressInto(canvas, pick, crop, w, h)`, `dressPick()`, `dressDefault()` | The dress-up princess. `DU.box` is her size. `dressPick()` is her outfit, valid from the start: the one on in Dress Up, else the one she saved there, checked. It's a copy, so a game may change it (Bead Patterns takes her crown off under a bead crown). `dressDefault()` is the first outfit. |
 | `ART_DATA.games['<id>']` | The game's own art from `tools/gen/game_<id>.py`: a list of `Art` objects, drawn with `drawArt`. |
 | `ICON`, `STAR`, `$`, `REDUCED`, `shuffle(list)`, `go(address)` | Icons (`back`, `arrow`, `reset`, `check`, `close`, `plus`, `minus`, `flip`, `trash`, `sparkle`, …), the star, `querySelector`, reduced motion, shuffling, going to an address. |
+| `colorPad({ w, h, paper })` | The coloring kit's sheet to color on, for the painting games: `w` x `h` sheet units (100 x 100 for a picture), on white paper or a canvas. Put `pad.el` in the stage and place it with `pad.place(x, y, width)`; its drawing keeps the size it had then, so turning the iPad only scales it. She draws with `pad.tool` (a `PENCILS` id), `pad.color` and `pad.size` (times the tool's width). The help: `pad.areas = pictureAreas(p)` and `pad.keepIn = 'area'` keep each stroke inside the area where it began; `pad.tapFills` makes a quick tap fill the area under it (the paint pot always does); `pad.mirror` draws each stroke again, mirrored left to right; `pad.stencil = { path, out }` lets color land only inside a Path2D in sheet units (or only outside); `pad.colorImage`, a canvas of the sheet, colors with its colors instead. `pad.onLines(c, w, h)` draws what goes over the coloring (a picture's outlines); `pad.onStart` and `pad.onStroke({ tool, area, fill })` say when she starts and finishes. `pad.undo()`, `pad.canUndo`, `pad.clear()`, `pad.load(image)`, `pad.snapshot(max)`, `pad.coverage()` (`{ all, areas }`: how much is colored), `pad.cancel()` (ends a stroke, keeping it), `pad.lost()` (the iPad dropped its pixels while away), `pad.enabled` and `pad.free()`. `pad.begin(x, y)`, `pad.to(x, y)`, `pad.end()` and `pad.fillAt(x, y)` draw in sheet units, to show her how. |
+| `PENCILS`, `addPencil(id, tool)`, `PALETTE`, `paletteName(color)`, `pencilCase({ tools, colors, tool, color, pick })` | The pencil case. The tools: `crayon` (grainy wax, the paper showing through, filling in when gone over again), `pencil` (thin, grainy, a little see-through), `marker` (a felt-tip: smooth and see-through, darker where strokes cross), `brush` (watercolor, pooling darker at the edge), `glitter`, `rainbow` (its color changes along the stroke), `fill` (the paint pot: a tap fills an area) and `eraser`. Each is `{ w, grain, alpha, op, speed, split, paint(c, job), after(c, job), name }`: see them in `index.html` to add one of a game's own, such as chalk. `PALETTE` is 16 colors `{ c, name }`, with three skin tones, white, grey and black. `pencilCase` makes picture buttons, 56 px: `.tools`, each tool drawn as itself in the chosen color, and `.colors`, a grid of `var(--pc-cols)` columns; `pick({ tool, color, by })` runs on a tap, and `set(tool, color)` chooses. |
+| `pictureAreas(p)`, `pageThumb(canvas, p, drawing)` | A held picture as a coloring page. Its areas are the patches of one paint (its sections joined across the thin cuts): `path[a]` (a Path2D in the cut's units, `L` across, filled `'evenodd'`), `color[a]` (its own paint), `size[a]`, `box[a]`, `mid[a]` (a point well inside, in sheet units), `edge[a]` (the sides of the sheet it touches: 2 or more is a background), `at(x, y)` (the area at a point in sheet units), `cells(G)`, `drawLines(c, S, lw)` (the outlines and details, never the thin cuts or numbers) and `paintAll(c, S)`. `pageThumb` draws a small page from `p.th` without holding the picture: `prepare(p)` cuts it, and `hurryWhenSeen(new Map([[card, p], …]))` cuts the ones on screen first. |
+| `keepDrawing(game, key, canvas or pad)`, `keptDrawing(game, key)`, `forgetDrawing(game, key)`, `loadDrawing(url)` | Keeping a drawing in the game's store: a webp (a jpeg on iPad Safari) at most 768 px across, as a data URL. One stays under 160,000 characters and all of them under 2.6 million, to leave room in the 5 MB the whole app shares; one that doesn't fit is kept smaller, and when the storage is full or blocked it's kept for this visit only and `keepDrawing` says false. It takes a few tens of ms: save after a pause, and in `hide()` and `away()`. `keptDrawing` gives a checked data URL or null; `loadDrawing(url)` a promise of the image, or null. |
 
 CSS variables to use: `--ink`, `--ink-soft`, `--card`, `--paper`, `--sun`, `--accent`, `--warn`, `--shadow`, `--gloss`, `--font-display` and `--font-body`. The page has light and dark themes, so use the variables rather than fixed colours for anything that isn't art. The classes `.btn`, `.btn.icon`, `.btn.primary`, `.size`, `.sizes` and `.done` are ready to use.
+
+With the coloring kit, a stroke kept inside the area where it begins:
+
+```js
+const pad = colorPad();                                // 100 x 100 sheet units
+el.stage.append(pad.el);
+hold(p).then(() => {
+  const A = pictureAreas(p);
+  pad.areas = A;
+  pad.keepIn = 'area';                                 // the lines are walls
+  pad.onLines = (c, S) => A.drawLines(c, S);           // the outlines, over her coloring
+  pad.place(20, 20, 600);                              // in the stage, 600 px across
+  pad.tool = 'crayon';
+  pad.color = PALETTE[0].c;
+  pad.begin(30, 40); pad.to(60, 42); pad.to(32, 50); pad.end();   // or she draws it with a finger
+});
+```
 
 ## The tile
 
