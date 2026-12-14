@@ -138,9 +138,11 @@ const TESTS = {
       await b.reload();
       await at(hash, screen, 'reloaded');
     }
-    for (let i = want.length - 2; i >= 0; i--) { await b.ev('history.back()'); await at(...want[i], 'going back'); }
-    for (let i = 1; i < want.length; i++) { await b.ev('history.forward()'); await at(...want[i], 'going forward'); }
-    b.check(`${want.length} addresses, each reloaded, then back and forward through them all`, !bad.length, bad.join('; '));
+    // Chrome keeps only the last 50 pages of history, so back and forward go through the last 45 at most.
+    const first = Math.max(0, want.length - 45);
+    for (let i = want.length - 2; i >= first; i--) { await b.ev('history.back()'); await at(...want[i], 'going back'); }
+    for (let i = first + 1; i < want.length; i++) { await b.ev('history.forward()'); await at(...want[i], 'going forward'); }
+    b.check(`${want.length} addresses, each reloaded, then back and forward through the last ${want.length - first}`, !bad.length, bad.join('; '));
   },
   // Saved data that is broken or the wrong shape, key by key, and a device that can't store anything (private mode)
   // or is full: every game still opens and plays, without errors, and keeps what the child did while it's open.
