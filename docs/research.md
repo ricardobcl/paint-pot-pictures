@@ -113,21 +113,22 @@ What the hub does as a result:
 
 ## The games, and why each one fits
 
-Each game below gives what it practises, why it suits about age 5, and how its levels grow from about 4 to 6 and up.
+Each game below gives what it practises, why it suits about age 5, and how its levels grow from about 4 to 6 and up. They're grouped as the games screen's eight shelves are.
 
-### Paint and make
+### Painting and coloring
 
 **Paint (color by number).** Practises matching numbers to colours, fine motor control (tapping, pinching to zoom on the bigger pictures), and sustained attention on a goal she chose.
 - Why it fits: the numbers 1 to 10 become familiar by use, and finishing a picture over several sittings teaches persistence without pressure.
 - Levels: six levels, from 30 big sections in 5 colours to 800 tiny ones, plus themed shelves.
 - Help: tapping the chosen pot again shows where its sections are, and a near miss still counts.
 
-**Stickers.** Open-ended pretend play and storytelling in six scenes, with placing, sizing and turning things in space.
-- Why it fits: pretend play is how children of this age practise language and planning [29].
-- Levels: none. It is deliberately free.
-
-**Dress Up.** Choosing and combining colours and styles, and expressing herself.
-- Why it fits: choices are pictures, not words, and every combination looks right, so nothing is "wrong".
+**Coloring Book.** The app's pictures as line art, to color freely with a crayon, a colored pencil, a felt-tip, a paintbrush, a glitter pen, a rainbow crayon and a paint pot. Practises fine motor control, choosing colors, and finishing what she started.
+- Why it fits: the owner asked for coloring "with different pencils, assisted or semi-assisted", with no numbers or letters. Keeping a crayon inside a shape is fine motor control that is still growing at 5 [12], so the help shrinks as she grows, as in guided play [27]. Any color anywhere is right.
+- Levels:
+  - 4: the color stays inside the shape where the stroke began, a tap fills a shape, and the tools are fat.
+  - 5: the color still stays inside, only the paint pot fills, and the tools are thinner.
+  - 6+: the color goes over the lines, as on paper, with thin tools.
+- The 99 pages are the level 1 to 3 pictures, simplest first, and her coloring of each is kept. A "finished" button comes once she has colored a fair share of the picture, and a page earns a sticker the first time it's finished.
 
 **Mix-a-Color.** Pouring drops of red, yellow, blue and white (and later black) into a bowl and stirring, to reach the colour a picture needs, with a paint-like mixing model.
 - Why it fits: cause and effect, predicting, and adjusting amounts, inside her favourite game. A close enough match counts.
@@ -136,12 +137,14 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 5: lighter shades with white.
   - 6+: brown, olive, pink, grey and dark green. The pots start closed, and she picks the ones she'll need before pouring.
 
-**Paint Pot Band.** Loop-based music: paint pots become instruments, coloured slots make a pattern that loops, and song cards show a tune as colours.
-- Why it fits: rhythm and sequencing link symbols to actions, as in loop apps such as Loopimal [30]. Everything is on a five-note scale so it always sounds good, which answers the "one grating song" complaint.
-- Levels:
-  - 4: two instruments and a 4-step loop.
-  - 5: four instruments and 8 steps.
-  - 6+: five instruments, copying songs from cards of coloured dots, and copying a rhythm the band plays.
+### Make and pretend
+
+**Stickers.** Open-ended pretend play and storytelling in six scenes, with placing, sizing and turning things in space.
+- Why it fits: pretend play is how children of this age practise language and planning [29].
+- Levels: none. It is deliberately free.
+
+**Dress Up.** Choosing and combining colours and styles, and expressing herself.
+- Why it fits: choices are pictures, not words, and every combination looks right, so nothing is "wrong".
 
 **Bakery.** A pretend-play bakery of cakes, cupcakes and cookies. Free decorating, with an icing pen to draw on top, and an orders mode where customers show a picture of what they want in a thought bubble, and pay in coins. Some are having a birthday: their cake needs a candle for each year, and she blows them out after everyone sings.
 - Why it fits: pretend play with rules builds self-control and planning [29]. Picture requests are what made children's engagement in Jinja's Garden jump [15]. Customers are never impatient, because made-up time pressure is a manipulative pattern [21].
@@ -156,6 +159,21 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 4: one picture.
   - 5: three: first, then, the end.
   - 6+: start, problem and solution, with picture prompts, and the order puzzle.
+
+**Paint Pot Band.** Loop-based music: paint pots become instruments, coloured slots make a pattern that loops, and song cards show a tune as colours.
+- Why it fits: rhythm and sequencing link symbols to actions, as in loop apps such as Loopimal [30]. Everything is on a five-note scale so it always sounds good, which answers the "one grating song" complaint.
+- Levels:
+  - 4: two instruments and a 4-step loop.
+  - 5: four instruments and 8 steps.
+  - 6+: five instruments, copying songs from cards of coloured dots, and copying a rhythm the band plays.
+
+**Teddy Clinic.** Toys and pets come to the clinic one at a time, each showing what's wrong in a thought bubble: a sore paw, a sneeze, the shivers. She gives the cure from the shelf, tapped or dragged onto the patient, and the patient goes home happy. Practises pretend play with rules, matching, counting and taking turns.
+- Why it fits: Harvard's example of pretend play with rules, which builds self-control and planning, is a doctor's office [29]. A real teddy-bear hospital lowered preschoolers' anxiety about doctors, in 131 children, though not in a randomised trial [48]. The patients ask as the Bakery's customers do, in thought bubbles, which is what made children's engagement in Jinja's Garden jump [15].
+- Levels:
+  - 4: one thing wrong with each patient, and five cures on the shelf.
+  - 5: two things wrong, eight cures, and medicine given a spoon at a time, 1 to 3 spoons, counted aloud.
+  - 6+: all ten cures, 2 to 5 spoons shown as a number, and a waiting room where the patients are called in turn, by their tickets.
+- Nothing hurts here: no needles, no blood, nobody gets worse and nobody minds waiting. A wrong cure gets a little shake of the head, and after two the right one glows.
 
 ### Puzzles and looking
 
@@ -200,6 +218,14 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 5: dead ends and a key with its gate.
   - 6+: errands to run in order.
 
+**Castle Builder.** Toy blocks dragged from a tray copy the castle on a picture card. They snap to a grid and rest on what's below, so nothing topples. When the castle matches, the princess walks in at the door and waves from the top. Practises copying a model, and building shapes from smaller shapes.
+- Why it fits: block building at 3 goes with early math [5], and in 358 children, how accurately they copied LEGO models went with their math scores [47]. Both findings are correlational. Building shapes from smaller ones is a kindergarten goal [55]. Toca Blocks was faulted for having no instructions and no stopping point [62]: here the card is the goal, and the princess moving in is the end.
+- Levels:
+  - 4: three to five blocks, with dashed outlines on the ground to fill, and only the blocks she needs in the tray. A wrong block goes back to the tray.
+  - 5: five to eight blocks, copied from the card, from all eight kinds.
+  - 6+: the card shows the castle upside down in the lake, to build the right way up; or only how tall its towers are, with a star at the top, so she picks plain blocks that make that height.
+- The card lights up each block she has matched. After a quiet spell, a hand shows the next block going in, or a wrong one coming off.
+
 ### Thinking games
 
 **Echo Bells (copy the tune).** Bells play a tune, and she plays it back.
@@ -240,6 +266,22 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 6+: two drops that mix in the pot, and a bell that lets the second tap pour.
   - A sandbox, with all the parts, for free play.
 
+**Icing Pipes.** Pipe pieces lie on a baking tray, and a tap turns one a quarter turn. Icing creeps from the piping bag through every piece joined to it, and ices the cupcake when it gets there. Practises turning shapes in the mind, and planning.
+- Why it fits: turning shapes in the mind leaps between 3 and 5. On a turn-it-in-your-head puzzle, 10% of 3-year-olds but 95% of 5-year-olds did better than chance [44]. Of the ideas researched in December 2026, this one had the strongest evidence for her age. Reviewers dislike locked levels in puzzle apps [63], so nothing here is locked.
+- Levels:
+  - 4: a row of three or four straight pieces.
+  - 5: corners, on a 4 × 4 tray.
+  - 6+: two bags of different icing for two cupcakes on a 5 × 5 tray, a bridge where their pipes cross, and a few spare pieces. Hearts and stars mark which icing is which, for a colour-blind child.
+- Every puzzle is made from its number, as Hedge Maze's mazes are, so they never run out and always have a way through. After a quiet spell, a hint shows the way.
+
+**Cupcake Grid.** A picture sudoku: she tops the cupcakes on a tray so that no row and no column has two the same. Practises logic, and rows and columns.
+- Why it fits: Harvard lists logic games at 5 to 7 [31]. No study of picture sudoku at 5 turned up, so the evidence is weak. A logic puzzle won a TOMMI children's software award in 2025 [61], though with move limits, which the hub doesn't copy.
+- Levels:
+  - 4: a 3 × 3 tray, with one cupcake to top in each row.
+  - 5: a 4 × 4 tray, with six or seven to top.
+  - 6+: 4 × 4, with two things at once: the topping, and the color of the paper case. The cases are patterned, for a colour-blind child.
+- Every empty cupcake can be worked out from the ones already topped, so a wrong topping always has a clash to show: it slides back, and the one it clashes with wiggles in its glowing row or column. Rounds are short, so it doesn't feel like a worksheet.
+
 ### Numbers and letters
 
 **Tea Party Count.** Set the table for the princess's guests, and count and share cakes.
@@ -249,12 +291,35 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 5: up to 10, and "which has more".
   - 6+: up to 20, adding and sharing.
 
+**Cookie Peek.** Cookies sit on a baking tray in rows of five, and a tea towel falls over some of them: how many are hiding? She answers by tapping a card of cookies, with its numeral beside them. Practises the parts of numbers to 10, and the partner that makes 10.
+- Why it fits: splitting numbers to 10 into two parts, and finding the number that makes 10 with another, are kindergarten goals [54]. Seeing a number as a whole made of parts is the idea behind both [58]. Tea Party Count counts and adds, but never asks what's missing.
+- Levels:
+  - 4: one row of 3 to 5 cookies, with a sign showing how many there are in all.
+  - 5: the tray of ten, two rows of five.
+  - 6+: the tray of ten, filling the tray up to ten, and two plates that must match.
+- She may lift the towel to peek whenever she likes. A wrong card lifts it for her and counts what's under it, and she chooses again.
+
 **Snail Parade (a board game for two).** A straight number track with a big die, played together on one iPad.
 - Why it fits: straight-line number board games measurably improved preschoolers' number sense [8], and taking turns is a milestone at 5 [6]. It's cooperative: everyone reaches the party, so nobody loses. Alone, she plays with a friendly snail that takes its own turns.
 - Levels:
   - 4: 1 to 10, with a die of 1 to 3.
   - 5: 1 to 20, and she taps each hop herself.
   - 6+: 1 to 100 on a hundred board, read like the hundred chart at school, two dice added up, and she picks which snail goes. It's played in two rounds, with a picnic at 50.
+
+**Bakery Scales.** A pan balance on the bakery counter, its two pans in fixed places. Practises comparing weights, and equal amounts.
+- Why it fits: Portugal's preschool guidelines describe just this: guessing which is heavier by feel, checking on a pan balance, and weighing the flour for a cake [42, pp. 85 and 94]. Comparing weights is a kindergarten goal [53]. In a small study, most 4- and 5-year-olds used no consistent rule on a balance [56], so the pans never move along the beam, and the beam always moves where she can see it.
+- Levels:
+  - 4: guess which of two treats is heavier, put both on the pans, and watch the scale tip.
+  - 5: make the scale level with cookies from a plate, counted aloud: "Three and two weigh the same as five!"
+  - 6+: a cake weighs four cookies; then a cake and some cookies; then recipe cards: the card's cookies on one pan, and scoops of flour poured on the other until it's level, then sugar. They are equations without symbols.
+- A wrong guess is just "let's see". What she finds out, such as "a cupcake weighs two cookies", is pinned up as a picture card.
+
+**Tiered Cake.** Cake layers wait on the bakery's shelves, jumbled, and she stacks them on the stand, the biggest at the bottom. Then the princess and her friends line up for a photo, the tallest first. Practises ordering by size, and measuring.
+- Why it fits: ordering by size is in Clements and Sarama's preschool sequence [57], and Portugal's guidelines ask for it, with measuring by a cup or a shoe [42, p. 85]. On touch screens, 5-year-olds ordered five sizes only by trial and error, while 7-year-olds did it straight away [45]. So she gets feedback with every move: a layer out of order lands, wobbles gently and slides back to its shelf, and after two misses the right one glows.
+- Levels:
+  - 4: three layers and three princesses.
+  - 5: five layers and four princesses.
+  - 6+: seven layers and five princesses; then the middle-sized layer among three, a forgotten layer to slot into a finished cake, and the party table to measure in cookies.
 
 **Paint My Name.** Trace the letters of her name, and later her family's names, with a paint brush.
 - Why it fits: writing some letters of her name is a milestone at 5 [6], and her name's first letter is the one she knows best [11]. Names are typed by a parent behind a grown-up gate. Tracing is forgiving, and the letter shapes follow the simple print taught in schools.
@@ -266,6 +331,74 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 **Sound Hunt.** Clapping syllables, finding rhymes, and finding the picture whose word starts like a spoken word, in English or Portuguese.
 - Why it fits: sound awareness grows from syllables to rhymes to single sounds, and rhymes come at about 5 [10].
 - The iPad's voice says whole words well but not isolated sounds, so the game always plays whole words.
+
+**Where's the Kitten?** A card shows where the kitten goes, in a little picture, and the voice says it: "under the table". She drags the kitten there. Practises position words in both languages, and seeing from someone else's side.
+- Why it fits: position words are a kindergarten goal [55], and in Portugal's guidelines [42, pp. 82 to 84]. Children who heard and used more spatial words did better on spatial tests at 4½, though the words were mostly about shape and size, and the finding is correlational [60]. The words come in English and in Portuguese: debaixo, atrás, à frente, ao lado, entre.
+- Levels:
+  - 4: in, on and under, with a see-through kitten where it goes.
+  - 5: behind, in front of, next to and between.
+  - 6+: hide the kitten where the princess, at the back of the room, can't see it. Then the room turns round, to look from her side.
+- A kitten put in the wrong place sits a moment and hops back; after two misses, a hand shows where. With the sound off, the card's little picture carries what the voice would say.
+
+### Feelings and the world
+
+**Feelings Friends.** Something happens to a friend in a little scene: an ice cream falls, a present arrives, thunder rumbles. The friend's face is left blank. She picks the face that shows how the friend feels, then one of three pictures of what would help, and the friend cheers up. Practises recognising feelings and their causes, and empathy.
+- Why it fits: nothing else in the hub is about feelings. Children tell happy from not happy first, then sad from angry, and scared is hardest; from 4, they give causes for feelings much as adults do [43]. Knowing about feelings goes with later social and school success, though that's correlational [43]. Portugal's guidelines ask for recognising other people's feelings [42, p. 39].
+- Levels:
+  - 4: happy or sad.
+  - 5: angry and scared too.
+  - 6+: two friends who wanted different things, such as snow and sunshine, feel differently about the same thing. Thought bubbles show what each wanted.
+- Every face that fairly fits is accepted, and every way to help is right, so nothing moralises. A calm corner has a balloon that slowly swells and shrinks, 5 s in and 5 s out, to breathe along with, as in Breathe, Think, Do with Sesame [64]. A review of mindfulness with young children found mixed effects [67], so the calm corner is a nice extra, not a cure.
+
+**Weather Wardrobe.** The window shows the weather. She dresses the princess from her wardrobe, and out the door she goes, for a walk where the weather really happens: rain bounces off the umbrella, and rain boots splash in a puddle. Practises weather and seasons, and thinking ahead.
+- Why it fits: Portugal's guidelines cover the weather, the seasons and falling leaves [42, pp. 93 and 94]. A picture-only dress-for-the-weather app was praised as "fully accessible to kids of any age, ability, or language" [65], and a weather app with no goal was faulted for it [66].
+- Levels:
+  - 4: one weather, and two things to put on.
+  - 5: hot or cold, read from a thermometer and the season's tree, and three things to put on: a sunny winter day still needs a winter hat.
+  - 6+: a day card, such as rain and then sun, and a bag: two things to wear now, and two to pack for later. The weather changes halfway through the walk.
+- Clothes that don't suit the weather give a funny, harmless result, such as a sun hat blown away, and she comes home to change. It's never a fail. There's no live weather, since nothing leaves the iPad.
+
+**Little Lab.** Things from her world go into a tub of water: does each one float, or sink? Practises predicting, and early science.
+- Why it fits: Portugal's guidelines name predicting what floats [42, p. 94]. Children of 4 to 7 judge by weight and size rather than by what a thing is made of; grouping things by material helped a little, though the gain didn't carry over to new things [49]. So every thing does what the real one does: an apple floats, a coin sinks, a big log floats.
+- Levels:
+  - 4: drop four things in and watch, then sort them onto the floats tray and the sinks tray.
+  - 5: guess first, with six things in boxes by what they're made of, such as wood and metal.
+  - 6+: tricky things: a big log or a beach ball floats, a little coin or a marble sinks, an orange floats but a peeled one sinks. Then a ball of clay sinks, and squashed into a boat it floats and carries cupcakes, until the fifth sinks it.
+- A wrong guess is a "Surprise!", never a miss.
+
+### Play together
+
+**Domino Train.** Two players take turns laying dominoes end to end, each matching the end of the track, until the track reaches the station and the train rides all the way there. Alone, she plays with a friendly teddy who takes its own turns. Practises seeing small numbers at a glance, and taking turns.
+- Why it fits: seeing small amounts at a glance goes with later arithmetic, though the finding is correlational and the experiments are thin [59]. Flash cards for it need brief displays, which is a timer; dominoes keep the dots in sight. In 70 children of 4 and 5, cooperative games raised cooperation and lowered aggression [46]. Harvard suggests board games at 5 to 7 [31], and taking turns is a milestone at 5 [6].
+- Levels:
+  - 4: colors, and 0 to 3 dots.
+  - 5: the usual dot patterns up to 6, with some halves shown as numbers.
+  - 6+: rounds take turns between ends that make 6 together, on frames of six dots, and big numbers of dots, 5 to 9 on a ten frame, seen as five and some more.
+- Nobody wins: the train always arrives. A hand with nothing that fits gets a domino that does from the train's driver, so there's never a dead end.
+
+**Picture Lotto.** One to four boards round the iPad, each facing out from its own edge, and a pile of cards in the middle. A tap turns over a card, the voice names it, and whoever has its match covers it. Practises matching, categories, and holding back the obvious answer.
+- Why it fits: matching suits even toddlers, so a younger visitor can play the easiest level. At 5, Harvard's "opposite lotto" practises holding back the obvious answer [29]. Snap is the classic card game at 5 to 7 [31], but it's about speed, which breaks the no-timer rule; here nothing happens until someone taps. The pile has one card for every square, so every board fills and nobody loses.
+- Levels:
+  - 4: the same picture.
+  - 5: one of the same kind: a kitten covers the animal, a banana the fruit.
+  - 6+: rounds take turns between opposites (day covers night) and names in the other language, said while the card is still face down. The names round needs a voice for the other language on the iPad; without one, it plays opposites.
+- Boards have six squares for one or two players, and four for three or four.
+
+**Freeze Statues.** A big friendly dancer dances to a song on the Band's instruments, and she dances too. The music stops at a moment nobody knows, and everyone freezes like a statue. Practises self-control, and moving together.
+- Why it fits: Harvard suggests freeze dancing with pose cards [29]. A classroom programme of movement games like this one raised math scores, though its gain in self-control fell short of significance [50]. The WHO advises at least 3 hours of activity a day at 3 and 4 [51]. It's made for the whole family.
+- Levels:
+  - 4: freeze any way she likes, while the dancer freezes in a funny pose.
+  - 5: a pose card pops up, and the dancer strikes its pose for her to copy.
+  - 6+: some cards ask for the opposite (arms up: arms down) and turn over to show it; others show two poses, one after the other.
+- Five songs: a bounce, a gallop, a waltz, a march and tiptoes. Six freezes make a round. Nothing judges her: there's no camera, no timer on screen and no score, and the music stopping at random is suspense, not a countdown. It needs the sound on; with it off, the dancer still dances and freezes, for a grown-up to play along.
+
+**Peekaboo Farm.** For a visitor of 2 or 3. The barn's doors, the henhouse, a gate, a haystack, a bush and the reeds by the pond each hide a farm animal, and a tap opens one. Practises naming animals and what they do.
+- Why it fits: at 3, children say what action is happening in a picture [52]. It's too simple for her at 5, and is there for a younger sibling or visitor, so the paint pot never offers it.
+- Levels, for ages 2 to 3 rather than 4 to 6:
+  - 1: who's hiding: the animal's sound and name.
+  - 2: what they're doing, shown and said: "The duck is splashing!"
+  - 3: find the one the voice and a thought bubble ask for. A wrong place just peeks open, and the animals swap hiding places after each one found.
+- Nothing can go wrong, and a tap on the sky, the sun or the grass does something too.
 
 ### Every day
 
@@ -305,9 +438,9 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 26. Joan Ganz Cooney Center and Sesame Workshop, best practices for touch apps: https://joanganzcooneycenter.org/?p=19607
 27. Penn Today, why guided play matters: https://penntoday.upenn.edu/news/penn-research-why-guided-play-matters-developing-minds
 28. Michigan Medicine on the AAP's media advice: https://www.michiganmedicine.org/childrens-health/aap-when-your-kids-should-and-shouldnt-use-digital-media
-29. Harvard Center on the Developing Child, executive function activities: https://developingchild.harvard.edu/resources/activities-guide-enhancing-and-practicing-executive-function-skills/
+29. Harvard Center on the Developing Child, executive function activities: https://developingchild.harvard.edu/resources/activities-guide-enhancing-and-practicing-executive-function-skills/ and its activities for 3- to 5-year-olds (pretend play with rules, freeze dancing, opposite lotto): https://developingchild.harvard.edu/wp-content/uploads/2024/10/Executive-Function-Activities-for-3-to-5-year-olds.pdf
 30. Common Sense Media on Loopimal: https://www.commonsensemedia.org/app-reviews/loopimal-by-yatatoy
-31. The same Harvard guide, card-memory and board games for ages 5 to 7 (see 29).
+31. The same Harvard guide, card-memory, board, card and logic games for ages 5 to 7 (see 29): https://developingchild.harvard.edu/wp-content/uploads/2024/10/Executive-Function-Activities-for-5-to-7-year-olds.pdf
 32. ScratchJr, about: https://sites.bc.edu/scratchjr/about/
 33. Common Sense Media on Code Karts: https://www.commonsensemedia.org/app-reviews/code-karts-pre-coding-logic
 34. Sesame Workshop, best practices for designing touch screen apps for preschoolers (2012): https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf
@@ -318,6 +451,32 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 39. Hiniker et al. 2016, symbols that young children understand: https://faculty.washington.edu/alexisr/HiddenSymbols.pdf
 40. Findlater and McGrenere 2004, static, adaptive and adaptable menus: https://www.cs.ubc.ca/labs/edapt/papers/findlater2004.pdf
 41. Kellogg Insight on Maimaran 2017, choice set size and children: https://insight.kellogg.northwestern.edu/article/choice-set-size-and-children
+42. OCEPE 2016, Portugal's curriculum guidelines for preschool education (*Orientações Curriculares para a Educação Pré-Escolar*), cited by page: https://dge.mec.pt/sites/default/files/Noticias_Imagens/ocepe_abril2016.pdf
+43. Denham 2005, social and emotional development in young children: https://denhamlab.gmu.edu/Publications%20PDFs/Denham%202005.pdf
+44. Frick, Hansen and Newcombe 2013, turning shapes in the mind at 3 to 5: https://sonar.ch/documents/305957/files/FrickHansenNewcombe_CogDev13pp.pdf
+45. McGonigle-Chalmers and Kusel 2019, ordering by size on a touch screen at 5 and 7: https://gwern.net/doc/psychology/cognitive-bias/2019-mcgoniglechalmers.pdf
+46. Bay-Hinitz et al. 1994, cooperative games and preschoolers' cooperation and aggression: https://doi.org/10.1901/jaba.1994.27-435
+47. University of Surrey, the BLOCS research summary (2022), copying LEGO models and math: https://surrey.ac.uk/sites/default/files/2022-09/BLOCS-research-summary-august-2022-highlights.pdf
+48. Mildenberger 2024, a teddy-bear hospital and children's anxiety about doctors: https://doi.org/10.1097/js9.0000000000001830
+49. The floating and sinking study (Frontiers in Psychology, 2020): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2020.531503/full
+50. The movement games study, 157 children (Frontiers in Psychology, 2019): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.02365/text
+51. World Health Organization 2019, physical activity, sitting and sleep under 5: https://www.who.int/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more
+52. CDC milestones at 3 years: https://www.cdc.gov/act-early/milestones/3-years.html
+53. Common Core, kindergarten measurement and data: https://www.thecorestandards.org/Math/Content/K/MD/
+54. Common Core, kindergarten operations and algebraic thinking: https://www.thecorestandards.org/Math/Content/K/OA/
+55. Common Core, kindergarten geometry: https://www.thecorestandards.org/Math/Content/K/G/
+56. The pan balance study, 20 children over Zoom (Frontiers in Psychology, 2021): https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2021.702524/full
+57. A commentary on Clements and Sarama's learning trajectories (their claim of big gains is their own): https://monographmatters.srcd.org/2019/11/12/commentary-clements-84-4/
+58. Part-whole thinking about numbers, a theoretical review: https://files.eric.ed.gov/fulltext/EJ1187399.pdf
+59. KQED MindShift on seeing amounts at a glance (subitizing): https://www.kqed.org/mindshift/65004/a-visual-way-of-learning-numbers-without-counting-gains-popularity
+60. University of Chicago, spatial words and spatial skills: https://news.uchicago.edu/story/learning-spatial-terms-improves-childrens-spatial-skills
+61. TOMMI children's software awards, the 2025 winners: https://tommi.kids/en/kindersoftwarepreis/gewinner/gewinner-2025/
+62. Common Sense Media on Toca Blocks: https://www.commonsensemedia.org/app-reviews/toca-blocks
+63. Common Sense Media on Winky Think: https://www.commonsensemedia.org/app-reviews/winky-think-logic-puzzles
+64. Common Sense Media on Breathe, Think, Do with Sesame: https://www.commonsensemedia.org/app-reviews/breathe-think-do-with-sesame
+65. Common Sense Media on iDress for Weather: https://www.commonsensemedia.org/app-reviews/idress-for-weather
+66. Common Sense Media on Weather by Tinybop: https://www.commonsensemedia.org/app-reviews/weather-by-tinybop
+67. Bockmann and Yu 2022, mindfulness for young children's self-regulation, a review: https://doi.org/10.1007/s10643-022-01333-2
 
 More reviews consulted:
 - Pok Pok Playroom: https://www.commonsensemedia.org/app-reviews/pok-pok-playroom
@@ -335,4 +494,6 @@ More reviews consulted:
 - Simple Machines: https://www.commonsensemedia.org/app-reviews/simple-machines-by-tinybop
 - Toontastic 3D: https://www.commonsensemedia.org/app-reviews/toontastic-3d
 - Moose Math: https://www.commonsensemedia.org/app-reviews/moose-math-by-duck-duck-moose
+- Daniel Tiger's Grr-ific Feelings: https://www.commonsensemedia.org/app-reviews/daniel-tigers-grr-ific-feelings
+- Toca Pet Doctor: https://www.commonsensemedia.org/app-reviews/toca-pet-doctor
 - Apple's guidelines for kids' apps: https://developer.apple.com/kids/

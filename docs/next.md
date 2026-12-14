@@ -1,6 +1,6 @@
 # What's still open
 
-This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit) a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
+This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit), a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Then, on 2026-12-14, came sixteen new games: fifteen of the ideas the owner marked on the review page, and Coloring Book, with the coloring kit that the painting games share. Two shelves are new, Feelings and the world, and Play together. The games screen now has eight shelves, each one row that she swipes sideways, and the grown-ups' corner lists every game with the day it was last played. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
 
 ## Not yet tried on a real iPad
 
@@ -14,7 +14,7 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 - **Twin Paintings' memory mode:**
   - whether she reads the big eye button as "I'm ready";
   - how long the study of each picture takes on the iPad. On a Mac it's about 80 ms at worst, once per picture.
-- **The shared demonstrating hand** that 14 games now use, and Snail Parade's hundred board on an iPad mini.
+- **The shared demonstrating hand** that most games now use, and Snail Parade's hundred board on an iPad mini.
 - **Dot to Dot's big sizes:**
   - whether 50-dot labels are readable at 17 px on an iPad mini in Atkinson Hyperlegible (the tests measure with the system font);
   - whether her finger can pick dots about 28 px apart;
@@ -24,6 +24,24 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - whether she taps the paint pot by herself, and whether she sees the thought bubble as something to tap;
   - how "Experimenta este: …" sounds with each game's Portuguese name, some of which are verbs ("Pintar", "Vestir");
   - whether the round arrow, low in the middle, sits too near the home-screen bar, and whether she reads it as "more below".
+- **The rows and the corner's list of games:**
+  - whether she swipes the rows sideways by herself, and reads the third of a tile at the edge as "more this way";
+  - whether a sideways swipe that starts on a tile ever opens the game by mistake;
+  - the grown-ups' list of every game: scrolling through it inside the corner, and its days in each language.
+- **The games of 2026-12-14,** game by game:
+  - **Coloring Book:** whether strokes keep up at 60 frames a second (four canvases of about 1560 px, about 40 MB); an Apple Pencil's pressure; the scratching sounds' volume, and whether naming every color she taps gets tiresome; the size of the kept pages, which are JPEGs, since Safari can't make webp; pages coming back after the iPad was put away; the 56 px tools sideways.
+  - **Teddy Clinic:** dragging a cure from its 124 px shelf button onto the patient, with 25% of slack round the patient; "Atchim", "Cof, cof" and "Brr" in the Portuguese voice.
+  - **Castle Builder:** whether her finger hides the block she holds (it rides just above the fingertip), whether the landing outline at 40% is clear enough, and the princess's walk in, about 2 s before she waves.
+  - **Icing Pipes:** the turning clicks and the bubbling; the sentence about two icings in Portuguese.
+  - **Cupcake Grid:** "Já há uma cereja nesta fila!" in the voice; whether she finds tapping a topping, then a cupcake, by herself.
+  - **Cookie Peek, Bakery Scales and Tiered Cake:** the voice's pace counting aloud; the beam's creak on every cookie, which may be too much, and the wobble, giggle and camera-click sounds; dragging layers and princesses with a finger (the smallest princess at 6+ is about 130 px tall); the scales' tap target, the whole plate.
+  - **Where's the Kitten?:** the Portuguese position words ("à frente da caixa", "entre a caixa e o cesto"); whether the room turning round reads as the princess's side; the kitten's size upright on an iPad mini.
+  - **Feelings Friends:** whether the "?" face and the four tinted face buttons read at a glance, and whether "scared" looks frightening; the thunder's loudness; the calm corner's pace, 10 s a breath.
+  - **Weather Wardrobe and Little Lab:** the new sounds (a splash, "brrr", "phew", a gust, a squish, a glug) and the voice lines in Portuguese, with these words to check: galochas, gorro, luvas, impermeável, papagaio de papel, mochila, plasticina, queques, berlinde; whether she reads the trays' pictures (a ball on the waves, a stone on the bottom) as floats and sinks; whether small things are easy to drag (a coin or a marble is about 60 px, with 36 px of near-miss reach); how smooth the full-screen walk is; the window's weather, drawn about 22 times a second while she dresses, and the battery.
+  - **Domino Train:** the whistle, the chuffs and the clack, and the ride, 2.6 to 6 s; "Pouca-terra, pouca-terra!" in the Portuguese voice; the hands' size on an iPad mini.
+  - **Picture Lotto:** whether the iPad has voices in both languages for the names round; the side boards with four players, about 120 px; several children tapping round an iPad lying flat.
+  - **Freeze Statues:** all of its sound: the five songs' tempo and balance, whether the gallop's shaker grates, and whether the music stops crisply; whether the dancer and the card read from 2 m away.
+  - **Peekaboo Farm:** the animals' voices, which are cartoon waves and may not sound like the animals, and their volume; the Portuguese sounds read by the voice ("Muuu!", "Oinc!", "Quá quá!", "Có-có!", "Mééé!", "Croac!", "Ão ão!"); how long the places stay open, about 4 s at level 1 and 5 s at 2.
 - **Worth a listen, if the first try didn't cover them:**
   - whether a Portuguese (Portugal) voice is installed, and how lone letter names such as "á" sound;
   - Tea Party Count's counting pace, which assumes about 0.6 s per spoken number;
@@ -31,28 +49,24 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 
 ## Decisions waiting
 
-- **Two more ways to find games,** on the review page of 2026-12-14 (https://claude.ai/artifact/Lci3EermmbRu8dUGLxgGrg): shelves as rows that swipe sideways, and a list in the grown-ups' corner of the games she has tried, where a grown-up can pick the paint pot's next idea.
-
+- **"Cupcake" or "queque" in Portuguese:** the Bakery, Bakery Scales and Feelings Friends say "cupcake", while Icing Pipes, Cupcake Grid (*Grelha de Queques*) and Little Lab say "queque". Pick one.
 - **Fonts in the tests:** the tests can't load Grandstander from Google Fonts, so they use Chalkboard SE. The exact fix is to commit Grandstander's woff2 files (weights 600 and 800, OFL licence) and have the runner serve them. `snail-bar` could then drop its 10 px allowance for the font difference.
 - **The garden's gift:** a flower given to the bunny earns a sticker, as a flower picked into the vase does, since it also goes into her pressed-flower book. Removing that is one line: the `earned()` call in `tapBunny()`.
 - **What the book gives:** its 40 stickers are the same ones the Stickers game gives freely. The book doesn't gate them.
 
-## New game types, researched on 2026-12-14
-
-Seventeen kinds of game the hub doesn't have, each with its sources and levels on the review page, https://claude.ai/artifact/Lci3EermmbRu8dUGLxgGrg: Mirror Magic (symmetry), Bakery Scales (a pan balance), Feelings Friends, Weather Wardrobe, Magic Easel and Draw-Along (a blank page), Teddy Clinic, Little Lab (float or sink), Tiered Cake (ordering by size), Icing Pipes (turning tiles), Domino Train (for two), Cookie Peek (missing parts of 10), Where's the Kitten? (position words), Picture Lotto, Cupcake Grid (a picture sudoku), Castle Builder, Freeze Statues (a movement game) and Peekaboo Farm (for 2- and 3-year-olds). Wait for the owner's marks before building any.
-
-Checked and folded into other games instead: daily routines as a card set for Story Stage's ordering puzzle, and lowercase letters as an abc mode in Dot to Dot.
-
 ## Ideas from the research not built yet
 
-The research page offered these as later steps, and the games stop short of them:
+The research pages offered these as later steps, and the games stop short of them:
 - **Twin Paintings:** a mirrored copy.
 - **Sticker Seek:** clues by sound ("rhymes with hat") and "what's missing".
 - **Echo Bells:** tunes played backwards, and tunes by sound only, with no lights.
 - **Shadow Shapes:**
   - finished figures becoming stickers (they go to the game's own gallery now);
-  - her own designs;
-  - blocks to match a blueprint.
+  - her own designs.
+- **Story Stage:** daily routines, as a set of cards for the ordering puzzle.
+- **Dot to Dot:** lowercase letters, as an abc mode.
+- **Castle Builder:** a card that shows the castle from behind, flipped left to right. The lake's card only flips it upside down.
+- **Little Lab:** magnets, or shadows, as a second bench. Portugal's guidelines name both, beside floating.
 - **Hedge Maze:** one-way bridges, and a map that hides after one look.
 - **Paint Drop:** fans, trampolines, seesaws and chain reactions.
 - **Sound Hunt:** changing one letter to make a new word (cat to hat).
@@ -67,6 +81,8 @@ The research page offered these as later steps, and the games stop short of them
 - The round arrow covers part of the tiles at the foot of the first screen, until she scrolls.
 - The paint pot's "Hello!" comes with its first idea after each start of the page, not once a day.
 - The tests can't hear the spoken idea, since every local run is silent.
+- Each row keeps where she swiped it only while the page lives. A reload, or the iPad closing the page, starts every row at the left again.
+- The corner's list of games is per device: a game played only on another iPad shows there as never opened.
 
 ### The sticker book and the grown-ups' corner
 
@@ -78,6 +94,97 @@ The research page offered these as later steps, and the games stop short of them
 
 ### By game
 
+- **Coloring Book:**
+  - A kept page comes back from a 768 px image, so it's a little softer than fresh strokes, and the crayon's grain blurs.
+  - Undo only reaches the strokes made since the page opened.
+  - There's no zoom, for the small shapes on level 3 pages.
+  - The book is one long grid of 99 pages, with no shelves.
+- **The coloring kit:**
+  - Without areas, on a blank sheet, the paint pot tints the whole sheet like colored paper. There's no flood fill bounded by her own lines yet.
+  - A long felt-tip or brush stroke is drawn in parts of 160 samples, so a join could show faintly in the watercolor.
+  - Glitter specks right at the fingertip change as the stroke grows.
+- **Teddy Clinic:**
+  - Each problem has exactly one cure.
+  - The close-ups in the thought bubble are crops of the patient, so a crop sometimes shows the other problem too.
+  - At 6+ the waiting room is a panel of its own, above the clinic upright and to its left sideways, and the patients waiting there are small, about 90 to 130 px.
+  - The thermometer and the stethoscope "cure" by checking. A sore arm's sling covers the paw.
+- **Castle Builder:**
+  - Blocks can overhang: a long brick can rest on one block with nothing under its other half. Nothing topples or balances. The card's castles never do it.
+  - On the easiest level, placed blocks can't be lifted, since they're always right.
+  - Upright, the board's seven rows leave a lot of sky above the shorter castles.
+  - On a castle with a roof over every flat top, the big tower, the princess stands in front of the tallest tower's top block, as on a balcony.
+  - Without a door, she walks in through an arch, or to the middle of the castle.
+- **Icing Pipes:**
+  - Pieces only turn clockwise, so a corner turned one step too far needs three more taps.
+  - Two icings that meet turn lilac, and neither cupcake ices until they're apart. Only the color says why.
+  - The hint shows the way the puzzle was made, even when she is building another way that would work too.
+  - Upright at 4, the tray is a thin column with a lot of space round it, and the bag looks more like a funnel than a piping bag.
+  - A piece with the focus turns with Enter or Space, but the bags and cupcakes can't be reached by keyboard.
+- **Cupcake Grid:**
+  - 6+ never has "fewer clues": each kind of gap has at most 5, and every one can be worked out from what's already on the tray.
+  - At 4, only 71 of the 400 trays have a layout of their own; the toppings vary, 3 of 5.
+  - Nothing can be reached by keyboard.
+- **Cookie Peek:**
+  - Level 5 never asks totals of 6 to 9.
+  - While the tray fills, the card keeps showing its cookies as copies of them fly into the tray.
+  - Upright, there's empty counter above and below the tray.
+- **Bakery Scales:**
+  - The beam leans in proportion to the difference, as a balance with a low center of weight does. A real kitchen balance tips all the way.
+  - Level 4 never asks "which is lighter?", and has no two treats that weigh the same.
+  - Cookies can't go on the pan with the load: a drop there goes on hers.
+  - The flour is one heap that grows, not scoops to count, on purpose: the scale says when it's enough.
+  - The 6+ round ends after the sugar, without baking the cake.
+  - Upright, the post is tall, with empty wall under the pans, and the dial behind the needle is a plain white fan.
+- **Tiered Cake:**
+  - A smaller layer on a bigger one still wobbles while a bigger one waits on the shelf: that's the order rule, not physics.
+  - Measuring is only tapping until the table's end; nothing compares two lengths.
+  - After a reload, the job's spoken instruction repeats.
+  - Sideways, the layers on the shelves are smaller, because the stack of seven needs the height.
+- **Where's the Kitten?:**
+  - Upright, the wall is tall and mostly empty, and the kitten is about 62 px on an iPad mini.
+  - The places for "in the box" and "behind the box" are about 6 units apart, and the kitten is 9 wide; a drop between them goes to the nearer one.
+  - At 6+ the only places that hide the kitten are in front of the box and in front of the basket, and the princess always stands at the back, so the second hide is always at the other one.
+  - A wrong place isn't named back to her, such as "That's on the bed".
+  - Nothing can be reached by keyboard.
+- **Feelings Friends:**
+  - Every voice line is general ("The bunny is sad."). At 6+ the voice doesn't say why each friend feels as it does; the thought bubbles carry that.
+  - A gift sits in front of the friend's paws rather than being held, and a big one, such as the umbrella or the blanket, covers part of the body.
+  - The calm balloon keeps swelling under reduced motion, since that's the point. Rain and snow stand still.
+  - There are seventeen scenes, so rounds repeat them; only the last round's are avoided.
+- **Weather Wardrobe:**
+  - One problem per walk: out in two wrong things, she comes home twice.
+  - At 6+, a harmless extra in the bag, such as a winter hat packed for the rain, does nothing.
+  - The walk can't be skipped: it's about 6 s, or 13 s at 6+.
+  - The thermometer is drawn inside the window, about 45 px wide on an upright iPad.
+  - With reduced motion the weather stands still, but the princess still walks.
+- **Little Lab:**
+  - The water isn't a simulation: each thing has a fixed density, which sets how deep it floats or how fast it sinks.
+  - The clay boat always carries 4 cupcakes. The clay is shaped by three taps, not by dragging.
+  - Sideways at 6+, the shelf's planks stay up for the cupcakes, and some stand empty.
+- **Domino Train:**
+  - The top hand isn't turned to face a player across the table, so at 5 its numbers read upside down from there.
+  - A fifth domino in a hand, from the driver, shrinks that hand: about 60 px tall on an iPad mini at 5 and 6+.
+  - The ten-frame dots at 6+ are small in the hands, about 10 px.
+  - Sideways, when the last row of track is short, the station sits right under the first row.
+  - The teddy picks at random among the dominoes that fit.
+  - At 6+, making six and lots of dots take turns by round; she can't choose.
+  - With two players, "Pink, your turn!" on every turn may get tiresome.
+- **Picture Lotto:**
+  - With three players, the layout looks unbalanced.
+  - The face-up card always faces the bottom edge.
+  - Alone, she has no friendly partner with a board.
+  - A child may argue that a strawberry is a sweet treat.
+  - The awake and asleep faces are plain.
+- **Freeze Statues:**
+  - The music has never been heard.
+  - The opposite card's turn after about 4 s, and the second pose after 3.6 s, are guesses.
+  - Sideways, the disco ball hangs apart from the dancer.
+  - Nothing says she froze well, by design.
+- **Peekaboo Farm:**
+  - On the right-hand side, the bush's halves slide partly off the stage when it opens.
+  - The level buttons and "Games" are within a toddler's reach. A stray tap on a level only changes what the voice says and whether the bubble shows.
+  - With the sound off, level 1 names nothing; the pictures carry it.
+  - The barn's place for an animal is narrower than the cow, so wide animals sit just inside the open doors.
 - **Painting, the six shelves from 2026-12-11:**
   - The little deer stands stiffly, like a table on four legs, and the waterhole's animals are small and blocky.
   - The macaron pyramid on the tea-time cake stand looks a little like a burger.
@@ -153,20 +260,37 @@ The research page offered these as later steps, and the games stop short of them
 
 Each game works around these on its own. A shared fix in `index.html` would make the games smaller and more alike:
 - **`drawPicture` paints all of a picture or none of it.** A partial version wouldn't help Paint Drop, whose pictures are its own art rather than `PICS`.
-- **Game art can't use the dress-up colour slots.** The build rejects them.
+- **Game art can't use the dress-up colour slots.** The build rejects them. Weather Wardrobe works round it with stand-in paints, `#FE0001` to `#FE0005`, swapped for her colors as it draws.
+- **The dress-up princess can't be drawn with extra layers, or without her gown.** Weather Wardrobe walks `DU.layers`, `DU.base` and `DU.categories` itself, with its own copy of the slot colors, to dress her for the weather in a short play dress.
 - **`donePanel`'s buttons are fixed when it's made.** Snail Parade's picnic uses a second panel in the same tray, which is a clean enough pattern to keep.
-- **No shared toggle button,** only `renderSizes` radios. Snail Parade made its players button from `.btn.icon`.
+- **No shared toggle button,** only `renderSizes` radios. Snail Parade made its players button from `.btn.icon`, and Domino Train and Picture Lotto copy its `PERSON` and `playersIcon`: three games now carry one.
 - **Nothing in a picture says what it is.** Twin Paintings guesses faces and skin from eyes and colours. The figure generators (`princess()`, `kid()`, `bust()`) know where skin is and could tag it.
-- **No shared way to finish what's in flight on a resize.** The Bakery and Shadow Shapes each do it themselves, and the garden doesn't yet.
+- **No shared faces.** Feelings Friends' friends are the Bakery's customers drawn without one: `game_feelings_friends.py` imports `game_bakery` and swaps its `face()` while it calls `customer()`. The face code is in both games; a kit `drawFace` would help.
+- **Art shared between games ties them together.** Teddy Clinic draws its patients from Feelings Friends' art, and Feelings Friends its blanket and mug from Teddy Clinic's, so neither works without the other (see GAMES.md).
+- **The Bakery's things are canvas code in `bakery.js`,** not art in `ART_DATA`. Cookie Peek, Bakery Scales, Tiered Cake, Icing Pipes and Cupcake Grid each draw their own cupcakes, cookies, cakes or toppings, and the first three each draw their own bakery backdrop too: the stripes, the bunting and the counter.
+- **No shared thought bubble.** The Bakery, Teddy Clinic, Feelings Friends and Peekaboo Farm each draw their own.
+- **`artBounds` treats an ellipse as a circle** of its longer radius, so its heights come out wrong: Little Lab has its own `tightBounds`. Nor is there a helper that fits an `Art` into a rectangle, or draws part of one: Peekaboo Farm has its own `drawIn` and `drawPart`.
+- **No shared way to finish what's in flight on a resize.** The Bakery and Shadow Shapes each do it themselves, and the garden doesn't yet. And the kit calls `layout()` on every change of the stage's size, the done panel coming or going too: Cupcake Grid and Where's the Kitten? skip it when the size is the same, so as not to drop a drag. Other games that drop a drag in `layout()` weren't checked.
 - **No tune that can be stopped.** Echo Bells and the Bakery each put a gain node of their own in front of `play()`'s bus, so leaving silences it.
-- **`say()` can only cancel what's playing, not queue after it.**
-- **No pull-up-from-the-tray drag.** The Bakery has its own for toppings, cases, cutters and icing.
+- **The Band's instruments aren't shared.** Freeze Statues has a copy of their recipes.
+- **Nothing says when the sound is switched on or off.** Freeze Statues listens for clicks on the bar's sound button.
+- **`say()` can only cancel what's playing, not queue after it.** Echo Bells, Cookie Peek, Bakery Scales and Tiered Cake each have a `sayThen` (speak, then go on, with a fallback timer), and Peekaboo Farm's level 3 waits on a timer before its next question.
+- **`say()` speaks only her language.** Picture Lotto has its own `sayOther()` and `canSayOther()`, for names in the other one.
+- **No numbers as words.** Tea Party Count, Cookie Peek, Bakery Scales and Tiered Cake each have their own, with the Portuguese feminine forms ("uma", "duas").
+- **No pull-up-from-the-tray drag.** The Bakery has its own for toppings, cases, cutters and icing, and nine of the games of 2026-12-14 have one too: Teddy Clinic, Castle Builder, Cupcake Grid, Bakery Scales, Tiered Cake, Where's the Kitten?, Weather Wardrobe, Little Lab and Domino Train.
 - **No row of two chooser groups.** Dot to Dot built one as `.dot-pick`.
-- **Nothing drawn on a canvas can be reached by keyboard or screen reader,** such as the Bakery's flames.
+- **Nothing drawn on a canvas can be reached by keyboard or screen reader,** such as the Bakery's flames. Cupcake Grid and Where's the Kitten? can't be played by keyboard at all, and in Icing Pipes only the pieces can be reached.
+- **The coloring kit:**
+  - `store.set` swallows a full storage, so `keepDrawing` writes to `localStorage` itself, minding `frozen` (a backup just put back).
+  - Nothing takes a picture off the cutting queue, so Coloring Book cuts its pages only as they're needed.
+  - A game can't change the bar's way back. Coloring Book changes the link and its label itself, to lead back to the book.
+- **Tests can't reach the kit,** inside the app's function, or see a canvas. Coloring Book puts the page's areas on the stage as `data-areas`, and Little Lab writes where things are as JSON in `data-*` attributes, with `data-calm`.
 
 ## Tests
 
 - **`monkey`** failed once, unexplained, with "it still answers": sideways, the last screen a jigsaw, on a very busy machine. The seed was lost.
+- **Where's the Kitten?'s tests** failed twice while it was built, unexplained, a different way each time: a round lost within half a second early on, and once, with four runs in parallel, `where-kitten-keeps`'s check "left while looking from the princess's side".
+- **`routes`** goes back and forward through the last 45 addresses only, as Chrome keeps only the last 50 pages of history. The addresses before those are each opened and reloaded, but never reached by going back.
 - **Slowest tests:** `mix-a-color-keep` (87 to 106 s), `shadow-fill-levels` (65 to 74 s), then `hedge-maze`, `snail-hundred`, `mix-a-color-levels`, `bakery-birthday` and `bakery-treat-orders` at about 60 s each.
 - **Flakes under load:** while the Bakery was built, each full run at `-j 3` beside another worktree's run failed a different unrelated test once (`band-robust`, `shadow-fill-levels`, `stuckgames`, `twin-paintings-keep`), and each passed when rerun.
 - **Saved state in tests:** a test that writes storage while a game is open is overwritten by the game's own save as the page closes. Leave the game first, as the Bakery's junk test now does; a runner helper would make that the default.

@@ -67,7 +67,7 @@ addGame({
   build(el) { … },      // once, the first time it opens. el = { screen, bar, title, tools, stage, tray }
   show(arg) { … },      // each time its address opens; arg is what follows the '/', or ''
   hide() { … },         // leaving: stop timers, frames, drags and sounds
-  layout() { … },       // the stage changed size (rotation, window): lay out again
+  layout() { … },       // the stage changed size (rotation, window, the done panel): lay out again
   away() { … },         // optional: the page is hidden or closed while it's open (the iPad put away, another app)
   back() { … },         // optional: the page shows again after away()
 });
@@ -87,6 +87,9 @@ Things to know:
 - **`fitCanvas` keeps the drawing** when the size hasn't changed. Clear the canvas before drawing it again.
 - **Tests can't see a game's variables.** Put what a test needs to know (the level, the job, whether a piece is in place) in `data-*` attributes on the stage or the pieces.
 - **Scheduled sounds:** `play(make)` runs `make(bus, t0)` with the app's mix and clock, for a game that times its own notes. Put a gain node of your own in front of the bus to fade them out in `hide()`.
+- **`layout()` runs whenever the stage changes size,** not only when the iPad turns: the done panel showing or hiding in the tray, and the screen showing again, change it too. If your `layout()` drops a drag or starts something over, skip it when the size is the same as last time, as Cupcake Grid does.
+- **Start a tap debounce at `-Infinity`,** not 0. `performance.now()` starts near 0 on a fresh page, so `now - last < 350` with `last = 0` swallows the first tap.
+- **Another game's art** is in `ART_DATA.games['<its id>']`, and a game can draw it, as Teddy Clinic draws Feelings Friends' friends. Then the two games must ship together: without the other's `tools/gen/game_<id>.py`, there's nothing to draw.
 
 ## What the app gives a game
 
@@ -107,7 +110,7 @@ Things to know:
 | `gameStore(id)` | `.get(key, fallback)` and `.set(key, value)`, as JSON in the iPad's storage. It may be unavailable or hold junk, so check what comes back. |
 | `settings`, `saveSettings()` | App settings. Use the game's own store for game state. |
 | `fitCanvas(canvas, w, h)` | Sizes a canvas for the screen's pixel ratio and returns its 2D context, scaled to CSS px. |
-| `PICS`, `hold(p)`, `letGo(p)`, `drawPicture(c, p, size, painted)`, `getPainted(p)`, `nameOf(p)`, `isFinished(p)` | The 161 pictures. `hold(p)` resolves once the picture is cut; draw it, then `letGo(p)` once you've drawn it (or in `hide()`). Every hold needs exactly one letGo. |
+| `PICS`, `hold(p)`, `letGo(p)`, `drawPicture(c, p, size, painted)`, `getPainted(p)`, `nameOf(p)`, `isFinished(p)` | The 197 pictures. `hold(p)` resolves once the picture is cut; draw it, then `letGo(p)` once you've drawn it (or in `hide()`). Every hold needs exactly one letGo. |
 | `geometry(p)`, `addPts(path, pts, closed)`, `LINE`, `PAPER` | A held picture's drawing, as Path2Ds in its grid's units, `p.g.L` across (it has `p.g.n` sections, and `p.g.color[r]` is section `r`'s paint, an index into `p.colors`): `regions[r]` (fill with `'evenodd'`), `thin` (the cuts), `bold` (the outlines between colours), `chains` (each edge once, `{ pts, closed, kind }`: kind 0 the sheet's border, 1 a cut, 2 an outline) and `edges[r]` (the chains round section `r`). The painting shares it: read it, never change it. `addPts` adds a flat list `[x0, y0, x1, y1, …]` to a Path2D. `LINE` is the outlines' ink, `PAPER` the sheet's white. |
 | `prepShape(s)`, `contains(s, x, y)`, `colorAt(s, x, y)` | The picture cutter's own tests, on a shape of `p.shapes` or `p.deco`, in the picture's 100 × 100 units. Call `prepShape(s)` once first: it gives the shape its box, `s.bb` (and a star its points), as the cutter does. `contains` says whether a point is in the shape (for a line, within half its width; and inside its `in` clip), and `colorAt` which paint the shape has there, an index into `p.colors` (a banded shape shades across several). Locked pictures are cut with them, so they never change. |
 | `ART_DATA.stickers`, `STICKS`, `paintSticker(canvas, art, w, h, flip)`, `stickerDims(art)` | The 40 stickers. |
