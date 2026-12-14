@@ -391,6 +391,21 @@ const STAGES = {
     await until(`document.querySelector('#game-domino-train .play-stage')?.dataset.phase === 'turn'`);
     await sleep(600);
   },
+  // two boards at the same kind, four squares covered, and a card turned over in the middle
+  'picture-lotto': async () => {
+    await open('picture-lotto', { saved: { 'paintpots:v2:game:picture-lotto:level': '5', 'paintpots:v2:game:picture-lotto:players': '2' } });
+    await until(`document.querySelector('#game-picture-lotto .play-stage')?.dataset.phase === 'deck'`);
+    for (let k = 0; k < 5; k++) {
+      await tap('#game-picture-lotto .pl-card');
+      await until(`document.querySelector('#game-picture-lotto .play-stage').dataset.phase === 'up'`);
+      if (k === 4) break;
+      await tap(await ev(`(() => { const k = document.querySelector('#game-picture-lotto .play-stage').dataset.upkey;
+        const r = [...document.querySelectorAll('#game-picture-lotto .pl-sq')].find((s) => !s.dataset.covered && s.dataset.key === k).getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`));
+      await sleep(700);
+    }
+    await sleep(900);
+  },
   'sticker-book': async () => {
     // the first page with six stickers earned and two still to come, all seen already so nothing is landing
     await open('sticker-book');
@@ -486,7 +501,7 @@ const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'stor
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
   'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
-  'feelings-friends', 'domino-train', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
+  'feelings-friends', 'domino-train', 'picture-lotto', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
