@@ -1,6 +1,6 @@
 # What's still open
 
-This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit) a third for her two favourites, Dot to Dot and the Bakery, and six more painting shelves. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
+This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit) a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
 
 ## Not yet tried on a real iPad
 
@@ -20,6 +20,10 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - whether her finger can pick dots about 28 px apart;
   - how the lone letter names sound in ABC dots, Portuguese vowels such as "á" and "é" most of all, and whether quick joins cut each other's names off.
 - **The Bakery's party:** the Happy Birthday tune, the new sounds (cutter, pen, blowing out, relighting) and the pace: she waits about 7 s for the song before she can blow.
+- **Finding the games (2026-12-14):**
+  - whether she taps the paint pot by herself, and whether she sees the thought bubble as something to tap;
+  - how "Experimenta este: …" sounds with each game's Portuguese name, some of which are verbs ("Pintar", "Vestir");
+  - whether the round arrow, low in the middle, sits too near the home-screen bar, and whether she reads it as "more below".
 - **Worth a listen, if the first try didn't cover them:**
   - whether a Portuguese (Portugal) voice is installed, and how lone letter names such as "á" sound;
   - Tea Party Count's counting pace, which assumes about 0.6 s per spoken number;
@@ -27,9 +31,17 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 
 ## Decisions waiting
 
+- **Two more ways to find games,** on the review page of 2026-12-14 (https://claude.ai/artifact/Lci3EermmbRu8dUGLxgGrg): shelves as rows that swipe sideways, and a list in the grown-ups' corner of the games she has tried, where a grown-up can pick the paint pot's next idea.
+
 - **Fonts in the tests:** the tests can't load Grandstander from Google Fonts, so they use Chalkboard SE. The exact fix is to commit Grandstander's woff2 files (weights 600 and 800, OFL licence) and have the runner serve them. `snail-bar` could then drop its 10 px allowance for the font difference.
 - **The garden's gift:** a flower given to the bunny earns a sticker, as a flower picked into the vase does, since it also goes into her pressed-flower book. Removing that is one line: the `earned()` call in `tapBunny()`.
 - **What the book gives:** its 40 stickers are the same ones the Stickers game gives freely. The book doesn't gate them.
+
+## New game types, researched on 2026-12-14
+
+Seventeen kinds of game the hub doesn't have, each with its sources and levels on the review page, https://claude.ai/artifact/Lci3EermmbRu8dUGLxgGrg: Mirror Magic (symmetry), Bakery Scales (a pan balance), Feelings Friends, Weather Wardrobe, Magic Easel and Draw-Along (a blank page), Teddy Clinic, Little Lab (float or sink), Tiered Cake (ordering by size), Icing Pipes (turning tiles), Domino Train (for two), Cookie Peek (missing parts of 10), Where's the Kitten? (position words), Picture Lotto, Cupcake Grid (a picture sudoku), Castle Builder, Freeze Statues (a movement game) and Peekaboo Farm (for 2- and 3-year-olds). Wait for the owner's marks before building any.
+
+Checked and folded into other games instead: daily routines as a card set for Story Stage's ordering puzzle, and lowercase letters as an abc mode in Dot to Dot.
 
 ## Ideas from the research not built yet
 
@@ -47,6 +59,14 @@ The research page offered these as later steps, and the games stop short of them
 - **Windowsill Garden:** flowers that unlock colours and pictures in the other games. A picked flower earns a sticker for the book now, but nothing else opens up.
 
 ## Rough edges
+
+### Finding the games
+
+- Nothing kept track of opened games before 2026-12-14. A game she had opened without leaving anything saved, such as Echo Bells played without changing its level, counts as never opened, so the paint pot offers it early.
+- The thought bubble covers part of the title and the first shelf's name while it shows.
+- The round arrow covers part of the tiles at the foot of the first screen, until she scrolls.
+- The paint pot's "Hello!" comes with its first idea after each start of the page, not once a day.
+- The tests can't hear the spoken idea, since every local run is silent.
 
 ### The sticker book and the grown-ups' corner
 

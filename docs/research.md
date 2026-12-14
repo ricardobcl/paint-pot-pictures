@@ -2,10 +2,11 @@
 
 This page explains why the games in Paint Pot Pictures suit children of about 4 to 6. The main player is a girl who was almost 5 when the hub started.
 
-It has four parts:
+It has five parts:
 - what children of this age can do;
 - what the best apps for them get right and wrong;
 - the rules the hub follows as a result;
+- how she finds the games;
 - each game, with the skills it practises and how it grows with her.
 
 The research was done in December 2026. Every claim links to its source at the end. Most app details come from Common Sense Media reviews. Much of the developmental research is correlational: puzzle play, block building and patterning *predict* later skills, which isn't the same as proving that they cause them.
@@ -91,6 +92,22 @@ What the hub never does:
 - send anything off the iPad, so progress lives only in its own storage;
 - use timers that make her hurry;
 - punish a mistake.
+
+## Finding the games
+
+With 24 games on five shelves, most of them sit below the first screen, and the shelves' names are words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
+- **Show what's below the fold.** Sesame Workshop's guide for touch apps says scrolling down below the fold is "conceptually difficult for children", and that apps should hint at more with "a partial view of the next item" [34]. Nielsen Norman Group saw children scroll only "when the design gave sufficient cues that there was more to see" [35]. On an upright iPad Air, the first screen ended exactly at the end of a shelf, and so looked complete.
+- **A guide who suggests.** Sesame recommends characters as "hosts" or "guides", and suggestions for what to do next [34]. Khan Academy Kids has a big play button and its bear as a guide [36]; PBS KIDS Games has a game of the day [37]. Children testing Jinja's Garden asked "What should I do?" until characters made requests [15].
+- **Pictures, not text-only labels.** Google's guidance for kids' apps says to "avoid text-only buttons to support non-readers" [38]. By about 4, children read simple symbols that look like what they stand for; embellished ones were "an enormous barrier" [39].
+- **Keep the layout still.** A fixed menu was faster than one reordered by use, in a study of adults [40], and children find games by where they are. So nothing moves, and there is no "recently played" row.
+- **Fewer choices at once.** Preschoolers given 2 books rather than 7 looked at theirs longer [41].
+- **Stay clear of lures.** Radesky's team counted characters who react to a child stopping or leaving, and lures at decision points, as manipulative [21]. So the paint pot speaks only when tapped, never after a game ends, and is never sad when ignored. The mark on a new game is still: no sparkle, no motion and no count.
+
+What the hub does as a result:
+- Tapped, the paint pot thinks of a game: its picture pops up in a thought bubble, the voice names it, and a hand taps the bubble, which opens the game. It offers games she has never opened first, then the ones played longest ago.
+- Each shelf's name has a picture, and says itself when tapped.
+- A round arrow at the foot of the first screen points down, until she scrolls.
+- A game added after she started has a drop of fresh paint on its corner until she opens it. Games that were already there aren't marked: marks on most of the tiles would be noise, and the paint pot offers those.
 
 ## The games, and why each one fits
 
@@ -291,6 +308,14 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 31. The same Harvard guide, card-memory and board games for ages 5 to 7 (see 29).
 32. ScratchJr, about: https://sites.bc.edu/scratchjr/about/
 33. Common Sense Media on Code Karts: https://www.commonsensemedia.org/app-reviews/code-karts-pre-coding-logic
+34. Sesame Workshop, best practices for designing touch screen apps for preschoolers (2012): https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf
+35. Nielsen Norman Group, children's websites: https://www.nngroup.com/articles/childrens-websites-usability-issues/
+36. Khan Academy Kids, three ways to play: https://sites.google.com/khanacademy.org/khanacademykids/getting-students-into-the-app/three-ways-to-play
+37. Pixalate on PBS KIDS Games: https://pixalate.com/blog/app-review-series-pbs-kids-games
+38. Google, designing engaging apps for kids: https://developers.google.com/building-for-kids/designing-engaging-apps
+39. Hiniker et al. 2016, symbols that young children understand: https://faculty.washington.edu/alexisr/HiddenSymbols.pdf
+40. Findlater and McGrenere 2004, static, adaptive and adaptable menus: https://www.cs.ubc.ca/labs/edapt/papers/findlater2004.pdf
+41. Kellogg Insight on Maimaran 2017, choice set size and children: https://insight.kellogg.northwestern.edu/article/choice-set-size-and-children
 
 More reviews consulted:
 - Pok Pok Playroom: https://www.commonsensemedia.org/app-reviews/pok-pok-playroom

@@ -12,6 +12,12 @@
 
 On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. In the top corner of the games screen, **EN | PT** switches the language, the grown-ups' button opens a corner for backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
 
+There's a lot to find, so the games screen helps a child who can't read yet:
+- **Tap the paint pot** and it has an idea: a game's picture pops up in a thought bubble beside it, its name is said, and a hand shows where to tap. It offers the games she has never opened first, then the ones she played longest ago, and never the one she just left. Each tap brings another idea. It only speaks when it's tapped.
+- **Each shelf has a picture** by its name: a brush, a puzzle piece, a light bulb, toy blocks and a sun. Tapping it says the name and makes its games wave.
+- **A round arrow** at the foot of the first screen says there are more games below, until she scrolls.
+- **A game added later** has a drop of fresh paint on its corner until she opens it, and the paint pot offers it first, saying it's new.
+
 ## 🎨 Tap, tap, tap, and the picture comes alive
 
 <p align="center">

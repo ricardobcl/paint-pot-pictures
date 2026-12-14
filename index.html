@@ -276,11 +276,20 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .hub-games { box-sizing: border-box; display: flex; flex-direction: column; gap: 26px; padding: 10px 6px 24px; }
 .grown-ups { padding-block: 0 36px; color: var(--ink-soft); font-size: 14px; max-width: 62ch; }
 .grown-ups a { color: inherit; }
-.shelf-name { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 800 24px/1.1 var(--font-display); }
-.shelf-name::before { content: ""; width: 18px; height: 18px; border-radius: 46% 54% 50% 50%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15); }
+.shelf-name { margin: 0 0 10px; font: 800 24px/1.1 var(--font-display); }
+/* a shelf's name is a button with its picture: tapped, it says the name and its tiles wave */
+.shelf-say {
+  appearance: none; border: 0; background: none; padding: 0 12px 0 0; display: inline-flex; align-items: center; gap: 10px;
+  min-height: 52px; border-radius: 16px; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none;
+}
+.shelf-say:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.shelf-icon { position: relative; flex: none; width: 50px; height: 50px; display: grid; place-items: center; transition: scale .12s ease; }
+.shelf-icon::before { content: ""; position: absolute; inset: 2px; border-radius: 46% 54% 50% 50%; background: var(--c); opacity: .28; }
+.shelf-icon svg { position: relative; width: 44px; height: 44px; }
+.shelf-say:active .shelf-icon { scale: .9; }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(176px, 42vw), 1fr)); gap: 16px; }
 .game {
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 10px 10px 14px; border-radius: 26px;
   background: var(--card); color: var(--ink); text-decoration: none;
   box-shadow: 0 0 0 4px var(--card), var(--shadow);
@@ -296,6 +305,34 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .game-art { width: 100%; aspect-ratio: 1; border-radius: 20px; background: var(--c); display: grid; place-items: center; overflow: hidden; }
 .game-art svg { width: 84%; height: 84%; }
 .game-name { font: 800 clamp(18px, 2.6vw, 23px)/1.05 var(--font-display); text-align: center; text-wrap: balance; }
+/* the paint pot's idea: a thought bubble with the game's picture, to tap to play it; its tile is ringed in sunshine too */
+#hub-screen > .hub-head { z-index: 3; }
+.hub-brand { position: relative; }
+.idea-bubble {
+  position: absolute; z-index: 2; left: calc(clamp(76px, 13vw, 116px) + 22px); top: 4px; width: 136px; padding: 10px 10px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; border-radius: 28px; cursor: pointer;
+  background: var(--card); color: var(--ink); box-shadow: 0 0 0 4px var(--sun), var(--shadow);
+  touch-action: manipulation; -webkit-touch-callout: none; transform-origin: -20px 70%;
+}
+.idea-art { width: 116px; aspect-ratio: 1; border-radius: 20px; background: var(--c); display: grid; place-items: center; overflow: hidden; }
+.idea-art svg { width: 84%; height: 84%; }
+.idea-name { font: 800 17px/1.05 var(--font-display); text-align: center; text-wrap: balance; }
+.idea-dots i { position: absolute; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 3px var(--sun); }
+.idea-dots i:first-child { width: 10px; height: 10px; left: -30px; top: 62%; }
+.idea-dots i:last-child { width: 16px; height: 16px; left: -18px; top: 48%; }
+.game.idea { rotate: 0deg; box-shadow: 0 0 0 4px var(--card), 0 0 0 10px var(--sun), var(--shadow); }
+/* a game added since she started: a still drop of fresh paint on its corner, gone once she has opened it */
+.game-new { display: none; position: absolute; top: -12px; right: -10px; width: 46px; height: 46px; pointer-events: none; }
+.game.is-new .game-new { display: block; }
+.game-new svg { width: 100%; height: 100%; }
+/* more games below: a round arrow at the foot of the first screen, until she scrolls */
+#hub-screen > .more-games {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 2;
+  width: 64px; height: 64px; border-radius: 50%; padding: 0;
+}
+.more-games svg { width: 34px; height: 34px; }
+.more-games:not([hidden]) { animation: more-bob 3s ease-in-out infinite; }
+@keyframes more-bob { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(6px); } 90% { transform: translateY(0); } }
 .game-tools { display: flex; align-items: center; gap: 8px; }
 
 /* ---------- Choosers: how many pieces, how many cards ---------- */
@@ -529,6 +566,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
   <header class="hub-head wrap">
     <div class="hub-brand">
       <button id="mascot" class="mascot" type="button" data-t-aria="hello"></button>
+      <button id="idea" class="idea-bubble" type="button" hidden><span class="idea-dots" aria-hidden="true"><i></i><i></i></span><span class="idea-art"></span><span class="idea-name"></span></button>
       <div>
         <h1 class="wordmark" aria-label="Paint Pot Pictures"></h1>
         <p data-t="pickGame"></p>
@@ -542,6 +580,7 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
     </div>
   </header>
   <nav id="games" class="hub-games wrap" data-t-aria="games"></nav>
+  <button id="more-games" class="btn more-games" type="button" data-t-aria="moreGames" data-t-title="moreGames" hidden></button>
   <p class="grown-ups wrap"><span data-t="grownUps"></span> <a href="https://github.com/ricardobcl/paint-pot-pictures/blob/main/docs/research.md" target="_blank" rel="noopener" data-t="whyGames"></a></p>
 </section>
 
@@ -33360,13 +33399,32 @@ const BUILT_IN = {
   stickers: { name: { en: 'Stickers', pt: 'Autocolantes' }, color: '#FFE6D2', art: () => TILE_ART.stickers },
   dressup: { name: { en: 'Dress Up', pt: 'Vestir' }, color: '#EFE3FF', art: () => TILE_ART.dressup },
 };
+// Each shelf has a picture beside its name, for a child who can't read it yet.
 const HUB = [
-  { id: 'make', name: { en: 'Paint and make', pt: 'Pintar e criar' }, c: '#EF3E5C', games: ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage'] },
-  { id: 'look', name: { en: 'Puzzles and looking', pt: 'Puzzles e olhar' }, c: '#FF8A33', games: ['puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze'] },
-  { id: 'think', name: { en: 'Thinking games', pt: 'Jogos de pensar' }, c: '#8E5CE6', games: ['echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop'] },
-  { id: 'learn', name: { en: 'Numbers and letters', pt: 'Números e letras' }, c: '#4BA6E6', games: ['tea-count', 'snail-parade', 'paint-my-name', 'first-sound'] },
-  { id: 'days', name: { en: 'Every day', pt: 'Todos os dias' }, c: '#57C15A', games: ['windowsill-garden', 'sticker-book'] },
+  { id: 'make', name: { en: 'Paint and make', pt: 'Pintar e criar' }, c: '#EF3E5C', games: ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage'],
+    icon: `<g transform="rotate(40 24 24)" ${INKLINE}><rect x="20" y="1" width="8" height="22" rx="4" fill="#C98B4E"/><rect x="18.5" y="21" width="11" height="8" rx="2" fill="#DCE4F2"/>
+      <path d="M18.5 29h11c0 7-2.5 12-5.5 16-3-4-5.5-9-5.5-16z" fill="#EF3E5C"/></g>` },
+  { id: 'look', name: { en: 'Puzzles and looking', pt: 'Puzzles e olhar' }, c: '#FF8A33', games: ['puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze'],
+    icon: `<path d="M7 15h9a6 6 0 1 1 12 0h9v9a6 6 0 1 1 0 12v6H7z" fill="#FF8A33" ${INKLINE}/><path d="M12 21v6" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>` },
+  { id: 'think', name: { en: 'Thinking games', pt: 'Jogos de pensar' }, c: '#8E5CE6', games: ['echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop'],
+    icon: `<path d="M24 4C16 4 10 10 10 17.5c0 5 2.6 8.3 5 10.6 1.6 1.6 2.5 3 2.5 5.4h13c0-2.4.9-3.8 2.5-5.4 2.4-2.3 5-5.6 5-10.6C38 10 32 4 24 4z" fill="#FFD447" ${INKLINE}/>
+      <rect x="17.5" y="33.5" width="13" height="8" rx="2.5" fill="#B9A6F0" ${INKLINE}/><path d="M21 45.5h6" ${INKLINE}/>
+      <path d="M17.5 15c1.2-3 3.4-5 6.5-5.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` },
+  { id: 'learn', name: { en: 'Numbers and letters', pt: 'Números e letras' }, c: '#4BA6E6', games: ['tea-count', 'snail-parade', 'paint-my-name', 'first-sound'],
+    icon: `<g transform="rotate(8 34 18)"><rect x="23" y="6" width="22" height="22" rx="4" fill="#EF3E5C" ${INKLINE}/>
+      <path d="M29 24l5-12 5 12M30.8 20h6.4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <rect x="3" y="20" width="22" height="22" rx="4" fill="#4BA6E6" ${INKLINE}/><path d="M11 27l4-3v13" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { id: 'days', name: { en: 'Every day', pt: 'Todos os dias' }, c: '#57C15A', games: ['windowsill-garden', 'sticker-book'],
+    icon: `<path d="M24 3v6M24 39v6M3 24h6M39 24h6M9.2 9.2l4.2 4.2M34.6 34.6l4.2 4.2M9.2 38.8l4.2-4.2M34.6 13.4l4.2-4.2" fill="none" ${INKLINE}/>
+      <circle cx="24" cy="24" r="11" fill="#FFD447" ${INKLINE}/><circle cx="20" cy="22.5" r="1.8" fill="#2A3350"/><circle cx="28" cy="22.5" r="1.8" fill="#2A3350"/>
+      <path d="M20 27.5c2.4 2.4 5.6 2.4 8 0" fill="none" stroke="#2A3350" stroke-width="2.5" stroke-linecap="round"/>` },
 ];
+const gameName = (id) => (BUILT_IN[id] || GAMES.get(id)).name;
+// The games there are, in the order of the shelves.
+const hubGames = () => HUB.flatMap((s) => s.games).filter((id) => BUILT_IN[id] || GAMES.has(id));
+// A drop of fresh paint, for the corner of a game added since she started.
+const NEW_MARK = `<svg viewBox="0 0 46 46" aria-hidden="true"><path d="M23 3C17 13 9 20.5 9 29.5a14 14 0 0 0 28 0C37 20.5 29 13 23 3z" fill="#FF4F9A" ${INKLINE}/>
+  <path d="M16.5 27.5c.3-3 1.6-5.6 3.4-7.6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/></svg>`;
 function hubTile(id, i) {
   const b = BUILT_IN[id], g = GAMES.get(id);
   if (!b && !g) return null;
@@ -33376,14 +33434,144 @@ function hubTile(id, i) {
   a.href = '#' + id;
   a.style.setProperty('--c', b ? b.color : g.tile.color);
   a.style.setProperty('--i', i);
-  a.innerHTML = `<span class="game-art">${b ? b.art() : g.tile.art}</span><span class="game-name"></span>`;
-  const name = () => { a.querySelector('.game-name').textContent = tr(b ? b.name : g.name); };
+  a.innerHTML = `<span class="game-art">${b ? b.art() : g.tile.art}</span><span class="game-name"></span><span class="game-new">${NEW_MARK}</span>`;
+  const name = () => { a.querySelector('.game-name').textContent = tr(gameName(id)); };
   name();
   onLang(name);
   a.addEventListener('click', () => sfx.hello(i % 9));
   return a;
 }
-// The paint pot on the games screen: it blinks, sways, and hops and giggles when tapped.
+
+/* ---------- which games she has opened, and when: for the mark on new games and the paint pot's ideas ----------
+   { known: the games there were when the hub started keeping track, and any opened since; at: { id: when she last
+   opened it, in ms } }. A game added later than that, and not opened yet, is new. */
+const OPENED = 'paintpots:v2:opened';
+// Saved things that show she has played a game: the same patterns the grown-ups' corner counts.
+const SAVED_PLAY = /^paintpots:v2:(?:game:([\w-]+):|(stickers|dressup|dots)\b)/;
+let opened = null;
+function openedGames() {
+  if (opened) return opened;
+  let s = null;
+  try { s = JSON.parse(store.get(OPENED)); } catch (e) { /* none yet, or junk */ }
+  if (s && Array.isArray(s.known) && s.at && typeof s.at === 'object') {
+    opened = { known: new Set(s.known.filter((id) => typeof id === 'string')), at: {} };
+    Object.entries(s.at).forEach(([id, t]) => { if (Number.isFinite(t)) opened.at[id] = t; });
+  } else {
+    // The first time: every game there is now is one she knows, so only games added later get the mark. The ones she
+    // has saved play in count as opened long ago; the others, as never opened, so the paint pot offers them first.
+    const ids = hubGames();
+    opened = { known: new Set(ids), at: {} };
+    playedBefore().forEach((id) => { if (ids.includes(id)) opened.at[id] = 1; });
+    saveOpened();
+  }
+  return opened;
+}
+const saveOpened = () => store.set(OPENED, JSON.stringify({ known: [...opened.known], at: opened.at }));
+// Games with saved play from before the hub kept track: pictures painted, stickers earned, levels chosen, saved games.
+function playedBefore() {
+  const out = new Set(stickersEarned().map((x) => x.from));
+  if (PICS.some((p) => /1/.test(store.get(KEY(p.id)) || ''))) out.add('paint');
+  if (settings.pieces) out.add('puzzles');
+  if (settings.pairs) out.add('memory');
+  try {
+    for (let i = 0; i < localStorage.length; i++) { const m = SAVED_PLAY.exec(localStorage.key(i) || ''); if (m) out.add(m[1] || m[2]); }
+  } catch (e) { /* storage blocked */ }
+  return out;
+}
+const isNew = (id) => !openedGames().known.has(id);
+// She has just opened a game: it's no longer new, and it goes to the back of the paint pot's ideas.
+function openedGame(id) {
+  const o = openedGames();
+  o.at[id] = Date.now();
+  o.known.add(id);
+  saveOpened();
+  $('#go-' + id)?.classList.remove('is-new');
+}
+
+/* ---------- the paint pot's ideas: tapped, it thinks of a game for her. The game's picture pops up in a thought bubble
+   and its name is said; a hand taps the bubble, which opens the game, and the game's tile is ringed. Tapped again, it
+   has another idea. Only when tapped: it never speaks up by itself. ---------- */
+const NO_IDEA = new Set(['sticker-book']);  // a book to look through, not a game to offer
+const ideaBtn = $('#idea');
+let ideasGiven = new Set(), saidHello = false, idea = null;
+// A new game first, then games never opened, then the one opened longest ago; never the one she just left, and not
+// one already offered until every game has been.
+function nextIdea() {
+  const o = openedGames(), ids = hubGames().filter((id) => !NO_IDEA.has(id));
+  const last = ids.reduce((a, id) => ((o.at[id] || 0) > (a ? o.at[a] : 1) ? id : a), null);  // opened for real, not just saved play
+  let pool = ids.filter((id) => id !== last && !ideasGiven.has(id));
+  if (!pool.length) { ideasGiven.clear(); pool = ids.filter((id) => id !== last); }
+  if (!pool.length) return null;
+  const rank = (id) => (isNew(id) ? -2 : o.at[id] === undefined ? -1 : o.at[id]);
+  const best = Math.min(...pool.map(rank)), ties = pool.filter((id) => rank(id) === best);
+  return ties[Math.floor(Math.random() * ties.length)];
+}
+function giveIdea() {
+  const id = nextIdea(), tile = id && $('#go-' + id);
+  if (!tile) { setTimeout(() => say(UI.hi), 450); return; }
+  dropIdea();
+  ideasGiven.add(id);
+  const name = tr(gameName(id));
+  setTimeout(() => say((saidHello ? '' : tr(UI.hiShort) + ' ') + tr(isNew(id) ? UI.ideaNew : UI.idea, { name })), 450);
+  saidHello = true;
+  const b = BUILT_IN[id], art = ideaBtn.querySelector('.idea-art');
+  art.style.setProperty('--c', b ? b.color : GAMES.get(id).tile.color);
+  art.innerHTML = b ? b.art() : GAMES.get(id).tile.art;
+  ideaBtn.querySelector('.idea-name').textContent = name;
+  ideaBtn.setAttribute('aria-label', name);
+  ideaBtn.dataset.id = id;
+  ideaBtn.hidden = false;
+  tile.classList.add('idea');
+  $('#games').dataset.idea = id;
+  if (!REDUCED) ideaBtn.animate([{ scale: 0.2, opacity: 0 }, { scale: 1.06, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
+  const I = idea = { id, tile, timers: [] };
+  I.timers.push(setTimeout(() => showHand({ tap: art, size: 64 }), 650));
+  I.timers.push(setTimeout(dropIdea, 15000));
+}
+// The idea goes as soon as she touches the screen somewhere else, after a while, or when she leaves.
+function dropIdea() {
+  const I = idea;
+  if (!I) return;
+  idea = null;
+  I.timers.forEach(clearTimeout);
+  I.tile.classList.remove('idea');
+  ideaBtn.hidden = true;
+  delete $('#games').dataset.idea;
+}
+document.addEventListener('pointerdown', (e) => { if (idea && !e.target.closest?.('#mascot, #idea')) dropIdea(); }, true);
+ideaBtn.addEventListener('click', () => {
+  const id = ideaBtn.dataset.id;
+  if (!idea || !id) return;
+  sfx.hello(4);
+  go(id);
+});
+
+// A shelf's name, tapped: it's said, and the shelf's tiles wave one after another.
+function sayShelf(sec, shelf) {
+  say(shelf.name);
+  if (REDUCED) return;
+  sec.querySelectorAll('.game').forEach((t, k) => t.animate([{ translate: '0 0' }, { translate: '0 -12px', offset: 0.4 }, { translate: '0 0' }],
+    { duration: 420, delay: k * 90, easing: 'ease-out' }));
+}
+
+// The round arrow at the foot of the first screen: there are more games below. It shows until she scrolls, and
+// tapped, it scrolls down most of a screen.
+const moreBtn = $('#more-games');
+moreBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function showMore() {
+  const left = hubScreen.scrollHeight - hubScreen.clientHeight - hubScreen.scrollTop;
+  const show = hubScreen.scrollTop < 40 && left > 120;
+  if (moreBtn.hidden === show) moreBtn.hidden = !show;
+}
+hubScreen.addEventListener('scroll', showMore, { passive: true });
+const moreRO = new ResizeObserver(() => requestAnimationFrame(showMore));
+[hubScreen, $('#games')].forEach((el) => moreRO.observe(el));
+moreBtn.addEventListener('click', () => {
+  sfx.whoosh();
+  hubScreen.scrollBy({ top: Math.round(hubScreen.clientHeight * 0.7), behavior: REDUCED ? 'auto' : 'smooth' });
+});
+
+// The paint pot on the games screen: it blinks, sways, and hops and giggles when tapped, with an idea for a game.
 const MASCOT = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <g stroke="#2A3350" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
     <rect x="86" y="-2" width="10" height="34" rx="5" fill="#C98B4E" transform="rotate(38 91 15)"/>
@@ -33417,9 +33605,10 @@ function renderBrand() {
     pot.classList.add('hop');
     sfx.giggle();
     sparkle(...mid(pot), SPARKS, 10, 70);
-    setTimeout(() => say(UI.hi), 450);
+    giveIdea();
   });
   pot.addEventListener('animationend', (e) => { if (e.animationName === 'hop-pot') pot.classList.remove('hop'); });
+  onLang(() => { if (idea) { const name = tr(gameName(idea.id)); ideaBtn.querySelector('.idea-name').textContent = name; ideaBtn.setAttribute('aria-label', name); } });
   const flag = $('#lang'), mark = () => flag.querySelectorAll('span').forEach((x) => x.classList.toggle('on', x.dataset.l === lang));
   flag.addEventListener('click', () => { setLang(lang === 'en' ? 'pt' : 'en'); sfx.pick(lang === 'pt' ? 4 : 2); });
   mark();
@@ -33435,14 +33624,18 @@ function renderHub() {
     if (!tiles.length) return;
     const sec = document.createElement('section');
     sec.className = 'game-shelf';
+    sec.id = 'shelf-' + shelf.id;
     sec.style.setProperty('--c', shelf.c);
-    sec.innerHTML = '<h2 class="shelf-name"></h2><div class="games"></div>';
-    const h = sec.querySelector('h2'), name = () => { h.textContent = tr(shelf.name); };
+    sec.innerHTML = `<h2 class="shelf-name"><button class="shelf-say" type="button"><span class="shelf-icon"><svg viewBox="0 0 48 48" aria-hidden="true">${shelf.icon}</svg></span><span class="shelf-words"></span></button></h2><div class="games"></div>`;
+    const h = sec.querySelector('.shelf-words'), name = () => { h.textContent = tr(shelf.name); };
     name();
     onLang(name);
+    sec.querySelector('.shelf-say').addEventListener('click', () => sayShelf(sec, shelf));
+    tiles.forEach((t) => t.classList.toggle('is-new', isNew(t.id.slice(3))));
     sec.querySelector('.games').append(...tiles);
     nav.append(sec);
   });
+  requestAnimationFrame(showMore);
 }
 
 /* ---------- languages: English and Portuguese (Portugal) ----------
@@ -33458,8 +33651,12 @@ const UI = {
   playAgain: { en: 'Play again', pt: 'Jogar outra vez' },
   language: { en: 'Change the language to Portuguese', pt: 'Mudar a língua para inglês' },
   pickGame: { en: 'Pick a game!', pt: 'Escolhe um jogo!' },
-  hello: { en: 'Say hello', pt: 'Diz olá' },
+  hello: { en: 'Ask the paint pot for a game', pt: 'Pede um jogo ao pote de tinta' },
   hi: { en: 'Hello! Pick a game!', pt: 'Olá! Escolhe um jogo!' },
+  hiShort: { en: 'Hello!', pt: 'Olá!' },
+  idea: { en: 'Try this one: {name}!', pt: 'Experimenta este: {name}!' },
+  ideaNew: { en: 'This one\'s new: {name}!', pt: 'Este é novo: {name}!' },
+  moreGames: { en: 'More games', pt: 'Mais jogos' },
   refresh: { en: 'Get the newest version', pt: 'Ir buscar a versão mais nova' },
   forGrownUps: { en: 'For grown-ups', pt: 'Para adultos' },
   grownUps: { en: 'For grown-ups: no ads, nothing to buy, and nothing leaves this device.', pt: 'Para os crescidos: sem anúncios, nada para comprar, e nada sai deste aparelho.' },
@@ -34234,7 +34431,7 @@ function tally(storage, voices) {
   try { const v = JSON.parse(storage[BOOK]); if (Array.isArray(v)) stickers = new Set(v.filter((x) => x && STICKS.has(x.id)).map((x) => x.id)).size; } catch (e) { /* none */ }
   const games = new Set();
   Object.keys(storage).forEach((k) => {
-    const m = /^paintpots:v2:(?:game:([\w-]+):|(stickers|dressup|dots)\b)/.exec(k);
+    const m = SAVED_PLAY.exec(k);
     if (m) games.add(m[1] || m[2]);
   });
   games.delete('sticker-book');  // only the page she was on
@@ -57173,6 +57370,7 @@ function route() {
   closeGate();
   stopEarned();
   hideHand();
+  dropIdea();
   const id = address();
   const p = PICS.find((q) => q.id === id);
   const puzzle = id.startsWith('puzzle/') && PICS.find((q) => q.id === id.slice(7));
@@ -57191,6 +57389,10 @@ function route() {
   }
   const slash = id.indexOf('/'), game = GAMES.get(slash < 0 ? id : id.slice(0, slash));
   if (curGame && curGame !== game) leaveGame();
+  // which of the games screen's games this opens, if any
+  const hub = game ? game.id : p || id === 'paint' ? 'paint' : puzzle || id === 'puzzles' ? 'puzzles' : dotsPic || id === 'dots' ? 'dots'
+    : ['memory', 'stickers', 'dressup'].includes(id) ? id : null;
+  if (hub) openedGame(hub);
   if (p) { boardBack(); openBoard(p); return; }
   leaveBoard();
   if (game) openGame(game, slash < 0 ? '' : id.slice(slash + 1));

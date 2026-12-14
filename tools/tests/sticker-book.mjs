@@ -104,7 +104,7 @@ export default {
       await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:game:sticker-seek:taught', 'true')`);
       await b.open('?book#');
       await b.showing('hub', 5000);
-      b.check('the book\'s tile is on the "Every day" shelf', await b.ev(`[...document.querySelectorAll('.game-shelf')].some((s) => s.querySelector('h2').textContent === 'Every day' && !!s.querySelector('#go-sticker-book'))`));
+      b.check('the book\'s tile is on the "Every day" shelf', await b.ev(`[...document.querySelectorAll('.game-shelf')].some((s) => s.querySelector('h2').textContent.trim() === 'Every day' && !!s.querySelector('#go-sticker-book'))`));
       await b.ev(`location.hash = 'sticker-book'`);
       await b.showing('game-sticker-book', 5000);
       const empty = await b.ev(`(() => { const st = ${STAGE}, slots = ${SLOTS};

@@ -78,7 +78,7 @@ The screen is made for you:
 - `el.stage`, the play area. It is `position: relative`, `overflow: hidden` and `touch-action: none`, and fills the space;
 - `el.tray`, a strip under the stage, for the done panel or a tray of things to drag.
 
-The game's hub tile is listed in `HUB` in `index.html`, by id. Every game in this repo's plan is listed already.
+The game's hub tile is listed in `HUB` in `index.html`, by id, on one of the shelves. A game added after she started has a drop of fresh paint on its tile's corner until she first opens it, and the paint pot offers it first; nothing in the game is needed for that.
 
 Things to know:
 - **The id is the file's name and the address,** so it can't be a picture's id: `#tea-party` opens the Tea Party picture, which is why that game is `tea-count`. The build checks both.
