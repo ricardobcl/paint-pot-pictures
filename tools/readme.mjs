@@ -416,6 +416,21 @@ const STAGES = {
     await until(`document.querySelector('#game-freeze-statues .play-stage').dataset.phase === 'frozen'`, 15000);
     await sleep(1500);
   },
+  'weather-wardrobe': async () => {
+    // a rainy day: the princess in her raincoat, the rain boots still in the wardrobe beside a sun hat and sunglasses
+    const round = { v: 1, level: 4, now: 'rain', later: null, offer: ['sunHat', 'raincoat', 'wellies', 'sunglasses'], need: ['raincoat', 'wellies'], pack: [], worn: ['raincoat'], bag: [], phase: 'dress', glow: [] };
+    await open('weather-wardrobe', { saved: { 'paintpots:v2:game:weather-wardrobe:level': '4', 'paintpots:v2:game:weather-wardrobe:round': JSON.stringify(round) } });
+    await until(`!!document.querySelector('#game-weather-wardrobe .ww-item canvas')?.width`);
+    await sleep(1200);
+  },
+  'little-lab': async () => {
+    // 6+: the big log floated, the little coin and the peeled orange sank, and the clay boat carries three cupcakes
+    const round = { v: 1, level: 6, things: [{ id: 'log', at: 'float', u: null, guess: 'sink' }, { id: 'coin', at: 'sink', u: null, guess: 'sink' }, { id: 'peeled', at: 'sink', u: null, guess: 'float' }],
+      phase: 'load', mats: [], clay: { guess: 'sink', shape: 3, boatGuess: 'float', cakes: 3 } };
+    await open('little-lab', { saved: { 'paintpots:v2:game:little-lab:level': '6', 'paintpots:v2:game:little-lab:round': JSON.stringify(round) } });
+    await until(`document.querySelector('#game-little-lab .play-stage').dataset.calm === '1'`);
+    await sleep(1200);
+  },
   'sticker-book': async () => {
     // the first page with six stickers earned and two still to come, all seen already so nothing is landing
     await open('sticker-book');
@@ -511,8 +526,8 @@ const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'stor
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
   'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
-  'feelings-friends', 'domino-train', 'picture-lotto', 'freeze-statues', 'peekaboo-farm', 'windowsill-garden',
-  'sticker-book'];
+  'feelings-friends', 'weather-wardrobe', 'little-lab', 'domino-train', 'picture-lotto', 'freeze-statues',
+  'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
