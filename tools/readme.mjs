@@ -234,6 +234,63 @@ const STAGES = {
     await scribble(find('#F6A23F', (a) => a[1] > 80)[0], 8, 0.6);
     await sleep(900);
   },
+  // the house at 5: the roof, the sun and the door colored in, the walls half done, the rest still pale tints
+  'magic-crayon': async () => {
+    const S = '#game-magic-crayon', key = (k) => `paintpots:v2:game:magic-crayon:${k}`;
+    await open('magic-crayon/house', { saved: { [key('level')]: '5', [key('taught')]: 'true' } });
+    await until(`document.querySelector('${S} .play-stage').dataset.state === 'color'`, 30000);
+    // each area: [x, y] well inside it, its share of the sheet, the sides it touches, its paint, its box, what it needs
+    const areas = JSON.parse(await ev(`document.querySelector('${S} .play-stage').dataset.areas`));
+    const r = await ev(`(() => { const b = document.querySelector('${S} .cpad').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width }; })()`);
+    const pt = (x, y) => [r.x + (x * r.w) / 100, r.y + (y * r.w) / 100];
+    const find = (paint) => areas.filter((a) => a[4] === paint).sort((p, q) => q[2] - p[2]);
+    const scribble = async (a, rows, part = 1) => {
+      const [x, y, , , , x0, y0, x1, y1] = a, pts = [pt(x, y)];
+      for (let i = 0; i <= rows * part; i++) { const yy = y0 + ((y1 - y0) * (i + 0.5)) / (rows + 1); pts.push(pt(i % 2 ? x1 - 1 : x0 + 1, yy)); }
+      await swipe(pts, 3);
+    };
+    for (const [paint, rows] of [['#E5484D', 9], ['#FFC21A', 4], ['#8B5A2B', 5]]) {
+      await tap(`${S} .mc-crayon[data-color="${paint}"]`);
+      for (const a of find(paint)) await scribble(a, rows);
+    }
+    await tap(`${S} .mc-crayon[data-color="#FFD9A8"]`);
+    await scribble(find('#FFD9A8')[0], 12, 0.4);
+    await sleep(1500);
+  },
+  // a sun, a cloud, a house and a flower printed, and a heart stencil down with pink spray over it
+  'stencil-art': async () => {
+    const S = '#game-stencil-art', key = (k) => `paintpots:v2:game:stencil-art:${k}`;
+    await open('stencil-art', { saved: { [key('level')]: '5', [key('taught')]: 'true' } });
+    await until(`document.querySelector('${S} .play-stage').dataset.state === 'play'`, 30000);
+    const r = await ev(`(() => { const b = document.querySelector('${S} .cpad').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width }; })()`);
+    const pt = (x, y) => [r.x + (x * r.w) / 100, r.y + (y * r.w) / 100], u = r.w / 100;
+    const card = async () => JSON.parse(await ev(`document.querySelector('${S} .play-stage').dataset.card`));
+    const stencil = async (shape, x, y, tool, color, bigger) => {
+      await tap(`${S} .sa-pick[data-shape="${shape}"]`);
+      for (let i = 0; i < bigger; i++) await tap(`${S} .sa-bigger`);
+      const g = await at(`${S} .sa-grip`), c = await card();
+      await swipe([[g.x, g.y], [g.x + (x - c[0]) * u, g.y + (y - c[1]) * u]], 8);
+      await tap(`${S} .pc-tool[data-tool="${tool}"]`);
+      await tap(`${S} .pc-swatch[data-color="${color}"]`);
+    };
+    const scrub = async (rows, part = 1) => {
+      const [x, y, , s] = await card(), h = s * 0.58, pts = [];
+      const in2 = (v) => Math.max(2, Math.min(98, v));
+      for (let i = 0; i <= rows * part; i++) pts.push(pt(in2(i % 2 ? x + h : x - h), in2(y - h + (2 * h * i) / rows)));
+      await swipe(pts, 3);
+    };
+    for (const [shape, x, y, tool, color, bigger] of [['sun', 24, 24, 'saSponge', '#FFD21F', 0], ['cloud', 72, 22, 'saSpray', '#5BC4F1', 1], ['house', 32, 66, 'crayon', '#E8383D', 1],
+      ['flower', 78, 78, 'saChalk', '#8E5CE6', 0]]) {
+      await stencil(shape, x, y, tool, color, bigger);
+      await scrub(9);
+      if (tool === 'saSpray') await scrub(11);
+      await tap(`${S} .sa-lift`);
+      await sleep(1000);
+    }
+    await stencil('heart', 66, 50, 'saSpray', '#FF7FB6', 0);
+    await scrub(9, 0.7);
+    await sleep(900);
+  },
   stickers: async () => {
     await open('stickers');
     await until(`document.querySelectorAll('.tray-sticker').length > 30`);
@@ -553,7 +610,7 @@ const STAGES = {
     await sleep(1500);
   },
 };
-const GAME_IDS = ['paint', 'coloring-book', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
+const GAME_IDS = ['paint', 'coloring-book', 'magic-crayon', 'stencil-art', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
   'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
