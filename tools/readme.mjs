@@ -393,10 +393,47 @@ const STAGES = {
     await until(`document.querySelector('#game-sticker-book [data-got]:not(.sb-slot)')?.dataset.got === '${got.length}'`);
     await sleep(800);
   },
+  'icing-pipes': async () => {
+    // two icings at 6+: the first way joined up and its cupcake iced, the second way joined from its bag partway
+    await open('icing-pipes', { saved: { 'paintpots:v2:game:icing-pipes:level': '6' } });
+    await until(`!!document.querySelector('#game-icing-pipes .ip-piece') && document.querySelector('#game-icing-pipes .ip-board').width > 0`);
+    const ps = await ev(`[...document.querySelectorAll('#game-icing-pipes .ip-piece')].map((e) => ({ k: +e.dataset.cell, t: e.dataset.type, rot: +e.dataset.rot, sol: +e.dataset.sol, way: +e.dataset.way }))`);
+    for (const p of ps) {
+      if (p.t === 'X' || p.way < 0 || (p.way === 1 && p.k % 5 > 1)) continue;
+      for (let n = p.t === 'I' ? (p.sol - p.rot + 4) % 2 : (p.sol - p.rot + 4) % 4; n > 0; n--) { await tap(`#game-icing-pipes .ip-piece[data-cell="${p.k}"]`); await sleep(150); }
+    }
+    await sleep(2500);
+  },
+  'cupcake-grid': async () => {
+    // 6+: a few cases and toppings put on, the rest still to do
+    await open('cupcake-grid', { saved: { 'paintpots:v2:game:cupcake-grid:level': '6' } });
+    await until(`!!document.querySelector('#game-cupcake-grid .cg-cake') && document.querySelector('#game-cupcake-grid .cg-board').width > 0`);
+    const cs = await ev(`[...document.querySelectorAll('#game-cupcake-grid .cg-cake')].map((e) => ({ k: +e.dataset.k, top: e.dataset.top, want: e.dataset.want, cas: e.dataset.case, wantcase: e.dataset.wantcase }))`);
+    const put = async (kind, v, k) => {
+      const a = await at(`#game-cupcake-grid .cg-choice[data-kind="${kind}"][data-v="${v}"]`), b = await at(`#game-cupcake-grid .cg-cake[data-k="${k}"]`);
+      await swipe([[a.x, a.y], [(a.x + b.x) / 2, (a.y + b.y) / 2 - 30], [b.x, b.y]], 6);
+      await sleep(400);
+    };
+    for (const c of cs.filter((x) => !x.cas).slice(0, 3)) await put('case', c.wantcase, c.k);
+    for (const c of cs.filter((x) => !x.top).slice(0, 2)) await put('top', c.want, c.k);
+    await sleep(1200);
+  },
+  'where-kitten': async () => {
+    // 4: the kitten put where the first card said, and the next card up, with a see-through kitten where it goes
+    await open('where-kitten');
+    await until(`!!document.querySelector('#game-where-kitten .play-stage').dataset.spots && document.querySelector('#game-where-kitten .wk-bg').width > 0`);
+    const want = (await ev(`document.querySelector('#game-where-kitten .play-stage').dataset.want`)).split(' ')[0];
+    const to = await ev(`(() => { const r = document.querySelector('#game-where-kitten .play-stage').getBoundingClientRect(), s = document.querySelector('#game-where-kitten .play-stage').dataset.spots.split(';').find((x) => x.startsWith('${want}@'));
+      const [x, y] = s.split('@')[1].split(',').map(Number); return [r.left + x, r.top + y]; })()`);
+    const k = await at('#game-where-kitten .wk-kit');
+    await swipe([[k.x, k.y], [(k.x + to[0]) / 2, Math.min(k.y, to[1]) - 40], to], 8);
+    await until(`document.querySelector('#game-where-kitten .play-stage').dataset.task === '1'`);
+    await sleep(1500);
+  },
 };
 const GAME_IDS = ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage', 'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek',
-  'shadow-fill', 'hedge-maze', 'castle-builder', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'tea-count', 'snail-parade', 'paint-my-name', 'first-sound', 'peekaboo-farm', 'windowsill-garden',
-  'sticker-book'];
+  'shadow-fill', 'hedge-maze', 'castle-builder', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
+  'snail-parade', 'paint-my-name', 'first-sound', 'where-kitten', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
