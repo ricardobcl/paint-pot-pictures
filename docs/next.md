@@ -324,6 +324,7 @@ Each game works around these on its own. A shared fix in `index.html` would make
 - **`routes`** goes back and forward through the last 45 addresses only, as Chrome keeps only the last 50 pages of history. The addresses before those are each opened and reloaded, but never reached by going back.
 - **Slowest tests:** `mix-a-color-keep` (87 to 106 s), `shadow-fill-levels` (65 to 74 s), then `hedge-maze`, `snail-hundred`, `mix-a-color-levels`, `bakery-birthday` and `bakery-treat-orders` at about 60 s each.
 - **Flakes under load:** while the Bakery was built, each full run at `-j 3` beside another worktree's run failed a different unrelated test once (`band-robust`, `shadow-fill-levels`, `stuckgames`, `twin-paintings-keep`), and each passed when rerun.
+- **`bakery-scales`** failed once in a full run at `-j 4`, its beam not yet tilted ("strawberry vs cupcake: tilt 0"), and passed three times when rerun.
 - **Saved state in tests:** a test that writes storage while a game is open is overwritten by the game's own save as the page closes. Leave the game first, as the Bakery's junk test now does; a runner helper would make that the default.
 - **A browser command that never answers** is only caught by the test's own time limit: 3 minutes, stretched up to 12 on a busy machine.
 - **The fonts:** see "Decisions waiting".

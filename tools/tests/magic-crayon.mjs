@@ -139,6 +139,8 @@ export default {
       b.check('at 6+ the tints go and the little picture shows', await b.ev(`!document.querySelector('${S} .mc-model').hidden && document.querySelector('${S} .mc-tint').width === 0`) &&
         await b.ev(`(() => { const c = document.querySelector('${S} .mc-copy'); return c.width > 0 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[0] > 180; })()`));
       await crayon(b, PINK);
+      // a wrong crayon within 700 ms of the last one is refused quietly, with no second oops
+      await b.ev(`new Promise((r) => setTimeout(r, 800))`);
       await stroke(b, [[45, 75], [55, 75]]);
       const d2 = await data(b);
       b.check('at 6+ a wrong crayon leaves no mark, and its shape blinks on the little picture', paper(await px(b, 50, 75, 2)) && d2.blinked === String(heart.i), JSON.stringify(d2));
