@@ -1,6 +1,6 @@
 # What's still open
 
-This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit), a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Then, on 2026-12-14, came sixteen new games: fifteen of the ideas the owner marked on the review page, and Coloring Book, with the coloring kit that the painting games share. Two shelves are new, Feelings and the world, and Play together. The games screen now has eight shelves, each one row that she swipes sideways, and the grown-ups' corner lists every game with the day it was last played. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
+This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit), a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Then, on 2026-12-14, came twenty new games: the seventeen ideas on the owner's review page, and three more for coloring with different pencils, with help or a little help (Coloring Book, Magic Crayon and Stencil Art), with the coloring kit that the painting games share. Two shelves are new, Feelings and the world, and Play together. The games screen now has eight shelves, each one row that she swipes sideways, and the grown-ups' corner lists every game with the day it was last played. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
 
 ## Not yet tried on a real iPad
 
@@ -30,6 +30,10 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - the grown-ups' list of every game: scrolling through it inside the corner, and its days in each language.
 - **The games of 2026-12-14,** game by game:
   - **Coloring Book:** whether strokes keep up at 60 frames a second (four canvases of about 1560 px, about 40 MB); an Apple Pencil's pressure; the scratching sounds' volume, and whether naming every color she taps gets tiresome; the size of the kept pages, which are JPEGs, since Safari can't make webp; pages coming back after the iPad was put away; the 56 px tools sideways.
+  - **Magic Crayon:** whether a stroke keeps up as it copies the whole sheet, about 1500 px square, with a copy kept for undo; whether the darkened pale tints at 5 look right in Safari; whether naming each crayon by the nearest palette color sounds right; the copy at 6+, about 150 px upright, where tiny shapes are hard to see.
+  - **Stencil Art:** the pause as she starts coloring and as she lifts, which both copy the whole sheet; the spray's dots on a Retina screen; the spray, sponge and chalk sounds and the shimmer; the 60 px handle; the lifted card's flight and shadow on an older iPad.
+  - **Mirror Magic:** the kaleidoscopes' speed, with 12 copies drawn each frame on a canvas of about 1400 px, and a 2048 px hidden sheet behind them; how long a picture page takes to open, 60 to 90 ms on a Mac; the scratch and match-chime sounds.
+  - **Magic Easel:** whether the tracing distance feels forgiving to a finger; the stamp sizes; the draw tick and the spoken names.
   - **Teddy Clinic:** dragging a cure from its 124 px shelf button onto the patient, with 25% of slack round the patient; "Atchim", "Cof, cof" and "Brr" in the Portuguese voice.
   - **Castle Builder:** whether her finger hides the block she holds (it rides just above the fingertip), whether the landing outline at 40% is clear enough, and the princess's walk in, about 2 s before she waves.
   - **Icing Pipes:** the turning clicks and the bubbling; the sentence about two icings in Portuguese.
@@ -99,8 +103,29 @@ The research pages offered these as later steps, and the games stop short of the
   - Undo only reaches the strokes made since the page opened.
   - There's no zoom, for the small shapes on level 3 pages.
   - The book is one long grid of 99 pages, with no shelves.
+- **Magic Crayon:**
+  - A shape that fills in is filled all over, so the strokes she made disappear under it.
+  - At 5 and 6+ the palest colors, such as cream muzzles and the heart's pink background, can't be colored: they fill in at the end. At 4 the magic crayon colors them, but they don't count.
+  - At 5 and 6+ a stroke that starts on a shape of another color is refused whole, even when it was meant for the shape beside it.
+  - Level 3 pictures have up to 10 colors, which is a lot of crayon changes at 5.
+- **Stencil Art:**
+  - A stroke that starts off the paper, on a card hanging over the edge, doesn't color.
+  - At 4 and 5 there's one picture, and starting a new one loses the finished one.
+  - At 6+ the stencils come in one size, upright.
+  - Undo goes back one print only.
+  - A quick swipe of spray is a light mist; it takes a few passes to look solid, as real spray does.
+- **Mirror Magic:**
+  - The dots at 6+ are found from the outline by themselves, so the castle and the mask are only approximated, by about 20 dots.
+  - The outlines are traced on a 400 grid and wobble slightly.
+  - At 5 a shape stays matched if she then undoes a stroke on the left.
+- **Magic Easel:**
+  - A paint pot tap right on one of her lines recolors the line.
+  - The paint pot closes gaps up to about 2.4 units, so a narrower part of a shape she drew only fills part way.
+  - The gallery drops the oldest drawing after twelve, without a word.
+  - The draw-alongs' strokes are written in the game's JS, not drawn as Art in `tools/gen`.
+  - Her drawings could become props in Story Stage. Not built.
 - **The coloring kit:**
-  - Without areas, on a blank sheet, the paint pot tints the whole sheet like colored paper. There's no flood fill bounded by her own lines yet.
+  - Without areas, on a blank sheet, the paint pot tints the whole sheet like colored paper, unless the game uses `lineFill`, as Magic Easel does.
   - A long felt-tip or brush stroke is drawn in parts of 160 samples, so a join could show faintly in the watercolor.
   - Glitter specks right at the fingertip change as the stroke grows.
 - **Teddy Clinic:**
@@ -284,6 +309,12 @@ Each game works around these on its own. A shared fix in `index.html` would make
   - `store.set` swallows a full storage, so `keepDrawing` writes to `localStorage` itself, minding `frozen` (a backup just put back).
   - Nothing takes a picture off the cutting queue, so Coloring Book cuts its pages only as they're needed.
   - A game can't change the bar's way back. Coloring Book changes the link and its label itself, to lead back to the book.
+  - `addPencil` takes no picture for the pencil case: Stencil Art sets `PENCIL_ART` for its spray, sponge and chalk itself.
+  - A game can't add grain textures, since `colorPad()` makes the tiles afresh each time, and a tool's `paint()` isn't told which part of the sheet is being redrawn, so the sponge redraws all of a pass each frame.
+  - Nothing can refuse a stroke before it starts: Magic Crayon and Stencil Art listen for `pointerdown` on the stage first, in the capture phase.
+  - `pad.clear()` doesn't erase on see-through paper, so Stencil Art draws its card into the paper rather than on a second pad.
+  - `pad.mirror` only mirrors left to right. Mirror Magic's kaleidoscopes fold her strokes into one wedge of a hidden sheet and draw all the copies onto another canvas.
+  - Nothing draws an image into the sheet as a step that undo can take back. Mirror Magic and Magic Easel each add a tool with `addPencil` for it (`mm-copy`, `me-stamp`), with `pad.color` carrying what to draw.
 - **Tests can't reach the kit,** inside the app's function, or see a canvas. Coloring Book puts the page's areas on the stage as `data-areas`, and Little Lab writes where things are as JSON in `data-*` attributes, with `data-calm`.
 
 ## Tests

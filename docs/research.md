@@ -130,6 +130,38 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 6+: the color goes over the lines, as on paper, with thin tools.
 - The 99 pages are the level 1 to 3 pictures, simplest first, and her coloring of each is kept. A "finished" button comes once she has colored a fair share of the picture, and a page earns a sticker the first time it's finished.
 
+**Magic Crayon.** The same pictures, colored in their own colors with real crayon strokes and no numbers. Practises matching colors by eye, fine motor control, and copying from a model.
+- Why it fits: it's the assisted and semi-assisted coloring the owner asked for, and the help fades as she grows, as in guided play [27]. Paint gives each color as a number; here she matches it by eye, then copies it from a little picture.
+- Levels:
+  - 4: one magic crayon colors each spot in the picture's own color, wherever she rubs.
+  - 5: each shape shows a pale tint of its color, and the box holds only the picture's crayons. Her strokes stay inside the shape. A crayon that doesn't match leaves no mark, and the right one wiggles.
+  - 6+: no tints. A small colored copy sits beside the page, and her strokes go over the lines. A wrong color leaves no mark, and the shape blinks on the copy.
+- A shape colored about half fills in all over. The background fills itself at the end, since rubbing a whole sky is the tedious part. A page earns a sticker the first time it's finished.
+
+**Mirror Magic.** A mirror down the middle of a picture: a butterfly, a crown, a cake, an owl, a rocket and more. Practises symmetry, matching shapes across a line, and spatial thinking.
+- Why it fits: Portugal's preschool guidelines ask for mirrors and symmetry [42, pp. 83 and 84]. In a small classroom study, children moved from "looks the same" to the properties of symmetry with a moving "symmetry machine" [68]. Children of 5 and 6 can't yet draw while watching their hand in a mirror [69], so the app does the mirroring.
+- Levels:
+  - 4: a live mirror, like an ink blot: whatever she colors on one side appears on the other.
+  - 5: she colors a shape on the left, its partner on the right glows, and she fills it to match. Her own coloring is copied across, so both sides really are the same.
+  - 6+: the left half is drawn, and she joins dots to draw the missing half, then colors it freely. No numbers: the next dot pulses.
+- The blank pages are an ink blot at 4, two mirrors at 5, and kaleidoscopes of four or six mirrors at 6+.
+
+**Magic Easel.** A blank page, and draw-alongs. Practises drawing, fine motor control, and building a picture from shapes.
+- Why it fits: the hub had no blank page: Paint is by number, and the icing pen only draws on cakes. Step-by-step drawing apps are praised as a "confidence builder" [70], and a finger-painting app placed second for preschool in the 2025 TOMMI awards [61]. A child copies a circle by 3 [52], so younger siblings can join in. Its value is creative more than measured learning.
+- Levels: the free page is the same at every age, with the pencil case, stamps of shapes and stickers, and a paint pot that fills the shapes her own lines close. The draw-alongs grow:
+  - 4: three strokes over dotted lines, and the rest of the picture appears by magic.
+  - 5: six strokes.
+  - 6+: ten strokes, built from circles, ovals, lines and curves.
+- The line drawn is the clean guide, not her wobble, so a cat or a princess always comes out well. Then she colors it, with Coloring Book's help for her age. Her last twelve drawings are kept in a little gallery.
+
+**Stencil Art.** Coloring over a plastic stencil with a spray can, a sponge, chalk, a crayon or a felt-tip, then lifting it off to find a crisp shape. Practises fine motor control, planning where a shape goes, and layering one color over another.
+- Why it fits: a stencil makes a neat shape however she colors, so a scribble at 4 still leaves a heart [12], and the lift is a small surprise of cause and effect. At 6+, copying a picture card asks her to plan the shape, the place and the color.
+- Levels:
+  - 4: each stencil is put down for her, and after each lift she picks the next. Any color.
+  - 5: she moves the stencil by its handle, and turns or sizes it with big buttons, before she colors.
+  - 6+: five picture cards: a garden, the night, the sea, a castle and a home. A stencil snaps to its place when it's near, and gets a tick when its shape, place and color are right.
+- The thirteen stencils have uncut islands, as real ones do: the cat's eyes, the house's windows and the flower's middle.
+
 **Mix-a-Color.** Pouring drops of red, yellow, blue and white (and later black) into a bowl and stirring, to reach the colour a picture needs, with a paint-like mixing model.
 - Why it fits: cause and effect, predicting, and adjusting amounts, inside her favourite game. A close enough match counts.
 - Levels:
@@ -477,6 +509,9 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 65. Common Sense Media on iDress for Weather: https://www.commonsensemedia.org/app-reviews/idress-for-weather
 66. Common Sense Media on Weather by Tinybop: https://www.commonsensemedia.org/app-reviews/weather-by-tinybop
 67. Bockmann and Yu 2022, mindfulness for young children's self-regulation, a review: https://doi.org/10.1007/s10643-022-01333-2
+68. A small classroom study of symmetry with a moving "symmetry machine": https://eric.ed.gov/?id=EJ1065055
+69. Mirror drawing in children of 5 to 6, Frontiers in Human Neuroscience 2016: https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2016.00083/full
+70. Common Sense Media on How to Draw: https://www.commonsensemedia.org/app-reviews/how-to-draw-full-version
 
 More reviews consulted:
 - Pok Pok Playroom: https://www.commonsensemedia.org/app-reviews/pok-pok-playroom

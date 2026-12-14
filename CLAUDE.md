@@ -49,4 +49,9 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
 - **2026-12-14: finding the games, and new kinds of game researched.** The owner asked to research other types of games for kids and to make the games easier to find.
   - Built on the games screen: the paint pot, tapped, offers a game in a thought bubble (games never opened first, never unprompted); pictures by the shelf names; a round arrow for more games below; and a drop of fresh paint on any game added from now on, until she opens it. The reasons are in docs/research.md, "Finding the games".
   - The tiles never move or reorder, and there's no "recently played" row: she finds games by where they are.
-  - 17 new game types, and two bigger ways to find games, are on a page for the owner to mark: https://claude.ai/artifact/Lci3EermmbRu8dUGLxgGrg. Read the marks there (its `picks` store) before building any.
+  - 17 new game types, and two bigger ways to find games, went on a page for the owner to mark: https://claude.ai/artifact/Lci3EermmbRu8dUGLxgGrg.
+- **2026-12-14: all of the page built, and more coloring.** The owner asked for every suggestion on that page, "but in addition focus on painting games that are not the ones with number or letters, just coloring with different pencils, assisted or semi-assisted".
+  - All 17 game types were built, with three more for coloring: Coloring Book (free coloring, with help to stay in the lines that fades with age), Magic Crayon (the picture's own colors: by magic, then matching pale tints, then copying) and Stencil Art. That makes 44 games and the sticker book.
+  - The painting games share a coloring kit in `index.html`: a sheet to color on, a pencil case of crayons, pencils, felt-tips, a paintbrush, glitter, a rainbow crayon, a paint pot and an eraser, and the help (see GAMES.md).
+  - Two new shelves: Feelings and the world, and Play together. Each shelf is now one row that she swipes sideways, and the grown-ups' corner lists every game with the day it was last played; a game tapped there is the paint pot's next idea.
+  - Portuguese "cupcake" or "queque" is still to be decided: see docs/next.md.

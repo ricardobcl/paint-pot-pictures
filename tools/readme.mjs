@@ -698,7 +698,7 @@ const JOBS = {
   // The app's own mascot and rainbow name on its grid paper, with three games fanned out beside them.
   async banner() {
     await compose(1280, 640, `blob('#FF8FB1', 260, -90, 420) + blob('#FFD447', 190, 520, -70) + blob('#4BA6E6', 300, 1080, 420) + blob('#8E5CE6', 130, 610, 530) + blob('#57C15A', 170, 1150, -40) +
-      frame('sticker-seek.webp', 400, 690, 46, -7, 1) + frame('snail-parade.webp', 380, 880, 330, 6, 2) + frame('paint.webp', 420, 760, 168, -1.5, 3) +
+      frame('coloring-book.webp', 400, 690, 46, -7, 1) + frame('snail-parade.webp', 380, 880, 330, 6, 2) + frame('paint.webp', 420, 760, 168, -1.5, 3) +
       '<div id="rb-left" style="position:absolute;left:70px;top:96px;width:600px"></div>'`);
     await ev(`(() => {
       const brand = document.querySelector('.hub-brand'), left = document.getElementById('rb-left'), word = brand.querySelector('.wordmark');
@@ -707,7 +707,7 @@ const JOBS = {
       brand.querySelector('.mascot').style.width = '168px';
       Object.assign(word.style, { fontSize: '86px', width: '430px', lineHeight: '0.98' });
       brand.querySelector('p').remove();
-      left.insertAdjacentHTML('beforeend', '<p style="margin:38px 0 4px;font:800 40px/1.15 var(--font-display);color:var(--ink)">24 little games</p>' +
+      left.insertAdjacentHTML('beforeend', '<p style="margin:38px 0 4px;font:800 40px/1.15 var(--font-display);color:var(--ink)">44 little games</p>' +
         '<p style="margin:0 0 26px;font:700 26px/1.2 var(--font-display);color:var(--ink-soft)">for children of 2 to 6, on an iPad</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:12px;max-width:560px">' + chip('#EF3E5C', 'No reading needed') + chip('#FF8A33', 'No timers, no losing') +
         chip('#4BA6E6', 'English + Português') + chip('#57C15A', 'Free, no ads') + '</div>');
