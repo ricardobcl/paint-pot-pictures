@@ -430,10 +430,32 @@ const STAGES = {
     await until(`document.querySelector('#game-where-kitten .play-stage').dataset.task === '1'`);
     await sleep(1500);
   },
+  // the bunny's ice cream has fallen: her sad face picked, and three ways to help
+  'feelings-friends': async () => {
+    const round = { v: 1, level: 4, list: [{ s: 'icecream', kinds: ['bunny'] }, { s: 'present', kinds: ['bear'] }, { s: 'rain', kinds: ['cat'] }], i: 0, phase: 'face', faces: [null], gift: null };
+    await open('feelings-friends', { saved: { 'paintpots:v2:game:feelings-friends:round': JSON.stringify(round) } });
+    await until(`document.querySelector('#game-feelings-friends .play-stage').dataset.phase === 'face'`, 10000);
+    await sleep(500);
+    await tap('#game-feelings-friends .ff-pick[data-feel="sad"]');
+    await until(`document.querySelectorAll('#game-feelings-friends .ff-pick[data-help]').length === 3`, 6000);
+    await sleep(900);
+  },
+  // the teddy with a plaster on its paw, still sneezing; one heart filled in its bubble
+  'teddy-clinic': async () => {
+    const round = { v: 1, level: 5, list: [{ kind: 'teddy', probs: ['scrape', 'sneeze'], spoons: 0 }, { kind: 'puppy', probs: ['tummy', 'tangles'], spoons: 3 },
+      { kind: 'cat', probs: ['cough', 'bump'], spoons: 0 }], i: 0, got: [false, false], given: 0, phase: 'cure' };
+    await open('teddy-clinic', { saved: { 'paintpots:v2:game:teddy-clinic:level': '5', 'paintpots:v2:game:teddy-clinic:round': JSON.stringify(round) } });
+    await until(`document.querySelector('#game-teddy-clinic .play-stage').dataset.phase === 'cure'`, 10000);
+    await sleep(300);
+    await tap('#game-teddy-clinic .tc-cure[data-cure="plaster"]');
+    await sleep(1800);
+  },
 };
-const GAME_IDS = ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage', 'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek',
-  'shadow-fill', 'hedge-maze', 'castle-builder', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
-  'snail-parade', 'paint-my-name', 'first-sound', 'where-kitten', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
+const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
+  'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
+  'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
+  'snail-parade', 'paint-my-name', 'first-sound', 'where-kitten', 'feelings-friends', 'peekaboo-farm',
+  'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
