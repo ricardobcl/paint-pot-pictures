@@ -406,6 +406,16 @@ const STAGES = {
     }
     await sleep(900);
   },
+  // the music has stopped: a pose card, and the dancer frozen in its pose with snowflakes round her
+  'freeze-statues': async () => {
+    await open('freeze-statues', { saved: { 'paintpots:v2:game:freeze-statues:level': '5',
+      'paintpots:v2:game:freeze-statues:round': JSON.stringify({ level: 5, done: 2, songs: [0, 3, 4], plan: Array(6).fill('copy') }) } });
+    await tap('#game-freeze-statues .fz-silent');
+    await sleep(500);
+    await tap('#game-freeze-statues .fz-go');
+    await until(`document.querySelector('#game-freeze-statues .play-stage').dataset.phase === 'frozen'`, 15000);
+    await sleep(1500);
+  },
   'sticker-book': async () => {
     // the first page with six stickers earned and two still to come, all seen already so nothing is landing
     await open('sticker-book');
@@ -501,7 +511,8 @@ const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'stor
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
   'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
-  'feelings-friends', 'domino-train', 'picture-lotto', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
+  'feelings-friends', 'domino-train', 'picture-lotto', 'freeze-statues', 'peekaboo-farm', 'windowsill-garden',
+  'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
