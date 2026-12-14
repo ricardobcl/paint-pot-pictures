@@ -16,6 +16,10 @@ async function askPot(b, { tap = true, look = true } = {}) {
     return !e.hidden && e.dataset.id === '${id}' && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.width > 100; })()`);
   return { id, seen };
 }
+// How many games the games screen has, and how many of them the paint pot offers (not the sticker book, nor the
+// game for little visitors).
+const TILES = `document.querySelectorAll('.game').length`;
+const OFFERED = `document.querySelectorAll('.game:not(#go-sticker-book):not(#go-peekaboo-farm)').length`;
 // A place on the games screen with nothing to tap: beside the first shelf's name.
 const EMPTY = `(() => { const r = document.querySelector('.shelf-say').getBoundingClientRect(); return { x: r.right + 60, y: r.top + r.height / 2 }; })()`;
 
@@ -29,13 +33,13 @@ export default {
       await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:game:bakery:level', '1'); localStorage.setItem('paintpots:v2:dots', '["heart"]')`);
       await b.reload();
       await b.showing('hub', 5000);
-      const o = await opened(b);
-      b.check('the first time, every game is one she knows, and her saved play counts as opened', o && o.known.length === 25 && o.at.bakery === 1 && o.at.dots === 1 && Object.keys(o.at).length === 2, JSON.stringify(o));
+      const o = await opened(b), tiles = await b.ev(TILES), n = await b.ev(OFFERED);
+      b.check('the first time, every game is one she knows, and her saved play counts as opened', o && o.known.length === tiles && o.at.bakery === 1 && o.at.dots === 1 && Object.keys(o.at).length === 2, JSON.stringify(o));
       b.check('no game has the new mark', await b.ev(`document.querySelectorAll('.game.is-new').length`) === 0);
       // before she opens anything, the games with saved play aren't "the one she just left": they come round last
       const first = [];
-      for (let k = 0; k < 24; k++) first.push((await askPot(b, { look: false })).id);
-      b.check('every game comes round, those with saved play last', new Set(first).size === 24 && first.slice(22).sort().join() === 'bakery,dots', first.join());
+      for (let k = 0; k < n; k++) first.push((await askPot(b, { look: false })).id);
+      b.check('every game comes round, those with saved play last', new Set(first).size === n && first.slice(n - 2).sort().join() === 'bakery,dots', first.join());
       await b.reload();
       await b.showing('hub', 5000);
       const offered = [];
@@ -59,11 +63,11 @@ export default {
       b.check('opening a game notes when', at > 1e12, String(at));
       await b.ev(`location.hash = ''`);
       await b.showing('hub', 5000);
-      // the 19 games not offered yet come once each, those she played long ago last; then they come round again
-      const again = [];
-      for (let k = 0; k < 24; k++) again.push((await askPot(b, { look: false })).id);
-      const round = again.slice(0, 19);
-      b.check('the games not offered yet come once each, those she has played last', new Set(round).size === 19 && !round.some((id) => offered.includes(id) || id === last) && round.slice(17).sort().join() === 'bakery,dots', again.join());
+      // the games not offered yet come once each, those she played long ago last; then they come round again
+      const again = [], rest = n - offered.length - 1;
+      for (let k = 0; k < n; k++) again.push((await askPot(b, { look: false })).id);
+      const round = again.slice(0, rest);
+      b.check('the games not offered yet come once each, those she has played last', new Set(round).size === rest && !round.some((id) => offered.includes(id) || id === last) && round.slice(rest - 2).sort().join() === 'bakery,dots', again.join());
       b.check('the game she just left is never offered', !again.includes(last), again.join());
       // leaving the games screen while the hand is on its way: nothing is left behind
       await askPot(b, { look: false });
@@ -100,7 +104,7 @@ export default {
       await b.reload();
       await b.showing('hub', 5000);
       const o = await opened(b);
-      b.check('junk saved is replaced, and nothing is marked', o && o.known.length === 25 && await b.ev(`document.querySelectorAll('.game.is-new').length`) === 0, JSON.stringify(o));
+      b.check('junk saved is replaced, and nothing is marked', o && o.known.length === await b.ev(TILES) && await b.ev(`document.querySelectorAll('.game.is-new').length`) === 0, JSON.stringify(o));
     },
   },
   'finding-more': {
@@ -123,13 +127,13 @@ export default {
         await b.ev(`document.getElementById('hub-screen').scrollTo(0, 1e5)`);
         b.check(`${tag}: at the bottom, it's gone`, await b.until(`document.getElementById('more-games').hidden`, 2000) >= 0);
       }
-      const shelves = await b.ev(`[...document.querySelectorAll('.game-shelf')].map((s) => !!s.querySelector('.shelf-say svg path') && s.querySelector('.shelf-say').getBoundingClientRect().height >= 50).join()`);
-      b.check('every shelf has a picture by its name, on a button big enough for a finger', shelves === 'true,true,true,true,true', shelves);
+      const shelves = await b.ev(`[...document.querySelectorAll('.game-shelf')].map((s) => !!s.querySelector('.shelf-say svg path') && s.querySelector('.shelf-say').getBoundingClientRect().height >= 50)`);
+      b.check('every shelf has a picture by its name, on a button big enough for a finger', shelves.length >= 5 && shelves.every(Boolean), shelves.join());
       await b.ev(`document.getElementById('shelf-think').scrollIntoView({ block: 'center' })`);
       const h = await b.at('#shelf-think .shelf-say');
       await b.tap(h.x, h.y);
-      const moving = await b.ev(`[...document.querySelectorAll('#shelf-think .game')].filter((t) => t.getAnimations().length).length`);
-      b.check("a shelf's name, tapped, makes its games wave", moving === 5, `${moving} of 5`);
+      const [moving, all] = await b.ev(`[[...document.querySelectorAll('#shelf-think .game')].filter((t) => t.getAnimations().length).length, document.querySelectorAll('#shelf-think .game').length]`);
+      b.check("a shelf's name, tapped, makes its games wave", moving === all && all >= 5, `${moving} of ${all}`);
       b.check('and stays on the games screen', (await b.showing('hub', 1000)) >= 0);
     },
   },
