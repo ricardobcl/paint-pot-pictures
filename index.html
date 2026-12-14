@@ -287,7 +287,16 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .shelf-icon::before { content: ""; position: absolute; inset: 2px; border-radius: 46% 54% 50% 50%; background: var(--c); opacity: .28; }
 .shelf-icon svg { position: relative; width: 44px; height: 44px; }
 .shelf-say:active .shelf-icon { scale: .9; }
-.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(176px, 42vw), 1fr)); gap: 16px; }
+/* each shelf is one row that she swipes sideways; the row runs on to the screen's right edge (--bleed past the page's
+   width), with room for the tiles' shadows, tilts and marks, and a row that doesn't all fit shows part of its next tile
+   there (--tw). sizeRows sets both. */
+.games {
+  display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-padding-inline: 10px;
+  padding: 14px calc(10px + var(--bleed, 0px)) 18px 10px; margin: -14px calc(-6px - var(--bleed, 0px)) -18px -6px;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.games::-webkit-scrollbar { display: none; }
+.games > .game { box-sizing: border-box; flex: 0 0 var(--tw, 168px); }
 .game {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 10px 10px 14px; border-radius: 26px;
@@ -532,6 +541,18 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .corner-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
 .gate-card p.corner-say { margin: 0 0 10px; color: var(--ink); font-weight: 700; }
 .gate-card p.corner-say.bad { color: var(--warn); }
+.corner-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.corner-game {
+  appearance: none; border: 0; margin: 0; padding: 6px 4px 8px; border-radius: 16px; background: none; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; cursor: pointer; touch-action: manipulation;
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.corner-game[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--edge), 0 0 0 4px var(--sun); }
+.corner-art { width: 64px; height: 64px; border-radius: 14px; background: var(--c); display: grid; place-items: center; overflow: hidden; }
+.corner-art svg { width: 86%; height: 86%; }
+.corner-gname { font: 800 13px/1.1 var(--font-display); text-align: center; text-wrap: balance; }
+.corner-when { font-size: 12px; color: var(--ink-soft); }
+.corner-game.never .corner-art, .corner-game.never .corner-gname { opacity: .38; filter: grayscale(.7); }
 .corner-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 15px; }
 .corner-table th, .corner-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--edge); }
 .corner-table th { font-weight: 700; color: var(--ink-soft); }
@@ -33507,7 +33528,13 @@ const ideaBtn = $('#idea');
 let ideasGiven = new Set(), saidHello = false, idea = null;
 // A new game first, then games never opened, then the one opened longest ago; never the one she just left, and not
 // one already offered until every game has been.
+const NEXT_IDEA = 'paintpots:v2:next-idea';   // a game a grown-up picked in their corner, for the paint pot to offer next
 function nextIdea() {
+  const pick = store.get(NEXT_IDEA);
+  if (pick) {
+    store.set(NEXT_IDEA, '');
+    if (hubGames().includes(pick)) return pick;
+  }
   const o = openedGames(), ids = hubGames().filter((id) => !NO_IDEA.has(id));
   const last = ids.reduce((a, id) => ((o.at[id] || 0) > (a ? o.at[a] : 1) ? id : a), null);  // opened for real, not just saved play
   let pool = ids.filter((id) => id !== last && !ideasGiven.has(id));
@@ -33533,6 +33560,7 @@ function giveIdea() {
   ideaBtn.dataset.id = id;
   ideaBtn.hidden = false;
   tile.classList.add('idea');
+  showInRow(tile);
   $('#games').dataset.idea = id;
   if (!REDUCED) ideaBtn.animate([{ scale: 0.2, opacity: 0 }, { scale: 1.06, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
   const I = idea = { id, tile, timers: [] };
@@ -33577,6 +33605,27 @@ function showMore() {
 hubScreen.addEventListener('scroll', showMore, { passive: true });
 const moreRO = new ResizeObserver(() => requestAnimationFrame(showMore));
 [hubScreen, $('#games')].forEach((el) => moreRO.observe(el));
+// Tiles are sized so that a row too long for the screen shows part of its next tile at the edge: about a third of
+// one, which says there's more that way.
+function sizeRows() {
+  const nav = $('#games'), row = nav.querySelector('.games');
+  if (!row || !nav.clientWidth) return;   // hidden: keep the sizes it had
+  const bleed = Math.max(0, Math.floor((hubScreen.clientWidth - nav.offsetWidth) / 2));
+  const gap = 16, W = nav.clientWidth + bleed - 10, n = Math.max(2, Math.floor((W + gap) / (150 + gap)));
+  const tw = Math.floor(Math.min(200, (W - n * gap) / (n + 0.35)));
+  nav.style.setProperty('--bleed', bleed + 'px');
+  nav.style.setProperty('--tw', tw + 'px');
+}
+new ResizeObserver(() => sizeRows()).observe($('#games'));
+// Where each row was swiped to: a screen that's hidden forgets it, and she finds her games by where they are.
+const rowX = new Map();
+function restoreRows() { hubScreen.querySelectorAll('.games').forEach((row) => { row.scrollLeft = rowX.get(row) || 0; }); }
+// A tile out of sight along its row is brought into it, sideways only.
+function showInRow(tile) {
+  const row = tile.parentElement, r = tile.getBoundingClientRect(), b = row.getBoundingClientRect();
+  if (r.left >= b.left && r.right <= b.right) return;
+  row.scrollTo({ left: row.scrollLeft + r.left - b.left - 10, behavior: REDUCED ? 'auto' : 'smooth' });
+}
 moreBtn.addEventListener('click', () => {
   sfx.whoosh();
   hubScreen.scrollBy({ top: Math.round(hubScreen.clientHeight * 0.7), behavior: REDUCED ? 'auto' : 'smooth' });
@@ -33643,9 +33692,12 @@ function renderHub() {
     onLang(name);
     sec.querySelector('.shelf-say').addEventListener('click', () => sayShelf(sec, shelf));
     tiles.forEach((t) => t.classList.toggle('is-new', isNew(t.id.slice(3))));
-    sec.querySelector('.games').append(...tiles);
+    const row = sec.querySelector('.games');
+    row.append(...tiles);
+    row.addEventListener('scroll', () => { if (!hubScreen.hidden) rowX.set(row, row.scrollLeft); }, { passive: true });
     nav.append(sec);
   });
+  sizeRows();
   requestAnimationFrame(showMore);
 }
 
@@ -34296,6 +34348,12 @@ const CW = {
   failed: { en: 'It couldn\'t all be written, so nothing was changed.', pt: 'Não foi possível guardar tudo, por isso nada mudou.' },
   noVoices: { en: 'Restored, but the voice recordings couldn\'t be put back.', pt: 'Reposta, mas não foi possível repor as gravações de voz.' },
   ok: { en: 'OK', pt: 'OK' },
+  tried: { en: 'Games tried', pt: 'Jogos experimentados' },
+  triedNote: { en: 'Faded games haven\'t been opened on this device yet. Tap one, and the paint pot offers it the next time it\'s tapped: a way to find a game together.',
+    pt: 'Os jogos esbatidos ainda não foram abertos neste aparelho. Toca num, e o pote de tinta sugere-o da próxima vez que lhe tocarem: uma forma de encontrarem um jogo juntos.' },
+  playedLong: { en: 'Played', pt: 'Já jogado' },
+  notYet: { en: 'Not yet', pt: 'Ainda não' },
+  offerNext: { en: 'Next, the paint pot will offer {name}.', pt: 'A seguir, o pote de tinta vai sugerir {name}.' },
   keep: { en: 'Storage', pt: 'Armazenamento' },
   kept: { en: 'This browser has promised to keep the games\' storage.', pt: 'Este navegador prometeu guardar o armazenamento dos jogos.' },
   mayClear: { en: 'The browser may clear the games\' storage when space runs low, so keep a backup.',
@@ -34478,8 +34536,11 @@ function renderCorner({ card, title, body }) {
       <div class="corner-acts"><button class="btn corner-pick" type="button">${ICON.open}<span>${escHtml(tr(CW.choose))}</span></button><input class="corner-file" type="file" hidden></div>
       <div class="corner-check"></div></section>
     <section class="corner-sec corner-keep" hidden><h4>${escHtml(tr(CW.keep))}</h4><p></p></section>
+    <section class="corner-sec"><h4>${escHtml(tr(CW.tried))}</h4><p>${escHtml(tr(CW.triedNote))}</p>
+      <div class="corner-games"></div><p class="corner-say corner-next" hidden></p></section>
     <p class="corner-foot">${escHtml(tr(CW.private))}</p>`;
   lastBackup(C);
+  cornerGames(C);
   const pick = body.querySelector('.corner-pick'), input = body.querySelector('.corner-file');
   pick.addEventListener('click', () => { input.value = ''; input.click(); });
   input.addEventListener('change', () => { const f = input.files && input.files[0]; if (f) readBackup(C, f); });
@@ -34493,6 +34554,33 @@ function renderCorner({ card, title, body }) {
     }, () => {});
   } catch (e) { /* not offered: the line stays hidden */ }
   makeBackup().then((bk) => { if (corner === C) { C.backup = bk; saveButton(C, false); } }, () => { if (corner === C) saveButton(C, false); });
+}
+// Every game, faded where it has never been opened here, with the day it last was. Tapped, it's the paint pot's
+// next idea; tapped again, it isn't.
+function cornerGames(C) {
+  const box = C.body.querySelector('.corner-games'), say = C.body.querySelector('.corner-next'), o = openedGames();
+  const day = (t) => { try { return new Date(t).toLocaleDateString(lang === 'pt' ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  const mark = () => {
+    const next = store.get(NEXT_IDEA);
+    box.querySelectorAll('.corner-game').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === next));
+    say.hidden = !next || !GAMES.has(next) && !BUILT_IN[next];
+    if (!say.hidden) say.textContent = tr(CW.offerNext, { name: tr(gameName(next)) });
+  };
+  hubGames().forEach((id) => {
+    const b = BUILT_IN[id], g = GAMES.get(id), at = o.at[id], el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'corner-game' + (at === undefined ? ' never' : '');
+    el.dataset.id = id;
+    el.innerHTML = `<span class="corner-art"></span><span class="corner-gname"></span><span class="corner-when"></span>`;
+    const art = el.querySelector('.corner-art');
+    art.style.setProperty('--c', b ? b.color : g.tile.color);
+    art.innerHTML = b ? b.art() : g.tile.art;
+    el.querySelector('.corner-gname').textContent = tr(gameName(id));
+    el.querySelector('.corner-when').textContent = at === undefined ? tr(CW.notYet) : at > 1 ? day(at) : tr(CW.playedLong);
+    el.addEventListener('click', () => { store.set(NEXT_IDEA, store.get(NEXT_IDEA) === id ? '' : id); mark(); });
+    box.append(el);
+  });
+  mark();
 }
 function lastBackup(C) {
   const at = new Date(store.get(BACKED_UP) || ''), el = C.body.querySelector('.corner-last');
@@ -57415,7 +57503,7 @@ function route() {
   else if (dotsPic) openDots(dotsPic);
   else if (id === 'stickers') showStickers();
   else if (id === 'dressup') showDressUp();
-  else showScreen(hubScreen);
+  else { showScreen(hubScreen); restoreRows(); }
 }
 function go(id) {
   if (location.hash.slice(1) !== id) location.hash = id;

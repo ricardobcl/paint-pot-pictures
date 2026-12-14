@@ -95,7 +95,7 @@ What the hub never does:
 
 ## Finding the games
 
-With 24 games on five shelves, most of them sit below the first screen, and the shelves' names are words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
+With 24 games on five shelves (later 44 on eight), most of them sit below the first screen, and the shelves' names were words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
 - **Show what's below the fold.** Sesame Workshop's guide for touch apps says scrolling down below the fold is "conceptually difficult for children", and that apps should hint at more with "a partial view of the next item" [34]. Nielsen Norman Group saw children scroll only "when the design gave sufficient cues that there was more to see" [35]. On an upright iPad Air, the first screen ended exactly at the end of a shelf, and so looked complete.
 - **A guide who suggests.** Sesame recommends characters as "hosts" or "guides", and suggestions for what to do next [34]. Khan Academy Kids has a big play button and its bear as a guide [36]; PBS KIDS Games has a game of the day [37]. Children testing Jinja's Garden asked "What should I do?" until characters made requests [15].
 - **Pictures, not text-only labels.** Google's guidance for kids' apps says to "avoid text-only buttons to support non-readers" [38]. By about 4, children read simple symbols that look like what they stand for; embellished ones were "an enormous barrier" [39].
@@ -108,6 +108,8 @@ What the hub does as a result:
 - Each shelf's name has a picture, and says itself when tapped.
 - A round arrow at the foot of the first screen points down, until she scrolls.
 - A game added after she started has a drop of fresh paint on its corner until she opens it. Games that were already there aren't marked: marks on most of the tiles would be noise, and the paint pot offers those.
+- With the twenty games added later in December 2026, each shelf became one row that she swipes sideways, as in LEGO DUPLO World and Sago Mini World [34]. Sesame Workshop found sideways scrolling "more intuitive" for children than scrolling down [34]. A row too long for the screen shows about a third of its next tile at the edge, the partial view that says there's more. The rows keep their place while she plays, and never reorder.
+- In the grown-ups' corner, every game shows the day it was last played, faded if it never was, so a grown-up can see what she hasn't tried. A game tapped there becomes the paint pot's next idea, so they can find it together, as the American Academy of Pediatrics advises playing along at 2 to 5. It stays behind the grown-ups' sum: on her side, it would be a scoreboard.
 
 ## The games, and why each one fits
 

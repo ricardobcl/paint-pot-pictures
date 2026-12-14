@@ -23,6 +23,18 @@ const OFFERED = `document.querySelectorAll('.game:not(#go-sticker-book):not(#go-
 // A place on the games screen with nothing to tap: beside the first shelf's name.
 const EMPTY = `(() => { const r = document.querySelector('.shelf-say').getBoundingClientRect(); return { x: r.right + 60, y: r.top + r.height / 2 }; })()`;
 
+// The grown-ups' gate: tap the button, answer the sum.
+async function key(b, k) { const p = await b.at(`.gate-keys [data-k="${k}"]`); await b.tap(p.x, p.y); }
+async function openCorner(b) {
+  const c = await b.at('#corner');
+  await b.tap(c.x, c.y);
+  await b.until(`!!document.querySelector('.gate-q')`, 3000);
+  const sum = await b.ev(`(() => { const [a, c] = document.querySelector('.gate-q').textContent.match(/\\d+/g).map(Number); return a + c; })()`);
+  for (const d of String(sum)) await key(b, d);
+  await key(b, 'ok');
+  return (await b.until(`!!document.querySelector('.gate .corner-games .corner-game')`, 3000)) >= 0;
+}
+
 export default {
   'finding-ideas': {
     about: "The paint pot, tapped, offers a game she hasn't opened in a bubble that opens it, and rings its tile; each tap offers another, never the game she just left",
@@ -105,6 +117,72 @@ export default {
       await b.showing('hub', 5000);
       const o = await opened(b);
       b.check('junk saved is replaced, and nothing is marked', o && o.known.length === await b.ev(TILES) && await b.ev(`document.querySelectorAll('.game.is-new').length`) === 0, JSON.stringify(o));
+    },
+  },
+  'finding-corner': {
+    about: "The grown-ups' corner shows every game, faded where it was never opened, with the day it last was; a game tapped there is the paint pot's next idea",
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      await b.ev(`localStorage.clear(); const ids = [...document.querySelectorAll('.game')].map((e) => e.id.slice(3));
+        localStorage.setItem('${OPENED}', JSON.stringify({ known: ids, at: { bakery: Date.now() - 86400000, dots: 1 } }))`);
+      await b.open('?gate#');
+      await b.showing('hub', 5000);
+      b.check('the gate opens on the corner', await openCorner(b));
+      const tiles = await b.ev(TILES);
+      const seen = await b.ev(`(() => { const g = [...document.querySelectorAll('.gate .corner-game')], when = (id) => g.find((e) => e.dataset.id === id).querySelector('.corner-when').textContent;
+        return { n: g.length, never: g.filter((e) => e.classList.contains('never')).length, bakery: when('bakery'), dots: when('dots'), memory: when('memory') }; })()`);
+      b.check('every game is there, faded but for the two she has played', seen.n === tiles && seen.never === tiles - 2, JSON.stringify(seen));
+      b.check('with the day she last played, "Played" for saved play from before, and "Not yet"', /\d/.test(seen.bakery) && seen.dots === 'Played' && seen.memory === 'Not yet', JSON.stringify(seen));
+      const pick = async (id) => { await b.ev(`document.querySelector('.gate .corner-game[data-id="${id}"]').scrollIntoView({ block: 'center' })`); const p = await b.at(`.gate .corner-game[data-id="${id}"]`); await b.tap(p.x, p.y); };
+      await pick('echo-bells');
+      b.check('tapped, a game is the next idea, and the corner says so', await b.ev(`localStorage.getItem('paintpots:v2:next-idea') === 'echo-bells' && document.querySelector('.gate .corner-game[data-id="echo-bells"]').getAttribute('aria-pressed') === 'true' && /Echo Bells/.test(document.querySelector('.gate .corner-next').textContent)`));
+      await pick('echo-bells');
+      b.check('tapped again, it isn\'t', await b.ev(`!localStorage.getItem('paintpots:v2:next-idea') && document.querySelector('.gate .corner-next').hidden && !document.querySelector('.gate .corner-game[aria-pressed="true"]')`));
+      await pick('memory');
+      await b.ev(`document.querySelector('.gate-close').click()`);
+      await b.until(`!document.querySelector('.gate')`, 2000);
+      const first = (await askPot(b, { look: false })).id, second = (await askPot(b, { look: false })).id;
+      b.check('the paint pot offers it next, once', first === 'memory' && second !== 'memory' && !(await b.ev(`localStorage.getItem('paintpots:v2:next-idea')`)), `${first}, ${second}`);
+    },
+  },
+  'finding-rows': {
+    about: 'Each shelf is one row that she swipes sideways; a long row shows part of its next tile at the edge, and keeps where she left it',
+    quick: true,
+    async run(b) {
+      for (const size of [{ width: 820, height: 1180 }, { width: 1180, height: 820 }, { width: 744, height: 1133 }]) {
+        await b.ipad(size);
+        await b.open('');
+        await b.showing('hub', 5000);
+        const tag = `${size.width}x${size.height}`;
+        await b.ev(`new Promise((r) => setTimeout(r, 1500))`);   // the tiles have popped in
+        const rows = await b.ev(`[...document.querySelectorAll('.game-shelf .games')].map((r) => { const t = [...r.children].map((e) => e.getBoundingClientRect());
+          return { one: [...r.children].every((e) => e.offsetTop === r.children[0].offsetTop), w: r.children[0].offsetWidth, peek: t.some((x) => x.left < innerWidth - 30 && x.right > innerWidth + 10), long: r.scrollWidth > r.clientWidth + 2 }; })`);
+        b.check(`${tag}: every shelf is one row of tiles at least 140 px wide`, rows.every((r) => r.one && r.w >= 140), JSON.stringify(rows));
+        b.check(`${tag}: a row too long for the screen shows part of its next tile at the edge`, rows.filter((r) => r.long).every((r) => r.peek) && rows.some((r) => r.long), JSON.stringify(rows));
+        b.check(`${tag}: and the page never scrolls sideways`, await b.ev(`document.getElementById('hub-screen').scrollWidth <= document.getElementById('hub-screen').clientWidth`));
+      }
+      // she swipes the puzzles row along, opens a game and comes back: the row is where she left it
+      await b.ev(`document.getElementById('shelf-look').scrollIntoView({ block: 'center' })`);
+      const t = await b.at('#go-memory');
+      await b.swipe([[t.x + 60, t.y], [t.x - 200, t.y]], 8);
+      const x = await b.settle(`document.querySelector('#shelf-look .games').scrollLeft`);
+      b.check('a swipe moves the row along', x > 100, String(x));
+      await b.ev(`location.hash = 'memory'`);
+      await b.showing('memory', 5000);
+      await b.ev(`location.hash = ''`);
+      await b.showing('hub', 5000);
+      const back = await b.ev(`document.querySelector('#shelf-look .games').scrollLeft`);
+      b.check('back from a game, the row is where she left it', Math.abs(back - x) < 2, `${x} -> ${back}`);
+      // the paint pot's idea for a game out of sight along its row brings it into sight, sideways only
+      await b.ev(`document.querySelector('#shelf-look .games').scrollLeft = 0; document.getElementById('hub-screen').scrollTop = 0`);
+      const last = await b.ev(`[...document.querySelectorAll('.game-shelf .games')].find((r) => r.scrollWidth > r.clientWidth + 2).lastElementChild.id.slice(3)`);
+      await b.ev(`localStorage.setItem('paintpots:v2:next-idea', '${last}')`);
+      const top = await b.ev(`document.getElementById('hub-screen').scrollTop`);
+      b.check(`the paint pot's idea, ${last}, is at the end of a row`, (await askPot(b, { look: false })).id === last);
+      b.check('its tile is brought into sight along its row', await b.until(`(() => { const r = document.getElementById('go-${last}').getBoundingClientRect(), row = document.getElementById('go-${last}').parentElement.getBoundingClientRect(); return r.left >= row.left - 1 && r.right <= row.right + 1; })()`, 3000) >= 0);
+      b.check('and the page stays where it was', await b.ev(`document.getElementById('hub-screen').scrollTop`) === top);
     },
   },
   'finding-more': {

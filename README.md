@@ -14,9 +14,11 @@ On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets 
 
 There's a lot to find, so the games screen helps a child who can't read yet:
 - **Tap the paint pot** and it has an idea: a game's picture pops up in a thought bubble beside it, its name is said, and a hand shows where to tap. It offers the games she has never opened first, then the ones she played longest ago, and never the one she just left. Each tap brings another idea. It only speaks when it's tapped.
-- **Each shelf has a picture** by its name: a brush, a puzzle piece, a light bulb, toy blocks and a sun. Tapping it says the name and makes its games wave.
+- **Each shelf is one row** that she swipes sideways. A row too long for the screen shows part of its next tile at the edge, and keeps its place while she plays.
+- **Each shelf has a picture** by its name: a brush, a crown, a puzzle piece, a light bulb, toy blocks, a smiling heart, two friends and a sun. Tapping it says the name and makes its games wave.
 - **A round arrow** at the foot of the first screen says there are more games below, until she scrolls.
 - **A game added later** has a drop of fresh paint on its corner until she opens it, and the paint pot offers it first, saying it's new.
+- **In the grown-ups' corner,** every game shows when it was last played, faded if it never was. Tap one there, and the paint pot offers it next: a way to find a game together.
 
 ## 🎨 Tap, tap, tap, and the picture comes alive
 
