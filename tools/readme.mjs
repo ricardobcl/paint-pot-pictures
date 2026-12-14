@@ -320,6 +320,30 @@ const STAGES = {
     await swipe(pts.slice(0, Math.ceil(pts.length * 0.6)), 4);
     await sleep(800);
   },
+  'castle-builder': async () => {
+    // the gatehouse copied from its card, all but its flag and one tower's roof: the card lights up what's built
+    await open('castle-builder/gatehouse', { saved: { 'paintpots:v2:game:castle-builder:built': '9' } });
+    await until(`!!document.querySelector('#game-castle-builder .play-stage').dataset.board && !!document.querySelector('#game-castle-builder .cb-bin')`);
+    const S = await ev(`(() => { const s = document.querySelector('#game-castle-builder .play-stage'), r = s.getBoundingClientRect(), [x0, gy, u] = s.dataset.board.split(',').map(Number);
+      return { x0: r.left + x0, gy: r.top + gy, u, target: JSON.parse(s.dataset.target) }; })()`);
+    const WIDE = { brick: 2, arch: 2, roof: 2 };
+    for (const p of S.target.filter((q) => !(q.t === 'flag' || (q.t === 'cone' && q.c > 3))).sort((a, b) => a.r - b.r || a.c - b.c)) {
+      const bin = await at(`#game-castle-builder .cb-bin[data-type="${p.t}"]`);
+      await swipe([[bin.x, bin.y], [bin.x, bin.y - 40], [S.x0 + (p.c + (WIDE[p.t] || 1) / 2) * S.u, S.gy - 3 * S.u]], 6);
+      await sleep(350);
+    }
+    await sleep(600);
+  },
+  'peekaboo-farm': async () => {
+    // the middle level: the cow eating in the barn, the hen on her eggs and the duck splashing in the pond
+    await open('peekaboo-farm', { saved: { 'paintpots:v2:game:peekaboo-farm:level': '2', 'paintpots:v2:game:peekaboo-farm:seen': 'true' } });
+    await until(`!!document.querySelector('#game-peekaboo-farm .pf-place canvas')`);
+    for (const id of ['barn', 'henhouse', 'pond']) {
+      const p = await at(`#game-peekaboo-farm .pf-place[data-place="${id}"]`);
+      await tap({ x: p.x, y: p.y + p.h * 0.1 });
+    }
+    await sleep(1000);
+  },
   'arrow-trail': async () => {
     await open('arrow-trail');
     await until(`!!document.querySelector('#game-arrow-trail .at-car') && document.querySelector('#game-arrow-trail .at-board').width > 0`);
@@ -371,7 +395,7 @@ const STAGES = {
   },
 };
 const GAME_IDS = ['paint', 'stickers', 'dressup', 'mix-a-color', 'band', 'bakery', 'story-stage', 'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek',
-  'shadow-fill', 'hedge-maze', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'tea-count', 'snail-parade', 'paint-my-name', 'first-sound', 'windowsill-garden',
+  'shadow-fill', 'hedge-maze', 'castle-builder', 'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'tea-count', 'snail-parade', 'paint-my-name', 'first-sound', 'peekaboo-farm', 'windowsill-garden',
   'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
