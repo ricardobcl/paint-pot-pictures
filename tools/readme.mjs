@@ -383,6 +383,14 @@ const STAGES = {
     await until(`!!document.querySelector('#game-windowsill-garden .wg-pot canvas')?.width`);
     await sleep(1500);
   },
+  // four dominoes laid, colors matching, her turn, with the teddy across the top
+  'domino-train': async () => {
+    const D = (v) => ({ v, n: [false, false] });
+    const game = { level: 4, kind: 'col', track: [D([2, 2]), D([2, 3]), D([3, 1]), D([1, 1]), D([1, 0])], hands: [[D([0, 2]), D([3, 3]), D([1, 2])], [D([3, 1]), D([2, 2]), D([0, 3])]], turn: 0, over: false };
+    await open('domino-train', { saved: { 'paintpots:v2:game:domino-train:level': '4', 'paintpots:v2:game:domino-train:players': '1', 'paintpots:v2:game:domino-train:game': JSON.stringify(game) } });
+    await until(`document.querySelector('#game-domino-train .play-stage')?.dataset.phase === 'turn'`);
+    await sleep(600);
+  },
   'sticker-book': async () => {
     // the first page with six stickers earned and two still to come, all seen already so nothing is landing
     await open('sticker-book');
@@ -478,7 +486,7 @@ const GAME_IDS = ['paint', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'stor
   'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
   'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
   'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
-  'feelings-friends', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
+  'feelings-friends', 'domino-train', 'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
