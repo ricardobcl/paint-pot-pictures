@@ -609,13 +609,41 @@ const STAGES = {
     await until(`document.querySelector('#game-tiered-cake .play-stage').dataset.phase === 'play'`);
     await sleep(1500);
   },
+  // the butterfly at 5: its left side colored, its top wing and spots matched on the right, the bottom wing glowing
+  'mirror-magic': async () => {
+    const S = '#game-mirror-magic', key = (k) => `paintpots:v2:game:mirror-magic:${k}`;
+    await open('mirror-magic/butterfly', { saved: { [key('level')]: '5', [key('taught')]: 'true', [key('tool')]: '"fill"' } });
+    await until(`document.querySelector('${S} .play-stage').dataset.state === 'color'`, 30000);
+    const d = JSON.parse(await ev(`JSON.stringify({ ...document.querySelector('${S} .play-stage').dataset })`)), areas = JSON.parse(d.areas);
+    const r = await ev(`(() => { const b = document.querySelector('${S} .cpad').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width }; })()`);
+    const pt = (q) => ({ x: r.x + (q[0] * r.w) / 100, y: r.y + (q[1] * r.w) / 100 });
+    const pairs = JSON.parse(d.pairs).map(([a, b]) => [areas[a], areas[b]]).filter(([a]) => a[3] < 2).sort((p, q) => q[0][2] - p[0][2]);
+    const cols = ['#FF7FB6', '#8E5CE6', '#FFD21F', '#5BC4F1', '#8BD346', '#FF8A1F', '#2F6FD6'];
+    for (let i = 0; i < pairs.length; i++) {
+      await tap(`${S} .pc-swatch[data-color="${cols[i % cols.length]}"]`);
+      await tap(pt(pairs[i][0]));
+      if (i !== 1) await tap(pt(pairs[i][1]));
+    }
+    await sleep(1500);
+  },
+  // the cat at 5: its head and body drawn, and its tail half drawn over its dots
+  'magic-easel': async () => {
+    const S = '#game-magic-easel', key = (k) => `paintpots:v2:game:magic-easel:${k}`;
+    await open('magic-easel/cat', { saved: { [key('level')]: '5', [key('taught')]: 'true', [key('pages')]: JSON.stringify({ 'along:cat@5': { k: 2 } }) } });
+    await until(`document.querySelector('${S} .play-stage').dataset.state === 'trace'`, 10000);
+    const st = JSON.parse(await ev(`document.querySelector('${S} .play-stage').dataset.step`));
+    const r = await ev(`(() => { const b = document.querySelector('${S} .cpad').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width }; })()`);
+    await swipe(st.pts.slice(0, Math.ceil(st.pts.length * 0.45)).map(([x, y]) => [r.x + (x * r.w) / 100, r.y + (y * r.w) / 100]), 2);
+    await sleep(1200);
+  },
 };
-const GAME_IDS = ['paint', 'coloring-book', 'magic-crayon', 'stencil-art', 'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic',
-  'puzzles', 'memory', 'dots', 'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder',
-  'echo-bells', 'tidy-up', 'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count',
-  'cookie-peek', 'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten',
-  'feelings-friends', 'weather-wardrobe', 'little-lab', 'domino-train', 'picture-lotto', 'freeze-statues',
-  'peekaboo-farm', 'windowsill-garden', 'sticker-book'];
+const GAME_IDS = ['paint', 'coloring-book', 'magic-crayon', 'mirror-magic', 'magic-easel', 'stencil-art',
+  'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic', 'puzzles', 'memory', 'dots',
+  'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder', 'echo-bells', 'tidy-up',
+  'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count', 'cookie-peek',
+  'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten', 'feelings-friends',
+  'weather-wardrobe', 'little-lab', 'domino-train', 'picture-lotto', 'freeze-statues', 'peekaboo-farm',
+  'windowsill-garden', 'sticker-book'];
 
 // A picture made on the app's own grid paper, at twice the size for sharp screens: html is page code that may use
 // blob(color, size, x, y), frame(picture, width, x, y, turn, z) for a game picture on an iPad, and chip(color, text, style).
