@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <b>44 games</b> · <b>197 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
+  <b>44 games</b> · <b>233 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
 On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. In the top corner of the games screen, **EN | PT** switches the language, the grown-ups' button opens a corner for backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
@@ -26,10 +26,10 @@ There's a lot to find, so the games screen helps a child who can't read yet:
   <img src="docs/readme/film.webp" alt="A rainbow unicorn painted color by color: the rainbow and the unicorn's mane, then the sky and the clouds, until confetti falls, it says You colored the rainbow unicorn!, and a sticker for her book pops up">
 </p>
 
-Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 197 pictures:
+Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 233 pictures:
 - three shelves of princesses and unicorns, from an easy crown and frog prince to a stained-glass window and a fairy-tale castle;
 - three shelves of Christmas;
-- shelves of hearts, bears, bunnies, cute animals, pets, forest friends, safari animals, sea creatures, garden bugs, dinosaurs, sweets, a bakery, toys, a fair, houses, things that go, space, children and families;
+- shelves of hearts, bears, bunnies, cute animals, the farm, pets, forest friends, birds, safari animals, sea creatures, the seaside, garden bugs, flowers, dinosaurs, fruit and vegetables, sweets, a bakery, toys, a fair, houses, things that go, rain and rainbows, space, children and families;
 - six levels, from a 34-section heart to an 800-section mandala, with pinch to zoom for the tiny parts.
 
 ## 🧸 The games

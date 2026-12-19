@@ -21,6 +21,7 @@ import level45, level6, princess, princess2, princess3, princess4, princess5, pr
 import christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families
 import ocean, bugs, dinosaurs, sweets, toys, space
 import pets, forest, safari, baking, funfair, vehicles
+import farmyard, birds, seaside, flowers, fruit, weather
 import stickers, stickers2, scenes, dressup
 
 # The numbered levels: 1 to 3 are drawn by hand in handmade.json, 4 to 6 come from these modules.
@@ -28,7 +29,8 @@ LEVELS = [level45, level6]
 # The themed shelves, shown above the levels, each easiest first. The shelf ids are THEMES in index.html.
 THEMED = [princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts,
           christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families,
-          ocean, bugs, dinosaurs, sweets, toys, space, pets, forest, safari, baking, funfair, vehicles]
+          ocean, bugs, dinosaurs, sweets, toys, space, pets, forest, safari, baking, funfair, vehicles,
+          farmyard, birds, seaside, flowers, fruit, weather]
 SHELVES = {
     "princess-easy": ["crown", "slipper", "magic-wand", "royal-cupcake", "frog-prince", "little-castle", "ball-gown", "unicorn-face",
                       "little-dragon", "princess-face"],
@@ -44,18 +46,24 @@ SHELVES = {
     "bears": ["bear-face", "honey-bear", "panda", "polar-bears", "bear-picnic", "bear-forest"],
     "bunnies": ["bunny-face", "carrot-bunny", "easter-bunny", "bunny-burrow", "bunny-garden", "bunny-meadow"],
     "animals": ["piggy", "puppy", "kittens", "fox-cub", "farm", "jungle"],
+    "farmyard": ["cow-face", "little-lamb", "tractor", "duck-pond", "hen-house", "pumpkin-patch"],
     "pets": ["goldfish", "hamster", "tortoise", "kitten-yarn", "bath-time", "pet-shop"],
     "forest": ["hedgehog", "squirrel", "fawn", "owl-family", "hollow-tree", "autumn-forest"],
+    "birds": ["robin", "bird-nest", "hummingbird", "penguin-family", "bird-feeder", "rainforest-birds"],
     "safari": ["elephant", "giraffe", "lion-cub", "zebras", "monkeys", "waterhole"],
     "ocean": ["happy-whale", "sea-turtle", "octopus", "dolphins", "seahorses", "ocean-floor"],
+    "seaside": ["bucket-spade", "happy-crab", "deck-chair", "rock-pool", "ice-cream-van", "beach-huts"],
     "bugs": ["ladybug", "bumblebee", "snail", "caterpillar", "beehive", "bug-garden"],
+    "flowers": ["sunflower", "tulip-pot", "flower-basket", "watering-can", "flower-stall", "greenhouse"],
     "dinosaurs": ["dino-egg", "long-neck", "stegosaurus", "triceratops", "dino-valley", "dino-world"],
+    "fruit": ["happy-apple", "watermelon", "pineapple", "fruit-bowl", "fruit-market", "orchard"],
     "sweets": ["lollipop", "donut", "sundae", "birthday-cake", "candy-shop", "sweet-land"],
     "baking": ["croissant", "macarons", "baker-bear", "pie-window", "cake-stand", "bakery-shop"],
     "toys": ["spinning-top", "rocking-horse", "toy-train", "dollhouse", "toy-box", "toy-shop"],
     "fair": ["popcorn", "cotton-candy", "carousel-horse", "big-top", "carousel", "fair-night"],
     "houses": ["birdhouse", "mushroom-house", "treehouse", "cottage", "village-street", "rainbow-town"],
     "vehicles": ["little-car", "hot-air-balloon", "fire-truck", "airplane", "harbor", "town-traffic"],
+    "weather": ["rainbow", "umbrella", "puddle-jump", "weather-friends", "four-seasons", "after-the-rain"],
     "space": ["planet", "astronaut", "moon-landing", "aliens", "space-station", "solar-system"],
     "children": ["happy-kid", "kite-flyer", "swings", "beach-day", "playground", "birthday-party"],
     "families": ["mom-and-baby", "dad-and-me", "grandparents", "family-photo", "family-wall", "big-family"],

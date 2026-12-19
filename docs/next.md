@@ -210,6 +210,11 @@ The research pages offered these as later steps, and the games stop short of the
   - The level buttons and "Games" are within a toddler's reach. A stray tap on a level only changes what the voice says and whether the bubble shows.
   - With the sound off, level 1 names nothing; the pictures carry it.
   - The barn's place for an animal is narrower than the cow, so wide animals sit just inside the open doors.
+- **Painting, the six shelves from 2026-12-19** (the farm, birds, the seaside, flowers, fruit and vegetables, rain and rainbows):
+  - The six level 6 scenes have 538 to 570 sections, near the bottom of the level's 520 to 820, and Pumpkin Patch and Rainforest Birds have 2 and 5 small slivers.
+  - Some markings too small to paint are fixed details, already colored on the blank sheet: the goldfinch's wing bar, the woodpecker's neck patch, the hummingbirds' beaks, coat buttons, umbrella shafts.
+  - The Fruit Market and the Flower Stall are both stalls under a red and white awning.
+  - The watering can floats with no hand holding it, and After the Rain's second umbrella is cut by the sheet's edge.
 - **Painting, the six shelves from 2026-12-11:**
   - The little deer stands stiffly, like a table on four legs, and the waterhole's animals are small and blocky.
   - The macaron pyramid on the tea-time cake stand looks a little like a burger.
@@ -219,7 +224,7 @@ The research pages offered these as later steps, and the games stop short of the
   - At 50 dots some parts are fiddly: the whale's spout, the castle's windows and the snowman's arms. The dots there are close, and the ring guides her.
   - Most pictures at levels 3 to 6 make no dot to dot. The outline comes from the biggest patch that isn't background, which in a scene is a box. Picking a subject per picture would add more.
   - A picture counts as found for every size, so one found at 10 shows as found on the 30 and 50 shelves too.
-  - New pictures join 10 and 20 by themselves if they're level 1 or 2, but join 30 and 50 only when added by hand, after a look, to `DOTS_30` / `DOTS_50`.
+  - New pictures join 10 and 20 by themselves if they're level 1 or 2, but join 30 and 50 only when added by hand, after a look, to `DOTS_30` / `DOTS_50`. None of the 36 pictures from 2026-12-19 has been looked at for 30 and 50 yet.
   - The puzzles shelf's first piece-size button probably has the clipped ring that Dot to Dot's chooser row had. Not checked.
 - **Twin Paintings:**
   - Faces are found from their eyes. A face without dark round eyes or arc-shaped closed eyes isn't protected. The pixel test covers 14 pictures; the rest were only checked for how many changes they give.
