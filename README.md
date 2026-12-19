@@ -434,7 +434,8 @@ Everything ships as one file, `index.html`, built by `tools/build.py` from these
 | `tools/readme.mjs`, `docs/readme/` | This page's pictures: each game caught mid-play, the film, the banner and the buttons, made from the app itself. |
 | `docs/research.md` | The research behind the games. |
 | `docs/next.md` | What's still open: ideas not built, rough edges, gaps in the game kit. |
-| `CLAUDE.md` | Where to start, how releases work, and the decisions so far, for Claude Code. |
+| `docs/decisions.md` | What the owner asked for and decided, by date. |
+| `CLAUDE.md` | Where to start and how releases work, for Claude Code. |
 
 - **To add pictures,** follow `.claude/skills/paint-pot-picture/SKILL.md`. Its main rule: a published picture's shapes never change, because saved progress depends on them.
 - **To add a game,** follow [GAMES.md](GAMES.md), then give it a place on this page: a stage in `tools/readme.mjs` if its first screen needs a few moves to look like play, `node tools/readme.mjs <id>`, and a cell on its shelf here.
