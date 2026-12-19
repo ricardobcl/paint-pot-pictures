@@ -46,8 +46,9 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
 - **2026-12-11: six more painting shelves.** The owner asked for more pictures to paint, "be creative for kids". Six shelves of six, a level 1 to a level 6 each: Pets, Forest Friends, Safari, Bakery (after her favourite game), At the Fair and Things That Go.
   - The level 1 and 2 pictures joined Dot to Dot's 10 and 20 by themselves. Thirteen were added to `DOTS_30` and eight to `DOTS_50`, after a look at their dots.
   - The English names follow the app's US spelling (cotton candy, harbor). The pet shop's sign is a paw print, not a word.
-- **2026-12-19: six more painting shelves.** The owner asked for more color-by-number pictures, "the original".
+- **2026-12-19: six more painting shelves, and a tally.** The owner asked for more color-by-number pictures, "the original", and "an easy way up top to see how many are completed and how many are left".
   - Six shelves of six, a level 1 to a level 6 each: On the Farm, Birds, At the Seaside, Flowers, Fruit and Vegetables, and Rain and Rainbows. Each sits beside the shelf nearest its subject.
+  - The tally sits under the painting shelf's title: a star with the pictures finished, a bar, and a blank picture with the ones left. It's counted from what the device saved each time the shelf shows.
 - **2026-12-14: finding the games, and new kinds of game researched.** The owner asked to research other types of games for kids and to make the games easier to find.
   - Built on the games screen: the paint pot, tapped, offers a game in a thought bubble (games never opened first, never unprompted); pictures by the shelf names; a round arrow for more games below; and a drop of fresh paint on any game added from now on, until she opens it. The reasons are in docs/research.md, "Finding the games".
   - The tiles never move or reorder, and there's no "recently played" row: she finds games by where they are.

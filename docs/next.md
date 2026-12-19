@@ -215,6 +215,7 @@ The research pages offered these as later steps, and the games stop short of the
   - Some markings too small to paint are fixed details, already colored on the blank sheet: the goldfinch's wing bar, the woodpecker's neck patch, the hummingbirds' beaks, coat buttons, umbrella shafts.
   - The Fruit Market and the Flower Stall are both stalls under a red and white awning.
   - The watering can floats with no hand holding it, and After the Rain's second umbrella is cut by the sheet's edge.
+  - The tally at the top of the shelf counts a picture only when every section is painted; one half done counts as left.
 - **Painting, the six shelves from 2026-12-11:**
   - The little deer stands stiffly, like a table on four legs, and the waterhole's animals are small and blocky.
   - The macaron pyramid on the tea-time cake stand looks a little like a burger.

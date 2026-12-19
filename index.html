@@ -156,6 +156,20 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .ncol { font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
 .done-tag { margin-left: auto; font-weight: 700; font-size: 14px; color: var(--ink-soft); }
 .shelf-note { padding-block: 0 28px; color: var(--ink-soft); font-size: 14px; }
+/* Up top on the painting shelf: the pictures finished, a bar, and the pictures still to paint. */
+.tally {
+  display: flex; align-items: center; gap: 14px;
+  max-width: 540px; margin-top: 18px; padding: 10px 16px 10px 10px;
+  border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
+}
+.tally-n { display: flex; align-items: center; gap: 8px; flex: none; }
+.tally-n b { font: 800 28px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tally-n small { padding-top: 5px; color: var(--ink-soft); font-size: 15px; font-weight: 700; }
+.tally-icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.tally-icon svg { width: 22px; height: 22px; }
+.tally-icon.done { background: var(--sun); color: var(--on-sun); box-shadow: var(--gloss); }
+.tally-icon.left { background: var(--track); color: var(--ink-soft); }
+.tally .meter { height: 12px; }
 
 /* ---------- Board ---------- */
 .bar { display: flex; align-items: center; gap: 12px; padding-block: 12px 4px; }
@@ -633,6 +647,11 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
       <a class="btn has-lbl home" href="#" data-t-aria="allGames"><span data-i="back"></span><span class="lbl" data-t="games">Games</span></a>
       <h1 data-t="paint">Paint</h1>
       <p data-t="paintHelp"></p>
+      <div id="tally" class="tally" role="img">
+        <span class="tally-n"><span class="tally-icon done"></span><b></b><small></small></span>
+        <span class="meter"><span></span></span>
+        <span class="tally-n"><span class="tally-icon left"><span data-i="picture"></span></span><b></b><small></small></span>
+      </div>
     </div>
     <div class="head-tools">
       <button class="btn icon sound" type="button"></button>
@@ -38546,6 +38565,7 @@ const ICON = {
   grownUps: svg('<circle cx="8.5" cy="6" r="3"/><path d="M3 21v-5a5.5 5.5 0 0 1 11 0v5"/><circle cx="17.5" cy="11.5" r="2.2"/><path d="M14.8 21v-3a2.7 2.7 0 0 1 5.4 0v3"/>'),
   save: svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/>'),
   open: svg('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 17v3h16v-3"/>'),
+  picture: svg('<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><circle cx="15.5" cy="8.8" r="1.6"/>'),
 };
 document.querySelectorAll('[data-i]').forEach((el) => { el.outerHTML = ICON[el.dataset.i]; });
 document.querySelectorAll('.stars').forEach((el) => { el.innerHTML = STAR.repeat(3); });
@@ -39278,9 +39298,26 @@ function leaveBoard() {
   resetInput();
   clearTimeout(hintTimer);
 }
+// Up top: how many pictures are finished and how many are left. Counted again each time the shelf shows, from what
+// this device saved, so a picture finished anywhere counts, cut or not.
+const tallyEl = $('#tally');
+tallyEl.querySelector('.tally-icon.done').innerHTML = STAR;
+function renderTally() {
+  const done = PICS.filter(isFinished).length, left = PICS.length - done, [d, l] = tallyEl.querySelectorAll('.tally-n');
+  d.querySelector('b').textContent = done;
+  d.querySelector('small').textContent = t(done === 1 ? 'tallyDone1' : 'tallyDone');
+  l.querySelector('b').textContent = left;
+  l.querySelector('small').textContent = t('tallyLeft');
+  tallyEl.querySelector('.meter > span').style.width = ((done / PICS.length) * 100).toFixed(1) + '%';
+  tallyEl.setAttribute('aria-label', t('tally', { done, left, all: PICS.length }));
+  tallyEl.dataset.done = done;
+  tallyEl.dataset.left = left;
+}
+
 function showShelf() {
   leaveBoard();
   showScreen(shelfScreen);
+  renderTally();
   // The shelf is built once. Coming back only redraws the cards of pictures that were colored since, instead of
   // making new canvases for every card each time (iPad Safari is slow to free canvas memory).
   if (!cards.size) renderShelf();
@@ -41922,6 +41959,10 @@ const UI = {
   paintHelp: { en: 'Pick a picture. Tap a paint pot, then tap every section that has its number. Can\'t find one? Tap the pot again.',
     pt: 'Escolhe um desenho. Toca num pote de tinta e depois em todas as partes com o número dele. Não encontras nenhuma? Toca outra vez no pote.' },
   savedNote: { en: 'Your coloring is saved on this device, so you can stop and come back later.', pt: 'As tuas pinturas ficam guardadas neste aparelho: podes parar e continuar mais tarde.' },
+  tally: { en: '{done} of {all} pictures done, {left} left to paint', pt: '{done} de {all} desenhos pintados, {left} por pintar' },
+  tallyDone: { en: 'done', pt: 'pintados' },
+  tallyDone1: { en: 'done', pt: 'pintado' },
+  tallyLeft: { en: 'left', pt: 'por pintar' },
   level: { en: 'Level {n}', pt: 'Nível {n}' },
   difficulty: { en: 'Difficulty {n} of {of}', pt: 'Dificuldade {n} de {of}' },
   colorsN: { en: '{n} colors', pt: '{n} cores' },
@@ -42027,6 +42068,7 @@ function applyLang(root = document) {
 }
 onLang(() => {
   if (cards.size) shelfWords();
+  renderTally();
   if (cur) {
     $('#pic-name').textContent = nameOf(cur.pic);
     $('#pic-level').textContent = t('level', { n: cur.pic.level });

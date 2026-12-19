@@ -236,6 +236,8 @@ const TESTS = {
     const done = await b.until(`!document.getElementById('done').hidden`, 20000) >= 0;
     await b.ev(`location.hash = 'paint'`);
     const star = await b.until(`[...document.querySelectorAll('#shelf .card')].some((c) => c.querySelector('.card-name').textContent === ${JSON.stringify(LEVEL1.name)} && !c.querySelector('.badge').hidden)`, 20000) >= 0;
+    const tally = await b.ev(`(({ done, left }) => [+done, +left])(document.getElementById('tally').dataset)`);
+    b.check('up top, the shelf counts it done and the rest left', tally[0] === 1 && tally[1] === PICS.length - 1, `${tally[0]} done, ${tally[1]} left`);
     await b.ev(`location.hash = 'puzzles'`);
     const puzzle = await b.until(`document.querySelector('#puzzle-shelf h2').textContent === 'You painted these' && document.querySelector('#puzzle-shelf .card').dataset.pic === '${LEVEL1.id}'`, 10000) >= 0;
     b.check('a finished picture stays finished: done on its sheet, starred on the shelf, and a puzzle', done && star && puzzle, `done ${done}, star ${star}, puzzle ${puzzle}`);

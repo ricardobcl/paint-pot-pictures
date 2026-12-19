@@ -32,6 +32,8 @@ Pick a paint pot, then tap every section with its number. Painting, puzzles, mem
 - shelves of hearts, bears, bunnies, cute animals, the farm, pets, forest friends, birds, safari animals, sea creatures, the seaside, garden bugs, flowers, dinosaurs, fruit and vegetables, sweets, a bakery, toys, a fair, houses, things that go, rain and rainbows, space, children and families;
 - six levels, from a 34-section heart to an 800-section mandala, with pinch to zoom for the tiny parts.
 
+At the top of the painting shelf, a star counts the pictures she has finished and a blank picture the ones still to paint, with a bar between them.
+
 ## 🧸 The games
 
 They sit on eight shelves, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
