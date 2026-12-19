@@ -1,6 +1,6 @@
 ---
 name: paint-pot-picture
-description: Draw new pictures for Paint Pot Pictures, the kids' color-by-number game in this repo, and publish them to GitHub Pages and the claude.ai artifact. Use when asked for more pictures, a new shelf or theme, or changes to the picture tools in tools/.
+description: Draw new pictures for Paint Pot Pictures, the kids' color-by-number game in this repo, and publish them to GitHub Pages. Use when asked for more pictures, a new shelf or theme, or changes to the picture tools in tools/.
 ---
 
 # Drawing Paint Pot Pictures
@@ -129,7 +129,7 @@ Level 1 and 2 pictures are one big, bold subject. Levels 5 and 6 are full scenes
 4. Put the pictures on a shelf by adding their ids to `SHELVES` in `tools/build.py`, easiest first, and import the
    module there.
    - A new shelf also needs an entry in `THEMES` in `index.html`, with an id, a title and a note.
-5. Build: `python3 tools/build.py`. This writes `index.html` and `tools/out/artifact.html`, then cuts and checks
+5. Build: `python3 tools/build.py`. This writes `index.html`, then cuts and checks
    all the pictures.
 6. Test: `node tools/test.mjs`. Add `soak` to also run the long memory test.
 7. Lock the new pictures: `python3 tools/build.py --lock`. Commit `tools/locked.json` along with everything else.
@@ -139,8 +139,6 @@ Level 1 and 2 pictures are one big, bold subject. Levels 5 and 6 are full scenes
 9. Wait for GitHub Pages: `gh api repos/ricardobcl/paint-pot-pictures/pages/builds/latest --jq '.status + " " + .commit'`
    should say `built` and name the new commit. The child gets the update with the refresh button at the top of
    the home screen.
-10. Republish the claude.ai artifact from `tools/out/artifact.html`, with the Artifact tool's `url` set to
-    https://claude.ai/artifact/SWyNqPThyQqTr1vCoUWkcz. In a new conversation, read that artifact first.
 
 ## Stickers, scenes and the dress-up princess
 

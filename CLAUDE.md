@@ -18,8 +18,7 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
 - **Release:**
   1. `python3 tools/build.py`;
   2. `node tools/test.mjs`;
-  3. commit and push;
-  4. republish `tools/out/artifact.html` to the claude.ai copy, https://claude.ai/artifact/SWyNqPThyQqTr1vCoUWkcz. In a new conversation, read that artifact first.
+  3. commit and push.
 - **Keep every local run silent.** Any Chrome you start gets `--mute-audio`. The app starts with its sound off when opened from `file:` or localhost.
 - **Never change a published picture's shapes.** Saved progress depends on them, and `tools/locked.json` makes the build check it.
 - **Look before you ship.** `node tools/shots.mjs` takes screenshots of any address in both languages (`--lang en,pt`), upright and sideways (`--size 820x1180,1180x820`), and in light and dark (`--theme light,dark`). It writes a contact sheet to `tools/out/shots/index.html`. Read the screenshots: the tests don't see layout.
@@ -48,6 +47,7 @@ A games room for children of about 2 to 6, built as one page, `index.html`. GitH
   - The English names follow the app's US spelling (cotton candy, harbor). The pet shop's sign is a paw print, not a word.
 - **2026-12-19: six more painting shelves, and a tally.** The owner asked for more color-by-number pictures, "the original", and "an easy way up top to see how many are completed and how many are left".
   - Six shelves of six, a level 1 to a level 6 each: On the Farm, Birds, At the Seaside, Flowers, Fruit and Vegetables, and Rain and Rainbows. Each sits beside the shelf nearest its subject.
+  - The claude.ai copy of the app (https://claude.ai/artifact/SWyNqPThyQqTr1vCoUWkcz) is no longer updated: GitHub Pages is the only one. Republishing it meant reading a 6.5 MB page each time.
   - The tally sits under the painting shelf's title: a star with the pictures finished, a bar, and a blank picture with the ones left. It's counted from what the device saved each time the shelf shows.
 - **2026-12-14: finding the games, and new kinds of game researched.** The owner asked to research other types of games for kids and to make the games easier to find.
   - Built on the games screen: the paint pot, tapped, offers a game in a thought bubble (games never opened first, never unprompted); pictures by the shelf names; a round arrow for more games below; and a drop of fresh paint on any game added from now on, until she opens it. The reasons are in docs/research.md, "Finding the games".

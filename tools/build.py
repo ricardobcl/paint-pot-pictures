@@ -1,6 +1,6 @@
-"""Builds the game's picture list from tools/gen into index.html, and the claude.ai artifact copy of the page.
+"""Builds the game's picture list from tools/gen into index.html.
 
-  python3 tools/build.py          rebuild index.html and tools/out/artifact.html, then cut and check every picture
+  python3 tools/build.py          rebuild index.html, then cut and check every picture
   python3 tools/build.py --fast   skip cutting the pictures (no section checks)
   python3 tools/build.py --lock   also lock the pictures that aren't locked yet; do this when you publish them
 
@@ -14,7 +14,7 @@ that cuts differently loses it. Its name, level and shelf can still change.
 import glob, hashlib, importlib, io, json, os, re, subprocess, sys, contextlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS, GEN, OUT = os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "gen"), os.path.join(ROOT, "tools", "out")
+TOOLS, GEN = os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "gen")
 GAMES_DIR = os.path.join(ROOT, "games")
 sys.path.insert(0, GEN)
 import level45, level6, princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts
@@ -73,7 +73,6 @@ STICKERS = [stickers, stickers2]
 SCENES = [scenes]
 DRESSUP = dressup
 LOCKED = os.path.join(TOOLS, "locked.json")
-ARTIFACT_META = '<meta name="claude:viewport-fit-sides" content="cover">\n'
 
 
 def lock_key(p):
@@ -227,11 +226,7 @@ def main():
     readme = os.path.join(ROOT, "README.md")
     text = re.sub(r"\d+ pictures:", f"{len(pics)} pictures:", open(readme).read(), count=1)
     open(readme, "w").write(text)
-    os.makedirs(OUT, exist_ok=True)
-    art = page[page.index("<title>"):]
-    art = art.replace("</title>\n", "</title>\n" + ARTIFACT_META, 1)
-    open(os.path.join(OUT, "artifact.html"), "w").write(art)
-    print(f"wrote index.html and tools/out/artifact.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes, "
+    print(f"wrote index.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes, "
           f"{n_games} games from games/", flush=True)
 
     if "--fast" not in args:
