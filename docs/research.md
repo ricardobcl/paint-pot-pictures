@@ -95,7 +95,7 @@ What the hub never does:
 
 ## Finding the games
 
-With 24 games on five shelves (later 44 on eight), most of them sit below the first screen, and the shelves' names were words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
+With 24 games on five shelves (later 46 on eight), most of them sit below the first screen, and the shelves' names were words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
 - **Show what's below the fold.** Sesame Workshop's guide for touch apps says scrolling down below the fold is "conceptually difficult for children", and that apps should hint at more with "a partial view of the next item" [34]. Nielsen Norman Group saw children scroll only "when the design gave sufficient cues that there was more to see" [35]. On an upright iPad Air, the first screen ended exactly at the end of a shelf, and so looked complete.
 - **A guide who suggests.** Sesame recommends characters as "hosts" or "guides", and suggestions for what to do next [34]. Khan Academy Kids has a big play button and its bear as a guide [36]; PBS KIDS Games has a game of the day [37]. Children testing Jinja's Garden asked "What should I do?" until characters made requests [15].
 - **Pictures, not text-only labels.** Google's guidance for kids' apps says to "avoid text-only buttons to support non-readers" [38]. By about 4, children read simple symbols that look like what they stand for; embellished ones were "an enormous barrier" [39].
@@ -168,6 +168,20 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 4: two colours make a third.
   - 5: lighter shades with white.
   - 6+: brown, olive, pink, grey and dark green. The pots start closed, and she picks the ones she'll need before pouring.
+
+**Pixel Pictures.** Color by number on a grid of squares, painted with a tap or a slide of the finger. The picture is a secret until it's done.
+- Why it fits: her favorite game, with rows and columns to follow. Sliding along a row practises a steady finger, and a slide only fills the squares of the chosen paint, so nothing can go wrong.
+- Levels:
+  - 4: 8 by 8, each square already tinted with its paint.
+  - 5: 10 by 10, with numbers only, and the chosen paint's squares lit.
+  - 6+: 13 by 13, the same way.
+
+**Tile Wall.** She paints one tile, and a whole wall of Portuguese azulejos changes with it, turned and repeated.
+- Why it fits: she sees what repeating and turning do to a shape, and any choice of paints makes a pattern. Turning shapes in the mind leaps between 3 and 5 [44].
+- Levels:
+  - 4: paint the tile in any colors.
+  - 5: four tiles in the finished wall are turned wrong, and a tap turns them.
+  - 6+: paint the tile so that the wall matches a finished one.
 
 ### Make and pretend
 

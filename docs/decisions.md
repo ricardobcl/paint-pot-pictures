@@ -39,4 +39,6 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - **One extra file, so the app opens without Wi-Fi:** yes. It's `sw.js`. The fonts still come from Google the first time.
   - **The language button:** moved into the grown-ups' corner.
   - Built in this round: the fixes, half-done puzzles, memory games and dot to dots kept, drawings in a database of their own, the painting board, theme pictures on the shelf, the shaded finish with its replay, counting dots, the mystery picture, and one, two or three dots for the levels in every game.
+  - Built after it: Pixel Pictures and Tile Wall, which make 46 games and the sticker book, and finished pictures where whoever is in them blinks now and then, or a few stars twinkle.
   - The famous paintings and the family photo wait until the shaded finish has been tried on her iPad.
+  - **Publish first:** "publish optimistically always and fix later if needed". A release goes out once the build passes, and the full test suite runs after it.

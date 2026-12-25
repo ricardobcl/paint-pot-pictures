@@ -323,6 +323,22 @@ const STAGES = {
     await swipe(Array.from({ length: 19 }, (_, i) => [c.x + Math.cos((i / 12) * Math.PI * 2) * c.w * 0.25, c.y + Math.sin((i / 12) * Math.PI * 2) * c.w * 0.07]), 1);
     await sleep(900);
   },
+  'pixel-pictures': async () => {
+    const S = '#game-pixel-pictures';
+    await open('pixel-pictures/unicorn', { saved: { 'paintpots:v2:game:pixel-pictures:taught': 'true' } });
+    await until(`document.querySelectorAll('${S} .px-sq').length === 169`);
+    const [x, y, s] = await ev(`(() => { const r = document.querySelector('${S} .px-sq').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; })()`);
+    // the first three paints with a finger to and fro over it all, then half of the fourth
+    for (const rows of [13, 13, 13, 6]) await swipe(Array.from({ length: rows * 2 }, (_, i) => [x + (i % 4 === 1 || i % 4 === 2 ? 12 * s : 0), y + (i >> 1) * s]), 1);
+    await sleep(900);
+  },
+  // copying a wall: a flower tile with one petal still bare, on the whole wall, under the wall to copy
+  'azulejo-wall': async () => {
+    const key = (k) => `paintpots:v2:game:azulejo-wall:${k}`;
+    await open('azulejo-wall', { saved: { [key('level')]: '3', [key('paint')]: '"p"', [key('r3')]: '{"i":7,"p":"syggg-wy"}' } });
+    await until(`document.querySelectorAll('#game-azulejo-wall .az-cell .az-area').length > 0`);
+    await sleep(1200);
+  },
   band: async () => {
     await open('band');
     await until(`document.querySelectorAll('#game-band .bnd-cell').length > 0`);
@@ -638,7 +654,7 @@ const STAGES = {
   },
 };
 const GAME_IDS = ['paint', 'coloring-book', 'magic-crayon', 'mirror-magic', 'magic-easel', 'stencil-art',
-  'mix-a-color', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic', 'puzzles', 'memory', 'dots',
+  'mix-a-color', 'pixel-pictures', 'azulejo-wall', 'stickers', 'dressup', 'bakery', 'story-stage', 'band', 'teddy-clinic', 'puzzles', 'memory', 'dots',
   'twin-paintings', 'sticker-seek', 'shadow-fill', 'hedge-maze', 'castle-builder', 'echo-bells', 'tidy-up',
   'bead-patterns', 'arrow-trail', 'paint-drop', 'icing-pipes', 'cupcake-grid', 'tea-count', 'cookie-peek',
   'snail-parade', 'bakery-scales', 'tiered-cake', 'paint-my-name', 'first-sound', 'where-kitten', 'feelings-friends',
@@ -707,7 +723,7 @@ const JOBS = {
       brand.querySelector('.mascot').style.width = '168px';
       Object.assign(word.style, { fontSize: '86px', width: '430px', lineHeight: '0.98' });
       brand.querySelector('p').remove();
-      left.insertAdjacentHTML('beforeend', '<p style="margin:38px 0 4px;font:800 40px/1.15 var(--font-display);color:var(--ink)">44 little games</p>' +
+      left.insertAdjacentHTML('beforeend', '<p style="margin:38px 0 4px;font:800 40px/1.15 var(--font-display);color:var(--ink)">46 little games</p>' +
         '<p style="margin:0 0 26px;font:700 26px/1.2 var(--font-display);color:var(--ink-soft)">for children of 2 to 6, on an iPad</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:12px;max-width:560px">' + chip('#EF3E5C', 'No reading needed') + chip('#FF8A33', 'No timers, no losing') +
         chip('#4BA6E6', 'English + Português') + chip('#57C15A', 'Free, no ads') + '</div>');

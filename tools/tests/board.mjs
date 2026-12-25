@@ -134,6 +134,39 @@ export default {
     await b.ev(`document.getElementById('again').click(); new Promise((r) => setTimeout(r, 400))`);
     b.check('Color again gives the blank sheet back', (await b.ev(look)).white > lit.white + 0.2 && (await b.ev(`document.getElementById('done').hidden`)));
   } },
+  'board-life': { about: 'painting: whoever is in a finished picture blinks, stars twinkle, and nothing moves with reduced motion', quick: true, async run(b) {
+    // finish it, wait for its light and shadow, then watch some spots of the sheet, to see how far each strays. It stops as soon as
+    // `enough` of them have, since a crowded machine can miss a blink or two
+    const finish = `(async () => { const g = ${cv}; g.focus(); for (let i = 0; i < 600 && document.getElementById('done').hidden; i++) { g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise((r) => setTimeout(r, 5)); } await new Promise((r) => setTimeout(r, 3000)); })()`;
+    const watch = (spots, ms, enough = 99) => `(async () => { const c = ${cv}, x = c.getContext('2d'), at = () => ${JSON.stringify(spots)}.map(([u, v]) => [...x.getImageData(u * c.width / 100, v * c.height / 100, 1, 1).data].slice(0, 3));
+      const sum = (a) => a[0] + a[1] + a[2], lo = at().map(sum), hi = [...lo], t0 = performance.now();
+      while (performance.now() - t0 < ${ms} && lo.filter((v, i) => hi[i] - v > 100).length < ${enough}) { await new Promise((r) => setTimeout(r, 20)); at().map(sum).forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); }
+      return lo.map((v, i) => hi[i] - v); })()`;
+    const EYES = [[42, 48.5], [58, 48.5]], STARS = [[18, 16], [84, 22], [83, 62], [23, 42], [87, 89]];
+    await b.open('#heart');
+    await b.until(ready, 20000);
+    await b.ev(finish);
+    const eyes = await b.ev(watch(EYES, 40000, 2));
+    b.check(`the heart blinks with both eyes (${eyes})`, eyes.every((v) => v > 100));
+    await b.ev(`document.getElementById('again').click(); new Promise((r) => setTimeout(r, 650))`);
+    await b.ev(`document.getElementById('again').click(); new Promise((r) => setTimeout(r, 400))`);
+    const blank = await b.ev(watch([...EYES, [50, 70]], 4500));
+    b.check(`after Color again it keeps still (${blank})`, blank.every((v) => v === 0));
+    await b.open('#rocket');
+    await b.until(ready, 20000);
+    await b.ev(finish);
+    const stars = await b.ev(watch(STARS, 40000, 1));
+    b.check(`some of the rocket's stars twinkle (${stars})`, stars.some((v) => v > 100));
+    await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await b.ev(`localStorage.clear()`);
+    await b.open('#heart');
+    await b.reload();
+    await b.until(ready, 20000);
+    await b.ev(finish);
+    const still = await b.ev(watch(EYES, 7000));
+    await b.send('Emulation.setEmulatedMedia', { features: [] });
+    b.check(`with reduced motion nothing moves (${still})`, still.every((v) => v === 0));
+  } },
   'board-count': { about: 'painting: an easy picture can show dots to count instead of numbers, remembered, and a big one can\'t', quick: true, async run(b) {
     await b.open('#heart');
     await b.until(ready, 20000);

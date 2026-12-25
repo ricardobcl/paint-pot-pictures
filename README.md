@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://ricardobcl.github.io/paint-pot-pictures/"><img src="docs/readme/banner.webp" width="100%" alt="Paint Pot Pictures: 44 little games for children of 2 to 6, on an iPad. No reading needed, no timers, no losing, in English and Portuguese, free with no ads."></a>
+  <a href="https://ricardobcl.github.io/paint-pot-pictures/"><img src="docs/readme/banner.webp" width="100%" alt="Paint Pot Pictures: 46 little games for children of 2 to 6, on an iPad. No reading needed, no timers, no losing, in English and Portuguese, free with no ads."></a>
 </p>
 
 <p align="center">
@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <b>44 games</b> · <b>233 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
+  <b>46 games</b> · <b>233 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
 On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language and backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
@@ -89,6 +89,18 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br><b>Mix-a-Color</b> · <i>Misturar Cores</i>
 <br>Pour drops of paint into a bowl and stir, to make the color a picture needs.
 <br><sub>Cause and effect, predicting</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#pixel-pictures"><img src="docs/readme/pixel-pictures.webp" alt="Pixel Pictures: a unicorn on a grid of 13 by 13 squares, its head, horn and pink mane painted and the rest still numbers, beside seven paint pots"></a>
+<br><b>Pixel Pictures</b> · <i>Quadradinhos</i>
+<br>Pick a paint, then tap its squares or slide a finger across them, to find out what the grid is hiding.
+<br><sub>Numbers, fine motor control, finishing things</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#azulejo-wall"><img src="docs/readme/azulejo-wall.webp" alt="Tile Wall: a wall of sixteen flower tiles in light blue, green, white and yellow, beside the one tile being painted, its last petal still bare, and a small framed wall to copy"></a>
+<br><b>Tile Wall</b> · <i>Parede de Azulejos</i>
+<br>Paint one tile, and a whole wall of Portuguese tiles changes with it. Then turn four tiles that came out wrong, or copy a finished wall.
+<br><sub>Patterns, symmetry, turning shapes in the mind</sub>
 </td>
 </tr>
 </table>
@@ -398,7 +410,7 @@ The garden is the one game that runs on real days. Each day brings one seed to p
 
 Every word is in both languages, and the spoken words use the iPad's own voices. The Portuguese is Portugal's.
 
-**Em português:** uma sala de jogos gratuita para crianças dos 2 aos 6 anos, feita para o iPad. São 44 jogos, e nenhum precisa de saber ler: não há tempo a contar nem se perde. Não há anúncios nem compras, e nada sai do aparelho. Num aparelho em português, abre logo em português; a língua muda-se no canto dos adultos.
+**Em português:** uma sala de jogos gratuita para crianças dos 2 aos 6 anos, feita para o iPad. São 46 jogos, e nenhum precisa de saber ler: não há tempo a contar nem se perde. Não há anúncios nem compras, e nada sai do aparelho. Num aparelho em português, abre logo em português; a língua muda-se no canto dos adultos.
 
 <p align="center">
   <a href="https://ricardobcl.github.io/paint-pot-pictures/"><img src="docs/readme/play-pt.png" width="300" alt="Jogar agora"></a>
