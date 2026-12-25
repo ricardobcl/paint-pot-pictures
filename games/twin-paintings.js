@@ -773,6 +773,7 @@ function found(i) {
   if (R.found.size >= R.diffs.length) {
     R.done = true;
     save();
+    G.done.won();   // the sticker is hers now, even if she leaves before the panel shows
     clearTimeout(G.timer);
     G.finish = setTimeout(finish, 750);
   } else say(WORDS.count(R.found.size));
@@ -997,7 +998,7 @@ function renderBar() {
     renderBar();
     restart(level(), mode());
   });
-  renderSizes(G.sizes, list, level(), (x) => levelIcon(x, md), (x) => tr((md === 'memory' ? WORDS.memoLevel : WORDS.level)[list.indexOf(x)]), (n) => {
+  rankedSizes(G.sizes, list, level(), (x) => levelIcon(x, md), (x) => tr((md === 'memory' ? WORDS.memoLevel : WORDS.level)[list.indexOf(x)]), (n) => {
     store.set('level', n);
     renderBar();
     restart(n, mode());
@@ -1067,6 +1068,12 @@ addGame({
     ${P} .tp-hint { position: absolute; border-radius: 50%; pointer-events: none; border: 5px solid var(--sun);
       box-shadow: 0 0 0 3px rgba(255, 255, 255, .75), 0 0 22px 4px rgba(255, 200, 61, .85); animation: tp-pulse 1.15s ease-in-out 3 both; }
     ${P} .tp-hint.soft { border: 4px solid rgba(255, 200, 61, .9); box-shadow: 0 0 0 3px rgba(255, 255, 255, .5); background: radial-gradient(circle, rgba(255, 236, 170, .5), rgba(255, 214, 102, .3) 70%); }
+    /* five buttons in the bar: on an iPad mini held upright they sit closer, so the name fits beside them */
+    @media (max-width: 800px) {
+      ${P} .bar-title h2 { font-size: 24px; }
+      ${P} .game-tools .sizes { gap: 6px; }
+      ${P} .tp-sizes .size { padding: 6px 8px 6px 6px; }
+    }
     @media (max-width: 520px) {
       ${P} .bar-title h2 { visibility: hidden; }
       ${P} .game-tools .sizes { flex-wrap: nowrap; gap: 5px; }

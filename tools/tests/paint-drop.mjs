@@ -1,4 +1,6 @@
 // Paint Drop: parts dragged by finger onto their shadows, turned with a tap, and a pour that lands in the pot.
+import fs from 'node:fs';
+
 const S = '#game-paint-drop .pd-stage';
 const state = (b) => b.ev(`document.querySelector('${S}').dataset.state`);
 const data = (b) => b.ev(`({ ...document.querySelector('${S}').dataset })`);
@@ -132,6 +134,37 @@ export default {
         if (!ok || b.errors.length) bad.push(v);
       }
       b.check('broken saved data still opens a board that pours', !bad.length, bad.join('  '));
+    },
+  },
+  'paint-drop-answers': {
+    about: 'Paint Drop: every puzzle is won by its own answer, and needs it; the seventh of level 4 is won by finger, from the start and from a save with the bumper where its shadow used to be',
+    quick: true,
+    async run(b) {
+      const src = fs.readFileSync(new URL('../../games/paint-drop.js', import.meta.url), 'utf8');
+      const { PUZZLES, parse, works } = new Function(`${src.slice(src.indexOf('const COLS = 7'), src.indexOf('/* ---------- paints and pictures'))}\nreturn { PUZZLES, parse, works };`)();
+      const bad = Object.keys(PUZZLES).flatMap((lv) => PUZZLES[lv].map((rows, i) => {
+        const pz = parse(rows);
+        return !works(pz, pz.parts) ? `level ${lv}, puzzle ${i + 1}: its answer misses` : works(pz, []) ? `level ${lv}, puzzle ${i + 1}: works with nothing placed` : '';
+      })).filter(Boolean);
+      b.check(`all ${Object.values(PUZZLES).flat().length} puzzles are won by their own answers, and not without`, !bad.length, bad.join('; '));
+      await b.ipad();
+      for (const [parts, what] of [[[], 'the bumper dragged onto its shadow from the tray'], [[[1, 4, 3]], 'a save with the bumper where its shadow used to be: dragged onto the shadow']]) {
+        await b.open('');
+        await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:game:paint-drop:progress', '${JSON.stringify({ 4: { i: 6, parts } })}')`);
+        await b.open(`?parts=${parts.length}#paint-drop`);
+        await b.until(`document.querySelector('${S}')?.dataset.state === 'ready' && document.querySelector('${S}').dataset.idx === '6'`, 10000);
+        await b.settle(`document.querySelector('#game-paint-drop .pd-ghost')?.getBoundingClientRect().left`);
+        const [g] = await shadows(b);
+        if (!parts.length) await dragPart(b, g.id, g.x, g.y, g.cell);
+        else {
+          // the bumper is on the board, a cell from its shadow: a finger on it carries it over
+          const r = await b.ev(`(() => { const q = document.querySelector('#game-paint-drop .pd-board').getBoundingClientRect(); return { x: q.left, y: q.top }; })()`);
+          const from = [r.x + g.cell * 4.5, r.y + g.cell * 3.5];
+          await b.swipe([from, [g.x, g.y + g.cell * 0.25]], 8);
+        }
+        await sleep(300);
+        b.check(`level 4, puzzle 7, ${what}: the drop lands in its pot`, await pourAndWin(b, 6) >= 0, JSON.stringify(await data(b)));
+      }
     },
   },
 };

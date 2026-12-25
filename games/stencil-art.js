@@ -415,6 +415,7 @@ function picState(key) {
   return out;
 }
 const savePics = () => store.set('pics', G.pics || {});
+const matched = () => level().copy && G.state.ticks.length === CARDS[cardIndex()].t.length;   // every place on the card ticked
 const picKey = () => (level().copy ? 'card:' + CARDS[cardIndex()].id : 'free');
 
 /* ---------- pictures for the bar and the tile ---------- */
@@ -477,7 +478,8 @@ function openPicture() {
     drawModel();
     status();
     const lv = level();
-    if (lv.copy && G.state.ticks.length === CARDS[cardIndex()].t.length && G.state.fin) { G.done.show(WORDS.match, false); st.dataset.state = 'done'; }
+    if (matched() && G.state.fin) { G.done.show(WORDS.match, false); st.dataset.state = 'done'; }
+    else if (matched()) matchCard();   // the app closed on the last print, before it was lifted
     else if (!lv.copy && G.state.fin && !G.state.more) { G.done.show(WORDS.done, false); st.dataset.state = 'done'; }
     if (!G.said.has(lv.n)) { G.said.add(lv.n); say(lv.n === 4 ? WORDS.start4 : lv.n === 5 ? WORDS.start5 : WORDS.start6); }
     // at 4 a stencil is put down for her at once
@@ -582,6 +584,7 @@ function placeGrip() {
 function layDown() {
   const pad = G.pad, src = pad.canvas, W = src.width, H = src.height;
   G.before = copyOf(src);
+  G.kept = null;
   // the card on a layer of its own, its edge round the cut-out pared back a hair, so none of the card gets into the print
   const layer = document.createElement('canvas'), l = layer.getContext('2d');
   layer.width = W;
@@ -642,6 +645,7 @@ function lift(quiet) {
   G.grip.hidden = true;
   if (!quiet) sfx.lift();
   if (print && print.cover > 0.04) afterPrint(st, print, quiet);
+  else if (print) savePics();   // her color was undone: saveNow may have counted it
   status();
   saveSoon();
   if (!quiet) {
@@ -650,7 +654,8 @@ function lift(quiet) {
   }
 }
 // How much of the cut-out she colored, compared with before, and in which of the colors she used: on a small grid
-// over the cut-out, each cell that changed goes to the color it went toward.
+// over the cut-out, each cell that changed goes to the color it went toward. At 6+ a cell already in the color the card
+// wants counts too, once she colors with it: the same color over itself changes nothing.
 function judge(src, before, st) {
   const N = 40, [x0, y0, x1, y1] = boxOf(st), W = src.width, k = W / 100, out = { cover: 0, color: null };
   const grab = (cv) => {
@@ -668,12 +673,16 @@ function judge(src, before, st) {
   mc.translate(-x0, -y0);
   mc.fill(holeOf(st), 'evenodd');
   const m = mc.getImageData(0, 0, N, N).data, used = [...(G.used || [])].map((h) => [h, hexRgb(h)]), votes = new Map();
+  const goal = placeOf(st, G.state), want = goal >= 0 ? CARDS[cardIndex()].t[goal][3] : null, wc = want && G.used.has(want) ? hexRgb(want) : null;
   let inside = 0, changed = 0;
   for (let i = 0; i < N * N; i++) {
     if (m[i * 4 + 3] < 160) continue;
     inside++;
     const o = i * 4, d = [b[o] - a[o], b[o + 1] - a[o + 1], b[o + 2] - a[o + 2]];
-    if (Math.max(Math.abs(d[0]), Math.abs(d[1]), Math.abs(d[2])) < 26) continue;
+    if (Math.max(Math.abs(d[0]), Math.abs(d[1]), Math.abs(d[2])) < 26) {
+      if (wc && wc.every((v, q) => Math.abs(b[o + q] - v) < 60)) { changed++; votes.set(want, (votes.get(want) || 0) + 1); }
+      continue;
+    }
     changed++;
     // the color whose line from what was there passes nearest to what's there now
     let best = null, bd = Infinity;
@@ -689,38 +698,47 @@ function judge(src, before, st) {
   out.color = [...votes.entries()].sort((p, q) => q[1] - p[1])[0]?.[0] || null;
   return out;
 }
-// A print made: counted, and at 6+ checked against the card.
-function afterPrint(st, print, quiet) {
-  const s = G.state, lv = level();
+// The card's place, not ticked yet in state s, that a stencil is on: its index, or -1.
+const placeOf = (st, s) => (level().copy ? CARDS[cardIndex()].t.findIndex(([id, x, y], n) => id === st.id && Math.hypot(st.x - x, st.y - y) < 4 && !s.ticks.includes(n)) : -1);
+// A print counted in state s, and at 6+ checked against the card: its place, and whether it's ticked.
+function count(s, st, print) {
+  const lv = level(), i = placeOf(st, s);
+  let verdict = 'none';
   s.prints++;
   if (!lv.copy) s.spot++;   // the next stencil goes down somewhere new
   if (s.fin) s.more = true;
+  if (i >= 0) {
+    if (print.color !== CARDS[cardIndex()].t[i][3]) verdict = 'color';
+    else if (print.cover < 0.4) verdict = 'thin';
+    else { verdict = 'ok'; s.ticks.push(i); }
+  }
+  return { i, verdict };
+}
+// A print made: counted, and at 6+ the card shows what it thinks of it.
+function afterPrint(st, print, quiet) {
+  const s = G.state, { i, verdict } = count(s, st, print);
   G.el.stage.dataset.lastCover = Math.round(print.cover * 100);
   G.el.stage.dataset.lastColor = print.color || '';
-  if (lv.copy) {
-    const card = CARDS[cardIndex()], i = card.t.findIndex(([id, x, y], n) => id === st.id && Math.hypot(st.x - x, st.y - y) < 4 && !s.ticks.includes(n));
-    let verdict = 'none';
+  if (level().copy) {
     if (i >= 0) {
-      const want = card.t[i][3];
-      if (print.color !== want) verdict = 'color';
-      else if (print.cover < 0.4) verdict = 'thin';
-      else verdict = 'ok';
       if (verdict === 'ok') {
-        s.ticks.push(i);
         drawModel();
         if (!quiet) { later(() => { sfx.saTick(s.ticks.length); sparkleTarget(i); }, REDUCED ? 0 : 420); }
       } else if (!quiet) later(() => { if (verdict === 'color') sfx.oops(); pulse(i); }, REDUCED ? 0 : 420);
     }
     G.el.stage.dataset.checked = verdict;
     savePics();
-    if (s.ticks.length === card.t.length && !s.fin) {
-      s.fin = true;
-      s.more = false;
-      savePics();
-      G.done.won();
-      if (!quiet) later(() => celebrate(WORDS.match, false), REDUCED ? 300 : 1100);
-    }
+    if (verdict === 'ok' && matched()) matchCard(quiet);
   } else savePics();
+}
+// Every place on the card ticked: it celebrates each time she makes it, with a sticker the first time.
+function matchCard(quiet) {
+  const s = G.state, first = !s.fin;
+  s.fin = true;
+  s.more = false;
+  savePics();
+  if (first) G.done.won();
+  if (!quiet) later(() => celebrate(WORDS.match, !first), REDUCED ? 300 : 1100);
 }
 function celebrate(words, replay) {
   G.el.stage.dataset.state = 'done';
@@ -777,7 +795,7 @@ function flyAway(src, st) {
 
 /* ---------- moving, turning and sizing (5, and moving at 6+) ---------- */
 function gripDown(e) {
-  if (!G.card || !e.isPrimary) return;
+  if (!G.card || (G.drag && !e.isPrimary)) return;
   e.preventDefault();
   e.stopPropagation();
   try { G.grip.setPointerCapture(e.pointerId); } catch (err) { /* it still works without */ }
@@ -945,7 +963,7 @@ function sparkleTarget(i) {
 
 /* ---------- the pad's events: a stroke lays the stencil down; with none down, a nudge to pick one ---------- */
 function guard(e) {
-  if (!G.key || !G.pad.ready || !G.pad.enabled || !e.isPrimary || !G.pad.el.contains(e.target)) return;
+  if (!G.key || !G.pad.ready || !G.pad.enabled || !G.pad.el.contains(e.target)) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (!G.card) {
     e.stopPropagation();
@@ -1007,7 +1025,7 @@ function undo() {
   const s = G.state;
   s.prints = Math.max(0, s.prints - 1);
   if (!level().copy) s.spot = Math.max(0, s.spot - 1);
-  if (level().copy && G.el.stage.dataset.checked === 'ok' && s.ticks.length && !s.fin) { s.ticks.pop(); drawModel(); }
+  if (level().copy && G.el.stage.dataset.checked === 'ok' && s.ticks.length && !matched()) { s.ticks.pop(); drawModel(); }
   G.el.stage.dataset.checked = '';
   savePics();
   G.unsaved = true;
@@ -1023,8 +1041,14 @@ function saveNow() {
   if (!G.key || !G.unsaved || !G.pad.ready) return;
   if (G.pad.drawing) { saveSoon(); return; }
   G.unsaved = false;
-  // with a stencil down, what she'd have if she lifted it now
-  G.el.stage.dataset.saved = keepDrawing('stencil-art', 'pic:' + G.key, G.laid && G.before ? lifted() : G.pad) ? '1' : '0';
+  // with a stencil down, what she'd have if she lifted it now, its print counted
+  const down = G.laid && G.before;
+  G.el.stage.dataset.saved = keepDrawing('stencil-art', 'pic:' + G.key, down ? lifted() : G.pad) ? '1' : '0';
+  if (!down) return;
+  const print = judge(G.pad.canvas, G.before, G.card);
+  G.kept = { ...G.state, ticks: [...G.state.ticks] };
+  if (print.cover > 0.04) count(G.kept, G.card, print);
+  store.set('pics', { ...G.pics, [G.key]: G.kept });
 }
 
 /* ---------- showing her how, and hints ---------- */
@@ -1127,9 +1151,10 @@ function words() {
   renderBar();
 }
 function renderBar() {
-  renderSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
+  rankedSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
     if (n === level().n) return;
     const was = level();
+    if (was.copy !== LEVELS.find((l) => l.n === n).copy) leavePicture();   // a stencil down is judged at the level it was laid
     store.set('level', n);
     renderBar();
     // 4 and 5 share her picture; 6+ has one for each card
@@ -1330,6 +1355,7 @@ addGame({
     if (G.key && G.pad.ready && G.pad.lost()) {
       const key = G.key, tok = G.tok;
       G.pad.enabled = false;
+      if (G.laid && G.kept) G.pics[key] = G.state = G.kept;   // the kept drawing has the print of the stencil that was down
       G.card = null;
       G.laid = false;
       G.before = G.prev = null;
@@ -1337,8 +1363,10 @@ addGame({
         if (G.tok !== tok || G.key !== key) return;
         G.pad.load(img);
         G.pad.enabled = true;
+        drawModel();
         status();
         drawFloat();
+        if (matched() && !G.state.fin) matchCard();
       });
     }
   },

@@ -271,7 +271,7 @@ function build(el) {
   });
 }
 function renderLevels() {
-  renderSizes(G.el.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => LEVEL_ICON[x.n], (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(G.el.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => LEVEL_ICON[x.n], (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     begin(newRound(n), true);
   });

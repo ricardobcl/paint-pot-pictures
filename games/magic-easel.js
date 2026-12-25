@@ -1055,7 +1055,7 @@ function words() {
   renderBar();
 }
 function renderBar() {
-  renderSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
+  rankedSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
     store.set('level', n);
     renderBar();
     if (G.view === 'home') renderHome();

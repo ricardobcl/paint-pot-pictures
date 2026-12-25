@@ -492,4 +492,111 @@ export default {
         why6.every((w) => !w), why6.filter(Boolean).join('; '));
     },
   },
+  'bakery-candles': {
+    about: 'Bakery: eight candles tapped onto the small top of a three-layer cake stand far enough apart to count, and each finger on a flame blows out that one',
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await b.open('?a#');
+      for (const shape of ['round', 'square', 'heart']) {
+        const o = { ...plain, shape, tiers: 3, tops: { candle: 8 }, bday: 8, need: ['shape', 'tiers', 'tops'] };
+        await put(b, { level: 6, mode: 'orders', orders: order('dragon', o, 6) });
+        await b.open(`?candles-${shape}#bakery`);
+        await b.until(`${READY} && !!${SCREEN}.dataset.order`, 8000);
+        await makeCake(b, o);
+        await b.settle(`localStorage.getItem('${KEY('cake-orders')}')`, 3000);
+        const c = JSON.parse(await b.ev(`localStorage.getItem('${KEY('cake-orders')}')`)).tops;
+        const gap = Math.min(...c.flatMap((p, i) => c.slice(i + 1).map((q) => Math.hypot(p.u - q.u, p.v - q.v))));
+        b.check(`${shape}: eight candles, none closer than 0.08 of the cake's width`, c.length === 8 && gap > 0.08, `${c.length}, ${gap.toFixed(3)}`);
+      }
+      await press(b, '#game-bakery .bk-oven');
+      await ready(b);
+      const wrong = [], n = (await b.ev(FLAMES)).length;
+      for (let i = 0; i < n; i++) {
+        const f = (await b.ev(FLAMES))[i];
+        // a little off the middle of the flame, as her finger is
+        await b.tap(f[0] + (i % 2 ? 6 : -6), f[1] - 4);
+        await b.frames(2);
+        const now = await b.ev(FLAMES);
+        if (now[i][2] || now.filter((x) => x[2]).length !== n - 1 - i) wrong.push(i);
+      }
+      b.check('each flame is blown out by a finger on it, and only that one', n === 8 && !wrong.length, `${n} flames, wrong: ${wrong}`);
+    },
+  },
+  'bakery-words': {
+    about: 'Bakery in Portuguese: cherries counted "uma, duas", strawberries "um, dois", coins "uma, duas"; a baked cake in free mode is not told to go into the oven; a customer who has just left does not walk straight back in',
+    quick: true,
+    async run(b) {
+      const voice = `(() => { window.__said = []; speechSynthesis.speak = (u) => { window.__said.push(u.text); }; speechSynthesis.cancel = () => {};
+        const s = document.querySelector('#game-bakery .sound'); if (s.getAttribute('aria-pressed') !== 'true') s.click(); window.__said = []; })()`;
+      const said = () => b.ev(`window.__said.filter(Boolean)`), free = { shape: 'round', tiers: 1, frost: 0, tops: [{ k: 'cherry', u: 0, v: -0.3 }] };
+      const go = async (keys, tag) => {
+        await put(b, keys);
+        await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ lang: 'pt' }))`);
+        await b.open(`?${tag}#bakery`);
+        await b.until(`!!${SCREEN} && !${SCREEN}.hidden && ['build', 'shown'].includes(${SCREEN}.dataset.phase)`, 8000);
+        await sleep(1500);
+        await b.ev(voice);
+      };
+      await b.ipad();
+      await b.open('?a#');
+      await go({ level: 5, mode: 'orders', orders: order('cat', { ...plain, tops: { cherry: 2, strawberry: 2 }, need: ['tops'] }, 5), 'cake-free': { ...free, baked: true } }, 'fem');
+      await tab(b, 'tops');
+      for (const k of ['strawberry', 'strawberry', 'cherry']) { await press(b, `#game-bakery .bk-opt[data-top="${k}"]`); await b.frames(2); }
+      const counted = await said();
+      b.check('toppings counted with the right word: um morango, dois; uma cereja', counted.join().toLowerCase() === 'um,dois,uma', counted.join());
+      await b.ev('window.__said = []');
+      await press(b, '#game-bakery .sizes .size[data-n="0"]');
+      await b.until(`${SCREEN}.dataset.phase === 'shown'`, 3000);
+      await sleep(800);
+      const over = await said();
+      b.check('over to free mode, where a baked cake is on show: nothing about making one', !over.some((t) => /forno/.test(t)), over.join(' | '));
+      await go({ mode: 'orders', level: 5, orders: order('cat', { ...plain, tops: { cherry: 2 }, need: ['tops'] }, 5), 'cake-free': { ...free, baked: false } }, 'raw');
+      await press(b, '#game-bakery .sizes .size[data-n="0"]');
+      await sleep(800);
+      const raw = await said();
+      b.check('a cake still to be baked is told about the oven', raw.some((t) => /forno/.test(t)), raw.join(' | '));
+      // level 6: the change counted as she gives it
+      const all = ['shape', 'tiers', 'sponge', 'frost', 'tops'], o = { ...plain, frost: 1, need: all, tops: { star: 2 } };
+      await go({ level: 6, mode: 'orders', coins: 0, orders: { level: 6, served: 0, queue: [{ who: 'cat', order: o }, { who: 'dragon', order: o }] } }, 'coins');
+      await makeCake(b, o);
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`${SCREEN}.dataset.phase === 'change' && document.querySelectorAll('#game-bakery button.bk-coin').length > 0`, 12000);
+      await b.ev('window.__said = []');
+      const numbers = `window.__said.filter((t) => !t.includes(' '))`;   // not the words that come with the coins
+      for (let i = 0; i < 12 && await b.ev(`document.querySelectorAll('#game-bakery button.bk-coin').length`) && (await b.ev(numbers)).length < 2; i++) { await press(b, '#game-bakery button.bk-coin'); await b.frames(2); }
+      const coins = await b.ev(numbers);
+      b.check('coins counted: uma, duas', coins.slice(0, 2).join().toLowerCase() === 'uma,duas', coins.join());
+      // the cat leaves the shop empty: with the luck that would pick the cat again, the next one is someone else
+      await go({ level: 5, mode: 'orders', orders: order('cat', { ...plain, frost: 1, need: ['frost'] }, 5) }, 'who');
+      await tab(b, 'frost');
+      await press(b, '#game-bakery .bk-opt[data-opt="1"]');
+      await b.ev(`window.__rnd = Math.random; Math.random = () => 0.29 + window.__rnd() * 0.04`);
+      await press(b, '#game-bakery .bk-oven');
+      await b.until(`+${SCREEN}.dataset.served === 1 && ${READY}`, 15000);
+      await b.ev('Math.random = window.__rnd');
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const { served, queue } = JSON.parse(await b.ev(`localStorage.getItem('${KEY('orders')}')`)), who = queue.map((q) => q.who);
+      b.check('the cat has just left, so the next to come in is someone else', served === 1 && who.length === 1 && who[0] !== 'cat', `${served} served, then ${who}`);
+    },
+  },
+  'bakery-cutter': {
+    about: 'Bakery: the star on the cookie-cutter tab is whole, and in the middle of it',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('?a#');
+      await put(b, { mode: 'free', kind: 'cookies' });
+      await b.open('?cutter#bakery');
+      await b.until(READY, 8000);
+      await b.until(`(${TABS}).includes('cutter')`, 4000);
+      const box = await b.ev(`(() => { const t = document.querySelector('#game-bakery .bk-tab[data-tab="cutter"]'), c = t.querySelector('canvas'), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+        let x0 = w, x1 = -1, y0 = h, y1 = -1;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const r = c.getBoundingClientRect(), q = t.getBoundingClientRect(), k = r.width / w;
+        return { left: r.left + x0 * k - q.left, right: q.right - r.left - (x1 + 1) * k, top: r.top + y0 * k - q.top, bottom: q.bottom - r.top - (y1 + 1) * k }; })()`);
+      b.check('room on every side, and as much on the left as on the right', Math.min(...Object.values(box)) >= 4 && Math.abs(box.left - box.right) < 3, JSON.stringify(box));
+    },
+  },
 };

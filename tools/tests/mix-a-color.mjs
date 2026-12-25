@@ -189,4 +189,26 @@ export default {
       b.check(`with ${BROKEN.length} kinds of junk in its storage, it opens, and drops poured and stirred mix`, !bad.length, bad.join('; '));
     },
   },
+  'mix-a-color-sticker': {
+    about: 'The last color mixed earns the round\'s sticker at once, so leaving before the well-done row keeps it, and the row brings no second one',
+    quick: true,
+    async run(b) {
+      const sticks = `(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book') || '[]') || []).filter((x) => x.from === 'mix-a-color').length`;
+      const made = '#FF8C1A';
+      await b.ipad();
+      await b.open('');
+      await b.ev(`localStorage.clear(); localStorage.setItem('${KEY('level')}', '1'); localStorage.setItem('${KEY('round')}', ${JSON.stringify(JSON.stringify({ lvl: 1, items: [{ t: 'orange', pic: 'carrot', made }, { t: 'green', pic: 'frog', made }, { t: 'purple', pic: 'grapes', made: null }], cur: 2 }))})`);
+      await b.open('?mx#mix-a-color');
+      await b.until(READY, 10000);
+      const two = await b.ev(MADE);
+      for (const k of ['r', 'b']) await tapPot(b, k);
+      await stir(b);
+      await b.until(`${MADE} === 3`, 4000);
+      const [early, row] = await b.ev(`[${sticks}, ${DONE}]`);
+      b.check('the last color is mixed: the sticker is hers before the well-done row', two === 2 && early === 1 && !row, `${early} stickers, row ${row}`);
+      await b.until(DONE, 5000);
+      await b.frames(3);
+      b.check('the well-done row brings no second one', await b.ev(DONE) && await b.ev(sticks) === 1, `${await b.ev(sticks)}`);
+    },
+  },
 };

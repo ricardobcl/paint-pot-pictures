@@ -10,6 +10,16 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - the restore file picker. It has no `accept` filter on purpose, so iOS can't grey out the `.json` file; the cost is one extra tap on "Choose File";
   - the reload after a restore;
   - what `navigator.storage.persist()` answers in a home-screen web app. The corner shows it.
+- **The round of 2026-12-25,** all of it untried on an iPad:
+  - **The shaded finish:** whether it runs smoothly on the biggest pictures. This decides the famous paintings (see "Ideas waiting").
+  - **The painting board:** a resting palm that no longer blocks taps or pinches; a tap that slides a little; painting while zoomed in; all the pots in up to four rows; whether she finds the counting dots, the mystery picture and the replay by herself.
+  - **`sw.js`, the copy for no Wi-Fi:** that the home-screen app opens in airplane mode, that a release shows on the second opening, and that the refresh button always fetches it at once. Safari may drop the copy after some weeks unused.
+  - **After the iPad drops the pictures of an app put away:** the kit draws its own again, and a game from `games/` reopens itself from the copy (`reopenGame`). Seen in desktop WebKit with its graphics process killed, never on an iPad.
+  - **Her drawings' move to a database of their own** (`paintpots-drawings`, IndexedDB), and a backup made after it.
+  - **The voice's first words:** her first tap wakes the voice silently (`wakeSpeech`). This was only checked in WebKit's source.
+  - **The palm in the coloring games:** a palm that lands first and rests loses its mark when the finger lands.
+  - **Her recorded voice in Story Stage,** now played through the app's own audio, in Safari.
+  - The 56 px buttons, and whether the dots under the levels read as easy, medium and hard.
 - **The sticker celebration:** its sound, and in the garden, the sticker popping up while the picked flower flies to the vase and "Into the vase…" is spoken.
 - **Twin Paintings' memory mode:**
   - whether she reads the big eye button as "I'm ready";
@@ -58,6 +68,13 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 - **The garden's gift:** a flower given to the bunny earns a sticker, as a flower picked into the vase does, since it also goes into her pressed-flower book. Removing that is one line: the `earned()` call in `tapBunny()`.
 - **What the book gives:** its 40 stickers are the same ones the Stickers game gives freely. The book doesn't gate them.
 
+## Ideas waiting
+
+From the review of 2026-12-25 (https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt), all approved by the owner:
+- **Next:** pixel pictures (grids up to 13 x 13, painted by tap or drag) and an azulejo wall (she paints one tile, and it repeats and turns; draw our own patterns).
+- **After the shaded finish has been tried on her iPad:** a shelf of six famous paintings, out of copyright, then a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner.
+- **One gentle movement** in a finished picture, after the replay.
+
 ## Ideas from the research not built yet
 
 The research pages offered these as later steps, and the games stop short of them:
@@ -91,7 +108,7 @@ The research pages offered these as later steps, and the games stop short of the
 ### The sticker book and the grown-ups' corner
 
 - The celebration can cover the bottom of a game's board for about 2.6 s, such as memory's last row when sideways. It can't be tapped.
-- A sticker earned in the moment between a win and its done panel is kept in First-Sound Hunt, Paint Drop, Bead Patterns, Tidy-Up, Story Stage, painting, jigsaw, memory and dot to dot. The other games weren't checked: Tea Party Count, for one, ends the party 2.2 s after the last task.
+- A sticker is hers the moment she wins, even if she leaves before the done panel, in every game that was checked. Tea Party Count wasn't: it ends the party 2.2 s after the last task.
 - The garden gives the most: a sticker for each flower picked or given, and one for the day's "all done".
 - "Games with saved play" in the restore table counts any game with a saved key, even one that only holds a chosen level.
 - Firefox asks the user about `persist()` at start. Safari and Chrome decide silently.
@@ -121,7 +138,7 @@ The research pages offered these as later steps, and the games stop short of the
 - **Magic Easel:**
   - A paint pot tap right on one of her lines recolors the line.
   - The paint pot closes gaps up to about 2.4 units, so a narrower part of a shape she drew only fills part way.
-  - The gallery drops the oldest drawing after twelve, without a word.
+  - The gallery drops the oldest drawing after twelve, without a word, though the drawings' database has room for more.
   - The draw-alongs' strokes are written in the game's JS, not drawn as Art in `tools/gen`.
   - Her drawings could become props in Story Stage. Not built.
 - **The coloring kit:**
@@ -226,7 +243,6 @@ The research pages offered these as later steps, and the games stop short of the
   - Most pictures at levels 3 to 6 make no dot to dot. The outline comes from the biggest patch that isn't background, which in a scene is a box. Picking a subject per picture would add more.
   - A picture counts as found for every size, so one found at 10 shows as found on the 30 and 50 shelves too.
   - New pictures join 10 and 20 by themselves if they're level 1 or 2, but join 30 and 50 only when added by hand, after a look, to `DOTS_30` / `DOTS_50`. None of the 36 pictures from 2026-12-19 has been looked at for 30 and 50 yet.
-  - The puzzles shelf's first piece-size button probably has the clipped ring that Dot to Dot's chooser row had. Not checked.
 - **Twin Paintings:**
   - Faces are found from their eyes. A face without dark round eyes or arc-shaped closed eyes isn't protected. The pixel test covers 14 pictures; the rest were only checked for how many changes they give.
   - Parts of a character that aren't skin can still change: hair, a cat's inner ear, one segment of a mermaid's tail. A thing gone can be a separate accessory, such as Santa's boots standing on the snow.
@@ -241,6 +257,7 @@ The research pages offered these as later steps, and the games stop short of the
   - In Split View narrower than about 650 px, the hundred board's squares drop below 56 px.
 - **Tea Party Count:**
   - When sharing in landscape, the cakes on the guests' plates are about 45 px.
+  - A tap on a friend's plate always gives another cake while any are left, so taking one back early needs a drag.
   - "More" and "fewer" lean on the voice; the thought bubble only partly carries it.
 - **Paint Drop:**
   - Drops pass through each other.
@@ -268,7 +285,7 @@ The research pages offered these as later steps, and the games stop short of the
   - Sideways at level 6, the jar and the price tag sit in front of the second customer.
   - Coming back to level 6 mid-payment, "Too many coins!" is spoken again even while she is still paying into the jar.
   - The birthday friends peek up from the bottom edge, and are small sideways on an iPad mini.
-  - Candles stand about 35 px apart on an iPad mini; the flame nearest her finger goes out.
+  - Candles stand about 35 px apart on an iPad mini on one and two layers, and about 27 px on three; the flame nearest her finger goes out. On a heart cake the outer ones can stand just over the edge.
   - At a level 6 birthday, only the rosette shows the age once the bubble closes.
   - In free mode a blown-out candle lights again with a tap, which nothing shows her.
   - Cupcakes and cookies can be iced over but not un-iced. In free mode only "new cake" starts over, and that loses the bake.
@@ -282,6 +299,7 @@ The research pages offered these as later steps, and the games stop short of the
 - **Paint Pot Band:**
   - Upright, the easiest level leaves space above and below the grid.
   - On the hardest level the pots glow during an echo, so she can copy by eye.
+- **Story Stage:** it keeps 24 stories, and drops the one opened longest ago without a word.
 - **Paint My Name:**
   - Tracing checks direction and coverage, not neatness.
   - Letters beyond A to Z lose their accents.
@@ -293,8 +311,9 @@ Each game works around these on its own. A shared fix in `index.html` would make
 - **`drawPicture` paints all of a picture or none of it.** A partial version wouldn't help Paint Drop, whose pictures are its own art rather than `PICS`.
 - **Game art can't use the dress-up colour slots.** The build rejects them. Weather Wardrobe works round it with stand-in paints, `#FE0001` to `#FE0005`, swapped for her colors as it draws.
 - **The dress-up princess can't be drawn with extra layers, or without her gown.** Weather Wardrobe walks `DU.layers`, `DU.base` and `DU.categories` itself, with its own copy of the slot colors, to dress her for the weather in a short play dress.
+- **Most games can't draw their canvases again** after the iPad drops them: 24 of the 39 in `games/` stay blank, so `reopenGame` starts the page again at the same game. A round the game doesn't keep is lost then. A redraw in each game's `back()` would save it.
 - **`donePanel`'s buttons are fixed when it's made.** Snail Parade's picnic uses a second panel in the same tray, which is a clean enough pattern to keep.
-- **No shared toggle button,** only `renderSizes` radios. Snail Parade made its players button from `.btn.icon`, and Domino Train and Picture Lotto copy its `PERSON` and `playersIcon`: three games now carry one.
+- **No shared toggle button,** only `renderSizes` and `rankedSizes` radios. Snail Parade made its players button from `.btn.icon`, and Domino Train and Picture Lotto copy its `PERSON` and `playersIcon`: three games now carry one.
 - **Nothing in a picture says what it is.** Twin Paintings guesses faces and skin from eyes and colours. The figure generators (`princess()`, `kid()`, `bust()`) know where skin is and could tag it.
 - **No shared faces.** Feelings Friends' friends are the Bakery's customers drawn without one: `game_feelings_friends.py` imports `game_bakery` and swaps its `face()` while it calls `customer()`. The face code is in both games; a kit `drawFace` would help.
 - **Art shared between games ties them together.** Teddy Clinic draws its patients from Feelings Friends' art, and Feelings Friends its blanket and mug from Teddy Clinic's, so neither works without the other (see GAMES.md).
@@ -312,7 +331,8 @@ Each game works around these on its own. A shared fix in `index.html` would make
 - **No row of two chooser groups.** Dot to Dot built one as `.dot-pick`.
 - **Nothing drawn on a canvas can be reached by keyboard or screen reader,** such as the Bakery's flames. Cupcake Grid and Where's the Kitten? can't be played by keyboard at all, and in Icing Pipes only the pieces can be reached.
 - **The coloring kit:**
-  - `store.set` swallows a full storage, so `keepDrawing` writes to `localStorage` itself, minding `frozen` (a backup just put back).
+  - `store.set` swallows a full storage, so `keepDrawing` writes to `localStorage` itself, minding `frozen` (a backup just put back), before the drawing moves to its database.
+  - `keptDrawing` may answer `db:<key>`, which only `loadDrawing` can turn into an image: never use it as an image's address.
   - Nothing takes a picture off the cutting queue, so Coloring Book cuts its pages only as they're needed.
   - A game can't change the bar's way back. Coloring Book changes the link and its label itself, to lead back to the book.
   - `addPencil` takes no picture for the pencil case: Stencil Art sets `PENCIL_ART` for its spray, sponge and chalk itself.
@@ -330,7 +350,7 @@ Each game works around these on its own. A shared fix in `index.html` would make
 - **`routes`** goes back and forward through the last 45 addresses only, as Chrome keeps only the last 50 pages of history. The addresses before those are each opened and reloaded, but never reached by going back.
 - **Slowest tests:** `mix-a-color-keep` (87 to 106 s), `shadow-fill-levels` (65 to 74 s), then `hedge-maze`, `snail-hundred`, `mix-a-color-levels`, `bakery-birthday` and `bakery-treat-orders` at about 60 s each.
 - **Flakes under load:** while the Bakery was built, each full run at `-j 3` beside another worktree's run failed a different unrelated test once (`band-robust`, `shadow-fill-levels`, `stuckgames`, `twin-paintings-keep`), and each passed when rerun.
-- **`bakery-scales`** failed once in a full run at `-j 4`, its beam not yet tilted ("strawberry vs cupcake: tilt 0"), and passed three times when rerun.
+- **`bakery-scales`** failed twice on a busy machine, its beam not yet tilted ("strawberry vs cupcake: tilt 0"), and passed when rerun.
 - **Saved state in tests:** a test that writes storage while a game is open is overwritten by the game's own save as the page closes. Leave the game first, as the Bakery's junk test now does; a runner helper would make that the default.
 - **A browser command that never answers** is only caught by the test's own time limit: 3 minutes, stretched up to 12 on a busy machine.
 - **The fonts:** see "Decisions waiting".

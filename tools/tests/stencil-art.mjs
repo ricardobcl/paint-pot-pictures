@@ -54,6 +54,7 @@ const sticks = (b) => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:stick
 async function fresh(b, store = {}, touch = false) {
   if (touch) await b.ipad();
   await b.open('');
+  await b.clearDrawings();
   await b.ev(`localStorage.clear(); ${Object.entries({ taught: true, ...store }).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(JSON.stringify(v))});`).join(' ')}`);
   await b.open(`?${Math.random().toString(36).slice(2)}#stencil-art`);
 }
@@ -251,8 +252,8 @@ export default {
       const c2 = await card(b), q0 = await at(b, c2[0] - 8, c2[1]);
       await b.fingers('touchStart', [q0]);
       for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [[q0[0] + s * 8, q0[1]]]);
-      await b.ev(`localStorage.removeItem('${KEY('pic:free')}'); dispatchEvent(new PageTransitionEvent('pagehide'))`);
-      b.check('the iPad put away with a stencil down: her picture is kept in storage at once', await b.until(`(localStorage.getItem('${KEY('pic:free')}') || '').includes('data:image/')`, 2000) >= 0);
+      await b.ev(`localStorage.removeItem('${KEY('pic:free')}'); window.__kept = (dispatchEvent(new PageTransitionEvent('pagehide')), (localStorage.getItem('${KEY('pic:free')}') || '').includes('data:image/'))`);
+      b.check('the iPad put away with a stencil down: her picture is kept in storage at once', await b.ev('window.__kept === true'));
       await b.ev(`dispatchEvent(new PageTransitionEvent('pageshow'))`);
       await b.fingers('touchEnd');
       // a touch whose lift was lost doesn't stop the next one
@@ -282,6 +283,7 @@ export default {
       const bad = [];
       for (let i = 0; i < 6; i++) {
         await b.open('');
+        await b.clearDrawings();
         await b.ev(`localStorage.clear(); ${Object.entries(JUNK).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(v[i % v.length])});`).join(' ')}`);
         await b.open(`?junk=${i}#stencil-art`);
         if (await ready(b) < 0) { bad.push(`${i}: no paper`); continue; }
@@ -297,6 +299,7 @@ export default {
       }
       b.check('with junk in every key it plays on blank paper and counts from nothing', !bad.length, bad.join('; '));
       for (const mode of ['full', 'blocked']) {
+        await b.clearDrawings();
         await b.ev(`localStorage.clear()`).catch(() => {});
         await b.open(`?storage=${mode}#stencil-art`);
         await ready(b);
@@ -311,6 +314,79 @@ export default {
         const back = toward(await px(b, 50, 50), BLUE), errs = b.takeErrors();
         b.check(`with storage ${mode}, her picture stays while the app is open`, back && !errs.length, errs[0] || `${await px(b, 50, 50)}`);
       }
+    },
+  },
+  'stencil-art-card-again': {
+    about: 'A picture card made before, started over and matched again, celebrates without another sticker; a print colored but not lifted when the app closes, or another level is tapped, is ticked, and so is the same color over itself; a thumb resting beside the paper doesn\'t color without a stencil, nor stop her moving one',
+    quick: true,
+    async run(b) {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const star = async (up = true) => {
+        await pick(b, 'star', true);
+        await moveTo(b, 31, 73);
+        await tool(b, 'saSponge', true);
+        await color(b, PINK, true);
+        await scrub(b, await card(b), true, 9);
+        if (up) await lift(b, true);
+      };
+      const pics = (o) => ({ 'card:sea': { prints: 2, fin: false, more: false, spot: 0, ticks: [], ...o } });
+      await fresh(b, { level: 6, card: 2, pics: pics({ fin: true, ticks: [0, 1] }) }, true);
+      await ready(b);
+      await star();
+      const again = await b.until(`${STAGE}.dataset.state === 'done' && !document.querySelector('${S} .done').hidden`, 4000);
+      await sleep(700);
+      b.check('a card matched again celebrates and offers the next one, with no second sticker', again >= 0 && (await data(b)).ticks === '0,1,2' && await sticks(b) === 0, `ticks ${(await data(b)).ticks}, ${await sticks(b)} stickers`);
+      // the app closes with the stencil still down over the last place
+      await fresh(b, { level: 6, card: 2, pics: pics({ ticks: [0, 1] }) }, true);
+      await ready(b);
+      await star(false);
+      await b.ev(`dispatchEvent(new Event('pagehide'))`);
+      await sleep(200);
+      await b.reload();
+      await ready(b);
+      const back = await b.until(`${STAGE}.dataset.state === 'done' && !document.querySelector('${S} .done').hidden`, 4000);
+      await sleep(700);
+      const d = await data(b);
+      b.check('a print not lifted when the app closed is on the paper and ticked, and finishes the card', back >= 0 && d.ticks === '0,1,2' && toward(await px(b, 30, 74), PINK) && await sticks(b) === 1, `${d.state}, ticks ${d.ticks}, ${await px(b, 30, 74)}, ${await sticks(b)} stickers`);
+      // the star is on the paper, with no tick: colored again in its color
+      await b.ev(`localStorage.setItem('${KEY('pics')}', ${JSON.stringify(JSON.stringify(pics({})))})`);
+      await b.open('?same#stencil-art');
+      await ready(b);
+      const was = (await data(b)).ticks;
+      await star();
+      b.check('the right color over the same color is ticked', was === '' && (await data(b)).ticks === '2', JSON.stringify(await data(b)));
+      // an orange fish on its place, and another level tapped before she lifts it
+      await pick(b, 'fish', true);
+      await moveTo(b, 31, 27);
+      await color(b, '#FF8A1F', true);
+      await scrub(b, await card(b), true, 9);
+      await level(b, 5, true);
+      await ready(b);
+      await level(b, 6, true);
+      await ready(b);
+      b.check('a print not lifted when she taps another level is ticked too', (await data(b)).ticks === '2,0', (await data(b)).ticks);
+      // a thumb on the edge of the iPad
+      await fresh(b, { level: 6, card: 2 }, true);
+      await ready(b);
+      await color(b, PINK, true);
+      const p = await at(b, 40, 50), q = await at(b, 60, 50), thumb = [8, await b.ev('innerHeight') - 120, 1];
+      await b.fingers('touchStart', [thumb]);
+      await b.fingers('touchStart', [thumb, [...p, 2]]);
+      for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [thumb, [p[0] + ((q[0] - p[0]) * s) / 6, p[1], 2]]);
+      await b.fingers('touchEnd', [[...q, 2]]);
+      await b.fingers('touchEnd', [thumb]);
+      await b.frames(2);
+      const bare = await px(b, 50, 50);
+      await pick(b, 'star', true);
+      const g = await b.at(`${S} .sa-grip`), c0 = await card(b);
+      await b.fingers('touchStart', [thumb]);
+      await b.fingers('touchStart', [thumb, [g.x, g.y, 2]]);
+      for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [thumb, [g.x, g.y - 20 * s, 2]]);
+      await b.fingers('touchEnd', [[g.x, g.y - 120, 2]]);
+      await b.fingers('touchEnd', [thumb]);
+      await b.frames(2);
+      const c1 = await card(b);
+      b.check('with a thumb resting beside the paper, nothing is colored without a stencil, and a stencil still moves', paper(bare) && c1[1] < c0[1] - 8, `${bare}; from ${c0} to ${c1}`);
     },
   },
 };

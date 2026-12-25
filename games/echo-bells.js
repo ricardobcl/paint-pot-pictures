@@ -232,7 +232,7 @@ function labelBells() {
 }
 
 function renderLevels() {
-  renderSizes(G.sizes, LEVELS, G.n, (x) => bellsIcon(x.n), (x) => tr(WORDS.bells, { n: x.n }), (n) => {
+  rankedSizes(G.sizes, LEVELS, G.n, (x) => bellsIcon(x.n), (x) => tr(WORDS.bells, { n: x.n }), (n) => {
     G.n = n;
     store.set('level', n);
     renderLevels();

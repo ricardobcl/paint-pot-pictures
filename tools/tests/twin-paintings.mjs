@@ -342,4 +342,34 @@ export default {
       b.check('on a phone one copy shows at a time, the big button flips to the other, and taps find changes there', !!flip && one && flipped && await found(b) === 1 && await b.ev(fits));
     },
   },
+  'twin-paintings-leave': {
+    about: 'Twin Paintings left just as the last change is found: the sticker is hers, once; and its name fits the bar on an iPad mini, in both languages',
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await b.open('');
+      await b.ev(`localStorage.setItem('${KEY('taught')}', 'true')`);
+      const cut = [];
+      for (const lang of ['en', 'pt']) {
+        await b.ev(`localStorage.setItem('paintpots:v2:settings', '{"lang":"${lang}"}')`);
+        await b.open(`?name=${lang}#twin-paintings`);
+        await playing(b);
+        const t = await b.ev(`(() => { const h = document.querySelector('#game-twin-paintings .bar-title h2'), r = document.createRange(); r.selectNodeContents(h);
+          const small = [...document.querySelectorAll('#game-twin-paintings .bar .size')].map((e) => { const q = e.getBoundingClientRect(); return Math.round(Math.min(q.width, q.height)); });
+          return { words: h.textContent, has: h.clientWidth, needs: h.scrollWidth, small: Math.min(...small), bar: document.querySelector('#game-twin-paintings .bar').scrollWidth <= innerWidth }; })()`);
+        if (t.needs > t.has || t.small < 44 || !t.bar) cut.push(JSON.stringify(t));
+      }
+      b.check('on an iPad mini held upright its name shows whole, in English and Portuguese, and the buttons are big enough', !cut.length, cut.join(' '));
+      const book = () => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'twin-paintings').length`);
+      await findAll(b);
+      const early = await b.ev(`document.querySelector('#game-twin-paintings .done').hidden`);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const kept = await book();
+      await b.ev(`location.hash = 'twin-paintings'`);
+      const done = await b.until(`${STAGE}.dataset.state === 'done' && !document.querySelector('#game-twin-paintings .done').hidden`, 10000) >= 0;
+      await new Promise((r) => setTimeout(r, 1300));
+      b.check('left just as the last change is found, the sticker is hers, and back again the round is done with no other', early && kept === 1 && done && await book() === 1, `early ${early}, ${kept}, done ${done}, ${await book()}`);
+    },
+  },
 };

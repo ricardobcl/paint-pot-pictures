@@ -209,4 +209,38 @@ export default {
       }
     },
   },
+  'hedge-maze-touch': {
+    about: 'Hedge Maze: a touch on the path that the iPad cancels rubs nothing out, just like a tap; left while the princess walks to the party, the sticker is hers, once',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('?touch#hedge-maze');
+      await ready(b);
+      await pause(600);
+      const way = await pts(b);
+      await b.swipe(way.slice(0, 6), 4);
+      const was = await len(b);
+      const after = [];
+      for (const end of ['touchEnd', 'touchCancel']) {
+        await b.fingers('touchStart', [way[1]]);
+        await pause(60);
+        await b.fingers(end);
+        await pause(150);
+        after.push(await len(b));
+      }
+      b.check('a tap on the path, and a touch the iPad takes away, leave it as it was', was === 6 && after.every((n) => n === was), `${was} cells, then ${after}`);
+      const book = () => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'hedge-maze').length`);
+      const j = after[1] - 1;
+      await b.swipe(way.slice(Math.max(0, j)), 4);
+      await pause(400);
+      const early = await b.ev(`document.querySelector('${ST}').dataset.won !== '1'`) && await len(b) === way.length;
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const kept = await book();
+      await b.ev(`location.hash = 'hedge-maze'`);
+      const done = await won(b, 5000) >= 0;
+      await pause(1300);
+      b.check('left while she walks to the party, the sticker is hers, and back again she\'s there with no other', early && kept === 1 && done && await book() === 1, `walking ${early}, ${kept}, done ${done}, ${await book()}`);
+    },
+  },
 };

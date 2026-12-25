@@ -507,7 +507,7 @@ const levelIcon = (lv) => {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${card(1, 4, 22, 'right')}<g transform="translate(19 17) scale(.2)">${repSvg(3).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  rankedSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     stopHint();
     openLevel(n);
@@ -992,6 +992,7 @@ function moveTo(r, d, from, then) {
   if (!REDUCED) G.spr.car.animate([{ rotate: '0deg' }, { rotate: '-5deg', offset: 0.3 }, { rotate: '4deg', offset: 0.7 }, { rotate: '0deg' }], { duration: 380 });
   if (G.lv.drive) renderStrip();
   G.pending = r;
+  if (r.ev === 'goal' && G.lv.drive) E.done.won();   // the sticker is hers now, even if she leaves before the carriage gets there
   later(() => {
     G.moving = false;
     G.pending = null;

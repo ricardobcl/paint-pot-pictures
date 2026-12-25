@@ -52,6 +52,7 @@ const sticks = (b) => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:stick
 async function fresh(b, hash, store = {}, touch = true) {
   if (touch) await b.ipad();
   await b.open('');
+  await b.clearDrawings();
   await b.ev(`localStorage.clear(); ${Object.entries({ taught: true, ...store }).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(JSON.stringify(v))});`).join(' ')}`);
   await b.open(`?${Math.random().toString(36).slice(2)}#${hash}`);
 }
@@ -300,8 +301,8 @@ export default {
       const c0 = await at(b, 40, 80);
       await b.fingers('touchStart', [c0]);
       for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [[c0[0] + s * 8, c0[1] + s * 3]]);
-      await b.ev(`localStorage.removeItem('${KEY('kaleido4')}'); dispatchEvent(new PageTransitionEvent('pagehide'))`);
-      b.check('the iPad put away mid-stroke: the kaleidoscope is kept in storage at once', await b.until(`(localStorage.getItem('${KEY('kaleido4')}') || '').includes('data:image/')`, 2000) >= 0);
+      await b.ev(`localStorage.removeItem('${KEY('kaleido4')}'); window.__kept = (dispatchEvent(new PageTransitionEvent('pagehide')), (localStorage.getItem('${KEY('kaleido4')}') || '').includes('data:image/'))`);
+      b.check('the iPad put away mid-stroke: the kaleidoscope is kept in storage at once', await b.ev('window.__kept === true'));
       await b.ev(`dispatchEvent(new PageTransitionEvent('pageshow'))`);
       await b.fingers('touchEnd');
       // a lost touch
@@ -333,6 +334,7 @@ export default {
       const bad = [];
       for (let i = 0; i < 6; i++) {
         await b.open('');
+        await b.clearDrawings();
         await b.ev(`localStorage.clear(); ${Object.entries(JUNK).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(v[i % v.length])});`).join(' ')}`);
         await b.open(`?junk=${i}#mirror-magic`);
         if (await inBook(b) < 0) { bad.push(`${i}: no book`); continue; }
@@ -347,6 +349,7 @@ export default {
       }
       b.check('with junk in every key it still plays, each page starting blank', !bad.length, bad.join('; '));
       for (const mode of ['full', 'blocked']) {
+        await b.clearDrawings();
         await b.ev(`localStorage.clear()`).catch(() => {});
         await b.open(`?storage=${mode}#mirror-magic/heart`);
         await state(b, 'color');
@@ -361,6 +364,27 @@ export default {
         const errs = b.takeErrors();
         b.check(`with storage ${mode}, her coloring stays while the app is open, on the page and in the book`, card && back && !errs.length, errs[0] || `${card} ${back}`);
       }
+    },
+  },
+  'mirror-magic-palm': {
+    about: 'At 5, a palm landing on the other half while she draws doesn\'t cut her stroke short',
+    quick: true,
+    async run(b) {
+      await fresh(b, 'mirror-magic/heart', { level: 5 });
+      await state(b, 'color');
+      await tool(b, 'crayon', true);
+      const a = await at(b, 8, 94), z = await at(b, 44, 94), palm = [...await at(b, 80, 94), 2], x = (s) => a[0] + ((z[0] - a[0]) * s) / 12;
+      await b.fingers('touchStart', [[...a, 1]]);
+      for (let s = 1; s <= 12; s++) {
+        if (s === 5) await b.fingers('touchStart', [[x(4), a[1], 1], palm]);
+        await b.fingers('touchMove', s >= 5 ? [[x(s), a[1], 1], palm] : [[x(s), a[1], 1]]);
+      }
+      await b.fingers('touchEnd', [[...z, 1]]);
+      await b.fingers('touchEnd', [palm]);
+      await b.frames(3);
+      const got = [];
+      for (const u of [12, 26, 34, 42]) got.push(await px(b, u, 94, 2));
+      b.check('her stroke is drawn to its end', got.every((c) => c && !paper(c)), got.join(' | '));
     },
   },
 };

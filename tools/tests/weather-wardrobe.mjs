@@ -239,4 +239,26 @@ export default {
       b.check('with two fingers down, only the first one\'s thing moves', s.items[pid].state === 'worn' && s.items[qid].state === 'wardrobe', `${s.items[pid].state} / ${s.items[qid].state}`);
     },
   },
+  'weather-wardrobe-wind': {
+    about: 'Weather Wardrobe on a windy day dressed without a kite: the well-done words don\'t speak of one, on the walk or after a reload; with the kite, they do',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      const words = () => b.ev(`document.querySelector('#game-weather-wardrobe .done h3').textContent`);
+      for (const lang of ['en', 'pt']) {
+        const got = {};
+        for (const [what, need] of [['none', ['scarf', 'warmCoat']], ['kite', ['kite', 'warmCoat']]]) {
+          const round = { v: 1, level: 4, now: 'wind', later: null, offer: [...need, 'umbrella', 'sandals'], need, pack: [], worn: need, bag: [], phase: 'dress', glow: [] };
+          await openAt(b, 4, `wind-${lang}-${what}`, `localStorage.setItem('paintpots:v2:settings', '{"lang":"${lang}"}'); localStorage.setItem('${KEY('round')}', ${JSON.stringify(JSON.stringify(round))})`);
+          await walk(b);
+          got[what] = await words();
+          await b.reload();
+          await b.until(`!document.querySelector('#game-weather-wardrobe .done').hidden`, 10000);
+          got[what + 2] = await words();
+        }
+        const re = /kite|papagaio/i;
+        b.check(`${lang}: no kite, no word of one; with a kite, it flies`, !re.test(got.none) && got.none2 === got.none && re.test(got.kite) && got.kite2 === got.kite && got.none.length > 5, JSON.stringify(got));
+      }
+    },
+  },
 };

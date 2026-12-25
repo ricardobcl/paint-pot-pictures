@@ -7,7 +7,7 @@ let S = null;   // this game's state once built
 
 const LEVELS = [{ n: 4, shown: '' }, { n: 5, shown: '' }, { n: 6, shown: '' }];
 const COUNT = { 4: 1, 5: 3, 6: 3 };
-const MAX_STORIES = 6, MAX_ITEMS = 14, MAX_REC = 20000;
+const MAX_STORIES = 24, MAX_ITEMS = 14, MAX_REC = 20000;
 const PRINCESS_H = 46;   // the princess's height at size 1, in scene units (a scene is 100 x 75)
 const STICK = 22;        // a sticker's longer side at size 1
 const SEQS = ['flower', 'snowman', 'chick', 'icecream', 'day'];
@@ -111,16 +111,27 @@ function load() {
   const level = [4, 5, 6].includes(saved.get('level')) ? saved.get('level') : 4;
   const list = saved.get('stories', []);
   const stories = (Array.isArray(list) ? list : []).map(goodStory).filter(Boolean)
-    .filter((st, i, a) => a.findIndex((x) => x.id === st.id) === i).slice(0, MAX_STORIES);
+    .filter((st, i, a) => a.findIndex((x) => x.id === st.id) === i).slice(0, MAX_STORIES + 1);   // and the new one, with nothing in it yet
   const curId = saved.get('current');
   let story = stories.find((st) => st.id === curId);
   if (!story) { story = freshStory(level); stories.unshift(story); }
   const pi = Number.isInteger(saved.get('panel')) ? Math.max(0, Math.min(story.panels.length - 1, saved.get('panel'))) : 0;
   return { level: story.lvl, stories, story, pi };
 }
+// Room for a new story once it has something in it: the one not opened for the longest goes, never the open one.
+function makeRoom() {
+  if (storyEmpty(S.story)) return;
+  const others = S.stories.filter((st) => st !== S.story && !storyEmpty(st));
+  while (others.length >= MAX_STORIES) {
+    const st = others.pop();
+    S.stories = S.stories.filter((x) => x !== st);
+    dropVoices(st);
+  }
+}
 let saveTimer = 0;
 function save(now) {
   clearTimeout(saveTimer);
+  if (S) makeRoom();
   const write = () => {
     if (!S) return;
     saved.set('level', S.level);
@@ -155,7 +166,7 @@ function voiceDb() {
       r.onupgradeneeded = () => { try { if (!r.result.objectStoreNames.contains('voices')) r.result.createObjectStore('voices'); } catch (e) { /* made already */ } };
       r.onsuccess = () => {
         const db = r.result;
-        if (db.objectStoreNames.contains('voices')) { db.onversionchange = () => { db.close(); dbWait = null; }; res(db); return; }
+        if (db.objectStoreNames.contains('voices')) { db.onclose = db.onversionchange = () => { db.close(); dbWait = null; }; res(db); return; }
         const next = db.version + 1;
         db.close();
         if (tries > 0) open(next, res, tries - 1); else res(null);
@@ -168,31 +179,35 @@ function voiceDb() {
   return dbWait;
 }
 const voiceKey = (story, i) => `${story.id}/${i}`;
+// f makes a request of the kept voices, and this resolves to its result. Safari can lose the database while the iPad is
+// away: the second try opens it again. It throws if that fails too.
+async function askVoices(mode, f, tries = 2) {
+  const db = await voiceDb();
+  try {
+    return await new Promise((res, rej) => {
+      const tx = db.transaction('voices', mode), r = f(tx.objectStore('voices'));
+      tx.oncomplete = () => res(r.result);
+      tx.onerror = tx.onabort = (e) => { e.preventDefault(); rej(tx.error); };
+    });
+  } catch (e) {
+    dbWait = null;
+    if (db) db.close();
+    if (tries < 2) throw e;
+    return askVoices(mode, f, tries - 1);
+  }
+}
 // Resolves once the voice is kept: in IndexedDB when it can be, else just in memory for this visit.
 async function putVoice(key, blob) {
   memVoices.set(key, blob);
-  const db = await voiceDb();
-  if (!db) return;
-  await new Promise((res) => {
-    try {
-      const tx = db.transaction('voices', 'readwrite');
-      tx.oncomplete = () => res();
-      tx.onerror = tx.onabort = (e) => { if (e && e.preventDefault) e.preventDefault(); res(); };
-      tx.objectStore('voices').put(blob, key);
-    } catch (e) { res(); }
-  });
+  try { await askVoices('readwrite', (st) => st.put(blob, key)); } catch (e) { /* only in memory */ }
 }
+// A kept voice: null when there is none, undefined when that can't be told now (it may well be there).
 async function getVoice(key) {
   if (memVoices.has(key)) return memVoices.get(key);
-  const db = await voiceDb();
-  if (!db) return null;
-  return new Promise((res) => {
-    try {
-      const r = db.transaction('voices').objectStore('voices').get(key);
-      r.onsuccess = () => res(r.result instanceof Blob ? r.result : null);
-      r.onerror = (e) => { e.preventDefault(); res(null); };
-    } catch (e) { res(null); }
-  });
+  try {
+    const b = await askVoices('readonly', (st) => st.get(key));
+    return b instanceof Blob ? b : null;
+  } catch (e) { return undefined; }
 }
 async function dropVoices(story) {
   const keys = story.panels.map((_, i) => voiceKey(story, i));
@@ -467,7 +482,7 @@ function build(el) {
   S.ask.innerHTML = `<div class="card"><span class="mic-pic">${SV(`<circle cx="20" cy="20" r="18" fill="#FFE3EC" stroke="#2A3350" stroke-width="2"/><rect x="15" y="7" width="10" height="17" rx="5" fill="#FF8FA8" ${LINE}/><path d="M11 19a9 9 0 0 0 18 0M20 28v5" fill="none" ${LINE}/><circle cx="18" cy="13" r="1" fill="#2A3350"/><circle cx="22" cy="13" r="1" fill="#2A3350"/><path d="M18 17q2 1.6 4 0" fill="none" stroke="#2A3350" stroke-width="1.2" stroke-linecap="round"/>`)}</span>
     <p></p><div class="row"><button type="button" class="ok">${ICONS.yes}</button><button type="button" class="nope">${ICONS.no}</button></div></div>`;
   S.ask.querySelector('.ok').addEventListener('click', () => { S.asked = true; closeAsk(); startRec(); });
-  S.ask.querySelector('.nope').addEventListener('click', () => { S.micOff = true; closeAsk(); sfx.tap(); renderRail(); });
+  S.ask.querySelector('.nope').addEventListener('click', () => { closeAsk(); sfx.tap(); });   // the microphone stays, to ask again another time
   // the bar: how many pictures, and the stories she kept
   S.levelEl = document.createElement('div');
   S.levelEl.className = 'sizes';
@@ -563,7 +578,7 @@ function hide() {
 
 /* ---------- the bar and words ---------- */
 function renderBar() {
-  renderSizes(S.levelEl, LEVELS, S.level, (x) => levelIcon(x.n), (x) => tr(T['lv' + x.n]), setLevel);
+  rankedSizes(S.levelEl, LEVELS, S.level, (x) => levelIcon(x.n), (x) => tr(T['lv' + x.n]), setLevel);
 }
 function labels() {
   renderBar();
@@ -593,14 +608,13 @@ function setLevel(n) {
   syncDone();
   save(true);
 }
-// A new story, or the empty one already open. The oldest kept story makes room when there are too many.
+// A new story, or the empty one already open. Too many kept ones make room once she starts it (save).
 function newStory(spoken) {
   dropAll();
   stopRec(false);
   if (!storyEmpty(S.story) || S.story.lvl !== S.level) {
     S.story = freshStory(S.level);
     S.stories = [S.story, ...S.stories.filter((st) => !storyEmpty(st))];
-    while (S.stories.length > MAX_STORIES) dropVoices(S.stories.pop());
   }
   S.pi = 0;
   hideDone();
@@ -940,7 +954,7 @@ function renderRail() {
   const story = S.story, i = S.pi;
   if (story.panels[i].v && !voiceChecked.has(story.panels[i])) {
     voiceChecked.add(story.panels[i]);
-    getVoice(voiceKey(story, i)).then((b) => { if (!b && story.panels[i].v) { story.panels[i].v = 0; save(); if (S.story === story && S.pi === i) renderRail(); } });
+    getVoice(voiceKey(story, i)).then((b) => { if (b === null && story.panels[i].v) { story.panels[i].v = 0; save(); if (S.story === story && S.pi === i) renderRail(); } });
   }
 }
 function tapMic() {
@@ -997,31 +1011,40 @@ function stopRec(drop) {
   if (!drop) sfx.ssRec(false);
   renderRail();
 }
-// Play a picture's voice; resolves when it ends (or at once if there's none, or the sound is off).
+// Play a picture's voice; resolves when it ends (or at once if there's none, or the sound is off). Through the app's own
+// sound, which her taps have woken: Safari may refuse an <audio> that the show starts by itself, with no tap.
 function playVoice(story, i) {
   return new Promise((res) => {
     if (!settings.sound || !story.panels[i].v) { res(false); return; }
-    getVoice(voiceKey(story, i)).then((blob) => {
+    getVoice(voiceKey(story, i)).then(async (blob) => {
       if (!blob || !S.open) { res(false); return; }
       stopListening();
-      const url = URL.createObjectURL(blob), a = new Audio(url);
       let ended = false;
-      const end = (ok) => { if (ended) return; ended = true; URL.revokeObjectURL(url); if (S.audio && S.audio.a === a) S.audio = null; res(ok); };
-      S.audio = { a, end };
-      a.onended = () => end(true);
-      a.onerror = () => end(false);
-      Promise.resolve(a.play()).catch(() => end(false));
+      const A = S.audio = { stop() {}, end(ok) { if (ended) return; ended = true; A.stop(); if (S.audio === A) S.audio = null; res(ok); } };
+      try {
+        const a = audio(), buf = await a.decodeAudioData(await blob.arrayBuffer());
+        if (a.state !== 'running') await Promise.race([a.resume(), wait(400)]);
+        if (ended) return;
+        if (a.state !== 'running') throw new Error('no sound yet');
+        const src = a.createBufferSource(), late = later(buf.duration * 1000 + 1500, () => A.end(true));   // late: the iPad cut the sound off half way
+        src.buffer = buf;
+        src.connect(busOf(a).out);
+        src.onended = () => A.end(true);
+        A.stop = () => { clearTimeout(late); src.onended = null; src.stop(); };
+        src.start();
+        return;
+      } catch (e) { if (ended) return; }
+      // it can't be played like that: as a file
+      const url = URL.createObjectURL(blob), el = new Audio(url);
+      A.stop = () => { el.pause(); URL.revokeObjectURL(url); };
+      el.onended = () => A.end(true);
+      el.onerror = () => A.end(false);
+      Promise.resolve(el.play()).catch(() => A.end(false));
     }, () => res(false));
   });
 }
 function listen(i) { sfx.tap(); playVoice(S.story, i).then((ok) => { if (!ok && !settings.sound) pulse(S.el.screen.querySelector('.sound')); }); }
-function stopListening() {
-  const A = S.audio;
-  if (!A) return;
-  S.audio = null;
-  try { A.a.pause(); } catch (e) { /* stopped */ }
-  A.end(false);
-}
+function stopListening() { if (S.audio) S.audio.end(false); }
 
 /* ---------- the show ---------- */
 function playShow() {
@@ -1252,6 +1275,7 @@ function openStory(st) {
   if (S.pz) closePuzzle();
   sfx.pick(3);
   S.story = st;
+  S.stories = [st, ...S.stories.filter((x) => x !== st)];   // the one last opened first
   S.level = st.lvl;
   S.pi = 0;
   renderBar();

@@ -200,4 +200,70 @@ export default {
       b.check(`junk in its storage (${JUNK.length} kinds) starts a fresh round`, !bad.length, bad.join('  '));
     },
   },
+  'bakery-scales-leaving': {
+    about: 'Bakery Scales: leaving, or putting the iPad away, while she is praised starts the next job clean, and a round an older version saved with the last job\'s treats still on starts clean too',
+    quick: true,
+    async run(b) {
+      const g = (a, c) => ({ kind: 'guess', a, b: c }), l = (...load) => ({ kind: 'level', load });
+      const saved = () => b.ev(`JSON.parse(localStorage.getItem('${KEY}round'))`);
+      const away = async () => { await b.ev(`location.hash = ''`); await b.showing('hub', 5000); await b.ev(`location.hash = 'bakery-scales'`); await b.until(`!document.getElementById('game-bakery-scales').hidden`, 3000); };
+      const guesses = [g('cake', 'gold'), g('gold', 'cupcake'), g('strawberry', 'cupcake'), g('bigcake', 'cake')];
+      await start(b, { level: 4, round: { level: 4, i: 0, st: { guess: 'a', pa: 'L', pb: null }, facts: [], tasks: guesses } });
+      await b.until(isPhase('weigh'), 15000);
+      await tapAt(b, 'plate', -20);
+      await b.until(`${ST}.dataset.solved === '1'`, 9000);
+      await away();
+      const begun = await b.until(isPhase('guess'), 3000) >= 0;
+      await sleep(2000);
+      b.check('left while told which is heavier: the next guess is still to be made', begun && (await solved(b)) === 1 && (await b.ev(isPhase('guess'))), `solved ${await solved(b)}, ${await data(b, 'phase')}`);
+      const loads = [l('choc', 'choc', 'choc'), l('choc', 'choc', 'choc', 'pink', 'pink'), l('choc', 'choc', 'pink'), l('cupcake', 'gold')];
+      await start(b, { level: 5, round: { level: 5, i: 0, st: { right: 2 }, facts: [], tasks: loads } });
+      await b.until(`${isPhase('play')} && ${ST}.dataset.r === '2'`, 15000);
+      await tapAt(b, 'plate', -10);
+      await b.until(isPhase('win'), 6000);
+      await b.ev(`Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))`);
+      const st = await saved();
+      b.check('the iPad put away while level: the next job is saved with an empty pan', st.i === 1 && st.st.right === 0, JSON.stringify(st.st));
+      await b.ev(`delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))`);
+      await away();
+      await b.until(`${isPhase('play')} && ${ST}.dataset.l === '5'`, 6000);
+      b.check('left while level: the next job starts with an empty pan', (await data(b, 'r')) === '0' && (await solved(b)) === 1, `r ${await data(b, 'r')}`);
+      // what an older version saved: the job before's treats, on this one
+      await start(b, { level: 4, round: { level: 4, i: 1, st: { guess: 'a', pa: 'L', pb: 'R' }, facts: [], tasks: guesses } });
+      const asks = await b.until(isPhase('guess'), 8000) >= 0;
+      await sleep(1500);
+      b.check('a round saved with the last job\'s treats on asks for a new guess', asks && (await solved(b)) === 1, `solved ${await solved(b)}, ${await data(b, 'phase')}`);
+      await start(b, { level: 5, round: { level: 5, i: 1, st: { right: 3 }, facts: [], tasks: [loads[1], loads[0], loads[2], loads[3]] } });
+      await b.until(isPhase('play'), 8000);
+      await sleep(1500);
+      b.check('and one whose old cookies would already balance does not solve itself', (await solved(b)) === 1 && (await data(b, 'r')) === '0', `solved ${await solved(b)}, r ${await data(b, 'r')}`);
+    },
+  },
+  'bakery-scales-edges': {
+    about: 'Bakery Scales: the plate of cookies is whole, upright and sideways, and the scale on the chalkboard stays off its wooden frame',
+    quick: true,
+    async run(b) {
+      for (const [width, height] of [[744, 1133], [1133, 744], [820, 1180], [1180, 820]]) {
+        await b.ipad({ width, height });
+        await start(b, { level: 5, round: { level: 5, i: 0, st: {}, facts: [], tasks: [{ kind: 'level', load: ['choc', 'choc', 'choc', 'pink', 'pink'] }, { kind: 'level', load: ['cupcake'] }, { kind: 'level', load: ['cake'] }, { kind: 'level', load: ['choc', 'pink'] }] } });
+        await b.until(isPhase('play'), 15000);
+        const r = await b.ev(`(() => { const cv = document.querySelector('#game-bakery-scales .bsc-cv'), w = cv.width, h = cv.height, k = w / cv.clientWidth, d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+          const inked = (x) => { for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3]) return true; return false; };
+          const wood = (x, y) => { const i = (y * w + x) * 4; return d[i] === 201 && d[i + 1] === 139 && d[i + 2] === 78 && d[i + 3] === 255; };
+          // the board: down its left side, then along the middle of the frame's bottom
+          let x0 = 0, y0 = -1, y1 = -1;
+          for (; x0 < w && y1 < 0; x0++) for (let y = 0; y < h * 0.5; y++) if (wood(x0, y)) { if (y0 < 0) y0 = y; y1 = y; }
+          x0 += Math.round(3 * k); y0 = -1;
+          for (let y = 0; y < h * 0.5; y++) if (wood(x0, y)) { if (y0 < 0) y0 = y; y1 = y; }
+          let x1 = x0;
+          const mid = Math.round((y0 + y1) / 2);
+          for (let x = x0; x < w; x++) if (wood(x, mid)) x1 = x;
+          const row = y1 + Math.round(1 * k);
+          let marks = 0;
+          for (let x = x0 + Math.round(24 * k); x < x1 - 24 * k; x++) if (!wood(x, row)) marks++;
+          return { left: inked(0), right: inked(w - 1), marks, board: [x0, y0, x1, y1].map((v) => Math.round(v / k)) }; })()`);
+        b.check(`${width}x${height}: nothing is cut off at the sides, and nothing is drawn over the board's frame`, !r.left && !r.right && !r.marks && r.board[2] - r.board[0] > 100, JSON.stringify(r));
+      }
+    },
+  },
 };

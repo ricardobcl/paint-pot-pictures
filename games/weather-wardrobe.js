@@ -111,6 +111,7 @@ const WORDS = {
     sun: { en: 'Just right for the sun!', pt: 'Mesmo bem para o sol!' },
     rain: { en: 'Splish, splash! Just right for the rain!', pt: 'Chape, chape! Mesmo bem para a chuva!' },
     wind: { en: 'Whee! The kite flies!', pt: 'Iupi! O papagaio voa!' },
+    windy: { en: 'Snug and warm in the wind!', pt: 'Quentinha ao vento!' },   // no kite with her
     snow: { en: 'Snug and warm in the snow!', pt: 'Quentinha na neve!' },
     frost: { en: 'Warm and cozy in the cold sun!', pt: 'Quentinha ao sol frio!' },
     day: { en: 'Ready for the whole day!', pt: 'Pronta para o dia todo!' },
@@ -716,7 +717,7 @@ function build(el) {
   label();
 }
 function renderLevels() {
-  renderSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     begin(newRound(n), true);
   });
@@ -1248,6 +1249,7 @@ function stepAt(now) {
   const i = Wk.steps.length - 1;
   return { i, s: Wk.steps[i], p: 1, ms: Wk.steps[i].ms, end: true };
 }
+const doneWords = (R) => (R.later ? WORDS.done.day : WORDS.done[R.now === 'wind' && !R.worn.includes('kite') ? 'windy' : R.now]);
 function enterStep(s) {
   const R = G.R;
   if (s.k === 'out') say(WORDS.go);
@@ -1255,7 +1257,7 @@ function enterStep(s) {
   else if (s.k === 'home') { later(600, () => say(WORDS.home)); }
   else if (s.k === 'change') { sfx.magic(); say(WORDS.change[s.w]); }
   else if (s.k === 'show') showSound(s.w);
-  else if (s.k === 'party') celebrate(R.later ? WORDS.done.day : WORDS.done[R.now], true);
+  else if (s.k === 'party') celebrate(doneWords(R), true);
 }
 function fxSound(fx) {
   if (/^cold|snow/.test(fx)) sfx.wwBrr();
@@ -1289,7 +1291,7 @@ function showFinal() {
   G.walk = { t0: performance.now(), steps: [{ k: 'party', ms: Infinity, x: R.later ? X_FAR : X_MID, w, worn }], i: 0, plan, final: true, prints: [] };
   E.walk.hidden = false;
   E.walk.classList.add('on');
-  E.done.show(R.later ? WORDS.done.day : WORDS.done[R.now], false);
+  E.done.show(doneWords(R), false);
   stamp();
   loop();
 }

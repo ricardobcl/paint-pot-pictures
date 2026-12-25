@@ -54,6 +54,7 @@ const sticks = (b) => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:stick
 async function fresh(b, hash, store = {}) {
   await b.ipad();
   await b.open('');
+  await b.clearDrawings();
   await b.ev(`localStorage.clear(); ${Object.entries({ taught: true, ...store }).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(JSON.stringify(v))});`).join(' ')}`);
   await b.open(`?${Math.random().toString(36).slice(2)}#${hash}`);
 }
@@ -241,7 +242,7 @@ export default {
         await atHome(b);
       }
       const ids = await b.ev(`[...document.querySelectorAll('${S} .me-drawing')].map((e) => e.dataset.page)`);
-      b.check('twelve drawings are kept, newest first, and the oldest went', ids.length === 12 && ids[0] === 'dtest11x' && !ids.includes(id) && !(await b.ev(`localStorage.getItem('${KEY('draw:' + id)}')`)), ids.join(' '));
+      b.check('twelve drawings are kept, newest first, and the oldest went', ids.length === 12 && ids[0] === 'dtest11x' && !ids.includes(id) && await b.until(`!localStorage.getItem('${KEY('draw:' + id)}')`, 2000) >= 0, ids.join(' '));
       await b.ev(`location.hash = ''`);
     },
   },
@@ -278,8 +279,8 @@ export default {
       const c0 = await at(b, 20, 50);
       await b.fingers('touchStart', [c0]);
       for (let s = 1; s <= 8; s++) await b.fingers('touchMove', [[c0[0] + s * 20, c0[1] + s * 4]]);
-      await b.ev(`dispatchEvent(new PageTransitionEvent('pagehide'))`);
-      b.check('the iPad put away mid-drawing: it is kept at once, and in the gallery', await b.until(`(localStorage.getItem('${KEY('draw:dipad01')}') || '').includes('data:image/') && (localStorage.getItem('${KEY('drawings')}') || '').includes('dipad01')`, 2000) >= 0);
+      await b.ev(`window.__kept = (dispatchEvent(new PageTransitionEvent('pagehide')), (localStorage.getItem('${KEY('draw:dipad01')}') || '').includes('data:image/') && (localStorage.getItem('${KEY('drawings')}') || '').includes('dipad01'))`);
+      b.check('the iPad put away mid-drawing: it is kept at once, and in the gallery', await b.ev('window.__kept === true'));
       await b.ev(`dispatchEvent(new PageTransitionEvent('pageshow'))`);
       await b.fingers('touchEnd');
       await b.device({ width: 744, height: 1133 });
@@ -305,6 +306,7 @@ export default {
       const bad = [];
       for (let i = 0; i < 5; i++) {
         await b.open('');
+        await b.clearDrawings();
         await b.ev(`localStorage.clear(); ${Object.entries(JUNK).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(v[i % v.length])});`).join(' ')}`);
         await b.open(`?junk=${i}#magic-easel`);
         if (await atHome(b) < 0) { bad.push(`${i}: no easel`); continue; }
@@ -319,6 +321,7 @@ export default {
       }
       b.check('with junk in every key it still plays', !bad.length, bad.join('; '));
       for (const mode of ['full', 'blocked']) {
+        await b.clearDrawings();
         await b.ev(`localStorage.clear()`).catch(() => {});
         await b.open(`?storage=${mode}#magic-easel/dstore1`);
         await state(b, 'color');

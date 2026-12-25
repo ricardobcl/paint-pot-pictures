@@ -75,6 +75,11 @@ const COLOUR_OF = {
   bird: 'blue', fish: 'blue', present: 'blue', teddy: 'brown', gingerbread: 'brown', kitten: 'orange', planet: 'orange',
   bunny: 'white', snowman: 'white', princess: 'purple',
 };
+// The others, and the colours asked for at 6+ that a child might call them: they stay out of a round that asks for one.
+const COLOUR_MAYBE = {
+  butterfly: ['pink'], cupcake: ['pink', 'blue'], 'ice-cream': ['pink'], unicorn: ['pink'], castle: ['pink'], house: ['red'], rocket: ['red'], train: ['red', 'blue'], wand: ['yellow'],
+  ball: ['red', 'yellow', 'blue'], kite: ['red', 'yellow', 'green', 'blue'], rainbow: ['red', 'yellow', 'green', 'blue'],
+};
 // The colours asked for at 6+ (each has three stickers or more), as paint, and in words ("uma coisa ... cor-de-rosa").
 const COLOURS = {
   red: { hex: '#EF3E5C', en: 'red', pt: 'vermelha' },
@@ -191,7 +196,7 @@ function makeRound(lvl, sceneId, tries = 0) {
       if (rnd() < 0.3 && m[1]) items.push(mk(m[1], sz(zs[i]), zs[i]));
       m.slice(0, 1 + (rnd() < 0.6 ? 1 : 0)).forEach((id) => items.push(mk(id, sz(other(zs[i])), other(zs[i]))));
     });
-    const rest = shuffle(ids.filter((id) => !cs.includes(COLOUR_OF[id])));
+    const rest = shuffle(ids.filter((id) => !cs.includes(COLOUR_OF[id]) && !(COLOUR_MAYBE[id] || []).some((c) => cs.includes(c))));
     for (let i = 0; items.length < lv.count && rest.length; i++) { const z = rnd() < 0.5 ? 'small' : 'big'; items.push(mk(rest[i % rest.length], sz(z), z)); }
   }
   scatter(items, rnd);
@@ -422,6 +427,7 @@ function take(it, i) {
   if (R.slots.every((s) => s.got >= 0)) {
     R.done = true;
     save();
+    G.done.won();   // the sticker is hers now, even if she leaves before the panel shows
     clearTimeout(G.timer);
     G.finish = setTimeout(finish, REDUCED ? 500 : 1100);
   } else say(itemWords(it));
@@ -569,7 +575,7 @@ function stopRound() {
 }
 function renderLevels() {
   const icon = (x) => `<svg viewBox="0 0 40 40" aria-hidden="true">${LEVEL_ICONS[x.n]}</svg>`;
-  renderSizes(G.sizes, LEVELS, level(), icon, (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
+  rankedSizes(G.sizes, LEVELS, level(), icon, (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
     store.set('level', n);
     renderLevels();
     startRound(makeRound(n, R ? R.scene.id : null));

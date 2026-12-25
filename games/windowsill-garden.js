@@ -23,8 +23,11 @@ const COLORS = {
 const CROSS = { 'red+yellow': 'orange', 'blue+red': 'purple', 'red+white': 'pink', 'blue+white': 'sky', 'blue+yellow': 'green', 'white+yellow': 'cream' };
 const crossOf = (a, b) => CROSS[[a, b].sort().join('+')] || null;
 const MAX = 4;  // stages: 0 a seed, 1 a sprout, 2 leaves, 3 a bud, 4 a flower
-// One stage for every day before today that the plant was watered: a day without water just waits.
+// One stage for every day before today that the plant was watered: a day without water just waits. Days after today
+// (the iPad's clock was wrong then, or is now) don't count, but they stay in what's saved: once the clock is right
+// again, so is the garden.
 const stageOf = (pl, t) => Math.min(MAX, pl.w.filter((d) => d < t).length);
+const plantedOn = (pl, t) => Math.min(pl.p, t);
 const POTS = 4;
 const TALL = { tulip: 1, daisy: 0.86, poppy: 1.12, sunflower: 1.38 };
 
@@ -65,11 +68,10 @@ const W_ = {
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const isColor = (c) => typeof c === 'string' && Object.hasOwn(COLORS, c);
 const isDay = (v) => Number.isInteger(v) && v > 0 && v < 1e6;
-function cleanPlant(p, t) {
+function cleanPlant(p) {
   if (!isObj(p) || !KINDS.includes(p.k) || !isColor(p.c) || !isDay(p.p)) return null;
-  const planted = Math.min(p.p, t);  // a clock that went back: it was planted today
-  const w = Array.isArray(p.w) ? [...new Set(p.w.filter((d) => isDay(d) && d >= planted && d <= t))].sort((a, b) => a - b).slice(-40) : [];
-  return { k: p.k, c: p.c, p: planted, w };
+  const w = Array.isArray(p.w) ? [...new Set(p.w.filter(isDay))].sort((a, b) => a - b).slice(-40) : [];
+  return { k: p.k, c: p.c, p: p.p, w };
 }
 const cleanFlower = (f) => (isObj(f) && KINDS.includes(f.k) && isColor(f.c) ? { k: f.k, c: f.c, d: isDay(f.d) ? f.d : 0 } : null);
 // A job she started and closed: its day, level and kind, how far she got (n), and what each job needs to carry on (s).
@@ -77,8 +79,8 @@ const isSmall = (v) => Number.isInteger(v) && v >= 0 && v <= 12;
 const cleanWip = (w) => (isObj(w) && isDay(w.d) && [4, 5, 6].includes(w.lv) && ['ladybug', 'petals', 'heights', 'pattern'].includes(w.k) && isSmall(w.n)
   && Array.isArray(w.s) && w.s.length <= 12 && w.s.every(isSmall) ? { d: w.d, lv: w.lv, k: w.k, n: w.n, s: w.s.slice() } : null);
 function load() {
-  const s = store.get('garden', null), o = isObj(s) ? s : {}, t = today();
-  const pots = Array.from({ length: POTS }, (_, i) => cleanPlant(Array.isArray(o.pots) ? o.pots[i] : null, t));
+  const s = store.get('garden', null), o = isObj(s) ? s : {};
+  const pots = Array.from({ length: POTS }, (_, i) => cleanPlant(Array.isArray(o.pots) ? o.pots[i] : null));
   const list = (v, n) => (Array.isArray(v) ? v.map(cleanFlower).filter(Boolean).slice(-n) : []);
   return {
     pots,
@@ -504,7 +506,7 @@ const JOB_ICON = {
 };
 
 function build(el) {
-  G = { el, open: false, level: 4, g: null, t: 0, focus: -1, timers: [], hintT: 0, drag: null, bee: null, over: null, raf: 0 };
+  G = { el, open: false, level: 4, g: null, t: 0, focus: -1, timers: [], hintT: 0, drag: null, bee: null, over: null, raf: 0, cheerDue: false };
   el.stage.classList.add('wg-stage');
   el.stage.innerHTML = `<canvas class="wg-bg"></canvas>
     <div class="wg-cal" aria-hidden="true"></div>
@@ -562,10 +564,11 @@ function build(el) {
   onLang(() => { if (G.open) { renderLevels(); drawCal(); labels(); if (!G.over.hidden) G.panel.querySelector('h3').textContent = tr(G.overTitle); } });
 }
 function renderLevels() {
-  renderSizes(G.sizes, LEVELS, G.level, (x) => LEVEL_ICON[x.n], (x) => tr(W_.levels[x.n]), (n) => {
+  rankedSizes(G.sizes, LEVELS, G.level, (x) => LEVEL_ICON[x.n], (x) => tr(W_.levels[x.n]), (n) => {
     store.set('level', n);
     G.level = n;
     sfx.whoosh();
+    beeHome();
     renderLevels();
     closeOver();
     layout();
@@ -851,7 +854,7 @@ function drawCal() {
     c.save();
     c.translate(s / 2, s - 3);
     let st = -1, ghost = false;
-    if (pl && day >= pl.p) {
+    if (pl && day >= plantedOn(pl, t)) {
       if (k < 2) st = stageOf(pl, day);
       else { const now = stageOf(pl, t); st = Math.min(MAX, now + (pl.w.includes(t) ? 1 : 0)); ghost = !pl.w.includes(t) && now < MAX; }
     }
@@ -953,6 +956,7 @@ function plant(i, k, col) {
   G.g.seen[i] = 0;
   G.focus = i;
   save();
+  dayWon();
   closeOver();
   // the seed drops into the soil
   const b = G.potsEl.children[i], r = b.getBoundingClientRect(), st = G.el.stage.getBoundingClientRect();
@@ -1102,6 +1106,7 @@ function water(i) {
   pl.w.push(G.t);
   G.focus = i;
   save();
+  dayWon();
   later(() => {
     drawPots();
     drawCal();
@@ -1118,12 +1123,20 @@ function dayDone() {
   const planted = g.planted === t || g.pots.every(Boolean);
   return watered && planted && g.job === t && g.pots.some(Boolean);
 }
-function checkDay() {
-  if (!dayDone()) return;
-  G.done.show(W_.dayDone, G.g.cheer !== G.t);
-  if (G.g.cheer === G.t) return;
+// The last of them done: the day's sticker is hers now, even if she leaves before the cheer (checkDay, a moment later).
+function dayWon() {
+  if (!dayDone() || G.g.cheer === G.t) return;
   G.g.cheer = G.t;
   save();
+  G.cheerDue = true;
+  G.done.won();
+}
+function checkDay() {
+  if (!dayDone()) return;
+  dayWon();
+  G.done.show(W_.dayDone, G.cheerDue);
+  if (!G.cheerDue) return;
+  G.cheerDue = false;
   later(() => { sfx.fanfare(); confetti(['#FFD447', '#FF8FB1', '#8EDC5A', '#7FC8F8']); }, 300);
   later(() => say(W_.dayDone), 900);
 }
@@ -1247,7 +1260,7 @@ function openChart() {
   plants.forEach(([pl]) => {
     for (let k = 0; k < days; k++) {
       const day = t - days + 1 + k, cv = document.createElement('canvas'), c = fitCanvas(cv, cell, cell * 1.6);
-      if (day >= pl.p) {
+      if (day >= plantedOn(pl, t)) {
         const u = cell * 0.42;
         c.translate(cell / 2, cell * 1.6 - 2);
         c.save();
@@ -1286,6 +1299,7 @@ function jobDone() {
   G.g.job = G.t;
   G.g.wip = null;
   save();
+  dayWon();
   sfx.fanfare();
   later(() => { closeOver(); markJob(); drawIcons(); sparkle(...mid(G.jobBtn), SPARKS, 12, 60); say(W_.thanks); checkDay(); }, 1300);
 }
@@ -1567,7 +1581,7 @@ function jobPattern(body, t) {
 function tapBee() {
   if (!G.open) return;
   idle();
-  if (G.bee) { G.bee = null; G.beeBtn.classList.remove('on'); G.potsEl.classList.remove('bee'); return; }
+  if (G.bee) { beeHome(); return; }
   sfx.wgBuzz();
   const blooms = G.g.pots.filter((p) => p && stageOf(p, G.t) === MAX);
   say(W_.bee);
@@ -1576,6 +1590,7 @@ function tapBee() {
   G.beeBtn.classList.add('on');
   G.potsEl.classList.add('bee');
 }
+function beeHome() { G.bee = null; G.beeBtn.classList.remove('on'); G.potsEl.classList.remove('bee'); }
 function beeTo(i) {
   const pl = G.g.pots[i];
   if (!pl || stageOf(pl, G.t) !== MAX) { sfx.miss(); return; }
@@ -1583,9 +1598,7 @@ function beeTo(i) {
   flyBee(i);
   if (G.bee.first < 0 || G.bee.first === i) { G.bee.first = i; return; }
   const a = G.g.pots[G.bee.first], c = crossOf(a.c, pl.c);
-  G.bee = null;
-  G.beeBtn.classList.remove('on');
-  G.potsEl.classList.remove('bee');
+  beeHome();
   if (!c) { later(() => sfx.miss(), 500); return; }
   const fresh = !G.g.colors.includes(c);
   if (fresh) G.g.colors.push(c);
@@ -1620,7 +1633,7 @@ function request() {
   if (G.level !== 6) return null;
   const g = G.g, t = G.t;
   if (g.req && !canGrow(g, g.req.k, g.req.c)) g.req = null;
-  if (!g.req && g.reqDone < t) {
+  if (!g.req && g.reqDone !== t) {
     const growing = g.pots.filter((p) => p && stageOf(p, t) < MAX && canGrow(g, p.k, p.c));
     const all = growing.length ? growing : ['tulip', 'daisy', 'poppy'].flatMap((k) => [...BASE, ...g.colors].map((c) => ({ k, c })));
     const f = all[(t * 5) % all.length];
@@ -1699,7 +1712,7 @@ addGame({
     #game-windowsill-garden .wg-card canvas { flex: 1; min-height: 0; }
     #game-windowsill-garden .wg-night { flex: none; align-self: center; margin-top: 8px; filter: drop-shadow(0 2px 2px rgba(30,41,68,.25)); }
     #game-windowsill-garden .wg-night svg { display: block; width: 100%; height: 100%; }
-    #game-windowsill-garden button { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; }
+    #game-windowsill-garden :where(.play-stage) button { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; font: inherit; color: inherit; }
     #game-windowsill-garden .wg-icon svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 2px rgba(30,41,68,.25)); }
     #game-windowsill-garden .wg-job, #game-windowsill-garden .wg-bee, #game-windowsill-garden .wg-bunny { z-index: 2; }
     #game-windowsill-garden .wg-job { border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 3px #2A3350, var(--shadow); display: grid; place-items: center; animation: wg-bob 2.6s ease-in-out infinite; }
@@ -1772,7 +1785,7 @@ addGame({
     labels();
     layout();
     grewSince();
-    if (dayDone()) G.done.show(W_.dayDone, false); else G.done.hide();
+    if (dayDone()) checkDay(); else G.done.hide();
     idle();
   },
   hide() {
@@ -1783,9 +1796,7 @@ addGame({
     clearTimeout(G.hintT);
     G.timers.forEach(clearTimeout);
     G.timers = [];
-    G.bee = null;
-    G.beeBtn.classList.remove('on');
-    G.potsEl.classList.remove('bee');
+    beeHome();
     G.pouring = false;
     G.el.stage.querySelectorAll('.wg-seed, .wg-drop, .wg-fly, .wg-packet').forEach((x) => x.remove());
     save();

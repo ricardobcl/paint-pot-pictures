@@ -913,7 +913,7 @@ function relayout(fly) {
 function renderTools() {
   if (!E) return;
   const lvl = G ? G.level : savedLevel(), pl = G ? G.players : savedPlayers();
-  renderSizes(E.levels, LEVELS, lvl, (x) => `<svg viewBox="0 0 40 40" aria-hidden="true">${x.dice > 1
+  rankedSizes(E.levels, LEVELS, lvl, (x) => `<svg viewBox="0 0 40 40" aria-hidden="true">${x.dice > 1
     ? `<g transform="translate(1 8) scale(.24)">${dieSVG(3).replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(17 12) scale(.24)">${dieSVG(4).replace(/<\/?svg[^>]*>/g, '')}</g>`
     : `<g transform="translate(4 4) scale(.32)">${dieSVG(x.faces).replace(/<\/?svg[^>]*>/g, '')}</g>`}</svg>`,
   (x) => tr(x.label), (n) => { hush(); saved.set('level', n); newGame(n, G ? G.players : savedPlayers()); });
@@ -925,7 +925,7 @@ function renderTools() {
 }
 function setPlayers(n) {
   saved.set('players', n);
-  if (G) { G.players = n; save(); renderTools(); markTurn(); if (G.phase === 'roll') { clearTimeout(G.hintT); beginTurn(false); } }
+  if (G) { G.players = n; save(); renderTools(); markTurn(); if (G.phase === 'roll') { clearTimeout(G.hintT); beginTurn(false); } else if (G.phase === 'choose') choose(); }
   else renderTools();
 }
 

@@ -495,7 +495,7 @@ function build(el) {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && E && !E.calm.hidden) closeCalm(); });
 }
 function renderLevels() {
-  renderSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     begin(makeRound(n), true);
   });

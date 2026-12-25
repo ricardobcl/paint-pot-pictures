@@ -335,7 +335,7 @@ const levelIcon = (lv) => {
     `<path d="${route}" fill="none" stroke="#F7E6BE" stroke-width="${lv.n === 1 ? 8 : 6.5}" stroke-linecap="round" stroke-linejoin="round"/>${extra}</svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  rankedSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 1, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     openLevel(n);
     renderLevels();
@@ -806,6 +806,7 @@ function arrive() {
   G.passedGate = false;
   placeEnd();
   saveLevel();
+  E.done.won();   // the sticker is hers now, even if she leaves before the princess gets there
   sfx.mazeGo();
   later(walk, 350);
 }
@@ -938,8 +939,8 @@ function onUp(e) {
   const D = G && G.drag;
   if (!D || D.id !== e.pointerId) return;
   G.drag = null;
-  // a tap on the path, without drawing: nothing rubbed out
-  if (!D.moved && e.type === 'pointerup') { G.path = D.keep.path; G.states = D.keep.states; G.pins = D.keep.pins; changed(); }
+  // a tap on the path, or a touch the iPad took away, without drawing: nothing rubbed out
+  if (!D.moved) { G.path = D.keep.path; G.states = D.keep.states; G.pins = D.keep.pins; changed(); }
   saveLevel();
 }
 

@@ -50,6 +50,7 @@ const sticks = (b) => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:stick
 async function fresh(b, hash, store = {}, touch = false) {
   if (touch) await b.ipad();
   await b.open('');
+  await b.clearDrawings();
   await b.ev(`localStorage.clear(); ${Object.entries({ taught: true, ...store }).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(JSON.stringify(v))});`).join(' ')}`);
   await b.open(`?${Math.random().toString(36).slice(2)}#${hash}`);
 }
@@ -198,8 +199,8 @@ export default {
       const c0 = await at(b, 36, 40);
       await b.fingers('touchStart', [c0]);
       for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [[c0[0] + s * 10, c0[1]]]);
-      await b.ev(`localStorage.removeItem('${KEY('page:cat')}'); dispatchEvent(new PageTransitionEvent('pagehide'))`);
-      b.check('the iPad put away mid-stroke: her coloring is kept in storage at once', await b.until(`(localStorage.getItem('${KEY('page:cat')}') || '').includes('data:image/')`, 2000) >= 0);
+      await b.ev(`localStorage.removeItem('${KEY('page:cat')}'); window.__kept = (dispatchEvent(new PageTransitionEvent('pagehide')), (localStorage.getItem('${KEY('page:cat')}') || '').includes('data:image/'))`);
+      b.check('the iPad put away mid-stroke: her coloring is kept in storage at once', await b.ev('window.__kept === true'));
       await b.ev(`dispatchEvent(new PageTransitionEvent('pageshow'))`);
       await b.fingers('touchEnd');
       // a shape finished survives a reload
@@ -239,6 +240,7 @@ export default {
       const bad = [];
       for (let i = 0; i < 6; i++) {
         await b.open('');
+        await b.clearDrawings();
         await b.ev(`localStorage.clear(); ${Object.entries(JUNK).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(v[i % v.length])});`).join(' ')}`);
         await b.open(`?junk=${i}#magic-crayon`);
         if (await inBook(b) < 0) { bad.push(`${i}: no book`); continue; }
@@ -252,6 +254,7 @@ export default {
       }
       b.check('with junk in every key it still plays, each page starting blank', !bad.length, bad.join('; '));
       for (const mode of ['full', 'blocked']) {
+        await b.clearDrawings();
         await b.ev(`localStorage.clear()`).catch(() => {});
         await b.open(`?storage=${mode}#magic-crayon/heart`);
         await coloring(b);
@@ -265,6 +268,48 @@ export default {
         const errs = b.takeErrors();
         b.check(`with storage ${mode}, her coloring stays while the app is open`, card && back && !errs.length, errs[0] || `${card} ${back}`);
       }
+    },
+  },
+  'magic-crayon-next-page': {
+    about: 'Another page in the same visit comes out in its own colors and finishes; with a thumb resting beside the page, a crayon that doesn\'t match still doesn\'t take',
+    quick: true,
+    async run(b) {
+      const big = async () => (await areas(b)).filter((q) => q.need === 1).sort((p, q) => q.share - p.share)[0];
+      await fresh(b, 'magic-crayon/heart', { level: 4 }, true);
+      await coloring(b);
+      await scribble(b, await big(), true, 2);
+      await b.ev(`location.hash = 'magic-crayon'`);
+      await inBook(b);
+      await b.ev(`location.hash = 'magic-crayon/cat'`);
+      await b.until(`${STAGE}.dataset.pic === 'cat'`, 3000);
+      await coloring(b);
+      let a = await big();
+      await scribble(b, a, true, 16);
+      const c = await px(b, a.x, a.y), full = await complete(b);
+      b.check('the second page of a visit is colored in its own colors, and its shape finishes', near(c, a.paint) && full.includes(a.i), `${c} for ${a.paint}, finished ${full}`);
+      // the thumb of the hand that holds the iPad, on its edge, and the wrong crayon
+      await fresh(b, 'magic-crayon/heart', { level: 5 }, true);
+      await coloring(b);
+      a = await big();
+      const wrong = await b.ev(`[...document.querySelectorAll('${S} .mc-crayon')].map((e) => e.dataset.color).find((c) => c !== '${a.paint}')`);
+      await crayon(b, wrong, true);
+      await b.frames(2);
+      const p = await at(b, a.x - 6, a.y), q = await at(b, a.x + 6, a.y), thumb = [8, await b.ev('innerHeight') - 120, 1];
+      const draw = async () => {
+        await b.fingers('touchStart', [thumb]);
+        await b.fingers('touchStart', [thumb, [...p, 2]]);
+        for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [thumb, [p[0] + ((q[0] - p[0]) * s) / 6, p[1], 2]]);
+        await b.fingers('touchEnd', [[...q, 2]]);
+        await b.fingers('touchEnd', [thumb]);
+        await b.frames(2);
+      };
+      await draw();
+      const no = await px(b, a.x, a.y), refused = (await data(b)).refused;
+      await crayon(b, a.paint, true);
+      await b.frames(2);
+      await draw();
+      const yes = await px(b, a.x, a.y);
+      b.check('with a thumb resting beside the page, the wrong crayon doesn\'t take and the right one does', paper(no) && refused === '1' && toward(yes, a.paint), `wrong ${no}, refused ${refused}; right ${yes}`);
     },
   },
 };

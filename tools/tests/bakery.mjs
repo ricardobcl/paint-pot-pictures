@@ -78,6 +78,16 @@ async function afterOven(b, o) {
   if (o.bday) await throughParty(b);
   else if (isTreat(o)) await decorate(b, o);
 }
+// Every coin of the change, tapped. They come one after another, so none for a moment isn't the end of them: the phase
+// says when all are given.
+async function giveChange(b) {
+  const coins = `document.querySelectorAll('#game-bakery button.bk-coin').length`;
+  for (let i = 0; i < 12; i++) {
+    await b.until(`${SCREEN}.dataset.phase !== 'change' || ${coins} > 0`, 4000);
+    if (!await b.ev(coins)) break;
+    await press(b, '#game-bakery button.bk-coin');
+  }
+}
 // Serve the customer at the counter: make their cake (or cupcakes or cookies), bake it, blow out a birthday's
 // candles or decorate the treats, and (level 6) pay with the right coins.
 async function serveOne(b) {
@@ -89,7 +99,7 @@ async function serveOne(b) {
   await afterOven(b, o);
   if (+(await data(b, 'level')) === 6) {
     if (await b.until(`${SCREEN}.dataset.phase === 'change' && document.querySelectorAll('#game-bakery button.bk-coin').length > 0`, 9000) < 0) return 'no coins to count';
-    for (let i = 0; i < 12 && await b.ev(`document.querySelectorAll('#game-bakery button.bk-coin').length`); i++) await press(b, '#game-bakery button.bk-coin');
+    await giveChange(b);
   }
   if (await b.until(`+${SCREEN}.dataset.served === ${served + 1} && ['build', 'roundDone'].includes(${SCREEN}.dataset.phase)`, 12000) < 0) return `not served (${await data(b, 'phase')})`;
   return '';
@@ -202,7 +212,7 @@ export default {
         await b.drag(coin.x, coin.y, who.x, who.y - 20, 6);
         const n1 = await b.ev(`document.querySelectorAll('#game-bakery button.bk-coin').length`);
         if (n1 !== n0) return 'a coin went back before the cake was paid for';
-        for (let i = 0; i < 12 && await b.ev(`document.querySelectorAll('#game-bakery button.bk-coin').length`); i++) await press(b, '#game-bakery button.bk-coin');
+        await giveChange(b);
         return await b.until(`${SCREEN}.dataset.phase === 'roundDone'`, 12000) >= 0 ? '' : 'the round did not end';
       })();
       b.check('change: coins go back to the customer only once the cake is paid for, and the round of two ends', !why6b, why6b);

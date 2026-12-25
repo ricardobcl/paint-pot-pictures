@@ -497,7 +497,7 @@ function build(el) {
   onLang(() => { if (G && !E.screen.hidden) renderLevels(); });
 }
 function renderLevels() {
-  renderSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     saved.set('level', n);
     begin(newRound(n), true);
   });
@@ -542,7 +542,7 @@ function begin(R, fresh) {
   stopAll();
   if (G) G.items.flat().forEach((it) => { it.el.width = it.el.height = 0; it.el.remove(); });
   if (!R) R = makeRound(4, 2);
-  G = { R, items: [], drag: null, busy: 0, hint: 0, hints: 0, wrong: new Map(), wide: undefined, oddTries: 0 };
+  G = { R, items: [], drag: null, busy: 0, hint: 0, hints: 0, wrong: new Map(), oddTries: 0 };
   G.items = R.halves.map((h, hi) => h.items.map((rec, i) => {
     const el = document.createElement('canvas');
     el.className = 'tu-item';
@@ -576,8 +576,8 @@ function layout() {
   if (G.drag) endDrag(null);
   const R = G.R, half = curHalf(), grid = half.feats.length === 2, n = half.baskets.length, wide = W > H * 1.12;
   // turned the other way: the toys still on the floor spread out again over the new floor
-  if (G.wide !== undefined && G.wide !== wide) curItems().forEach((it) => { if (it.rec.b < 0) it.rec.fx = it.rec.fy = null; });
-  G.wide = wide;
+  if (R.wide !== wide) curItems().forEach((it) => { if (it.rec.b < 0) it.rec.fx = it.rec.fy = null; });
+  R.wide = wide;   // saved with where they lie (a round from before it was has them spread out once)
   const pad = Math.round(Math.max(10, Math.min(22, W * 0.022)));
   const cols = grid ? 2 : n, rows = grid ? 2 : 1;
   const zone = grid && wide ? { x: W * 0.46, y: 0, w: W * 0.54, h: H }

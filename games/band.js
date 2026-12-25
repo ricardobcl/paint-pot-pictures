@@ -276,6 +276,7 @@ function stopTimers() { G.timers.forEach(clearTimeout); G.timers.clear(); clearT
 function buildLevel() {
   stopPlay();
   stopTimers();
+  G.finished = false;
   const l = level();
   G.layer.textContent = '';
   G.panel.hide();
@@ -331,7 +332,7 @@ function paintCells() {
   if (G.round) drawCard();
 }
 function renderLevels() {
-  renderSizes(G.sizes, LEVELS, G.n, levelIcon, (x) => tr(WORDS.levels, { n: x.n }), (n) => {
+  rankedSizes(G.sizes, LEVELS, G.n, levelIcon, (x) => tr(WORDS.levels, { n: x.n }), (n) => {
     G.n = n;
     store.set('level', n);
     renderLevels();
@@ -424,14 +425,16 @@ function wonCard() {
   const star = G.starEls[R.k];
   if (star) star.classList.add('on');
   store.set('cards', R.k + 1 < ROUND.length ? { picks: R.picks, k: R.k + 1, grid: empty() } : null);
+  if (R.k + 1 >= ROUND.length) G.panel.won();   // the round's sticker is hers now, even if she goes before the last song ends
   if (!G.toldMade) { G.toldMade = true; say(WORDS.made); }
   // the band plays her song twice, then the next card
-  wait(700, () => { stopPlay(); startPlay({ passes: 2, then: nextCard }); });
+  G.songT = wait(700, () => { stopPlay(); startPlay({ passes: 2, then: nextCard }); });
 }
 function nextCard() {
   const R = G.round;
   if (!R) return;
   stopPlay();
+  clearTimeout(G.songT);
   if (R.k + 1 >= ROUND.length) { finishRound(); return; }
   R.k++;
   G.grid = empty();
@@ -795,7 +798,7 @@ addGame({
       timers: new Set(), play: null, grid: [], cells: null, chars: [], lamps: [], lanes: [], round: null, cell: 80, colX: [],
     };
     G.starEls = ROUND.map(() => { const s = document.createElement('span'); s.className = 'bnd-star'; s.innerHTML = STAR; G.stars.append(s); return s; });
-    G.panel = donePanel(el.tray, [{ label: WORDS.more, icon: 'arrow', primary: true, onClick: () => { G.finished = false; G.panel.hide(); store.set('cards', null); buildLevel(); welcome(); } }]);
+    G.panel = donePanel(el.tray, [{ label: WORDS.more, icon: 'arrow', primary: true, onClick: () => { store.set('cards', null); buildLevel(); welcome(); } }]);
     G.playBtn.addEventListener('click', togglePlay);
     G.cardEl.addEventListener('click', () => {
       const R = G.round;
@@ -857,5 +860,7 @@ addGame({
   },
   // the iPad switched to another app or locked: the music stops
   away() { if (G && G.play) stopPlay(); },
+  // back again: the song it was playing for a card she'd made is over, so on to the next card
+  back() { if (G && G.round && G.round.won && !G.finished && !G.play) nextCard(); },
   layout() { layout(); },
 });

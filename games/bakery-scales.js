@@ -126,19 +126,23 @@ function loadRound(level) {
       if (Number.isInteger(s.heap) && s.heap >= 0 && s.heap <= t.n + 4) st.heap = s.heap;
     }
   }
+  // a job with nothing left to do: older versions could save the last job's treats on the next one, so it starts clean
+  const solved = t.kind === 'guess' ? st.pa && st.pb : t.kind === 'level' ? st.right === loadWeight(t.load) : st.heap === t.n;
   const facts = Array.isArray(r.facts) ? [...new Set(r.facts.filter((f) => f === 'cupcake' || f === 'cake'))] : [];
-  return { level, tasks, i: r.i, st, facts };
+  return { level, tasks, i: r.i, st: solved ? freshSt() : st, facts };
 }
 const levelNow = () => { const n = store.get('level', 4); return [4, 5, 6].includes(n) ? n : 4; };
-const save = () => { if (G && G.R) store.set('round', G.R); };
-// The job on the counter (G.cur): it stays there while she's praised, though the round has already counted it.
+// The job on the counter (G.cur): it stays there while she's praised, though the round has already counted it
+// (praised), so its treats aren't saved with the next one.
+const praised = () => G.cur >= 0 && G.cur < G.R.i;
+const save = () => { if (G && G.R) store.set('round', praised() ? { ...G.R, st: freshSt() } : G.R); };
 const task = () => (G.R && G.cur >= 0 && G.cur < ROUND ? G.R.tasks[G.cur] : null);
 
 /* ---------- the shop: two shapes, wide and tall, scaled to fit (design units; u is a cookie's size) ---------- */
 const WIDE = { W: 1000, H: 600, u: 50, counter: 452, depth: 58, board: { x: 26, y: 54, w: 290, h: 180 }, facts: { x: 26, y: 296, w: 290, h: 86 },
-  tokens: { x: 26, y: 244, w: 290 }, pivot: { x: 662, y: 300 }, plateL: { x: 172, y: 490 }, plateR: { x: 872, y: 490 } };
+  tokens: { x: 26, y: 244, w: 290 }, pivot: { x: 662, y: 300 }, plateL: { x: 172, y: 490 }, plateR: { x: 860, y: 490 } };
 const TALL = { W: 640, H: 900, u: 48, counter: 690, depth: 70, board: { x: 22, y: 54, w: 360, h: 196 }, facts: { x: 400, y: 120, w: 218, h: 130 },
-  tokens: { x: 400, y: 66, w: 218 }, pivot: { x: 320, y: 480 }, plateL: { x: 124, y: 742 }, plateR: { x: 512, y: 742 } };
+  tokens: { x: 400, y: 66, w: 218 }, pivot: { x: 320, y: 480 }, plateL: { x: 124, y: 742 }, plateR: { x: 506, y: 742 } };
 
 /* ---------- sounds ---------- */
 const SOUNDS_BS = {
@@ -275,7 +279,7 @@ function panSlots(list, u) {
 // Her cookies on the plate: two rows of five, the back row a little higher.
 function plateSlots(n, u) {
   const out = [];
-  for (let i = 0; i < n; i++) { const back = i >= 5, j = i % 5; out.push({ x: (j - 2) * u * 0.98 + (back ? u * 0.25 : 0), y: back ? -u * 0.55 : 0, back }); }
+  for (let i = 0; i < n; i++) { const back = i >= 5, j = i % 5; out.push({ x: (j - 2) * u * 0.94 + (back ? u * 0.2 : 0), y: back ? -u * 0.55 : 0, back }); }
   return out;
 }
 // What sits on each pan, as lists of things (the heap is drawn on its own).
@@ -537,7 +541,7 @@ function drawCounter(c) {
     return;
   }
   const [x, y] = P.plateR;
-  drawPlate(c, x, y, 2.9 * u);
+  drawPlate(c, x, y, 2.65 * u);
   const n = plateLeft(), slots = plateSlots(n, u);
   slots.filter((sl) => sl.back).concat(slots.filter((sl) => !sl.back)).forEach((sl) => drawThing(c, 'gold', x + sl.x, y + u * 0.05 + sl.y, u));
   if (t.kind === 'flour') {
@@ -603,7 +607,7 @@ function drawBoard(c) {
   const m = Math.min(b.w, b.h) * 0.07;
   c.fillStyle = '#3F6B57';
   c.beginPath(); c.roundRect ? c.roundRect(b.x + m, b.y + m, b.w - 2 * m, b.h - 2 * m, 10) : c.rect(b.x + m, b.y + m, b.w - 2 * m, b.h - 2 * m); c.fill(); c.stroke();
-  const cx = b.x + b.w / 2, cy = b.y + b.h * 0.56, w = Math.min(b.w * 0.86, b.h * 1.5), u = w * 0.11;
+  const cx = b.x + b.w / 2, cy = b.y + b.h * 0.5, w = Math.min(b.w * 0.86, b.h * 1.2), u = w * 0.11;
   if (t.kind === 'guess') {
     // the two treats, and a question: which goes down?
     // both at one size, so the bigger one looks bigger
@@ -630,8 +634,8 @@ function drawBoard(c) {
     const k = { x: b.x + m * 1.8, y: b.y + m * 1.8, w: b.w - m * 3.6, h: b.h - m * 3.6 };
     c.beginPath(); c.roundRect ? c.roundRect(k.x, k.y, k.w, k.h, 8) : c.rect(k.x, k.y, k.w, k.h); c.fill(); c.stroke();
     c.fillStyle = '#EF3E5C'; ell(c, k.x + k.w / 2, k.y + 2, 6, 6); c.fill(); c.stroke();
-    const lit = Math.min(st.right, t.n), ww = Math.min(k.w * 0.8, k.h * 1.5), uu = ww * 0.095;
-    miniScale(c, k.x + k.w * 0.56, k.y + k.h * 0.6, ww, 0, (x, y) => drawHeap(c, t.what, t.n, x, y, uu), (x, y) => {
+    const lit = Math.min(st.right, t.n), ww = Math.min(k.w * 0.8, k.h * 1.25), uu = ww * 0.095;
+    miniScale(c, k.x + k.w * 0.56, k.y + k.h * 0.54, ww, 0, (x, y) => drawHeap(c, t.what, t.n, x, y, uu), (x, y) => {
       for (let i = 0; i < t.n; i++) {
         const row = Math.floor(i / 3), j = i % 3, inRow = Math.min(3, t.n - row * 3), px = x + (j - (inRow - 1) / 2) * uu, py = y - row * uu * 0.9;
         if (i < lit || !G.R.st) drawThing(c, 'gold', px, py, uu);
@@ -1106,7 +1110,7 @@ function levelIcon(n) {
   return s(0, `<path d="M1 14c1-6 7-6 8 0z" fill="#FFF6E2" stroke="${INK}" stroke-width="1.3"/>`, ck(32.5, 12.5) + ck(37.5, 12.5) + ck(35, 7.5));
 }
 function renderLevels() {
-  renderSizes(G.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(G.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     newRound(n);
     renderLevels();
@@ -1158,6 +1162,7 @@ function hide() {
   stopAll();
   G.open = false;
   setPhase('idle');
+  if (G.R && praised()) G.R.st = freshSt();
   save();
 }
 

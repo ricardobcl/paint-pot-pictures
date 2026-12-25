@@ -222,4 +222,29 @@ export default {
       b.check('with two fingers down, only the first one\'s thing goes in', s.things[0].at === 'tub' && s.things[1].at === 'shelf', `${s.things[0].at} / ${s.things[1].at}`);
     },
   },
+  'little-lab-last': {
+    about: 'Little Lab at 4: closed just as the last thing drops into the water, it opens ready to sort; and so does a save left stuck by that',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      const round = (last) => JSON.stringify({ v: 1, level: 4, things: [['duck', 0.125], ['stone', 0.375], ['apple', 0.625], ['coin', 0.875]].map(([id, u]) => ({ id, at: id === 'coin' ? last : 'tub', u: id === 'coin' && last === 'shelf' ? null : u, guess: null })),
+        phase: 'drop', mats: [], clay: { guess: null, shape: 0, boatGuess: null, cakes: 0 } });
+      const sorts = async (what) => {
+        let s = await ready(b);
+        const at = s.phase, d = s.things.find((t) => t.id === 'duck');
+        await b.swipe([[d.xy.x, d.xy.y], [s.trays.float.x, s.trays.float.y]], 8);
+        s = await ready(b);
+        b.check(`${what}: the things can be sorted`, at === 'sort' && s.things.find((t) => t.id === 'duck').at === 'float', `${at}, ${JSON.stringify(s.things.map((t) => [t.id, t.at]))}`);
+      };
+      let s = await openAt(b, 4, 'last', `localStorage.setItem('${KEY('round')}', ${JSON.stringify(round('shelf'))})`);
+      const c = s.things.find((t) => t.id === 'coin');
+      await b.tap(c.xy.x, c.xy.y);
+      await b.until(`JSON.parse(localStorage.getItem('${KEY('round')}')).things.every((t) => t.at === 'tub')`, 5000);
+      await b.reload();
+      await b.until(`!!document.querySelector('#game-little-lab .play-stage').dataset.things`, 10000);
+      await sorts('reloaded with the last thing still falling');
+      s = await openAt(b, 4, 'stuck', `localStorage.setItem('${KEY('round')}', ${JSON.stringify(round('tub'))})`);
+      await sorts('a save with everything in the water and nothing said about sorting');
+    },
+  },
 };

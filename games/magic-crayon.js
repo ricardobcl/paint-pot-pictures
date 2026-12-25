@@ -283,6 +283,7 @@ function leavePage() {
   G.pad.areas = null;
   G.pad.onLines = null;
   G.pad.colorImage = null;
+  G.pad.free();   // with it goes this page's colors, which the pad keeps: the next page has its own
   G.view = null;
   G.p = null;
   G.shine = [];
@@ -435,14 +436,17 @@ function judge(x, y, color) {
   return { ok: false, a: G.need[a] ? a : -1 };
 }
 function guard(e) {
-  if (G.view !== 'page' || !G.areas || !G.pad.ready || !G.pad.enabled || !e.isPrimary || level().magic) return;
+  if (G.view !== 'page' || !G.areas || !G.pad.ready || !G.pad.enabled || level().magic) return;
   if (!G.pad.el.contains(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const r = G.pad.canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / (r.width || 1)) * 100, y = ((e.clientY - r.top) / (r.height || 1)) * 100;
   const v = judge(x, y, G.pad.color);
   if (v.ok) return;
   e.stopPropagation();
   e.preventDefault();
-  if (G.pad.drawing) G.pad.cancel();
+  if (G.pad.drawing) {
+    if (!e.isPrimary) return;   // a second finger, such as a palm, while she's coloring: no fuss
+    G.pad.cancel();
+  }
   stopHint();
   G.el.stage.dataset.refused = (+G.el.stage.dataset.refused || 0) + 1;
   if (v.a < 0 || e.timeStamp - G.lastNudge < 700) return;
@@ -751,7 +755,7 @@ function words() {
   renderBar();
 }
 function renderBar() {
-  renderSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
+  rankedSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
     if (n === level().n) return;
     store.set('level', n);
     renderBar();

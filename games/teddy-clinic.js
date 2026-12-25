@@ -24,19 +24,20 @@ const CURES = {
   thermometer: { lv: 6, name: { en: 'A thermometer', pt: 'Um termómetro' } },
 };
 const CURE_IDS = Object.keys(CURES);
-// What's wrong: its cure, what it says, the parts of the patient it uses (two problems at once never share one), and
-// the bit of the patient its picture in the bubble shows: [x, y, size] in the patient's 100 x 100.
+// What's wrong: its cure, what it says, the parts of the patient it uses (two problems at once never share one; its
+// warmth is one, as nobody is too cold and too hot at once), and the bit of the patient its picture in the bubble shows:
+// [x, y, size] in the patient's 100 x 100.
 const PROBS = {
   scrape: { cure: 'plaster', uses: ['pawL'], view: [36, 86, 40], says: { en: 'Ouch! My {paw} is sore.', pt: 'Ai! Dói-me a {paw}.' } },
   sneeze: { cure: 'tissue', uses: ['nose'], view: [50, 0, 44], says: { en: 'Achoo! I keep sneezing.', pt: 'Atchim! Estou sempre a espirrar.' } },
-  shiver: { cure: 'blanket', uses: ['body'], view: [50, 52, 100], says: { en: 'Brr! I feel cold.', pt: 'Brr! Tenho frio.' } },
+  shiver: { cure: 'blanket', uses: ['body', 'warmth'], view: [50, 52, 100], says: { en: 'Brr! I feel cold.', pt: 'Brr! Tenho frio.' } },
   cough: { cure: 'mug', uses: ['pawR', 'mouth'], view: [58, 4, 48], says: { en: 'Cough, cough! My throat is sore.', pt: 'Cof, cof! Dói-me a garganta.' } },
   tangles: { cure: 'brush', uses: ['top'], view: [50, 30, 52], says: { en: 'My {fur} is all tangled.', pt: 'Tenho o {fur} todo emaranhado.' } },
   sorearm: { cure: 'sling', uses: ['pawR', 'body'], view: [68, 82, 44], says: { en: 'Ouch! My arm hurts.', pt: 'Ai! Dói-me o braço.' } },
   bump: { cure: 'coldpack', uses: ['top'], view: [44, -6, 40], says: { en: 'Ouch! I bumped my head.', pt: 'Ai! Bati com a cabeça.' } },
   tummy: { cure: 'medicine', uses: ['mouth', 'body'], view: [50, 84, 40], says: { en: 'My tummy hurts.', pt: 'Dói-me a barriga.' } },
   heart: { cure: 'stethoscope', uses: ['body'], view: [56, 78, 40], says: { en: 'Can you listen to my heart?', pt: 'Podes ouvir o meu coração?' } },
-  hot: { cure: 'thermometer', uses: ['mouth'], view: [50, 0, 52], says: { en: 'I feel too hot.', pt: 'Estou com muito calor.' } },
+  hot: { cure: 'thermometer', uses: ['mouth', 'warmth'], view: [50, 0, 52], says: { en: 'I feel too hot.', pt: 'Estou com muito calor.' } },
 };
 const PROB_IDS = Object.keys(PROBS);
 const probsAt = (level) => PROB_IDS.filter((p) => CURES[PROBS[p].cure].lv <= level);
@@ -340,7 +341,7 @@ function build(el) {
   onLang(() => { labels(); if (G && !E.screen.hidden) { renderLevels(); renderSeats(); } });
 }
 function renderLevels() {
-  renderSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     begin(makeRound(n), true);
   });
@@ -589,6 +590,7 @@ function renderSeats() {
     const waiting = idx >= 0 && (idx > R.i || (idx === R.i && R.phase === 'call'));
     s.el.hidden = !waiting;
     if (!waiting) return;
+    s.el.getAnimations().forEach((a) => a.cancel());  // the last one called from this seat faded away
     const W2 = G.wait, wide = W2.h > W2.w, cw = wide ? W2.w : W2.w / 3, ch = wide ? W2.h / 3 : W2.h;
     const size = Math.round(Math.max(60, Math.min(cw * 0.86, ch * 0.92))), x = W2.x + (wide ? 0 : k * cw) + (cw - size) / 2, y = W2.y + (wide ? k * ch : 0) + (ch - size) / 2;
     Object.assign(s.el.style, { width: size + 'px', height: size + 'px', transform: `translate(${x}px, ${y}px)` });

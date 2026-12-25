@@ -71,13 +71,14 @@ function numWord(n, l, fem) {
 }
 const num = (n, fem) => ({ en: numWord(n, 'en'), pt: numWord(n, 'pt', fem) });
 // A sentence with numbers in it, in both languages: nums is { key: n } or { key: [n, 'f'] } for a feminine word.
+// The cakes after a one lose their s: one cake, um bolo, um amarelo.
 function words(pair, nums = {}) {
   const out = {};
   ['en', 'pt'].forEach((l) => {
-    const s = pair[l].replace(/\{(\w+)\}/g, (m, k) => {
+    const s = pair[l].replace(/\{(\w+)\}( (?:cakes|bolos|amarelos))?/g, (m, k, noun = '') => {
       if (!(k in nums)) return m;
       const v = Array.isArray(nums[k]) ? nums[k] : [nums[k]];
-      return numWord(v[0], l, v[1] === 'f');
+      return numWord(v[0], l, v[1] === 'f') + (v[0] === 1 ? noun.slice(0, -1) : noun);
     });
     out[l] = s.charAt(0).toUpperCase() + s.slice(1);
   });
@@ -705,7 +706,7 @@ function howMany(face, range) {
     touchable: () => true,
     // tapping the cakes counts them, as in the counting job, but says nothing about the answer
     tap(T, it) {
-      if (it.counted) { wiggle(it.el, it.el.style.transform); return; }
+      if (it.counted || T.along || T.done) { wiggle(it.el, it.el.style.transform); return; }
       it.counted = ++T.k;
       setTag(it, T.k);
       hop(it.el, it.el.style.transform);
@@ -726,19 +727,22 @@ function howMany(face, range) {
       sfx.oops();
       wiggle(b);
       b.classList.add('no');
-      later(() => { say(SAY.together); countAlong(T); }, 500);
+      later(() => { if (!going(T)) return; say(SAY.together); countAlong(T); }, 500);
     },
     hint(T) { countAlong(T); },
   };
 }
+// Is this job still on? A count out loud stops at the right answer.
+const going = (T) => !!G && G.task === T && !T.done;
 // Count the cakes out loud, one by one, tagging each.
 function countAlong(T) {
-  if (T.along) return;
+  if (T.along || !going(T)) return;
   T.along = true;
   const step = settings.sound ? 650 : 420;
   T.cakes.forEach((it) => { dropTag(it); it.counted = 0; });
   T.k = 0;
   T.cakes.forEach((it, i) => later(() => {
+    if (!going(T)) return;
     it.counted = ++T.k;
     setTag(it, T.k);
     hop(it.el, it.el.style.transform);
@@ -1011,10 +1015,11 @@ TASKS.arrive = {
     later(() => this.hint(T), 500);
   },
   hint(T) {
-    if (!T.all || T.along) return;
+    if (!T.all || T.along || !going(T)) return;
     T.along = true;
     const step = settings.sound ? 650 : 420;
     G.guests.forEach((gu, i) => later(() => {
+      if (!going(T)) return;
       hop(gu.el, gu.base, 1.06);
       sfx.teaCount(i + 1);
       say(num(i + 1));
@@ -1052,7 +1057,8 @@ TASKS.share = {
   },
   furniture(c, T) { T.small.forEach((p) => plateAround(c, p)); plateAround(c, T.big); },
   touchable: (T) => !T.done,
-  tap(T, it) { if (it.at >= 0) this.move(T, it, -1); else { hop(it.el, it.el.style.transform); sfx.tap(); } },
+  // a cake on a friend's plate is part of the plate: another one, or with none left to give, that one comes back
+  tap(T, it) { if (it.at >= 0) { const more = T.cakes.find((c) => c.at < 0); this.move(T, more || it, more ? it.at : -1); } else { hop(it.el, it.el.style.transform); sfx.tap(); } },
   tapAt(T, pt) {
     T.small.forEach((p, gi) => {
       if (pt.x < p.x || pt.x > p.x + p.w || pt.y < p.y || pt.y > p.y + p.h) return;
@@ -1357,7 +1363,7 @@ function levelIcon(x) {
 }
 function renderLevels() {
   if (!E) return;
-  renderSizes(E.levels, LEVELS, G ? G.level : savedLevel(), levelIcon, (x) => tr(x.label), (n) => {
+  rankedSizes(E.levels, LEVELS, G ? G.level : savedLevel(), levelIcon, (x) => tr(x.label), (n) => {
     saved.set('level', n);
     hush();
     newParty(n);

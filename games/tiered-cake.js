@@ -891,7 +891,7 @@ function hint() {
 
 /* ---------- the game ---------- */
 function renderLevels() {
-  renderSizes(G.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(G.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     newRound(n);
     renderLevels();

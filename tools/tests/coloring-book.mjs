@@ -54,6 +54,7 @@ const main = (list) => list.filter((a) => a.edge < 2).sort((p, q) => q.share - p
 async function fresh(b, hash, store = {}, touch = false) {
   if (touch) await b.ipad();
   await b.open('');
+  await b.clearDrawings();
   await b.ev(`localStorage.clear(); ${Object.entries({ taught: true, ...store }).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(JSON.stringify(v))});`).join(' ')}`);
   await b.open(`?${Math.random().toString(36).slice(2)}#${hash}`);
 }
@@ -203,7 +204,7 @@ export default {
       await tapEl(b, `${S} .cb-clear`);
       await b.frames(2);
       b.check('the second tap clears the page, its star and the finished button', paper(await px(b, heart.x - 6, heart.y + 8)) && await b.ev(`document.querySelector('${S} .cb-fin').hidden && document.querySelector('${S} .done').hidden`) &&
-        !(await b.ev(`localStorage.getItem('${KEY('page:heart')}')`)) && !(await b.ev(`localStorage.getItem('${KEY('pages')}') || ''`)).includes('heart'));
+        await b.until(`!localStorage.getItem('${KEY('page:heart')}')`, 2000) >= 0 && !(await b.ev(`localStorage.getItem('${KEY('pages')}') || ''`)).includes('heart'));
       await b.ev(`location.hash = ''`);
     },
   },
@@ -252,8 +253,8 @@ export default {
       const c0 = await at(b, heart.x - 10, heart.y + 12);
       await b.fingers('touchStart', [c0]);
       for (let s = 1; s <= 6; s++) await b.fingers('touchMove', [[c0[0] + s * 12, c0[1]]]);
-      await b.ev(`localStorage.removeItem('${KEY('page:heart')}'); dispatchEvent(new PageTransitionEvent('pagehide'))`);
-      b.check('the iPad put away mid-stroke: the coloring is kept in storage at once', await b.until(`(localStorage.getItem('${KEY('page:heart')}') || '').includes('data:image/')`, 2000) >= 0);
+      await b.ev(`localStorage.removeItem('${KEY('page:heart')}'); window.__kept = (dispatchEvent(new PageTransitionEvent('pagehide')), (localStorage.getItem('${KEY('page:heart')}') || '').includes('data:image/'))`);
+      b.check('the iPad put away mid-stroke: the coloring is kept in storage at once', await b.ev('window.__kept === true'));
       await b.ev(`dispatchEvent(new PageTransitionEvent('pageshow'))`);
       await b.fingers('touchEnd');
       // a touch whose lift was lost doesn't stop the next one
@@ -286,6 +287,7 @@ export default {
       const bad = [];
       for (let i = 0; i < 6; i++) {
         await b.open('');
+        await b.clearDrawings();
         await b.ev(`localStorage.clear(); ${Object.entries(JUNK).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(v[i % v.length])});`).join(' ')}`);
         await b.open(`?junk=${i}#coloring-book`);
         if (await inBook(b) < 0) { bad.push(`${i}: no book`); continue; }
@@ -298,6 +300,7 @@ export default {
       }
       b.check('with junk in every key it still plays, each page starting blank', !bad.length, bad.join('; '));
       for (const mode of ['full', 'blocked']) {
+        await b.clearDrawings();
         await b.ev(`localStorage.clear()`).catch(() => {});
         await b.open(`?storage=${mode}#coloring-book/heart`);
         await coloring(b);
@@ -313,6 +316,7 @@ export default {
         b.check(`with storage ${mode}, her coloring stays while the app is open, on the page and in the book`, card && back && !errs.length, errs[0] || `${card} ${back}`);
       }
       // a busy drawing (glitter all over) is kept, and kept small
+      await b.clearDrawings();
       await b.ev(`localStorage.clear()`).catch(() => {});
       await b.open(`?busy#coloring-book/heart`);
       await coloring(b);
@@ -320,7 +324,8 @@ export default {
       for (const a of (await areas(b)).filter((q) => q.share > 0.3)) await tapSheet(b, a.x, a.y);
       await b.ev(`location.hash = 'coloring-book'`);
       await inBook(b);
-      const size = await b.ev(`(localStorage.getItem('${KEY('page:heart')}') || '').length`);
+      const size = await b.ev(`new Promise((res) => { const r = indexedDB.open('paintpots-drawings'); r.onsuccess = () => { const q = r.result.transaction('drawings').objectStore('drawings').get('${KEY('page:heart')}');
+        q.onsuccess = () => { r.result.close(); res(q.result ? q.result.img.length : 0); }; }; })`);
       b.check('a page full of glitter is kept, under 160,000 characters', size > 1000 && size < 160000, `${size} characters`);
     },
   },

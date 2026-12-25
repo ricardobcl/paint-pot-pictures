@@ -272,7 +272,7 @@ const levelIcon = (lv) => {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}</svg>`;
 };
 function renderLevels() {
-  renderSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 4, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
+  rankedSizes(E.tools, LEVELS.map((l) => ({ n: l.n, shown: '' })), G ? G.lv.n : 4, (x) => levelIcon(lvOf(x.n)), (x) => tr(lvOf(x.n).label), (n) => {
     saved.set('level', n);
     openLevel(n);
     renderLevels();

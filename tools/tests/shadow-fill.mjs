@@ -19,8 +19,7 @@ async function open(b, hash) {
   await b.until(`!document.getElementById('game-shadow-fill')?.hidden && ${READY}`, 10000);
   await b.settle(PIECES);
 }
-// Drag the first piece still out to its slot with a finger; turn it (and flip it) with the buttons beside it if it
-// needs that. True if it went in.
+// Drag the first piece still out to its slot with a finger; turn it (and flip it) with the buttons if it needs that. True if it went in.
 async function fitOne(b, pick = (list) => list.find((p) => !p.placed)) {
   await b.settle(PIECES);
   const pc = pick(await b.ev(PIECES));
@@ -181,7 +180,7 @@ export default {
       await b.settle(PIECES);
       const waits = (await b.ev(PIECES)).find((p) => p.i === wrong.i);
       const turnBtn = await b.ev(TOOL('turn'));
-      b.check('a piece turned the wrong way stays out where it was dropped, with a big turn button beside it', !waits.placed && Math.hypot(waits.x - wrong.tx, waits.y - wrong.ty) < 2 && !!turnBtn);
+      b.check('a piece turned the wrong way stays out where it was dropped, with a big turn button', !waits.placed && Math.hypot(waits.x - wrong.tx, waits.y - wrong.ty) < 2 && !!turnBtn);
       const big = await b.at(`${SF} .sf-tools [data-act="turn"]`);
       b.check('the turn button is big enough for a small finger', big && big.w >= 56 && big.h >= 56, big && `${big.w} px`);
       let turns = 0;
@@ -358,7 +357,7 @@ export default {
       await b.swipe([[wait.x, wait.y], [wait.tx, wait.ty]], 8);
       await b.settle(PIECES);
       // one turned in the tray, and later one in her hand: the two in the tray farthest apart, as a piece turned where it
-      // lies can stick out over the one beside it, and the turn buttons sit beside it too
+      // lies can stick out over the one beside it
       list = await b.ev(PIECES);
       const loose = list.filter((p) => !p.placed && p.i !== wait.i), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
       const [tray, other] = loose.flatMap((p) => loose.map((q) => [p, q])).sort(([p, q], [r, s]) => far(r, s) - far(p, q))[0];
@@ -404,6 +403,90 @@ export default {
       await b.settle(PIECES);
       const end = (await b.ev(PIECES)).find((q) => q.i === hand.i);
       b.check('the finger carries the piece on to its place after the turns', Math.hypot(end.x - end.tx, end.y - end.ty) < 2 && (await b.ev(HELD)) < 0, `${Math.round(end.x - end.tx)}, ${Math.round(end.y - end.ty)} from it`);
+    },
+  },
+  'shadow-fill-leave': {
+    about: 'Shadow Shapes left just as the last piece goes in, or while the figure comes to life: back again it\'s finished, with a way on and one sticker; a save with every piece in opens a figure to play',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      const book = () => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'shadow-fill').length`);
+      const house = async (slots, tag) => {
+        await b.open('');
+        await b.ev(`localStorage.clear(); localStorage.setItem('${KEY('play')}', '${JSON.stringify({ 1: { fig: 'house', v: 1, slots } })}')`);
+        await b.open(`?${tag}#shadow-fill`);
+        await b.until(READY, 10000);
+        await b.settle(PIECES);
+      };
+      for (const wait of [80, 900]) {
+        await house([0], `leave${wait}`);
+        const pc = (await b.ev(PIECES)).find((p) => !p.placed);
+        await b.swipe([[pc.x, pc.y], [pc.tx, pc.ty]], 6);
+        await new Promise((r) => setTimeout(r, wait));
+        const early = (await b.ev(LEFT)) === 0 && !(await b.ev(DONE));
+        await b.ev(`location.hash = ''`);
+        await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+        const kept = await book();
+        await b.ev(`location.hash = 'shadow-fill'`);
+        const done = await b.until(DONE, 5000) >= 0;
+        await new Promise((r) => setTimeout(r, 1300));
+        const on = await b.ev(`(() => { const f = document.querySelector('${SF} .sf-figure'); return !document.querySelector('${SF} .sf-gallery').hidden && !f.hidden && f.classList.contains('alive') && getComputedStyle(f).opacity === '1' && [...document.querySelectorAll('${SF} .sf-piece')].every((e) => e.hidden); })()`);
+        b.check(`left ${wait} ms after the last piece: the sticker is hers, and back again the house is finished, with no other sticker`, early && kept === 1 && done && on && await book() === 1, `early ${early}, ${kept}, done ${done}, all shown ${on}, ${await book()}`);
+        await b.ev(`document.querySelector('${SF} .done .btn.primary').click()`);
+        await b.settle(PIECES);
+        b.check('and the way on opens the next figure', (await b.ev(LEFT)) > 0 && (await b.ev(FIG)) !== 'house' && !(await b.ev(DONE)), await b.ev(FIG));
+      }
+      await house([0, 1], 'full');
+      b.check('a save with every piece in opens the next figure, to play', (await b.ev(LEFT)) > 0 && (await b.ev(FIG)) !== 'house', await b.ev(FIG));
+    },
+  },
+  'shadow-fill-buttons': {
+    about: 'Shadow Shapes at 5 and 7 pieces on an iPad mini, both ways up: the turn and flip buttons never sit on another piece, whichever is picked, turned or waiting on its place, and stay on the stage, off its bottom corners',
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await b.open('');
+      // What the buttons cover: for each loose piece but the picked one, how many points of the buttons (5 px apart) lie
+      // on its paint; and whether they're on the stage and off its bottom corners. null if they're not showing.
+      const COVER = `(() => { const t = document.querySelector('${SF} .sf-tools'); if (t.hidden) return null;
+        const st = document.querySelector('${SF} .play-stage').getBoundingClientRect(), at = [...t.querySelectorAll('button')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+        const on = [...document.querySelectorAll('${SF} .sf-piece:not(.sf-in):not(.sf-sel)')].map((e) => { const D = e.offsetWidth, m = new DOMMatrix(getComputedStyle(e).transform).inverse(), k = e.width / D;
+          const px = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let n = 0;
+          at.forEach((r) => { for (let x = r.left + 3; x < r.right; x += 5) for (let y = r.top + 3; y < r.bottom; y += 5) {
+            if (Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) > r.width / 2) continue;
+            const p = m.transformPoint(new DOMPoint(x - st.left - D / 2, y - st.top - D / 2)), u = Math.floor((p.x + D / 2) * k), v = Math.floor((p.y + D / 2) * k);
+            if (u >= 0 && v >= 0 && u < e.width && v < e.height && px[(v * e.width + u) * 4 + 3] > 60) n++; } });
+          return n; });
+        const ok = at.every((r) => r.left >= st.left && r.right <= st.right && r.top >= st.top && r.bottom <= st.bottom && !(r.bottom > st.bottom - 90 && (r.left < st.left + 90 || r.right > st.right - 90)));
+        return { n: at.length, covered: on.reduce((a, c) => a + c, 0), ok }; })()`;
+      const bad = [];
+      let looks = 0;
+      const look = async (what) => { await b.settle(PIECES); const c = await b.ev(COVER); looks++; if (!c || c.covered || !c.ok) bad.push(`${what}: ${JSON.stringify(c)}`); };
+      const picked = ['kitty', 'big-rocket', 'castle'].map((id) => FIGS.find((f) => f.id === id));
+      for (const [k, f] of picked.entries()) {
+        const way = k % 2 ? 'sideways' : 'upright';
+        await b.device({ mobile: true, width: k % 2 ? 1133 : 744, height: k % 2 ? 744 : 1133 });
+        await b.open(`?b=${f.id}#shadow-fill/${f.id}`);
+        await b.until(READY, 10000);
+        await b.settle(PIECES);
+        const n = (await b.ev(PIECES)).length;
+        for (let i = 0; i < n; i++) {
+          let p = (await b.ev(PIECES)).find((q) => q.i === i);
+          if (p.placed) continue;
+          await b.tap(p.x, p.y);
+          await look(`${f.id} ${way}, piece ${i} picked`);
+          // turned where it lies, a corner of it reaches further
+          const t = await b.ev(TOOL('turn'));
+          if (t) { await b.tap(t.x, t.y); await look(`${f.id} ${way}, piece ${i} turned`); }
+        }
+        // two left waiting on their places the wrong way round, another picked
+        const wait = (await b.ev(PIECES)).filter((q) => !q.placed && !q.ok).slice(0, 2);
+        for (const p of wait) { await b.swipe([[p.x, p.y], [p.tx, p.ty]], 5); await look(`${f.id} ${way}, piece ${p.i} waiting on its place`); }
+        const next = (await b.ev(PIECES)).find((q) => !q.placed && !wait.some((p) => p.i === q.i));
+        if (next) { await b.tap(next.x, next.y); await look(`${f.id} ${way}, with ${wait.length} waiting, piece ${next.i} picked`); }
+        if (k < 2) await shot(b, `buttons-${way}`);
+      }
+      b.check(`in ${looks} looks at ${picked.length} figures, the buttons cover no other piece, on the stage and off its bottom corners`, !bad.length, `${bad.length} bad: ${bad.slice(0, 6).join('; ')}`);
     },
   },
 };

@@ -199,4 +199,22 @@ export default {
         (await b.ev(`document.getElementById('game-bead-patterns').querySelector('.bp-ghost').hidden`)));
     },
   },
+  'bead-patterns-full': {
+    about: 'Bead Patterns: a string saved full, before it sang, sings when the game opens and lets her pick necklace or crown',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      const R = { v: 1, mode: 4, beads: [0, 2, 0, 2, 0, 2, 0, 2].map((c) => [c, 0]), gaps: [6, 7], got: [6, 7], opts: [[0, 0], [2, 0], [1, 0]], phase: 'play', wear: null, tab: 0, kind: 'end' };
+      await b.open('');
+      await b.ev(`localStorage.clear(); localStorage.setItem('paintpots:v2:game:bead-patterns:mode', '4'); localStorage.setItem('paintpots:v2:game:bead-patterns:round', ${JSON.stringify(JSON.stringify(R))});`);
+      await b.open('?full#bead-patterns');
+      const asked = await b.until(`(${STATE}).picks.length === 2`, 8000) >= 0;
+      b.check('it asks: necklace or crown?', asked, JSON.stringify(await b.ev(STATE)));
+      if (!asked) return;
+      await sleep(600);
+      const s = await ready(b);
+      await b.tap(s.picks[0].x, s.picks[0].y);
+      b.check('and the string is worn and done', await b.until(`(${STATE}).done`, 8000) >= 0);
+    },
+  },
 };

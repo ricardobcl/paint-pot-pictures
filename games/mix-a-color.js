@@ -165,7 +165,7 @@ function clearTimers() { G.timers.forEach((t) => clearTimeout(t)); G.timers.clea
 const freshBowl = (done = {}) => ({ done: { ...done }, wait: {}, blobs: [], p: 0, spoon: -0.6, rings: [], level: drops(done) ? 1 : 0, auto: null, tilt: 0, face: 0 });
 
 function renderLevels() {
-  renderSizes(G.el.sizes, LEVELS.map((l) => ({ n: l.n })), G.lvl, (x) => LEVEL_ICONS[x.n - 1], (x) => tr(WORDS.level, { n: x.n }), (n) => {
+  rankedSizes(G.el.sizes, LEVELS.map((l) => ({ n: l.n })), G.lvl, (x) => LEVEL_ICONS[x.n - 1], (x) => tr(WORDS.level, { n: x.n }), (n) => {
     G.lvl = n;
     newRound();
   });
@@ -633,6 +633,7 @@ function success(c) {
   G.bowl.drain = { t0: performance.now(), then: null };
   animate();
   say({ en: WORDS.made.en.replace('{c}', t.name.en), pt: WORDS.made.pt.replace('{c}', t.name.pt) });
+  if (i === R.items.length - 1) G.el.done.won();   // the round's sticker is hers now, even if she goes before the panel shows
   later(advance, 1700);
   saveState();
 }

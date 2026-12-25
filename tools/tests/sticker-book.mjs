@@ -132,7 +132,7 @@ export default {
       await b.until(`${SEEK_STAGE}.dataset.state === 'done' && !document.querySelector('${SEEK} .done').hidden`, 5000);
       await b.rotate();
       await b.frames(3);
-      await b.ev(`document.getElementById('lang')?.click(); true`);
+      await b.lang('pt');
       await b.rotate();
       await b.frames(3);
       b.check('the same finished round, put back on return, turned or in Portuguese, earns nothing more', (await book(b)).length === 1 && !(await b.ev(`!!document.querySelector('.earned')`)));

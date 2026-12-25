@@ -164,4 +164,27 @@ export default {
       b.check(`broken saved data (${broken.length} kinds) still opens every level`, !bad.length, bad.join('; '));
     },
   },
+  'arrow-trail-leave': {
+    about: 'Arrow Trail left while the carriage rolls onto the goal: the sticker is hers, once, and the trail is done when she\'s back',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      await fresh(b, { level: 1 });
+      const steps = (await route(b)).flatMap((c) => Array(c.t).fill(c.d));
+      const book = () => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'arrow-trail').length`);
+      for (const d of steps.slice(0, -1)) { await tap(b, `${ST} .at-arrow[data-dir="${d}"]`); await b.until(`!document.querySelector('${ST} .at-busy')`, 3000); await new Promise((r) => setTimeout(r, 450)); }
+      // the last arrow, and away as soon as the carriage sets off
+      await b.ev(`document.querySelector('${ST} .at-arrow[data-dir="${steps[steps.length - 1]}"]').click()`);
+      await new Promise((r) => setTimeout(r, 80));
+      const early = await b.ev(`document.querySelector('#game-arrow-trail .done').hidden`);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
+      const kept = await book();
+      await b.ev(`location.hash = 'arrow-trail'`);
+      const done = await won(b, 5000) >= 0;
+      await new Promise((r) => setTimeout(r, 1300));
+      b.check('left as the carriage rolls onto the goal, the sticker is hers, and back again the trail is done with no other', early && kept === 1 && done && await book() === 1, `early ${early}, ${kept}, done ${done}, ${await book()}`);
+    },
+  },
 };

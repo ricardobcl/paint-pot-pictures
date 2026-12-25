@@ -10,7 +10,7 @@
   <b>44 games</b> · <b>233 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
-On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. In the top corner of the games screen, **EN | PT** switches the language, the grown-ups' button opens a corner for backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
+On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language and backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
 
 There's a lot to find, so the games screen helps a child who can't read yet:
 - **Tap the paint pot** and it has an idea: a game's picture pops up in a thought bubble beside it, its name is said, and a hand shows where to tap. It offers the games she has never opened first, then the ones she played longest ago, and never the one she just left. Each tap brings another idea. It only speaks when it's tapped.
@@ -32,11 +32,13 @@ Pick a paint pot, then tap every section with its number. Painting, puzzles, mem
 - shelves of hearts, bears, bunnies, cute animals, the farm, pets, forest friends, birds, safari animals, sea creatures, the seaside, garden bugs, flowers, dinosaurs, fruit and vegetables, sweets, a bakery, toys, a fair, houses, things that go, rain and rainbows, space, children and families;
 - six levels, from a 34-section heart to an 800-section mandala, with pinch to zoom for the tiny parts.
 
-At the top of the painting shelf, a star counts the pictures she has finished and a blank picture the ones still to paint, with a bar between them.
+A finished picture turns from flat color to soft light and shade, and can be watched again as it was painted. The easier pictures can show dots to count in place of numbers, and the mystery picture keeps what it is a secret until it's painted.
+
+At the top of the painting shelf, a row of pictures jumps to each theme, a star counts the pictures she has finished and a blank picture the ones still to paint, with a bar between them.
 
 ## 🧸 The games
 
-They sit on eight shelves, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
+They sit on eight shelves, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons marked with one, two or three dots; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
 
 ### 🖍️ Painting and coloring
 
@@ -396,7 +398,7 @@ The garden is the one game that runs on real days. Each day brings one seed to p
 
 Every word is in both languages, and the spoken words use the iPad's own voices. The Portuguese is Portugal's.
 
-**Em português:** uma sala de jogos gratuita para crianças dos 2 aos 6 anos, feita para o iPad. São 44 jogos, e nenhum precisa de saber ler: não há tempo a contar nem se perde. Não há anúncios nem compras, e nada sai do aparelho. Toca em **PT** no ecrã dos jogos para jogar em português.
+**Em português:** uma sala de jogos gratuita para crianças dos 2 aos 6 anos, feita para o iPad. São 44 jogos, e nenhum precisa de saber ler: não há tempo a contar nem se perde. Não há anúncios nem compras, e nada sai do aparelho. Num aparelho em português, abre logo em português; a língua muda-se no canto dos adultos.
 
 <p align="center">
   <a href="https://ricardobcl.github.io/paint-pot-pictures/"><img src="docs/readme/play-pt.png" width="300" alt="Jogar agora"></a>
@@ -416,15 +418,16 @@ In short:
 - Rounds are short and end with a celebration.
 - Nothing nags to come back: there are no streaks, and nothing in the garden ever dies.
 
-Progress, stickers, outfits and names stay in the browser's storage on that iPad. The page makes no requests except for its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (the button by **EN | PT**, behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
+Progress, stickers, outfits and names stay in the browser's storage on that iPad. Nothing is sent anywhere: the page only fetches itself and its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
 
 ## 🛠️ Making it
 
-Everything ships as one file, `index.html`, built by `tools/build.py` from these parts:
+Everything ships as one page, `index.html`, built by `tools/build.py` from the parts below, and `sw.js`, which keeps a copy of it so that it opens without Wi-Fi:
 
 | Path | What it is |
 |---|---|
 | `index.html` | The app: the games screen, the first six games, the sound engine, the game kit, the sticker book's stickers, the grown-ups' corner and both languages. The build fills in its data. |
+| `sw.js` | The copy for no Wi-Fi. The page opens from it, and a newer one is fetched in the background for the next time; the refresh button fetches it at once. |
 | `games/<id>.js` | Each of the other games, written against the kit in [GAMES.md](GAMES.md). |
 | `tools/gen/` | Python that draws the pictures, the stickers, the scenes, the dress-up princess and the games' own art. `pt.json` holds the Portuguese names. |
 | `tools/build.py` | Builds and checks everything; `--fast` skips cutting the pictures, `--lock` locks newly published pictures. |

@@ -119,6 +119,7 @@ const LEVELS = [
   { n: 2, shown: '5', turn: true, flip: false, inner: false },
   { n: 3, shown: '7', turn: true, flip: true, inner: false },
 ];
+const TOOL = 68;   // how big the turn and flip buttons are, px
 const PLAY = ['#EF3E5C', '#FFD447', '#4BA6E6', '#57C15A', '#FF8A33', '#8E5CE6', '#FF8FB1'];
 const SHADOW = '#3E4C6E';
 const LINE_INK = '#2A3350';
@@ -313,7 +314,7 @@ function clearTimers() { G.timers.forEach((t) => clearTimeout(t)); G.timers.clea
 
 function renderLevels() {
   const L = G.el;
-  renderSizes(L.sizes, LEVELS, G.lvl, (x) => LEVEL_ICON[x.n - 1], (x) => tr(WORDS.level, { n: x.shown }), (n) => {
+  rankedSizes(L.sizes, LEVELS, G.lvl, (x) => LEVEL_ICON[x.n - 1], (x) => tr(WORDS.level, { n: x.shown }), (n) => {
     G.lvl = n;
     saveState();
     renderLevels();
@@ -440,6 +441,14 @@ function layout() {
   const resized = G.U !== U;
   Object.assign(G, { W, H, U, tall, bx, by, cw, ch, fx: bx + pad, fy: by + pad, tol: Math.max(34, U * 0.8) });
   G.tray = tall ? { x0: 10, y0: by + ch + 12, x1: W - 10, y1: H - 8 } : { x0: bx + cw + 18, y0: 10, x1: W - 10, y1: H - 10 };
+  // the turn and flip buttons have a place of their own, always the same: a strip off the tray, one above the other at
+  // its right-hand end (off the bottom corner), or side by side over it when it stands beside the board
+  if (level().turn) {
+    const T = G.tray, n = level().flip ? 2 : 1, long = n * TOOL + (n - 1) * 10;
+    G.tools = tall ? { x: T.x1 - TOOL, y: Math.max(T.y0, Math.min((T.y0 + T.y1 - long) / 2, H - 90 - long)) } : { x: (T.x0 + T.x1 - long) / 2, y: T.y0 };
+    if (tall) T.x1 -= TOOL + 16; else T.y0 += TOOL + 16;
+    E.tools.style.flexDirection = tall ? 'column' : 'row';
+  }
   const c = fitCanvas(E.board, cw, ch);
   c.fillStyle = '#FFFFFF';
   c.fillRect(0, 0, cw, ch);
@@ -598,9 +607,14 @@ function drop(pc) {
   // anywhere else: back to its place in the tray; over the shadow, with a soft "uh-oh"
   const overShadow = G.hit && f.slots.some((sl) => { const [x, y] = slotAt(sl); return G.hit.isPointInPath(shapePathOf(sl.rel, sl.semi, G.U), pc.x - x, pc.y - y); });
   if (overShadow) sfx.oops(); else sfx.drop();
-  Object.assign(pc, { x: pc.hx, y: pc.hy, s: pc.ts, parked: -1 });
+  toTray(pc);
   place(pc);
   select(pc);
+}
+// A piece in its place in the tray: however it's turned, it stays inside the tray, off the buttons.
+function toTray(pc) {
+  const T = G.tray, b = extent(pc), k = G.U * pc.ts, within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  Object.assign(pc, { x: within(pc.hx, T.x0 - b[0] * k, T.x1 - b[2] * k), y: within(pc.hy, T.y0 - b[1] * k, T.y1 - b[3] * k), s: pc.ts, parked: -1 });
 }
 function snapIn(pc, sl) {
   const R = G.round;
@@ -620,8 +634,10 @@ function snapIn(pc, sl) {
   G.el.stage.dataset.left = R.left;
   sfx.snap(R.pieces.length - R.left);
   saveState();
-  if (!R.left) later(() => finish(), 380);
-  else armHint();
+  if (!R.left) {
+    G.el.done.won();   // the sticker is hers now, even if she leaves before the panel shows
+    later(() => finish(), 380);
+  } else armHint();
 }
 
 // ---------- turning and flipping ----------
@@ -635,14 +651,7 @@ function placeTools() {
   E.tools.hidden = !pc || !lv.turn || !!G.drag || pc.placed >= 0 || !G.round || G.round.finished;
   E.flip.hidden = !lv.flip;
   if (E.tools.hidden) return;
-  const tw = E.tools.offsetWidth, th = E.tools.offsetHeight, r = pc.R * G.U * pc.s;
-  // beside the piece, on the side with room; never in a bottom corner
-  let x = pc.x + r + 14, y = pc.y - th / 2;
-  if (x + tw > G.W - 6) x = pc.x - r - 14 - tw;
-  if (x < 6) { x = Math.max(6, Math.min(G.W - tw - 6, pc.x - tw / 2)); y = pc.y - r - th - 12; if (y < 6) y = pc.y + r + 12; }
-  y = Math.max(6, Math.min(G.H - th - 6, y));
-  if (y > G.H - th - 90 && (x < 90 || x + tw > G.W - 90)) y = G.H - th - 90;
-  E.tools.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  E.tools.style.transform = `translate(${Math.round(G.tools.x)}px, ${Math.round(G.tools.y)}px)`;
 }
 function nudgeTools() {
   const E = G.el;
@@ -652,6 +661,7 @@ function nudgeTools() {
 function turn(pc, how) {
   if (!pc || pc.placed >= 0 || !G.round || G.round.finished) return;
   if (how === 'flip') { pc.f ^= 1; sfx.whoosh(); } else { pc.turns += 1; sfx.turn(pc.turns); }
+  if (pc.parked < 0) toTray(pc);
   place(pc);
   armHint();
   // turned the right way where it waits: in it goes
@@ -790,15 +800,21 @@ function finish() {
     sparkle(b.left + G.fx + ((f.box[2] - f.box[0]) * G.U) / 2, b.top + G.fy + ((f.box[3] - f.box[1]) * G.U) / 2, [...new Set(f.slots.map((s) => s.c))], 12, 110);
   }, 650);
   later(() => {
-    E.stage.dataset.left = 0;
-    E.done.show(WORDS.done, true);
-    setDoneText();
-    renderGallery(f.id);
-    E.gallery.hidden = false;
+    showDone(true);
     sfx.fanfare();
     confetti([...new Set(f.slots.map((s) => s.c)), ...SPARKS]);
     later(() => say(tr(WORDS.done, { a: tr(f.a) })), 700);
   }, 1500);
+}
+// The end: the figure in colour, awake, the well-done panel and the gallery. Left before it, it's all there when she's back.
+function showDone(fresh) {
+  const E = G.el;
+  E.figure.classList.add('alive');
+  E.stage.dataset.left = 0;
+  E.done.show(WORDS.done, fresh);
+  setDoneText();
+  renderGallery(fresh ? G.round.fig.id : null);
+  E.gallery.hidden = false;
 }
 function setDoneText() {
   const R = G.round, h = G.el.tray.querySelector('.done h3');
@@ -868,7 +884,7 @@ addGame({
     #game-shadow-fill .sf-figure.alive .sf-eye { animation: sf-blink 4.2s 1.2s infinite; }
     @keyframes sf-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
     #game-shadow-fill .sf-tools { position: absolute; left: 0; top: 0; z-index: 900; display: flex; gap: 10px; }
-    #game-shadow-fill .sf-tools .btn { width: 68px; height: 68px; padding: 0; border-radius: 50%; background: var(--sun); color: var(--on-sun); box-shadow: var(--shadow), var(--gloss); }
+    #game-shadow-fill .sf-tools .btn { width: ${TOOL}px; height: ${TOOL}px; padding: 0; border-radius: 50%; background: var(--sun); color: var(--on-sun); box-shadow: var(--shadow), var(--gloss); }
     #game-shadow-fill .sf-tools .btn svg { width: 38px; height: 38px; }
     #game-shadow-fill .sf-glow { position: absolute; left: 0; top: 0; z-index: 700; overflow: visible; pointer-events: none; }
     #game-shadow-fill .sf-glow path { fill: rgba(255, 200, 61, .45); stroke: var(--sun); stroke-width: 5; stroke-linejoin: round; }
@@ -957,7 +973,12 @@ addGame({
       renderLevels();
       startFigure(want, true);
     } else if (!G.round) startFigure(figById(G.cur[G.lvl]), true);
-    else { layout(); if (!G.round.finished) armHint(); }
+    else {
+      layout();
+      if (G.round.left) armHint();
+      else if (!G.round.finished) finish();
+      else if (G.el.done.el.hidden) showDone(false);
+    }
   },
   hide() {
     if (!G) return;

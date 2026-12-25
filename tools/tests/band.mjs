@@ -193,10 +193,18 @@ export default {
       const loop = await full(b);
       // the sound on (Chrome itself stays muted), then play: when do the drum's notes start, on the sound clock?
       await tapSel(b, '#game-band .sound');
-      await b.ev('window.__starts = []');
-      await tapSel(b, '#game-band .bnd-play');
-      await sleep(2600);
-      const st = await b.ev('window.__starts');
+      // (a crowded machine can stop the page for longer than the notes are planned ahead, so a late one gets two more tries)
+      let st;
+      for (let k = 0; k < 3; k++) {
+        await b.ev('window.__starts = []');
+        await tapSel(b, '#game-band .bnd-play');
+        await sleep(2600);
+        st = await b.ev('window.__starts');
+        if (k === 2 || st.every((s) => s.when >= s.now - 0.001)) break;
+        await tapSel(b, '#game-band .bnd-play');
+        await b.until(`!${STAGE}.classList.contains('playing')`, 3000);
+        await sleep(400);
+      }
       const drum = st.filter((s) => s.osc === 170).map((s) => s.when);
       const gaps = drum.slice(1).map((t, i) => t - drum[i]);
       const beat = 0.28, offBeat = gaps.map((g) => Math.abs(g / beat - Math.round(g / beat)) * beat);
@@ -268,10 +276,57 @@ export default {
       if (await b.until(`!${STAGE}.classList.contains('playing')`, 6000) < 0) await tapSel(b, '#game-band .bnd-play');
       await b.until(`!${STAGE}.classList.contains('playing')`, 6000);
       await sleep(400);
-      await tapSel(b, '#game-band .bnd-play');
-      const playing = await b.until(`${STAGE}.classList.contains('playing') && !!document.querySelector('#game-band .bnd-lamp.on')`, 2000) >= 0;
-      await tapSel(b, '#game-band .bnd-play');
-      b.check('and the play button still plays and stops it', playing && await b.until(`!${STAGE}.classList.contains('playing')`, 2000) >= 0);
+      // on a crowded machine a tap can last so long that it counts as a long press, which clicks nothing: only then, again
+      const press = async (cond) => {
+        for (let k = 0; ; k++) {
+          const t = Date.now();
+          await tapSel(b, '#game-band .bnd-play');
+          const slow = Date.now() - t > 300;
+          if (await b.until(cond, 2000) >= 0) return true;
+          if (!slow || k > 3) return false;
+        }
+      };
+      const playing = await press(`${STAGE}.classList.contains('playing') && !!document.querySelector('#game-band .bnd-lamp.on')`);
+      const stopped = await press(`!${STAGE}.classList.contains('playing')`);
+      b.check('and the play button still plays and stops it', playing && stopped, `played ${playing}, stopped ${stopped}`);
+    },
+  },
+  'band-comes-back': {
+    about: 'Put away while the band plays a card she made, the next card is there when she comes back; the last card\'s sticker is hers at once; after a finished round, another level and back is a new round',
+    quick: true,
+    async run(b) {
+      const grid = (on) => Array.from({ length: 5 }, (_, i) => Array.from({ length: 8 }, (_, k) => on.some(([r, s]) => r === i && s === k)));
+      const PLAYING = `${STAGE}.classList.contains('playing')`, DONE = `!document.querySelector('#game-band .done').hidden`;
+      const sticks = () => b.ev(`(JSON.parse(localStorage.getItem('paintpots:v2:sticker-book') || '[]') || []).filter((x) => x.from === 'band').length`);
+      await start(b, '#band', { level: 5, cards: { picks: PICKS, k: 0, grid: grid([[4, 0], [4, 4], [2, 2]]) } });
+      await tapCell(b, 2, 6);
+      await b.until(PLAYING, 5000);
+      await sleep(300);
+      await b.ev(`dispatchEvent(new Event('pagehide'))`);
+      await sleep(300);
+      await b.ev(`dispatchEvent(new Event('pageshow'))`);
+      const next = await b.until(`!document.querySelector('#game-band .bnd-card').classList.contains('won') && !document.querySelector('#game-band .bnd-cell.on')`, 3000);
+      const want = await b.ev(CARD);
+      for (const [i, k] of want) await tapCell(b, i, k);
+      b.check('put away while her card plays, the next card is there when she comes back, and can be made', next >= 0 && want.length > 0 && await b.until(`document.querySelector('#game-band .bnd-card').classList.contains('won')`, 2000) >= 0 && await stars(b) === 2, `${want.length} pots, ${await stars(b)} stars`);
+      // the last card, a rhythm to listen to first
+      await start(b, '#band', { level: 5, cards: { picks: PICKS, k: 4, grid: grid([[0, 2], [0, 6], [4, 0]]) } });
+      await b.until(PLAYING, 4000);
+      await b.until(`!${PLAYING}`, 12000);
+      await tapCell(b, 4, 4);
+      await b.until(`document.querySelector('#game-band .bnd-card').classList.contains('won')`, 2000);
+      const early = await sticks(), row = await b.ev(DONE);
+      await b.until(DONE, 20000);
+      await b.frames(3);
+      b.check('the last card earns the sticker at once, not only after its song, and only one', early === 1 && !row && await sticks() === 1, `${early}, then ${await sticks()}`);
+      await tapSel(b, '#game-band .size[data-n="4"]');
+      await sleep(300);
+      await tapSel(b, '#game-band .size[data-n="5"]');
+      await sleep(900);
+      const card = await b.ev(CARD);
+      for (const [i, k] of card) await tapCell(b, i, k);
+      await b.frames(3);
+      b.check('after a finished round, another level and back, the new card\'s pots fill', card.length > 0 && (await full(b)).split(',').filter(Boolean).length === card.length, `${card.length} on the card, full: ${await full(b)}`);
     },
   },
 };

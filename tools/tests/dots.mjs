@@ -195,7 +195,7 @@ export default {
       await join(b);
       await b.until(DONE, 5000);
       const en = await label();
-      await b.ev(`document.getElementById('lang').click()`);
+      await b.lang('pt');
       const pt = await label();
       b.check('when the picture shows, a paint button: a picture, no words, named in English and in Portuguese',
         en.join() === 'Paint this picture,Paint this picture,true,' && pt.join() === 'Pintar este desenho,Pintar este desenho,true,', `${en.join(' / ')} | ${pt.join(' / ')}`);
@@ -250,7 +250,7 @@ export default {
       await openPic(b, list[0]);
       const L = await b.ev(LAYOUT);
       b.check('26 dots, labelled A to Z', L.n === 26 && L.text === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').join(' '), L.text);
-      await b.ev(`window.__said = []; speechSynthesis.speak = (u) => window.__said.push(u.text); speechSynthesis.cancel = () => {}`);
+      await b.ev(`window.__said = []; speechSynthesis.speak = (u) => { if (u.text) window.__said.push(u.text); }; speechSynthesis.cancel = () => {}`);
       await b.ev(`document.querySelector('#dotplay-screen .sound').click()`);
       await join(b, 3);
       const saidEn = await b.ev('window.__said.join()');
@@ -261,7 +261,7 @@ export default {
       await b.tap(wrong.x, wrong.y);
       const nudged = await b.ev(`document.getElementById('dot-next').classList.contains('nudge')`), k = (await b.ev(LAYOUT)).k;
       b.check('a tap on a later letter joins nothing and nudges the ring, as a wrong number does', far > 0 && nudged && k === 3, `letter ${String.fromCharCode(65 + far)}: nudged ${nudged}, ${k} joined`);
-      await b.ev(`document.getElementById('lang').click()`);
+      await b.lang('pt');
       await join(b, 3);
       const saidPt = await b.ev('window.__said.join()');
       b.check('each letter\'s name is said as it is joined, in English and in Portuguese', saidEn === 'ay,bee,see' && saidPt === 'ay,bee,see,dê,é,efe', saidPt);

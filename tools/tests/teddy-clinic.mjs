@@ -235,20 +235,19 @@ export default {
         await b.fingers('touchEnd');
         const before = JSON.stringify((await state(b)).need) + (await state(b)).spoons + (await state(b)).i;
         await step(b);
-        await sleep(800);
-        const t = await state(b);
-        b.check('a cure held when the iPad is put away goes back, and the next finger gives a cure', held && gone && JSON.stringify(t.need) + t.spoons + t.i !== before, `held ${held}, gone ${gone}`);
+        const gave = await b.until(`(() => { const t = ${STATE}; return JSON.stringify(t.need) + t.spoons + t.i !== ${JSON.stringify(before)}; })()`, 6000);
+        b.check('a cure held when the iPad is put away goes back, and the next finger gives a cure', held && gone && gave >= 0, `held ${held}, gone ${gone}, gave ${gave}`);
       }
-      // a finger whose lift was lost, then a new one
+      // a finger whose lift was lost, then a new one (the shelf rests for 1.1 s after a cure)
       s = await ready(b, 15000);
+      await sleep(1200);
       if (s.phase === 'cure') {
         const c = s.cures[1];
         await b.ev(`(() => { const e = document.querySelector('#game-teddy-clinic .tc-cure[data-cure="${c.id}"]'); e.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4242, isPrimary: true, bubbles: true, clientX: ${c.x}, clientY: ${c.y}, pointerType: 'touch' })); })()`);
         const before = JSON.stringify(s.need) + s.spoons + s.i;
         await step(b);
-        await sleep(800);
-        const t = await state(b);
-        b.check('after a lost touch, the next finger still gives a cure', JSON.stringify(t.need) + t.spoons + t.i !== before);
+        const gave = await b.until(`(() => { const t = ${STATE}; return JSON.stringify(t.need) + t.spoons + t.i !== ${JSON.stringify(before)}; })()`, 6000);
+        b.check('after a lost touch, the next finger still gives a cure', gave >= 0, `${before} → ${JSON.stringify(await state(b))}`);
       }
       // broken saved data
       const bad = [];
@@ -267,6 +266,36 @@ export default {
         if (!(s.phase === 'cure' && s.panes.length === 1 && (u.i === 1 || u.need.length === 0)) || b.errors.length) bad.push(val + ' ' + (b.errors[0] || JSON.stringify(s) + JSON.stringify(t)));
       }
       b.check('broken saved rounds and levels give a fresh round that plays', !bad.length, bad.join('; '));
+    },
+  },
+  'teddy-clinic-again': {
+    about: 'Teddy Clinic at 6+: after a round with all three called from the waiting room, the next round\'s waiting room shows its patients; and nobody is ever too cold and too hot at once',
+    quick: true,
+    async run(b) {
+      const src = fs.readFileSync(new URL('../../games/teddy-clinic.js', import.meta.url), 'utf8');
+      const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const { makeRound } = new Function('shuffle', `${src.slice(src.indexOf('// The cures on the shelf'), src.indexOf('// A saved round, checked through'))}\nreturn { makeRound };`)(mix);
+      const N = 3000, rounds = Array.from({ length: N }, () => makeRound(6)), of = (f) => rounds.filter((R) => R.list.some(f)).length;
+      const both = of((p) => p.probs.includes('hot') && p.probs.includes('shiver')), one = of((p) => p.probs.length < 2);
+      b.check(`in ${N} rounds at 6+ no patient is both too cold and too hot, and in nearly all each has two things wrong`, !both && one < N * 0.02, `${both} with both, ${one} with a patient with one thing`);
+      await b.ipad();
+      const list = [['teddy', 'scrape', 1], ['cat', 'sneeze', 2], ['fox', 'bump', 0]].map(([kind, p, seat], i) => ({ kind, probs: [p], spoons: 0, ticket: i + 1, seat }));
+      let s = await openAt(b, 6, 'again', `localStorage.setItem('${KEY}round', ${JSON.stringify(JSON.stringify({ v: 1, level: 6, list, i: 0, got: [false], given: 0, phase: 'call' }))})`);
+      for (const cure of ['plaster', 'tissue', 'coldpack']) {
+        const seat = s.seats.find((q) => q.seat === +s.next);
+        await b.tap(seat.x, seat.y);
+        await b.until(`(${STATE}).phase === 'cure'`, 8000);
+        s = await ready(b);
+        const c = s.cures.find((q) => q.id === cure);
+        await b.tap(c.x, c.y);
+        await b.until(`(() => { const t = ${STATE}; return t.done || t.phase === 'call'; })()`, 12000);
+        s = await ready(b);
+      }
+      b.check('three called and made better: the round is done', s.done);
+      await b.ev(`document.querySelector('#game-teddy-clinic .done .btn').click()`);
+      s = await ready(b);
+      const seen = await b.ev(`[...document.querySelectorAll('#game-teddy-clinic .tc-seat')].filter((e) => !e.hidden).map((e) => { const c = getComputedStyle(e); return [c.opacity, c.scale].join(); })`);
+      b.check('in the next round all three are there to be seen, waiting', s.phase === 'call' && seen.length === 3 && seen.every((v) => v === '1,none' || v === '1,1'), seen.join(' '));
     },
   },
 };

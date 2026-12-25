@@ -171,6 +171,8 @@ def validate(pics, themes):
             if lo < 1 or hi > n:
                 errors.append(f"{p['id']}: a shape uses paint {lo}-{hi}, but there are {n} colors")
                 break
+        same = sorted({c for c in p["colors"] if p["colors"].count(c) > 1})
+        if same: errors.append(f"{p['id']}: the same color has two paint numbers ({', '.join(same)}), so the right color can be refused")
         if any(not re.fullmatch(r"#[0-9A-Fa-f]{6}", d["c"]) for d in p["deco"]):
             errors.append(f"{p['id']}: deco colors must be #RRGGBB")
     locked = json.load(open(LOCKED))

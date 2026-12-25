@@ -945,7 +945,7 @@ function stopAll() {
 function renderTools() {
   if (!E) return;
   const lvl = G ? G.level : savedLevel(), pl = G ? G.players : savedPlayers();
-  renderSizes(E.levels, LEVELS.map((x) => ({ ...x, shown: '' })), lvl, levelIcon, (x) => tr(x.label), (n) => { hush(); saved.set('level', n); newGame(n, G ? G.players : savedPlayers()); });
+  rankedSizes(E.levels, LEVELS.map((x) => ({ ...x, shown: '' })), lvl, levelIcon, (x) => tr(x.label), (n) => { hush(); saved.set('level', n); newGame(n, G ? G.players : savedPlayers()); });
   E.who.innerHTML = playersIcon(pl);
   E.who.dataset.n = pl;
   E.who.setAttribute('aria-pressed', String(pl === 2));

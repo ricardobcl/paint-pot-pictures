@@ -232,4 +232,35 @@ export default {
       }
     },
   },
+  'tidy-up-floor': {
+    about: 'Tidy-Up Baskets started with the iPad one way up and opened again the other way: the toys still on the floor spread out over it, none on top of another',
+    quick: true,
+    async run(b) {
+      const RK = 'paintpots:v2:game:tidy-up:round', saved = () => b.ev(`JSON.parse(localStorage.getItem('${RK}'))`);
+      // how close the closest two toys lie, in toys: 1 is side by side
+      const near = (s) => b.ev(`Math.max(...[...document.querySelectorAll('#game-tidy-up .tu-item:not([hidden])')].map((e) => Math.max(e.offsetWidth, e.offsetHeight)))`).then((S) => {
+        let d = Infinity;
+        s.items.forEach((p, i) => s.items.forEach((q, k) => { if (k > i) d = Math.min(d, Math.hypot(p.x - q.x, p.y - q.y)); }));
+        return d / S;
+      });
+      const again = async (w, h) => {
+        await b.device({ mobile: true, width: w, height: h });
+        await b.reload();
+        await b.until(`!!document.querySelector('#game-tidy-up .tu-bk')`, 10000);
+        const s = await ready(b);
+        return { n: s.items.length, d: await near(s), at: JSON.stringify((await saved()).halves[0].items.map((it) => [it.fx, it.fy])) };
+      };
+      // the toys in rows, as they spill out of the box: apart on a floor of one shape, and piling up on the other
+      for (const [w, h, cols, rows] of [[744, 1133, [0.5, 0.85], [0.17, 0.5, 0.83]], [1133, 744, [0.45, 0.6, 0.75], [0.25, 0.75]]]) {
+        await b.ipad({ width: w, height: h });
+        await openAt(b, 4, `floor${w}`);
+        await b.ev(`(() => { const R = JSON.parse(localStorage.getItem('${RK}')), at = ${JSON.stringify(rows.flatMap((y) => cols.map((x) => [x, y])))};
+          R.halves[0].items.forEach((it, i) => { [it.fx, it.fy] = at[i % at.length]; }); window.__put = JSON.stringify(R); addEventListener('pagehide', () => localStorage.setItem('${RK}', window.__put)); localStorage.setItem('${RK}', window.__put); })()`);
+        const put = JSON.stringify((await saved()).halves[0].items.map((it) => [it.fx, it.fy]));
+        const same = await again(w, h), turned = await again(h, w), stay = await again(h, w);
+        b.check(`started at ${w} x ${h} and opened again so: the ${same.n} toys lie where they did, apart`, same.at === put && same.d > 0.9, `the closest two ${same.d.toFixed(2)} of a toy apart`);
+        b.check(`opened again at ${h} x ${w}: they spread out over that floor, and stay so`, turned.n === same.n && turned.d > 0.9 && stay.at === turned.at, `the closest two ${turned.d.toFixed(2)} of a toy apart`);
+      }
+    },
+  },
 };

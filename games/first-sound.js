@@ -272,7 +272,7 @@ addGame({
   css: CSS,
   sounds: SOUNDS_FS,
   build(el) {
-    F = { el, level: savedLevel(), round: null, Q: null, timers: new Set(), seq: 0, live: false, drag: null, sylShown: false, silentOk: false };
+    F = { el, level: savedLevel(), round: null, Q: null, timers: new Set(), seq: 0, live: false, drag: null, slapAt: 0, sylShown: false, silentOk: false };
     const st = el.stage;
     st.innerHTML = `<div class="fs-el fs-dots"></div>
       <button class="fs-el fs-card fs-target" type="button"><span class="fs-pic"></span><span class="fs-say">${SPEAKER}</span><span class="fs-word"></span></button>
@@ -309,7 +309,13 @@ addGame({
       armHint();
     });
     F.opts.addEventListener('click', (e) => { const c = e.target.closest('.fs-card'); if (c) choose(+c.dataset.i); });
-    F.drum.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); beat(); });
+    F.drum.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      if (!e.isPrimary && e.timeStamp - F.slapAt < 120) return;   // the other fingers of a flat hand: one slap, one beat
+      F.slapAt = e.timeStamp;
+      beat();
+    });
     F.drum.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); beat(); } });
     F.check.addEventListener('click', () => checkBeats());
     // letter tiles: dragged onto their places, or tapped to go to the next empty one
@@ -346,7 +352,7 @@ addGame({
 function savedLevel() { const v = store.get('level', 4); return [4, 5, 6].includes(v) ? v : 4; }
 function renderLevels() {
   if (!F) return;
-  renderSizes(F.sizes, LEVELS, F.level, (x) => levelIcon(x.n), (x) => tr(T.levels[x.n]), (n) => {
+  rankedSizes(F.sizes, LEVELS, F.level, (x) => levelIcon(x.n), (x) => tr(T.levels[x.n]), (n) => {
     F.level = n;
     store.set('level', n);
     renderLevels();
@@ -826,6 +832,7 @@ function dropTile(real, p) {
   sfx.snap(n);
   later(() => { if (F.Q === Q) { bounce(t.el, 1.12); sparkle(...mid(t.el), SPARKS, 5, F.tz * 0.6); } }, 260);
   if (n === Q.slots.length) {
+    Q.solved = true;   // at once, so leaving now moves on too (hide)
     Q.tiles.forEach((x) => { if (x.slot < 0) x.el.style.opacity = '.3'; });
     later(() => { if (F.Q === Q) solved(null); }, 450);
   }

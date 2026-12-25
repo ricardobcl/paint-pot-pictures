@@ -875,7 +875,7 @@ function sizeCards() {
 function renderTools() {
   if (!E) return;
   const lvl = G ? G.level : savedLevel();
-  renderSizes(E.levels, LEVELS, lvl, (x) => levelIcon(x.n), (x) => tr(x.label), (n) => { hush(); hideHand(); store.set('level', n); newRound(n); askSound(); });
+  rankedSizes(E.levels, LEVELS, lvl, (x) => levelIcon(x.n), (x) => tr(x.label), (n) => { hush(); hideHand(); store.set('level', n); newRound(n); askSound(); });
   E.levels.setAttribute('aria-label', tr(WORDS.levels));
 }
 

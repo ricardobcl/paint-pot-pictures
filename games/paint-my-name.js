@@ -373,7 +373,7 @@ const T = {
 function savedAbc() { const v = store.get('abc', ''); return new Set(typeof v === 'string' ? [...v].filter((c) => ABC.includes(c)) : []); }
 function renderLevels() {
   if (!G) return;
-  renderSizes(G.sizes, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T.age, { n: x.n === 6 ? '6+' : x.n }), (n) => {
+  rankedSizes(G.sizes, LEVELS, G.level, (x) => levelIcon(x.n), (x) => tr(T.age, { n: x.n === 6 ? '6+' : x.n }), (n) => {
     G.level = n;
     store.set('level', n);
     renderLevels();

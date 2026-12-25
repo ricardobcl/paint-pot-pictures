@@ -190,7 +190,7 @@ export default {
     },
   },
   'story-stage-robust': {
-    about: 'Story Stage on an iPad: turned mid-story the puppets keep their places and it all fits; left mid-show it comes back still; a lost touch never sticks; junk in storage still plays; a made-up microphone records a voice that is kept; saying no, or having no microphone, hides it',
+    about: 'Story Stage on an iPad: turned mid-story the puppets keep their places and it all fits; left mid-show it comes back still; a lost touch never sticks; junk in storage still plays; a made-up microphone records a voice that is kept; saying no leaves it, and having no microphone hides it',
     quick: true,
     async run(b) {
       await b.send('Page.addScriptToEvaluateOnNewDocument', { source: MIC });
@@ -245,11 +245,11 @@ export default {
       const stored = await b.ev(`new Promise((res) => { const r = indexedDB.open('paintpots-story-stage'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('voices')) { db.close(); res(-3); return; } const g = db.transaction('voices').objectStore('voices').getAll(); g.onsuccess = () => { db.close(); res(g.result.filter((x) => x instanceof Blob && x.size > 0).length); }; g.onerror = () => res(-1); }; r.onerror = () => res(-2); })`);
       const flag = (await panels(b))[0].v;
       b.check('the microphone asks first, records her voice for the picture, and keeps it on the iPad', asked && recording && kept && flag && stored >= 1, `asked ${asked}, recording ${recording}, kept ${kept}, after a reload ${flag} with ${stored} in IndexedDB`);
-      // she says no: the microphone goes away for now
+      // she says no: nothing is recorded, and the microphone stays for another time
       await press(b, '.ss-big.mic');
       await b.until(`!document.querySelector('${Q('.ss-ask')}').hidden`, 2000);
       await press(b, '.ss-ask .nope');
-      b.check('when she says no, the microphone goes away and nothing is recorded', await b.until(`document.querySelector('${Q('.ss-big.mic')}').hidden && document.querySelector('${Q('.ss-ask')}').hidden`, 2000) >= 0);
+      b.check('when she says no, the question goes away, nothing is recorded and the microphone stays', await b.until(`document.querySelector('${Q('.ss-ask')}').hidden`, 2000) >= 0 && await b.ev(`(() => { const m = document.querySelector('${Q('.ss-big.mic')}'); return !m.hidden && !m.classList.contains('rec'); })()`));
       await b.open('?norec#story-stage');
       await b.until(OPEN, 8000);
       b.check('with no recorder at all there is no microphone, and the story still plays', await b.ev(`document.querySelector('${Q('.ss-big.mic')}').hidden`) && (await panels(b))[0].n === 4);
@@ -269,6 +269,97 @@ export default {
         if (!ok || errs.length) bad.push(`${v}: ${errs[0] || 'did not play'}`);
       }
       b.check(`Story Stage plays with ${junk.length} kinds of junk in its storage`, !bad.length, bad.join('; '));
+    },
+  },
+  'story-stage-many': {
+    about: 'With as many stories as it keeps, the last one opens and goes to the front, tapping a level loses none, and only a new story with something in it takes the place of the one not opened for the longest',
+    quick: true,
+    async run(b) {
+      const list = Array.from({ length: 24 }, (_, i) => ({ id: `s${i + 1}`, lvl: 4, panels: [{ scene: ['meadow', 'sea'][i % 2], items: [{ k: 'p', id: 'princess', x: 30 + i, y: 46, s: 1, f: false }], v: 0 }] }));
+      const ids = () => b.ev(`JSON.parse(localStorage.getItem('${KEY('stories')}')).map((s) => (/^s\\d+$/.test(s.id) ? s.id : s.panels.some((p) => p.scene) ? 'new' : 'empty')).join(' ')`);
+      await b.ipad();
+      await b.open('');
+      await b.ev(`localStorage.clear(); ${Object.entries({ level: 4, current: 's1', stories: list }).map(([k, v]) => `localStorage.setItem('${KEY(k)}', ${JSON.stringify(JSON.stringify(v))});`).join(' ')}`);
+      await b.open('?many#story-stage');
+      await b.until(OPEN, 8000);
+      await b.ev(`document.querySelector('${Q('.game-tools .btn.icon')}').click()`);
+      await b.until(`document.querySelectorAll('${Q('.ss-story:not(.add)')}').length === 24`, 3000);
+      await b.ev(`[...document.querySelectorAll('${Q('.ss-story')}')].at(-1).scrollIntoView({ behavior: 'instant' })`);
+      await b.frames(2);
+      await press(b, '.ss-story:not(.add)', 23);
+      await b.until(`!document.querySelector('${Q('.ss-gallery')}')`, 2000);
+      await press(b, '.ss-item[data-id="bunny"]');
+      await press(b, '.game-tools .size[data-n="5"]');
+      await b.until(`${SCREEN}.dataset.level === '5' && ${SCREEN}.dataset.panels === '-:0,-:0,-:0'`, 3000);
+      const five = await ids(), front = `s24 ${list.slice(0, 23).map((s) => s.id).join(' ')}`;
+      b.check('a tap on another level loses none of 24 stories, the one just open in front', five === `empty ${front}`, five);
+      await b.reload();
+      await b.until(OPEN, 8000);
+      await b.ev(`dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow'))`);
+      const kept = await ids();
+      await makePanel(b, 'castle', ['princess']);
+      await b.ev(`dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow'))`);
+      const made = await ids();
+      b.check('a new story with something in it takes the place of the one not opened for the longest', kept === five && made === `new ${front.replace(' s23', '')}`, `${kept}; then ${made}`);
+    },
+  },
+  'story-stage-voice': {
+    about: 'Her recording: a database that fails once is opened again, and one that fails for a visit loses no recording; it plays through the app\'s own sound, in the show too, and as a file if it can\'t; saying no leaves the microphone to ask again',
+    quick: true,
+    async run(b) {
+      await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `${MIC}
+        window.__fails = /[?&]lost/.test(location.search) ? 1e9 : /[?&]once/.test(location.search) ? 1 : 0;
+        { const tx = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { if (window.__fails-- > 0) throw new DOMException('Connection to Indexed Database server lost', 'UnknownError'); return tx.apply(this, a); }; }
+        window.__played = [];
+        { const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer && this.buffer.duration > 0.4 && !this.loop) window.__played.push('sound'); return st.apply(this, a); }; }
+        HTMLMediaElement.prototype.play = function () { window.__played.push('file'); return new Promise((_, no) => setTimeout(() => no(new DOMException('no tap', 'NotAllowedError')), 200)); };` });
+      const MICS = `!document.querySelector('${Q('.ss-big.mic')}').hidden`, LISTEN = `!document.querySelector('${Q('.ss-big.voice')}').hidden`, ASK = `!document.querySelector('${Q('.ss-ask')}').hidden`;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await b.ipad();
+      await b.open('');
+      await b.ev(`localStorage.clear(); localStorage.setItem('${KEY('level')}', '4')`);
+      await b.open('?fakemic&once#story-stage');
+      await b.until(OPEN, 8000);
+      await makePanel(b, 'castle', ['princess']);
+      await press(b, '.ss-big.mic');
+      await b.until(ASK, 2000);
+      await press(b, '.ss-ask .ok');
+      await b.until(`document.querySelector('${Q('.ss-big.mic')}').classList.contains('rec')`, 4000);
+      await sleep(900);
+      await press(b, '.ss-big.mic');
+      await b.until(LISTEN, 5000);
+      await b.open('?fakemic&lost#story-stage');
+      await b.until(OPEN, 8000);
+      await sleep(600);
+      const lost = await data(b, 'panels');
+      await b.open('?fakemic#story-stage');
+      await b.until(OPEN, 8000);
+      await sleep(600);
+      const back = await data(b, 'panels');
+      b.check('a recording is kept through a database that fails once as it is saved, and one that fails for a whole visit', lost === 'castle:1:v' && back === lost && await b.ev(LISTEN), `${lost}, then ${back}`);
+      await press(b, '.sound');
+      await press(b, '.ss-big.voice');
+      await b.until(`window.__played.length > 0`, 3000);
+      const tapped = await b.ev(`window.__played.join()`);
+      await sleep(1300);
+      await b.ev(`window.__played = []`);
+      await press(b, '.ss-big.play');
+      await b.until(`window.__played.length > 0`, 6000);
+      const shown = await b.ev(`window.__played.join()`);
+      const ends = await showDone(b, 9000) >= 0;
+      b.check('her voice plays through the app\'s own sound, from its button and in the show, which goes on when it ends', tapped === 'sound' && shown === 'sound' && ends, `button ${tapped}, show ${shown}, show ended ${ends}`);
+      await b.ev(`window.__played = []; BaseAudioContext.prototype.decodeAudioData = () => Promise.reject(new Error('no'))`);
+      await press(b, '.done:not([hidden]) .btn.primary');
+      await b.until(`window.__played.length > 0`, 6000);
+      b.check('when it can\'t be read that way it plays as a file, and the show ends even if that is refused', await b.ev(`window.__played.join()`) === 'file' && await showDone(b, 15000) >= 0, await b.ev(`window.__played.join()`));
+      await b.reload();   // she hasn't been asked this visit
+      await b.until(OPEN, 8000);
+      await press(b, '.ss-big.mic');
+      await b.until(ASK, 2000);
+      await press(b, '.ss-ask .nope');
+      const stays = await b.until(`!(${ASK}) && ${MICS}`, 2000) >= 0;
+      if (stays) await press(b, '.ss-big.mic');
+      b.check('after a no, the microphone stays, and asks again', stays && await b.until(ASK, 2000) >= 0);
     },
   },
 };

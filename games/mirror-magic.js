@@ -793,7 +793,7 @@ function catchDown(e) {
   const [x, y] = sheetPt(e), mode = G.page.mode;
   if (mode === 'fold') foldDown(e, x, y);
   else if (mode === 'dots' && !G.joined) dotsDown(e, x, y);
-  else if (mode === 'match') matchTap(x, y);
+  else if (mode === 'match' && (e.isPrimary || !G.pad.drawing)) matchTap(x, y);   // a palm there leaves her stroke alone
 }
 function catchMove(e) {
   if (!G.drag || e.pointerId !== G.drag.id || !G.page) return;
@@ -1074,7 +1074,7 @@ function words() {
   renderBar();
 }
 function renderBar() {
-  renderSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
+  rankedSizes(G.sizes, LEVELS, level().n, (x) => LEVEL_ICON[LEVELS.indexOf(x)], (x) => tr(WORDS.level[LEVELS.indexOf(x)]), (n) => {
     store.set('level', n);
     renderBar();
     if (G.view === 'pages') renderBook();

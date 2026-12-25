@@ -115,6 +115,8 @@ function validRound(R) {
   const L4 = ['drop', 'sort', 'done'], L5 = ['guess', 'done'], L6 = ['guess', 'clay', 'shape', 'boat', 'load', 'done'];
   if (!(R.level === 4 ? L4 : R.level === 5 ? L5 : L6).includes(R.phase)) return false;
   if (R.level === 4 && R.phase === 'sort' && R.things.some((t) => t.at === 'shelf')) return false;
+  // closed while the last thing was falling in: they're all in the water, ready to sort
+  if (R.phase === 'drop' && R.things.every((t) => t.at !== 'shelf')) R.phase = 'sort';
   if (R.level > 4 && R.things.some((t) => t.at === 'tub')) R.things.forEach((t) => { if (t.at === 'tub') t.at = floats(t.id) ? 'float' : 'sink'; });
   return true;
 }
@@ -265,7 +267,7 @@ function build(el) {
   onLang(() => { if (G && !E.screen.hidden) renderLevels(); });
 }
 function renderLevels() {
-  renderSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(E.sizes, LEVELS, G.R.level, (x) => levelIcon(x.n), (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     begin(newRound(n), true);
   });

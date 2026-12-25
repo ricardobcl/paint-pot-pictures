@@ -74,7 +74,7 @@ const KINDS = { 4: ['ghost'], 5: ['copy'], 6: ['water', 'height'] };
 const WORDS = {
   ghost: { en: 'Fill the shapes with blocks!', pt: 'Enche as formas com blocos!' },
   copy: { en: 'Build the castle on the card!', pt: 'Constrói o castelo do cartão!' },
-  water: { en: 'The castle is in the lake, upside down. Build it the right way up!', pt: 'O castelo está no lago, de pernas para o ar. Constrói-o ao contrário!' },
+  water: { en: 'The castle is in the lake, upside down. Build it the right way up!', pt: 'O castelo está no lago, de pernas para o ar. Constrói-o direito, com as torres para cima!' },
   height: { en: 'Build the towers up to the star!', pt: 'Constrói as torres até à estrela!' },
   done: { en: 'The princess moved in!', pt: 'A princesa já mora no castelo!' },
   next: { en: 'Another castle', pt: 'Outro castelo' },
@@ -934,7 +934,7 @@ function showMovedIn() {
 }
 
 function renderLevels() {
-  renderSizes(G.el.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => LEVEL_ICON[x.n], (x) => tr(LEVEL_NAMES[x.n]), (n) => {
+  rankedSizes(G.el.sizes, LEVELS, G.R ? G.R.level : levelNow(), (x) => LEVEL_ICON[x.n], (x) => tr(LEVEL_NAMES[x.n]), (n) => {
     store.set('level', n);
     begin(newRound(n), true);
     renderLevels();

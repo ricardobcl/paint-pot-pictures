@@ -1091,6 +1091,15 @@ async function browser(base, name) {
     sigOf: (elId) => `(() => { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(document.getElementById('${elId}'), 0, 0, 24, 24); return x.getImageData(0, 0, 24, 24).data.join(); })()`,
     sig: (elId) => b.ev(b.sigOf(elId)),
     meter: async () => +(await b.ev(`document.querySelector('#board-screen .meter').getAttribute('aria-valuenow')`)),
+    // the language chosen as a grown-up does, in their corner: the sum, then the button
+    async lang(l) {
+      await b.ev(`(() => { const click = (s) => document.querySelector(s).click(); click('#corner');
+        const [x, y] = document.querySelector('.gate-q').textContent.match(/\\d+/g).map(Number);
+        for (const k of [...String(x + y), 'ok']) click('.gate-keys [data-k="' + k + '"]');
+        click('.corner-lang [data-l="${l}"]'); click('.gate-close'); return true; })()`);
+    },
+    // her kept drawings, gone: they have a database of their own, which localStorage.clear() doesn't reach
+    clearDrawings: () => b.ev(`new Promise((res) => { try { const r = indexedDB.deleteDatabase('paintpots-drawings'); r.onsuccess = r.onerror = r.onblocked = () => res(true); } catch (e) { res(false); } })`),
     async heapMB() { await b.send('HeapProfiler.collectGarbage'); const m = (await b.send('Performance.getMetrics')).metrics; return +(m.find((x) => x.name === 'JSHeapUsedSize').value / 1e6).toFixed(1); },
     async shot(file) { const r = await b.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(r.data, 'base64')); },
     async close() { ws.close(); await quit(); },
@@ -1169,7 +1178,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/$/, '/index.html'));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'content-type': { '.html': 'text/html', '.png': 'image/png' }[path.extname(file)] || 'application/octet-stream' });
+  res.writeHead(200, { 'content-type': { '.html': 'text/html', '.png': 'image/png', '.js': 'text/javascript' }[path.extname(file)] || 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));

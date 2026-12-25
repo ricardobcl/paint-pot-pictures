@@ -78,11 +78,19 @@ async function play(b, wrong = false) {
     const plates = await b.ev(`[...document.querySelectorAll('${S} .tp-label[data-gi]')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top - 30 }; })`);
     const n = (await items(b)).length;
     if (wrong) {
-      // all to the first plate: not fair, so not done; then each one back
+      // all to the first plate: not fair, so not done; then one at a time back, and on to someone else
       for (let k = 0; k < n; k++) { await b.tap(plates[0].x, plates[0].y); await sleep(120); }
       await sleep(900);
       b.check('sharing: all the cakes on one plate is not finished', (await step(b)) === at && !(await doneShown(b)));
-      for (let k = 0; k < n; k++) { const mine = (await items(b)).filter((i) => i.at === '0'); if (!mine.length) break; await b.tap(mine[0].x, mine[0].y); await sleep(450); }
+      const each = n / plates.length;
+      for (let k = 0; k < n - each; k++) {
+        const mine = (await items(b)).find((i) => i.at === '0'), to = plates[1 + Math.floor(k / each)];
+        await b.tap(mine.x, mine.y);
+        await sleep(450);
+        await b.tap(to.x, to.y);
+        await sleep(450);
+      }
+      return kind;
     }
     for (let k = 0; k < n; k++) { await b.tap(plates[k % plates.length].x, plates[k % plates.length].y); await sleep(450); }
   }
@@ -234,6 +242,72 @@ export default {
       await b.tap(tile.x, tile.y);
       const opened = await b.until(`!document.getElementById('game-tea-count').hidden`, 4000) >= 0;
       b.check('the tile on the games screen opens the game, not the colouring picture', opened, opened ? '' : await b.ev('location.hash'));
+    },
+  },
+  'tea-voice': {
+    about: 'Tea Party Count, listened to: the count stops when the right card is tapped, a cake tapped while the voice counts keeps its number, and one cake is "one cake" and "um bolo"',
+    quick: true,
+    async run(b) {
+      const listen = () => b.ev(`(() => { window.__said = []; speechSynthesis.speak = (u) => window.__said.push(u.text); speechSynthesis.cancel = () => {};
+        const s = document.querySelector('${S} .sound'); if (s.getAttribute('aria-pressed') !== 'true') s.click(); window.__said = []; })()`);
+      const said = () => b.ev('window.__said'), lang = (l) => `localStorage.setItem('paintpots:v2:settings', JSON.stringify({ lang: '${l}' }));`;
+      const tags = () => b.ev(`[...document.querySelectorAll('${S} .tp-tag')].map((e) => +e.textContent)`);
+      await b.ipad();
+      for (const [at, yes, what] of [[2, /^Yes!/, 'cakes'], [0, / make /, 'friends']]) {
+        await party(b, 20, at, lang('en'));
+        await listen();
+        await b.until(`document.querySelectorAll('${S} .tp-card:not([hidden])').length > 0`, 6000);
+        const n = at ? (await items(b)).length : await b.ev(`document.querySelectorAll('${S} .tp-guest').length`), cs = await cards(b);
+        const bad = cs.find((c) => c.v !== n), good = cs.find((c) => c.v === n);
+        await b.tap(bad.x, bad.y);
+        await sleep(at ? 2500 : 1700);
+        await b.tap(good.x, good.y);
+        await sleep(2700);
+        const all = await said(), i = all.findIndex((t) => yes.test(t));
+        b.check(`counting the ${what} stops at the right answer`, i > 0 && i === all.length - 1, all.join(' | '));
+      }
+      // the last cake tapped while the voice is at the first ones
+      await party(b, 5, 2, lang('pt'));
+      await listen();
+      const list = await items(b), n = list.length, bad = (await cards(b)).find((c) => c.v !== n), last = list[n - 1];
+      await b.tap(bad.x, bad.y);
+      await b.until(`document.querySelectorAll('${S} .tp-tag').length >= 1`, 5000);
+      await b.tap(last.x, last.y);
+      await sleep(700 * n + 300);
+      const got = await tags(), words = (await said()).join(' | ');
+      b.check(`a cake tapped during the count: ${n} cakes are still counted 1 to ${n}`, [...got].sort((p, q) => p - q).join() === Array.from({ length: n }, (_, k) => k + 1).join(), `${got} (${words})`);
+      // the tray after the fingers, with luck that starts it with one cake
+      for (const [l, one] of [['en', 'One cake. Fill the tray with cakes!'], ['pt', 'Um bolo. Enche o tabuleiro de bolos!']]) {
+        await party(b, 5, 3, lang(l));
+        await listen();
+        await sleep(500);
+        await b.ev(`window.__rnd = Math.random; Math.random = () => window.__rnd() * 0.4`);
+        await play(b);
+        await b.until(`document.querySelector('${S} .play-stage').dataset.job === 'tray'`, 9000);
+        await sleep(1200);
+        const s = await said();
+        b.check(`a tray with one cake on it: "${one}"`, s.includes(one), s.join(' | '));
+      }
+    },
+  },
+  'tea-share': {
+    about: 'Tea Party Count, sharing: tapping again on a friend\'s plate, cakes and all, gives another cake each time; with none left, a tap on a cake takes it back',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await party(b, 20, 5);
+      await sleep(1200);
+      const on = async () => (await items(b)).filter((i) => i.at === '0').length, n = (await items(b)).length;
+      const l = await b.ev(`(() => { const r = document.querySelector('${S} .tp-label[data-gi="0"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top }; })()`);
+      await b.tap(l.x, l.y - 45);
+      await sleep(600);
+      const seq = [await on()];
+      for (let k = 1; k < n; k++) { const c = (await items(b)).find((i) => i.at === '0') || { x: l.x, y: l.y - 45 }; await b.tap(c.x, c.y); await sleep(600); seq.push(await on()); }
+      b.check('each tap on her plate gives one more, also on the cakes', seq.join() === Array.from({ length: n }, (_, k) => k + 1).join(), seq.join());
+      const c = (await items(b)).find((i) => i.at === '0') || l;
+      await b.tap(c.x, c.y);
+      await sleep(600);
+      b.check('none left to give: a tapped cake goes back', (await on()) === n - 1, `${await on()} of ${n}`);
     },
   },
 };

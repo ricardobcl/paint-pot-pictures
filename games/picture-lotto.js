@@ -749,7 +749,7 @@ function onKey(e) {
 function renderTools() {
   if (!E) return;
   const lvl = G && G.S ? G.S.level : savedLevel(), pl = G && G.S ? G.S.players : savedPlayers();
-  renderSizes(E.levels, LEVELS, lvl, (x) => LEVEL_ICON[x.n], (x) => tr(W.levels[x.n]), (n) => { store.set('level', n); newRound(n, G && G.S ? G.S.players : savedPlayers()); });
+  rankedSizes(E.levels, LEVELS, lvl, (x) => LEVEL_ICON[x.n], (x) => tr(W.levels[x.n]), (n) => { store.set('level', n); newRound(n, G && G.S ? G.S.players : savedPlayers()); });
   E.levels.setAttribute('aria-label', tr({ en: 'Level', pt: 'Nível' }));
   E.who.innerHTML = playersIcon(pl);
   E.who.dataset.n = pl;

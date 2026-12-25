@@ -34,3 +34,9 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - The claude.ai copy of the app (https://claude.ai/artifact/SWyNqPThyQqTr1vCoUWkcz) is no longer updated: GitHub Pages is the only one. Republishing it meant reading a 6.5 MB page each time.
   - That round cost about 2 million tokens, mostly six agents iterating on previews. The owner chose rounds of 6 to 12 new pictures from now on, and shorter instructions: CLAUDE.md lost this log to this file.
   - The tally sits under the painting shelf's title: a star with the pictures finished, a bar, and a blank picture with the ones left. It's counted from what the device saved each time the shelf shows.
+- **2026-12-25: a review of the whole app, then all of it built.** The owner asked for a "deep investigation on bugs and UI improvements" and for research on other kinds of color by number, "e.g. more realistic images". The short version is on a page: https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt. They answered its three questions and asked for everything on it.
+  - **One paint recolored in three locked pictures:** yes. Royal Parade, the North Pole and the Solar System each had two pots of nearly the same color. Their shapes didn't change, and the build now refuses a color used twice in one picture.
+  - **One extra file, so the app opens without Wi-Fi:** yes. It's `sw.js`. The fonts still come from Google the first time.
+  - **The language button:** moved into the grown-ups' corner.
+  - Built in this round: the fixes, half-done puzzles, memory games and dot to dots kept, drawings in a database of their own, the painting board, theme pictures on the shelf, the shaded finish with its replay, counting dots, the mystery picture, and one, two or three dots for the levels in every game.
+  - The famous paintings and the family photo wait until the shaded finish has been tried on her iPad.

@@ -250,4 +250,31 @@ export default {
       }
     },
   },
+  'snail-players': {
+    about: 'Snail Parade at 100: two players become one while the blue snail is choosing who hops: the friendly snail chooses, and the game goes on; and back to two, she chooses',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      const saved = { level: 100, pos: [5, 12], turn: 1, specials: {}, goal: 50, over: false };
+      await start(b, { level: 100, players: 2, game: saved });
+      await move(b);
+      await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'choose'`, 8000);
+      const who = await b.at(`${S} .sp-who`);
+      await b.tap(who.x, who.y);
+      const went = await b.until(`document.querySelector('${S} .play-stage').dataset.phase !== 'choose'`, 4000) >= 0;
+      const mine = went && await b.until(`(() => { const d = document.querySelector('${S} .play-stage').dataset; return d.phase === 'roll' && d.turn === '0'; })()`, 20000) >= 0;
+      const s = await st(b);
+      b.check('one player now: the friendly snail chooses, hops, and it is her turn', went && mine && s.pos.join() !== '5,12', JSON.stringify(s));
+      // the save an older version left when it stuck there: the friendly snail rolls again; and two players again, she chooses
+      await start(b, { level: 100, players: 1, game: saved });
+      const rolled = await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'choose'`, 10000) >= 0;
+      const one = await b.at(`${S} .sp-who`);
+      await b.tap(one.x, one.y);
+      await sleep(2200);
+      const waits = await st(b);
+      await move(b, 0);
+      const goes = await b.until(`document.querySelector('${S} .play-stage').dataset.phase !== 'choose'`, 4000) >= 0;
+      b.check('opened from that save, the friendly snail rolls; with two players again the choice waits for her', rolled && waits.phase === 'choose' && waits.players === 2 && goes, JSON.stringify(waits));
+    },
+  },
 };

@@ -211,4 +211,41 @@ export default {
       b.check('with the sound on, it still plays on', await b.until(`${DOTS} === 1`, 12000) >= 0);
     },
   },
+  'first-sound-touch': {
+    about: 'Left right after the last letter of a word, it goes on to the next word; a slap on the drum with a flat hand is one beat',
+    quick: true,
+    async run(b) {
+      const BEATS = `document.querySelectorAll('${S} .fs-beat:not(.ghost)').length`;
+      const round = (level, list) => ({ [K('level')]: String(level), [K('round')]: JSON.stringify({ level, lang: 'en', i: 0, qs: list.map(([k, w, a, o]) => ({ k, w, a: a || null, o: o || null })) }) });
+      await b.ipad();
+      await b.open('');
+      // spelling: the last letter goes in, and she leaves at once
+      await openFresh(b, round(6, ['sun', 'cat', 'dog', 'bee', 'fish'].map((w) => ['spell', w])));
+      await silent(b);
+      await b.until(`${IDLE} && ${Q}.w === 'sun' && document.querySelectorAll('${S} .fs-tile').length > 2`, 12000);
+      await b.settle(`[...document.querySelectorAll('${S} .fs-tile')].map((e) => e.getBoundingClientRect().left)`);
+      for (const ch of 'sun') {
+        await tapEl(b, `${S} .fs-tile:not(.in)`, await b.ev(tile(ch)));
+        if (ch !== 'n') await b.ev(`new Promise((r) => setTimeout(r, 400))`);
+      }
+      const all = await b.ev(`document.querySelectorAll('${S} .fs-tile.in').length`);
+      await b.ev(`location.hash = ''`);
+      await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
+      await b.ev(`location.hash = 'first-sound'`);
+      const on = await b.until(`${Q}.w === 'cat' && ${DOTS} === 1`, 4000);
+      b.check('left right after the last letter of a word, the next word is there when she comes back', all === 3 && on >= 0, `${all} letters in, then ${await b.ev(`${Q}.w`)} with ${await b.ev(DOTS)} dots`);
+      // the drum, last: Chrome sends no touches to the page opened after several fingers at once
+      await openFresh(b, round(4, [['syl', 'dog'], ['rhyme', 'cat', 'hat', ['hat', 'sun', 'bee']], ['syl', 'bunny'], ['rhyme', 'moon', 'spoon', ['spoon', 'sun', 'bee']], ['syl', 'fish'], ['rhyme', 'cake', 'snake', ['snake', 'sun', 'bee']]]));
+      await silent(b);
+      await b.until(`${IDLE} && ${Q}.w === 'dog'`, 12000);
+      await b.ev(`new Promise((r) => setTimeout(r, 600))`);
+      await b.until(IDLE, 12000);
+      const d = await b.at(`${S} .fs-drum`), hand = [[d.x - 60, d.y, 1], [d.x, d.y - 20, 2], [d.x + 60, d.y, 3]];
+      for (const n of [1, 2, 3]) await b.fingers('touchStart', hand.slice(0, n));
+      await b.fingers('touchEnd');
+      const slap = await b.ev(BEATS);
+      await b.until(`${DOTS} === 1 || ${Q}.w !== 'dog'`, 6000);
+      b.check('a slap with three fingers is one beat, the right answer for "dog"', slap === 1 && await b.ev(`${DOTS} >= 1 || ${Q}.w !== 'dog'`), `${slap} beats`);
+    },
+  },
 };
