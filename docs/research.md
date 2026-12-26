@@ -172,16 +172,16 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 **Pixel Pictures.** Color by number on a grid of squares, painted with a tap or a slide of the finger. The picture is a secret until it's done.
 - Why it fits: her favorite game, with rows and columns to follow. Sliding along a row practises a steady finger, and a slide only fills the squares of the chosen paint, so nothing can go wrong.
 - Levels:
-  - 4: 8 by 8, each square already tinted with its paint.
-  - 5: 10 by 10, with numbers only, and the chosen paint's squares lit.
-  - 6+: 13 by 13, the same way.
+  - 4: 6 by 6 to 8 by 8, each square already tinted with its paint.
+  - 5: 9 by 9 to 11 by 11, with numbers only, and the chosen paint's squares lit.
+  - 6+: 12 by 12 to 16 by 16, the same way.
 
 **Tile Wall.** She paints one tile, and a whole wall of Portuguese azulejos changes with it, turned and repeated.
 - Why it fits: she sees what repeating and turning do to a shape, and any choice of paints makes a pattern. Turning shapes in the mind leaps between 3 and 5 [44].
 - Levels:
-  - 4: paint the tile in any colors.
-  - 5: four tiles in the finished wall are turned wrong, and a tap turns them.
-  - 6+: paint the tile so that the wall matches a finished one.
+  - 4: paint a tile of 3 to 5 areas in any colors.
+  - 5: a tile of 6 to 11 areas; then two to six tiles in the finished wall are turned wrong, and a tap turns them.
+  - 6+: paint the tile, of 3 to 11 areas, so that the wall matches a finished one.
 
 ### Make and pretend
 

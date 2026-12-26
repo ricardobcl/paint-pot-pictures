@@ -8,7 +8,7 @@ const S = '#game-pixel-pictures', ST = `${S} .play-stage`, KEY = 'paintpots:v2:g
 const LOOK = fileURLToPath(new URL('../out/pixel-look/', import.meta.url));
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const data = (b) => b.ev(`({ ...document.querySelector('${ST}').dataset })`);
-const onShelf = (b) => b.until(`!document.querySelector('${S}').hidden && document.querySelector('${ST}').dataset.view === 'shelf' && document.querySelectorAll('${S} .px-tile').length === 4`, 10000);
+const onShelf = (b) => b.until(`!document.querySelector('${S}').hidden && document.querySelector('${ST}').dataset.view === 'shelf' && document.querySelectorAll('${S} .px-tile').length === 16`, 10000);
 const onPicture = (b, id = '') => b.until(`!document.querySelector('${S}').hidden && document.querySelector('${ST}').dataset.view === 'picture' && (!'${id}' || document.querySelector('${ST}').dataset.pic === '${id}')`, 10000);
 const celebrated = (b, ms = 10000) => b.until(`document.querySelector('${ST}').dataset.won === '1' && !document.querySelector('${S} .done').hidden`, ms);
 const earned = (b) => b.ev(`(() => { try { return (JSON.parse(localStorage.getItem('paintpots:v2:sticker-book')) || []).filter((x) => x.from === 'pixel-pictures').length; } catch (e) { return -1; } })()`);
@@ -40,20 +40,30 @@ const fits = (b) => b.ev(`(() => { const s = document.querySelector('${ST}').get
   const inside = [q, ...p].every((r) => r.left >= s.left - 1 && r.top >= s.top - 1 && r.right <= s.right + 1 && r.bottom <= s.bottom + 1);
   const apart = p.every((r) => r.left >= q.right || r.top >= q.bottom);
   return { inside, apart, cell: +document.querySelector('${ST}').dataset.cell, pot: Math.round(Math.min(...p.map((r) => r.width))) }; })()`);
+// Every picture, level by level, as the shelf lists them; it ends on the last level's shelf.
+const LV = [4, 5, 6];
+async function allPictures(b) {
+  const out = {};
+  for (const lv of LV) {
+    if ((await data(b)).level !== String(lv)) { await tapOn(b, `${S} .size[data-n="${lv}"]`); await b.until(`document.querySelector('${ST}').dataset.level === '${lv}'`, 3000); }
+    out[lv] = await b.ev(`[...document.querySelectorAll('${S} .px-tile')].map((e) => e.dataset.pic)`);
+  }
+  return out;
+}
 const seed = async (b, values) => { await b.open(''); await b.ev(`Object.entries(${JSON.stringify(values)}).forEach(([k, v]) => localStorage.setItem('${KEY}' + k, v))`); };
 
 export default {
   'pixel-pictures': {
-    about: 'Pixel Pictures opens on four secrets; on the easiest a picture is won square by square, a wrong square is only a soft no, a drag paints just its own squares and keeps its paint, a finished pot is ticked, the chosen pot shows a square, and the secret comes out',
+    about: 'Pixel Pictures opens on sixteen secrets; on the easiest a picture is won square by square, a wrong square is only a soft no, a drag paints just its own squares and keeps its paint, a finished pot is ticked, the chosen pot shows a square, and the secret comes out',
     quick: true,
     async run(b) {
       await b.ipad({ width: 744, height: 1133 });
       await seed(b, { taught: 'true' });
       await b.open('?px#pixel-pictures');
       await onShelf(b);
-      b.check('it opens on the easiest level, with four secrets', (await data(b)).level === '4' && await b.ev(`[...document.querySelectorAll('${S} .px-tile')].every((e) => e.dataset.fin === '0' && !e.querySelector('.px-star'))`));
-      b.check('and nothing on them says what they are', await b.ev(`(() => { const a = [...document.querySelectorAll('${S} .px-tile')].map((e) => (e.querySelector('svg').innerHTML.match(/<rect/g) || []).length + e.getAttribute('aria-label').replace(/\\d/, '')); return new Set(a).size === 1; })()`));
-      await tapOn(b, `${S} .px-tile`, 1);
+      b.check('it opens on the easiest level, with sixteen secrets', (await data(b)).level === '4' && await b.ev(`[...document.querySelectorAll('${S} .px-tile')].every((e) => e.dataset.fin === '0' && !e.querySelector('.px-star'))`));
+      b.check('and nothing on them says what they are', await b.ev(`(() => { const a = [...document.querySelectorAll('${S} .px-tile')].map((e) => (e.querySelector('svg').innerHTML.match(/<rect/g) || []).length + e.getAttribute('aria-label').replace(/\\d+/, '')); return new Set(a).size === 1; })()`));
+      await tapOn(b, `${S} .px-tile[data-pic="duck"]`);
       b.check('a tapped tile opens its picture', await onPicture(b, 'duck') >= 0);
       await still(b);
       let g = await grid(b), f = await fits(b);
@@ -94,7 +104,7 @@ export default {
       b.check('Next picture opens one she has not finished', await b.until(`document.querySelector('${ST}').dataset.pic === 'mushroom' && !document.querySelector('${ST}').dataset.won`, 5000) >= 0);
       await tapOn(b, `${S} .bar a.has-lbl`);
       await onShelf(b);
-      b.check('back on the shelf, the duck shows and the others are still secrets', await b.ev(`[...document.querySelectorAll('${S} .px-tile')].map((e) => e.dataset.pic + e.dataset.fin + (e.querySelector('.px-star') ? '*' : '')).join()`) === 'heart0,duck1*,mushroom0,fish0');
+      b.check('back on the shelf, the duck shows and the others are still secrets', await b.ev(`[...document.querySelectorAll('${S} .px-tile')].map((e) => e.dataset.pic + e.dataset.fin + (e.querySelector('.px-star') ? '*' : '')).join()`) === 'egg0,apple0,smiley0,ghost0,sun0,flower0,house0,sailboat0,heart0,duck1*,mushroom0,fish0,ice-cream0,frog0,present0,penguin0');
       await tapOn(b, `${S} .bar a.has-lbl`);
       b.check('and the way back from the shelf leads to the games', await b.until(`!document.getElementById('hub-screen').hidden`, 3000) >= 0);
     },
@@ -104,11 +114,15 @@ export default {
     quick: true,
     async run(b) {
       await b.ipad({ width: 744, height: 1133 });
-      await seed(b, { taught: 'true', done: JSON.stringify(['heart', 'duck', 'mushroom', 'ladybug', 'strawberry', 'rocket', 'butterfly', 'castle', 'princess']) });
+      await seed(b, { taught: 'true' });
       await b.open('?px#pixel-pictures');
       await onShelf(b);
+      const every = Object.values(await allPictures(b)).flat();
+      await seed(b, { level: '4', done: JSON.stringify(every.filter((id) => !['cat', 'unicorn', 'fish'].includes(id))) });
+      await b.open('?px2#pixel-pictures');
+      await onShelf(b);
       await tapOn(b, `${S} .size[data-n="5"]`);
-      b.check('two dots: four other pictures', await b.until(`document.querySelector('${ST}').dataset.level === '5' && !!document.querySelector('${S} .px-tile[data-pic="cat"]')`, 3000) >= 0);
+      b.check('two dots: other pictures', await b.until(`document.querySelector('${ST}').dataset.level === '5' && !!document.querySelector('${S} .px-tile[data-pic="cat"]')`, 3000) >= 0);
       await tapOn(b, `${S} .px-tile[data-pic="cat"]`);
       await onPicture(b, 'cat');
       await still(b);
@@ -139,7 +153,7 @@ export default {
       await still(b);
       await sweepAll(b);
       await celebrated(b);
-      b.check('all twelve done: the button says where it leads', (await b.ev(`document.querySelector('${S} .done .btn.primary').textContent.trim()`)) === 'All pictures');
+      b.check('all 48 done: the button says where it leads', (await b.ev(`document.querySelector('${S} .done .btn.primary').textContent.trim()`)) === 'All pictures');
       await still(b);
       await tapOn(b, `${S} .done .btn.primary`);
       b.check('to the shelf, with every picture out', await onShelf(b) >= 0 && await b.ev(`[...document.querySelectorAll('${S} .px-tile')].every((e) => e.dataset.fin === '1')`));
@@ -227,7 +241,7 @@ export default {
       await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
       await b.ev(`Object.entries({ level: '"x"', done: '{"a":1}', 'p:heart': '"01"', 'p:duck': '[1,2', 'p:mushroom': '"${'2'.repeat(64)}"', 'p:fish': '{"length":64}', taught: '7' }).forEach(([k, v]) => localStorage.setItem('${KEY}' + k, v))`);
       await b.open('?junk#pixel-pictures');
-      b.check('with junk saved, it opens on the easiest level with four secrets', await onShelf(b) >= 0 && (await data(b)).level === '4' && await b.ev(`document.querySelectorAll('${S} .px-tile[data-fin="0"]').length === 4 && !document.querySelector('${S} .px-meter')`));
+      b.check('with junk saved, it opens on the easiest level with its secrets', await onShelf(b) >= 0 && (await data(b)).level === '4' && await b.ev(`document.querySelectorAll('${S} .px-tile[data-fin="0"]').length === 16 && !document.querySelector('${S} .px-meter')`));
       for (const id of ['heart', 'duck', 'mushroom', 'fish']) {
         await b.ev(`location.hash = 'pixel-pictures/${id}'`);
         await onPicture(b, id);
@@ -305,17 +319,65 @@ export default {
       b.check('and after a cancelled drag', await count(b) > n3 && (await data(b)).left.split(',')[0] === '0', JSON.stringify(await data(b)));
     },
   },
+  'pixel-pictures-all': {
+    about: "Pixel Pictures' 48 pictures: sixteen a level, from the shortest to the longest, each with a square for every paint; on an iPad mini, both ways up, every square is 38 px or more and all the pots are in sight; and the shortest and the longest are won",
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await seed(b, { taught: 'true' });
+      await b.open('?px#pixel-pictures');
+      await onShelf(b);
+      const every = await allPictures(b), ids = Object.values(every).flat(), size = {}, bad = [];
+      b.check('48 different pictures, sixteen a level', new Set(ids).size === 48 && LV.every((lv) => every[lv].length === 16), JSON.stringify(every));
+      for (const turn of ['upright', 'sideways']) {
+        if (turn === 'sideways') { await b.rotate(); await still(b); }
+        for (const id of ids) {
+          await b.ev(`location.hash = 'pixel-pictures/${id}'`);
+          await onPicture(b, id);
+          const g = await grid(b), f = await fits(b), pots = await b.ev(`document.querySelectorAll('${S} .pot').length`);
+          size[id] = g.n;
+          if (g.t.length !== g.n * g.n || g.t.some((t) => !(t >= 0 && t < pots)) || new Set(g.t).size !== pots) bad.push(`${id}: ${g.t.length} squares, ${new Set(g.t).size} of ${pots} paints used`);
+          if (!f.inside || !f.apart || f.cell < 38 || f.pot < 56) bad.push(`${id} ${turn}: ${JSON.stringify(f)}`);
+        }
+      }
+      b.check('each fits, with squares of 38 px or more, pots of 56 px or more, and a square for every paint', !bad.length, bad.join('; '));
+      const run = LV.map((lv) => every[lv].map((id) => size[id]));
+      b.check('from the shortest to the longest: 6 to 8 across, then 9 to 11, then 12 to 16', run.every((r) => r.every((n, i) => !i || n >= r[i - 1])) && run.map((r) => `${r[0]}-${r[15]}`).join() === '6-8,9-11,12-16', JSON.stringify(run));
+      for (const id of ['egg', 'dragon']) {
+        await b.ev(`location.hash = 'pixel-pictures/${id}'`);
+        await onPicture(b, id);
+        await still(b);
+        const s0 = await earned(b);
+        await sweepAll(b);
+        b.check(`the ${id}, ${size[id]} x ${size[id]}, is won by dragging`, await celebrated(b) >= 0 && await earned(b) === s0 + 1);
+      }
+      // the shelves of sixteen
+      const small = [];
+      for (const [w, h] of [[744, 1133], [1133, 744], [820, 1180], [1180, 820], [1366, 1024]]) {
+        await b.device({ width: w, height: h });
+        await b.ev(`location.hash = 'pixel-pictures'`);
+        await onShelf(b);
+        const f = await b.settle(`(() => { const s = document.querySelector('${ST}').getBoundingClientRect(), r = [...document.querySelectorAll('${S} .px-tile')].map((e) => e.getBoundingClientRect()); return [r.every((q) => q.left >= s.left && q.right <= s.right && q.top >= s.top && q.bottom <= s.bottom), Math.round(Math.min(...r.map((q) => q.width)))]; })()`);
+        if (!f[0] || f[1] < 130) small.push(`${w}x${h}: ${f}`);
+      }
+      b.check('all sixteen of a level are in sight at once, 130 px or more, on every iPad', !small.length, small.join('; '));
+    },
+  },
   // Not in the default run: pictures of the game for looking at (tools/out/pixel-look/).
   'pixel-pictures-look': {
-    about: 'Pixel Pictures shot for looking at: the shelf with secrets and with its twelve pictures out, and each picture half painted and finished',
+    about: 'Pixel Pictures shot for looking at: each shelf with secrets and with its pictures out, upright and sideways, and a few pictures half painted and finished',
     async run(b) {
       fs.mkdirSync(LOOK, { recursive: true });
       const shot = async (name) => { await pause(300); await b.shot(`${LOOK}${name}.png`); };
+      const theme = (dark) => b.ev(`document.documentElement.dataset.theme = '${dark ? 'dark' : 'light'}'`);
       await b.ipad({ width: 744, height: 1133 });
       await seed(b, { taught: 'true' });
-      for (const [i, id] of ['duck', 'heart', 'mushroom', 'fish', 'cat', 'ladybug', 'strawberry', 'rocket', 'castle', 'butterfly', 'princess', 'unicorn'].entries()) {
-        if (i % 4 === 2) await b.rotate();
-        await b.ev(`document.documentElement.dataset.theme = '${i % 2 ? 'dark' : 'light'}'`);
+      await b.open('?px#pixel-pictures');
+      await onShelf(b);
+      const every = await allPictures(b);
+      for (const [i, id] of ['ghost', 'sun', 'crab', 'train', 'dragon', 'balloon-ride'].entries()) {
+        if (i % 2) await b.rotate();
+        await theme(i % 2);
         await b.ev(`location.hash = 'pixel-pictures/${id}'`);
         await onPicture(b, id);
         await still(b);
@@ -325,7 +387,18 @@ export default {
         b.check(`${id} finished`, await celebrated(b) >= 0);
         await pause(3200);
         await shot(`${id}-done`);
-        if (i % 4 === 3) { await b.rotate(); await b.ev(`location.hash = 'pixel-pictures'`); await onShelf(b); await shot(`shelf-${(i + 1) / 4}`); }
+      }
+      for (const what of ['some', 'all']) {
+        if (what === 'all') await b.ev(`localStorage.setItem('${KEY}done', ${JSON.stringify(JSON.stringify(Object.values(every).flat()))})`);
+        for (const lv of LV) {
+          await b.ev(`localStorage.setItem('${KEY}level', '${lv}')`);
+          await b.open(`?${what}${lv}#pixel-pictures`);
+          await onShelf(b);
+          await theme(lv === 5);
+          await shot(`shelf-${what}-${lv}`);
+          await b.rotate();
+          await onShelf(b);
+        }
       }
     },
   },

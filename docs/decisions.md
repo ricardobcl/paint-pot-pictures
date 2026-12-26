@@ -46,3 +46,7 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - The tests did speak aloud: `--mute-audio` doesn't stop `speechSynthesis`. Every browser the tools open now gets a silent voice (`tools/silent.mjs`).
   - The page ships no voices: it hands each phrase to the device. It took the first voice listed for the language, and now takes the most natural one.
   - Recorded phrases from a natural voice are possible. What was found is in docs/next.md, "Ideas waiting"; the owner picks the voice.
+- **2026-12-26: more Pixel Pictures and Tile Wall.** The owner called them "pretty cool" and asked for "a lot more examples with varying difficulty/length".
+  - Pixel Pictures went from 12 pictures to 48, sixteen a level, in 36 to 256 squares. The shelf goes from the shortest to the longest.
+  - Tile Wall went from 10 tiles to 28, of 3 to 11 areas, each with a wall to copy as well. At level 2, two to six tiles come out turned wrong, more for a longer tile.
+  - With that many, Tile Wall got a page of patterns, like Pixel Pictures' shelf: she picks any, each stays as she left it, and finished ones have a star.

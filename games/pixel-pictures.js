@@ -1,22 +1,38 @@
 // games/pixel-pictures.js: Pixel Pictures, color by number on a grid of squares. She picks a paint pot, then taps a
 // square or drags a finger across them: only the squares that take that paint fill, and the others don't mind. The
-// picture is a secret until it's done: on the shelf it's a blank grid with a "?". One dot is 8 x 8, each square tinted
-// with its paint; two is 10 x 10 and three 13 x 13, with numbers only, and the chosen paint's squares lit. Each square
-// she paints is kept as she goes. All of it is plain elements and SVG, so there's nothing to draw again when the iPad
+// picture is a secret until it's done: on the shelf it's a blank grid with a "?", and how fine the grid is says how long
+// it takes. One dot is 6 x 6 to 8 x 8, each square tinted with its paint; two is 9 x 9 to 11 x 11 and three 12 x 12 to
+// 16 x 16, with numbers only, and the chosen paint's squares lit. Each square she paints is kept as she goes. All of it is plain elements and SVG, so there's nothing to draw again when the iPad
 // drops its canvases.
 const store = gameStore('pixel-pictures');
 let G = null;   // the game while it's built: its elements, the picture open, the fingers down
 
 const LEVELS = [
-  { n: 4, size: 8, tint: true, label: { en: 'Big squares, already tinted', pt: 'Quadrados grandes, já com um pouco de cor' } },
-  { n: 5, size: 10, label: { en: 'More squares, with numbers', pt: 'Mais quadrados, com números' } },
-  { n: 6, size: 13, label: { en: 'Lots of little squares', pt: 'Muitos quadrados pequeninos' } },
+  { n: 4, tint: true, label: { en: 'Big squares, already tinted', pt: 'Quadrados grandes, já com um pouco de cor' } },
+  { n: 5, label: { en: 'More squares, with numbers', pt: 'Mais quadrados, com números' } },
+  { n: 6, label: { en: 'Lots of little squares', pt: 'Muitos quadrados pequeninos' } },
 ];
 const lvOf = (n) => LEVELS.find((l) => l.n === n) || LEVELS[0];
 
 /* ---------- the pictures: rows of squares, a letter for each paint. The paints are numbered in the order they're listed;
-   '.' is the background's. Her progress is kept square by square, so a picture's rows never change once it's out. ---------- */
+   '.' is the background's. Each level's go from the shortest to the longest, as they do on the shelf. Her progress is kept square by square, so a picture's rows never change once it's out. ---------- */
 const PICTURES = [
+  { id: 'egg', lv: 4, name: { en: 'a fried egg', pt: 'um ovo estrelado' }, paints: { Y: '#FFC21F', W: '#FFFFFF', '.': '#EF6A5A' },
+    rows: ['.WWW..', 'WWWWW.', 'WWYYWW', 'WWYYWW', '.WWWWW', '..WWW.'] },
+  { id: 'apple', lv: 4, name: { en: 'an apple', pt: 'uma maçã' }, paints: { R: '#E8383D', W: '#FFFFFF', G: '#3FAE4A', '.': '#FFE08A' },
+    rows: ['...GG.', '.RRGR.', 'RWRRRR', 'RWRRRR', 'RRRRRR', '.RR.R.'] },
+  { id: 'smiley', lv: 4, name: { en: 'a happy face', pt: 'uma cara feliz' }, paints: { Y: '#FFD21F', K: '#2A3350', R: '#EF3E5C', '.': '#8BD36A' },
+    rows: ['.YYYY.', 'YKYYKY', 'YYYYYY', 'YRYYRY', 'YYRRYY', '.YYYY.'] },
+  { id: 'ghost', lv: 4, name: { en: 'a little ghost', pt: 'um fantasminha' }, paints: { W: '#FFFFFF', K: '#2A3350', P: '#FF9CC2', '.': '#8E7BE8' },
+    rows: ['.WWWW.', 'WWWWWW', 'WKWWKW', 'WPWWPW', 'WWWWWW', 'W.WW.W'] },
+  { id: 'sun', lv: 4, name: { en: 'the sun', pt: 'o sol' }, paints: { Y: '#FFD21F', O: '#FF7A1F', K: '#2A3350', '.': '#7CC8F5' },
+    rows: ['O..O..O', '.YYYYY.', '.YKYKY.', 'OYYYYYO', '.KYYYK.', '.YKKKY.', 'O..O..O'] },
+  { id: 'flower', lv: 4, name: { en: 'a flower', pt: 'uma flor' }, paints: { P: '#FF7FB6', Y: '#FFD21F', G: '#3FAE4A', '.': '#BFE6FB' },
+    rows: ['.PP.PP.', 'PPPPPPP', '.PPYPP.', 'PPPPPPP', '.PPGPP.', 'GG.G.GG', '.GGGGG.'] },
+  { id: 'house', lv: 4, name: { en: 'a house', pt: 'uma casa' }, paints: { R: '#E8383D', Y: '#FFE08A', B: '#4BA6E6', G: '#5DBB46', '.': '#CDEBFA' },
+    rows: ['...R...', '..RRR..', '.RRRRR.', 'RRRRRRR', '.YBYBY.', '.YYYBY.', 'GGGGGGG'] },
+  { id: 'sailboat', lv: 4, name: { en: 'a sailboat', pt: 'um barco à vela' }, paints: { R: '#EF3E5C', W: '#FFFFFF', N: '#A35F2C', S: '#2F7FD0', '.': '#A9DDF7' },
+    rows: ['...N...', '..WNR..', '.WWNRR.', 'WWWNRRR', '...N...', '.NNNNN.', 'SSSSSSS'] },
   { id: 'heart', lv: 4, name: { en: 'a heart', pt: 'um coração' }, paints: { R: '#EF3E5C', W: '#FFFFFF', '.': '#FFD968' },
     rows: ['........', '.RR..RR.', 'RWWRRRRR', 'RWRRRRRR', 'RRRRRRRR', '.RRRRRR.', '..RRRR..', '...RR...'] },
   { id: 'duck', lv: 4, name: { en: 'a duck', pt: 'um pato' }, paints: { Y: '#FFD21F', O: '#FF8A1F', K: '#2A3350', '.': '#7CC8F5' },
@@ -25,6 +41,22 @@ const PICTURES = [
     rows: ['..RRRR..', '.RWWRRR.', 'RRWWRRWR', 'RRRRRRRR', 'RWRRWWRR', '...CC...', '...CC...', '..CCCC..'] },
   { id: 'fish', lv: 4, name: { en: 'a fish', pt: 'um peixe' }, paints: { O: '#FF8A1F', W: '#FFFFFF', K: '#2A3350', '.': '#5BB8EE' },
     rows: ['........', '..OWO..O', '.OOWOO.O', 'OKOWOOOO', 'OOOWOOOO', '.OOWOO.O', '..OWO..O', '........'] },
+  { id: 'ice-cream', lv: 4, name: { en: 'an ice cream', pt: 'um gelado' }, paints: { P: '#FF8FB8', R: '#E8383D', C: '#F2B66D', D: '#C98B4E', '.': '#BFEBCF' },
+    rows: ['...RR...', '..PPPP..', '.PPPPPP.', 'PPPPPPPP', '.CDCDCD.', '..DCDC..', '..CDCD..', '...DC...'] },
+  { id: 'frog', lv: 4, name: { en: 'a frog', pt: 'uma rã' }, paints: { G: '#57C15A', W: '#FFFFFF', K: '#2A3350', R: '#EF3E5C', '.': '#8FD9F0' },
+    rows: ['.WW..WW.', 'GWKGGKWG', 'GGGGGGGG', 'GGGGGGGG', 'GRGGGGRG', 'GGRRRRGG', '.GGGGGG.', 'GG.GG.GG'] },
+  { id: 'present', lv: 4, name: { en: 'a present', pt: 'um presente' }, paints: { V: '#8E5CE6', Y: '#FFD21F', D: '#FF6FA5', '.': '#BFEBCF' },
+    rows: ['.YY..YY.', '.Y.YY.Y.', 'DDDYYDDD', 'DDDYYDDD', '.VVYYVV.', '.VVYYVV.', '.VVYYVV.', '.VVYYVV.'] },
+  { id: 'penguin', lv: 4, name: { en: 'a penguin', pt: 'um pinguim' }, paints: { K: '#2A3350', W: '#FFFFFF', O: '#FF8A1F', '.': '#8FD9F0' },
+    rows: ['..KKKK..', '.KKKKKK.', '.KWKKWK.', '.KKOOKK.', 'KKWWWWKK', 'K.WWWW.K', '..WWWW..', '.OO..OO.'] },
+  { id: 'owl', lv: 5, name: { en: 'an owl', pt: 'um mocho' }, paints: { B: '#A35F2C', W: '#FFFFFF', K: '#2A3350', O: '#FF8A1F', C: '#F2C48D', '.': '#5B6BC0' },
+    rows: ['B.......B', 'BB.BBB.BB', 'BWWWBWWWB', 'BWKWBWKWB', 'BWWWOWWWB', 'BBBBOBBBB', 'BBCCCCCBB', '.BBCCCBB.', '..OO.OO..'] },
+  { id: 'bee', lv: 5, name: { en: 'a bee', pt: 'uma abelha' }, paints: { Y: '#FFD21F', K: '#2A3350', W: '#FFFFFF', '.': '#FF9CC2' },
+    rows: ['..K...K..', '...YYY...', '...KYK...', 'WWWYYYWWW', 'WWWKKKWWW', '.WWYYYWW.', '...KKK...', '...YYY...', '....K....'] },
+  { id: 'crab', lv: 5, name: { en: 'a crab', pt: 'um caranguejo' }, paints: { R: '#EF4B3E', W: '#FFFFFF', K: '#2A3350', '.': '#FFE3A8' },
+    rows: ['RR.....RR', 'R..W.W..R', 'RR.K.K.RR', '.RRRRRRR.', 'RRRRRRRRR', 'RRKRRRKRR', 'RRRKKKRRR', '.RRRRRRR.', 'R.R...R.R'] },
+  { id: 'watermelon', lv: 5, name: { en: 'a slice of watermelon', pt: 'uma fatia de melancia' }, paints: { R: '#EF3E5C', K: '#2A3350', L: '#D8F2B0', G: '#2FAE58', '.': '#BFE6FB' },
+    rows: ['....R....', '...RRR...', '...RKR...', '..RRRRR..', '..RKRRR..', '.RRRRKRR.', '.RRKRRRR.', 'LLLLLLLLL', 'GGGGGGGGG'] },
   { id: 'cat', lv: 5, name: { en: 'a cat', pt: 'um gato' }, paints: { O: '#FF9A3D', D: '#C8621B', P: '#FF8FB8', K: '#2A3350', W: '#FFFFFF', '.': '#B79CF2' },
     rows: ['O........O', 'OO......OO', 'OPO....OPO', 'OPPODDOPPO', 'OOOODDOOOO', 'OWKOOOOWKO', 'OKKOOOOKKO', 'DOOWPPWOOD', 'DOWWWWWWOD', '.OOWWWWOO.'] },
   { id: 'ladybug', lv: 5, name: { en: 'a ladybug', pt: 'uma joaninha' }, paints: { R: '#E8383D', K: '#2A3350', W: '#FFFFFF', '.': '#8BD36A' },
@@ -33,6 +65,35 @@ const PICTURES = [
     rows: ['....GG....', '.GG.GG.GG.', '..GGGGGG..', '.RRGGGGRR.', 'RRYRGGRYRR', 'RRRRRRRRRR', 'RYRRYRRYRR', '.RRRRRRRR.', '..RYRRYR..', '....RR....'] },
   { id: 'rocket', lv: 5, name: { en: 'a rocket', pt: 'um foguetão' }, paints: { W: '#FFFFFF', R: '#E8383D', B: '#5BC4F1', O: '#FF8A1F', Y: '#FFD21F', '.': '#3B4A8C' },
     rows: ['....RR....', '...RRRR...', '.Y.WWWW...', '...WBBW.Y.', '...WBBW...', '...WWWW...', '..RWWWWR..', '.RRWWWWRR.', '.R.OYYO.R.', '....OO....'] },
+  { id: 'car', lv: 5, name: { en: 'a car', pt: 'um carro' }, paints: { R: '#E8383D', B: '#8CCBF2', K: '#2A3350', W: '#FFFFFF', Y: '#FFD21F', G: '#8A97AD', '.': '#8BD36A' },
+    rows: ['..........', '...RRRR...', '..RBRBBR..', '..RBRBBBR.', 'RRRRRRRRRR', 'RRRRRRRRRY', 'RKKKRRKKKR', '.KWK..KWK.', '.KKK..KKK.', 'GGGGGGGGGG'] },
+  { id: 'teddy', lv: 5, name: { en: 'a teddy bear', pt: 'um ursinho' }, paints: { B: '#B9763C', C: '#F8DDB0', P: '#FF9CC2', K: '#2A3350', '.': '#8FD9C8' },
+    rows: ['.BB....BB.', 'BPPBBBBPPB', 'BPPBBBBPPB', '.BBBBBBBB.', 'BBKBBBBKBB', 'BBKBBBBKBB', 'BBBCCCCBBB', 'BBCCKKCCBB', '.BCCCCCCB.', '..BBBBBB..'] },
+  { id: 'snowman', lv: 5, name: { en: 'a snowman', pt: 'um boneco de neve' }, paints: { W: '#FFFFFF', K: '#2A3350', O: '#FF8A1F', R: '#E8383D', '.': '#5BA6E0' },
+    rows: ['...KKKK...', '...KKKK...', '..KKKKKK..', '...WWWW...', '..WKWWKW..', '..WWOOWW..', '..RRRRRR..', '.WWWWRRWW.', '.WWWWWRWW.', 'WWWWWWWWWW'] },
+  { id: 'robot', lv: 5, name: { en: 'a robot', pt: 'um robô' }, paints: { G: '#9FB0C8', T: '#35BFB4', Y: '#FFD21F', K: '#2A3350', R: '#EF3E5C', '.': '#FFE3C2' },
+    rows: ['....RR....', '....GG....', '.GGGGGGGG.', '.GYYGGYYG.', '.GYKGGKYG.', '.GGGGGGGG.', '.GGRRRRGG.', 'G.TTTTTT.G', 'GTTTYYTTTG', '..TT..TT..'] },
+  { id: 'bunny', lv: 5, name: { en: 'a bunny', pt: 'um coelhinho' }, paints: { W: '#FFFFFF', P: '#FF9CC2', K: '#2A3350', '.': '#8BD36A' },
+    rows: ['..WW...WW..', '..WPW.WPW..', '..WPW.WPW..', '..WPW.WPW..', '..WWWWWWW..', '.WWWWWWWWW.', '.WWKWWWKWW.', '.WWKWWWKWW.', '.WPWWPWWPW.', '.WWWPPPWWW.',
+      '..WWWWWWW..'] },
+  { id: 'turtle', lv: 5, name: { en: 'a turtle', pt: 'uma tartaruga' }, paints: { G: '#2F9E58', Y: '#C9DE4A', L: '#8FD36A', K: '#2A3350', S: '#FFE08A', '.': '#A9DDF7' },
+    rows: ['...........', '..GGGG.....', '.GYGGYG....', 'GGYGGYGGLLL', 'GYGYYGYGLKL', 'GYGYYGYGLLL', 'GGYGGYGGLL.', 'LLLLLLLLL..', '.LL...LL...', '.LL...LL...',
+      'SSSSSSSSSSS'] },
+  { id: 'whale', lv: 5, name: { en: 'a whale', pt: 'uma baleia' }, paints: { B: '#3F7FD0', W: '#FFFFFF', K: '#1E2944', T: '#4CC3EC', '.': '#C9EBFB' },
+    rows: ['.T.T.T.....', '..TTT......', '...T.......', '...T....B.B', '..BBBB..BBB', '.BBBBBB..B.', 'BBBBBBBBBB.', 'BBKBBBBBBB.', 'BBBBBBBBB..', 'WWWWWWBB...',
+      'TTTTTTTTTTT'] },
+  { id: 'dinosaur', lv: 5, name: { en: 'a dinosaur', pt: 'um dinossauro' }, paints: { G: '#57C15A', O: '#FF8A1F', C: '#D8F2B0', K: '#2A3350', N: '#B9763C', '.': '#A9DDF7' },
+    rows: ['.GGGG......', 'GKGGGO.....', 'GGGGG......', '...GGO.....', '...GG.O.O..', '...GGGGGGO.', '..GGGGGGGGO', '..GCCCCGGGG', '..GCCCCGG.G', '..GG..GG...',
+      'NNNNNNNNNNN'] },
+  { id: 'panda', lv: 6, name: { en: 'a panda', pt: 'um panda' }, paints: { K: '#2A3350', W: '#FFFFFF', P: '#FF9CC2', G: '#2F9E58', '.': '#A8DE8B' },
+    rows: ['.KK......KK.', 'KKKKWWWWKKKK', 'KKWWWWWWWWKK', '.WWWWWWWWWW.', '.WKKKWWKKKW.', 'WKKWKWWKWKKW', 'WKKKKWWKKKKW', 'WWKKWKKWKKWW', 'WPPWWWWWWPPW',
+      '.WWWKWWKWWW.', 'G.WWWKKWWW.G', 'G.GWWWWWWG.G'] },
+  { id: 'fox', lv: 6, name: { en: 'a fox', pt: 'uma raposa' }, paints: { O: '#FF8A2B', D: '#8A3F1D', W: '#FFFFFF', K: '#2A3350', '.': '#8FD0C0' },
+    rows: ['D..........D', 'DD........DD', 'ODD......DDO', 'ODDOOOOOODDO', 'OOOOOOOOOOOO', 'OOOOOOOOOOOO', 'OOKKOOOOKKOO', 'WOKKOOOOKKOW', 'WWWOOOOOOWWW',
+      '.WWWWOOWWWW.', '..WWWKKWWW..', '....WWWW....'] },
+  { id: 'pineapple', lv: 6, name: { en: 'a pineapple', pt: 'um ananás' }, paints: { Y: '#FFD21F', O: '#E88A1A', G: '#57C15A', D: '#2B7F45', '.': '#FF9FB6' },
+    rows: ['....G..G....', '..G.GGGG.G..', '..GGGDDGGG..', '....GDDG....', '...OOYYOO...', '..YOOYYOOY..', '..OYYOOYYO..', '..OYYOOYYO..', '..YOOYYOOY..',
+      '..YOOYYOOY..', '..OYYOOYYO..', '...YYOOYY...'] },
   { id: 'butterfly', lv: 6, name: { en: 'a butterfly', pt: 'uma borboleta' }, paints: { V: '#8E5CE6', P: '#FF7FB6', Y: '#FFD21F', T: '#35BFB4', K: '#2A3350', '.': '#CBEBC0' },
     rows: ['...K.....K...', '.VV.K...K.VV.', 'VPPV.K.K.VPPV', 'VPPPV.K.VPPPV', 'VPYYPVKVPYYPV', 'VPYYPPKPPYYPV', '.VPPPPKPPPPV.', '..VVVVKVVVV..', '.VTTTTKTTTTV.',
       '.VTYYTKTYYTV.', '.VTYYTKTYYTV.', '..VTTVKVTTV..', '...VV...VV...'] },
@@ -45,6 +106,38 @@ const PICTURES = [
   { id: 'unicorn', lv: 6, name: { en: 'a unicorn', pt: 'um unicórnio' }, paints: { W: '#FFFFFF', Y: '#FFC91F', P: '#FF7FB6', V: '#8E5CE6', T: '#35BFB4', K: '#2A3350', '.': '#A9DDF7' },
     rows: ['.Y...........', '.YY...W......', '..YY.WWPP....', '...YWWWPPVV..', '...WWWWWPPVV.', '..WWWKWWWPPVT', '.WWWWWWWWPPVT', 'WWWWWWWWWWPVT', 'WPWWWWWWWWPVT',
       '.WWW.WWWWPPVT', '.....WWWWPVVT', '....WWWWWPVT.', '....WWWWWPPV.'] },
+  { id: 'lion', lv: 6, name: { en: 'a lion', pt: 'um leão' }, paints: { B: '#B5651D', O: '#F08A24', Y: '#FFCF5C', W: '#FFF3D6', K: '#2A3350', P: '#F76C8A', '.': '#A8DE8B' },
+    rows: ['....BBBBBB....', '..BBOOOOOOBB..', '.BOOOOOOOOOOB.', '.BYYOOOOOOYYB.', 'BOYYYYYYYYYYOB', 'BOYYYYYYYYYYOB', 'BOYKYYYYYYKYOB', 'BOYKYYYYYYKYOB',
+      'BOYYYWKKWYYYOB', 'BOYYWWKKWWYYOB', '.BOYWWWWWWYOB.', '.BOOYWPPWYOOB.', '..BOOYYYYOOB..', '...BBBBBBBB...'] },
+  { id: 'train', lv: 6, name: { en: 'a train', pt: 'um comboio' }, paints: { R: '#E8383D', K: '#2A3350', Y: '#FFD21F', B: '#3F7FD0', S: '#FFE9A8', W: '#FFFFFF', G: '#5DBB46', '.': '#8CCBF2' },
+    rows: ['.WWW..........', 'WWWWWW........', '.WWWWW.BBBBBBB', '...W....RRRRR.', '..KKK...RSSSR.', '...K..Y.RSSSR.', '...K.YYYRSSSR.', '.BRRBRRRRRRRR.',
+      'YBRRBRRRRRRRR.', '.BRRBRRRRRRRR.', '.KKKRKKKRKKKR.', 'KKYK.KYK.KYK..', '.KKK.KKK.KKK..', 'GGGGGGGGGGGGGG'] },
+  { id: 'birthday-cake', lv: 6, name: { en: 'a birthday cake', pt: 'um bolo de anos' }, paints: { Y: '#FFD21F', B: '#4BA6E6', P: '#FF7FB6', R: '#E8383D', C: '#F6CF94', N: '#8A4B2A', W: '#FFFFFF', '.': '#C9B8F5' },
+    rows: ['..Y..Y..Y..Y..', '..B..B..B..B..', '..B..B..B..B..', '.RPPRPPPPRPPR.', 'PPPPPPPPPPPPPP', 'PPPPPPPPPPPPPP', 'CPPCCPPPPCCPPC', 'CCPCCCPPCCCPCC',
+      'CCCCCCCCCCCCCC', 'NNNNNNNNNNNNNN', 'CCCCCCCCCCCCCC', 'CCCCCCCCCCCCCC', 'WWWWWWWWWWWWWW', '..WWWWWWWWWW..'] },
+  { id: 'parrot', lv: 6, name: { en: 'a parrot', pt: 'um papagaio' }, paints: { R: '#E8383D', Y: '#FFD21F', B: '#2F7FD0', W: '#FFFFFF', K: '#2A3350', N: '#A35F2C', G: '#57C15A', '.': '#BFEBCF' },
+    rows: ['....RRRR....G.', '...RRRRRR..GGG', '..RRWWRRRR..G.', '.KKWKWRRRR....', 'KKKWWWRRRR....', 'KK.WWRRRRRR...', 'K..RRRRYYRR...', '...RRRRYYYBB..',
+      '...RRRRYGGBBB.', '....RRRGGBBBB.', '....RRRRBBBBB.', 'NNNNKKNKKNNNNN', '.GG....RRRBB..', 'GGG.....RR.BB.'] },
+  { id: 'balloon-ride', lv: 6, name: { en: 'a hot-air balloon', pt: 'um balão de ar quente' }, paints: { R: '#E8383D', Y: '#FFD21F', T: '#35BFB4', V: '#8E5CE6', N: '#A35F2C', W: '#FFFFFF', '.': '#8CCBF2' },
+    rows: ['.....TRYYRT.....', 'WW.VTTRYYRTTV...', 'WWVVTRRYYRRTVV..', '.VVTTRYYYYRTTVV.', '.VVTTRYYYYRTTVV.', '.VVTTRYYYYRTTVV.', '.VVTTRYYYYRTTVV.',
+      '..VVTRYYYYRTVV..', '...VTRRYYRRTV...', '....VTRYYRTV....', '.....TRYYRT.WWW.', '......N..N.WWWWW', '......N..N..WWW.', '.WWW..NNNN......', 'WWWWW.NNNN......',
+      '................'] },
+  { id: 'rainbow', lv: 6, name: { en: 'a rainbow', pt: 'um arco-íris' }, paints: { R: '#E8383D', O: '#FF8A1F', Y: '#FFD21F', G: '#57C15A', B: '#2F7FD0', V: '#8E5CE6', W: '#FFFFFF', '.': '#A9DDF7' },
+    rows: ['YY..............', 'Y...............', '................', '......RRRR......', '....RROOOORR....', '..RROOYYYYOORR..', '.RROYYYGGYYYORR.',
+      '.ROYYGGBBGGYYOR.', 'ROOYGBBVVBBGYOOR', 'ROYGBBV..VBBGYOR', 'RWWWBV....VBWWWR', 'WWWWWV....VWWWWW', 'WWWWWW....WWWWWW', '.WWWW......WWWW.', '..GG...GG...GG..',
+      'GGGGGGGGGGGGGGGG'] },
+  { id: 'pirate-ship', lv: 6, name: { en: 'a pirate ship', pt: 'um barco de piratas' }, paints: { N: '#A35F2C', K: '#2A3350', W: '#FFFFFF', R: '#E8383D', Y: '#FFD21F', S: '#2F7FD0', T: '#5CC8EE', '.': '#BFE6FB' },
+    rows: ['.......KWKWK....', '.......KKWKK....', '.......KWKWK....', '.......K........', '..WWWWWWWWWWW...', '..RRRRRRRRRRR...', '..WWWWWWWWWWW...',
+      '..RRRRRRRRRRR...', '...WWWWWWWWW....', '.......K........', 'NN.....K.....NNN', 'NNN....K....NNNN', 'NNNNNNNNNNNNNNN.', '.NNYNNYNNYNNYNN.', 'STNNNNNNNNNNNTSS',
+      'SSTTSSTTSSTTSSTT'] },
+  { id: 'mermaid', lv: 6, name: { en: 'a mermaid', pt: 'uma sereia' }, paints: { R: '#D9482B', S: '#FCD3B4', K: '#2A3350', P: '#FF7FB6', V: '#8E5CE6', T: '#1FA89C', L: '#C9F2A8', Y: '#FFD21F', '.': '#8CCBF2' },
+    rows: ['.....RRRRR......', '....RRRRRRR.....', '...RYRRRRRRR....', '...RRSSSSSRR....', '...RSKSSSKSR....', '...RSKSSSKSR....', '...RPSSPSSPR....',
+      '..RRRSSSSSRRR...', '..RRR.SSS.RRR...', '..RRSVVSVVSRR...', '..RRSSSSSSSRR...', '..RR.TLTLT.RR...', '.....TTLTLTT..T.', '......TLTLTTT.TT', '.......TTLTLTTTT',
+      'Y........TTTT..T'] },
+  { id: 'dragon', lv: 6, name: { en: 'a dragon', pt: 'um dragão' }, paints: { G: '#4DB85A', V: '#8E5CE6', O: '#FF8A1F', C: '#FFE08A', K: '#2A3350', R: '#EF3E5C', '.': '#CFE0FA' },
+    rows: ['.....O.O........', '....GGGGG.......', '...GGKGGGO...V..', '.GGGGKGGG...VV..', 'GGGGGGGGGO.VVV..', 'GKGGGGGGG.VVVVV.', 'RRRGGGGGGOVVVVV.',
+      '.GGG.GGGGVVVVVVV', '....CCGGGVVV.V.V', '...GCCGGGGV....V', '..GGCCCGGGGO....', '.....CCGGGGG..G.', '....CCCGGGGGO.GO', '....CCGGGGGGG.GG', '...GGGG.GGGGGGG.',
+      '..GGGGG.GGGGG...'] },
 ];
 // Each picture's colors, and each square's paint as an index into them.
 const WHITE = [255, 255, 255], CLOUD = [96, 122, 170], INK = '#1E2944';
@@ -124,7 +217,7 @@ function renderShelf() {
     b.dataset.fin = fin ? '1' : '0';
     b.innerHTML = (fin ? pictureArt(p) + `<span class="px-star">${STAR}</span>` : secretArt(p, i)) +
       (n ? `<span class="px-meter"><i style="width:${Math.max(6, Math.round((n / p.sq.length) * 100))}%"></i></span>` : '');
-    b.addEventListener('click', () => { sfx.hello(i * 2); go('pixel-pictures/' + p.id); });
+    b.addEventListener('click', () => { sfx.hello((i * 2) % 10); go('pixel-pictures/' + p.id); });
     G.shelf.append(b);
   });
   words();
@@ -528,9 +621,11 @@ function layout() {
   const st = G.el.stage, W = st.clientWidth, H = st.clientHeight;
   if (W < 100 || H < 100) return;
   if (G.view === 'shelf') {
-    const gap = 18, fit = (cols) => Math.floor(Math.min((W - 24 - gap * (cols - 1)) / cols, (H - 28 - gap * (4 / cols - 1)) / (4 / cols), 340));
-    const cols = fit(4) > fit(2) ? 4 : 2;
-    G.shelf.style.setProperty('--px-tile', fit(cols) + 'px');
+    // as few to a row as make them biggest, all of them in sight
+    const gap = 18, n = G.shelf.children.length;
+    let tile = 0, cols = 1;
+    for (let c = 2; c <= n; c++) { const rows = Math.ceil(n / c), t = Math.floor(Math.min((W - 28 - gap * (c - 1)) / c, (H - 32 - gap * (rows - 1)) / rows, 260)); if (t > tile) { tile = t; cols = c; } }
+    G.shelf.style.setProperty('--px-tile', tile + 'px');
     G.shelf.style.setProperty('--px-cols', cols);
     return;
   }
@@ -572,14 +667,14 @@ addGame({
   name: { en: 'Pixel Pictures', pt: 'Quadradinhos' },
   tile: { color: '#D8F0FF', art: TILE },
   css: `
-    ${P} .px-shelf { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--px-cols, 2), var(--px-tile, 260px)); gap: 18px; place-content: center; }
-    ${P} .px-tile { position: relative; appearance: none; border: 0; padding: 10px; width: var(--px-tile, 260px); height: var(--px-tile, 260px); border-radius: 22px;
+    ${P} .px-shelf { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--px-cols, 4), var(--px-tile, 160px)); gap: 18px; place-content: center; }
+    ${P} .px-tile { position: relative; appearance: none; border: 0; padding: 8px; width: var(--px-tile, 160px); height: var(--px-tile, 160px); border-radius: 20px;
       background: var(--paper); box-shadow: var(--shadow); cursor: pointer; touch-action: manipulation; transition: scale .12s ease; }
     ${P} .px-tile:active { scale: .95; }
-    ${P} .px-tile > svg { display: block; width: 100%; height: 100%; border-radius: 13px; }
-    ${P} .px-star { position: absolute; right: -8px; top: -10px; width: 52px; height: 52px; color: var(--sun); filter: drop-shadow(0 2px 0 rgba(30, 41, 68, .35)); }
+    ${P} .px-tile > svg { display: block; width: 100%; height: 100%; border-radius: 12px; }
+    ${P} .px-star { position: absolute; right: -8px; top: -10px; width: 46px; height: 46px; color: var(--sun); filter: drop-shadow(0 2px 0 rgba(30, 41, 68, .35)); }
     ${P} .px-star svg { width: 100%; height: 100%; stroke: #2A3350; stroke-width: 1.4; }
-    ${P} .px-meter { position: absolute; left: 22%; right: 22%; bottom: 8%; height: 14px; padding: 3px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 2px #C6D0E2; }
+    ${P} .px-meter { position: absolute; left: 18%; right: 18%; bottom: 8%; height: 14px; padding: 3px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 2px #C6D0E2; }
     ${P} .px-meter i { display: block; height: 100%; border-radius: 6px; background: var(--sun); }
     ${P} .px-board { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: repeat(var(--px-n), var(--px-s)); grid-auto-rows: var(--px-s); padding: 10px;
       border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); cursor: pointer; -webkit-user-select: none; user-select: none; }

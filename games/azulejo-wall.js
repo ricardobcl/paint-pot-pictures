@@ -1,8 +1,10 @@
 // games/azulejo-wall.js: Tile Wall. She paints one tile, and a whole wall of tiles changes with it, since every tile on
 // the wall is hers, turned a quarter at a time so that four of them make a rosette. At level 1 a tile has 3 to 5 big
-// areas, and it's done when each has a paint. At 2 it has 7 or 8, and then four tiles of the wall come out turned wrong: a
-// tap turns one a quarter, and it settles with a click when it's right. At 3 a small finished wall shows the paints to
-// copy. Nothing she paints is wrong. Her last 12 walls hang in a little gallery, kept as a tile's name and its paints.
+// areas, and it's done when each has a paint. At 2 it has 6 to 11, and then 2 to 6 tiles of the wall come out turned
+// wrong: a tap turns one a quarter, and it settles with a click when it's right. At 3 a small finished wall shows the
+// paints to copy. Nothing she paints is wrong. Each level's patterns go from the shortest to the longest, and a page of
+// them all lets her pick one; each stays as she left it. Her last 12 walls hang in a little gallery, kept as a tile's
+// name and its paints.
 const store = gameStore('azulejo-wall');
 let E = null;   // the screen's parts
 let G = null;   // the wall being painted
@@ -67,6 +69,50 @@ const TILES = [
     CORNER(28, 10),
     ROUND(34, 88),
   ] },
+  { id: 'hoops', lv: 1, areas: [
+    GROUND(18, 18),
+    ROUND(88, 50),
+    ROUND(54, 79),
+  ] },
+  { id: 'diamond', lv: 1, areas: [
+    GROUND(25, 25),
+    ['M100 0L0 100', 'L100 100Z', [62, 62]],
+    ['M100 46L46 100', 'L100 100Z', [84, 84]],
+  ] },
+  { id: 'bubbles', lv: 1, areas: [
+    GROUND(50, 50),
+    CORNER(34, 12),
+    ['M50 0A50 50 0 0 0 100 50', 'L100 0Z', [82, 18]],
+    ['M0 50A50 50 0 0 1 50 100', 'L0 100Z', [18, 82]],
+    ROUND(34, 88),
+  ] },
+  { id: 'leaves', lv: 1, areas: [
+    GROUND(50, 50),
+    ['M100 100Q54 50 100 0', 'Z', [89, 50]],
+    ['M100 100Q50 54 0 100', 'Z', [50, 89]],
+    ['M0 0Q46 50 0 100', 'Z', [11, 50]],
+    ['M0 0Q50 46 100 0', 'Z', [50, 11]],
+  ] },
+  { id: 'clover', lv: 1, areas: [
+    GROUND(88, 10),
+    CORNER(28, 10),
+    ['M97 97C99 62 100 20 68 17C50 15 42 28 42 42C28 42 15 50 17 68C20 100 62 99 97 97Z', '', [58, 58]],
+    ROUND(26, 91),
+  ] },
+  { id: 'windmill', lv: 1, areas: [
+    GROUND(50, 16),
+    ['M100 0L50 50L100 100', 'Z', [84, 50]],
+    ['M100 100L50 50L0 100', 'Z', [50, 84]],
+    ['M0 100L50 50L0 0', 'Z', [16, 50]],
+    ROUND(36, 87),
+  ] },
+  { id: 'rings', lv: 1, areas: [
+    GROUND(88, 12),
+    CORNER(66, 35),
+    CORNER(34, 12),
+    ROUND(66, 65),
+    ROUND(34, 88),
+  ] },
   // level 2
   { id: 'rose', lv: 2, areas: [
     GROUND(58, 14),
@@ -115,13 +161,134 @@ const TILES = [
     ['M100 30Q90 90 30 100', 'L100 100Z', [80, 80]],
     ROUND(24, 91),
   ] },
+  { id: 'ripples', lv: 2, areas: [
+    GROUND(25, 25),
+    CORNER(26, 9),
+    ROUND(92, 43),
+    ROUND(70, 58),
+    ROUND(48, 74),
+    ROUND(26, 91),
+  ] },
+  { id: 'sunny', lv: 2, areas: [
+    GROUND(24, 24),
+    CORNER(26, 9),
+    ['M100 40L61.7 7.6L57.6 57.6L7.6 61.7L40 100', 'L100 100Z', [68, 24]],
+    ['M100 8L80.9 53.8L34.9 34.9L53.8 80.9L8 100', 'L100 100Z', [52, 52]],
+    ROUND(44, 76),
+    ROUND(24, 92),
+  ] },
+  { id: 'fish', lv: 2, areas: [
+    GROUND(88, 30),
+    ['M44 44L45 4Q30 30 4 45Z', '', [34, 34]],
+    ['M93 93C98 60 74 40 39 39C40 74 60 98 93 93Z', '', [48, 48]],
+    ['M93 93C96 73.2 88.6 58.1 74.6 48.9Q52.8 52.8 48.9 74.6C58.1 88.6 73.2 96 93 93Z', '', [60, 60]],
+    ['M93 93C95 79.8 92.4 68.7 86.2 60Q63.1 63.1 60 86.2C68.7 92.4 79.8 95 93 93ZM86.8 73.5A1.3 1.3 0 1 1 84.2 73.5A1.3 1.3 0 1 1 86.8 73.5ZM74.8 85.5A1.3 1.3 0 1 1 72.2 85.5A1.3 1.3 0 1 1 74.8 85.5Z', '', [78, 78]],
+    ['M90.5 14A10.5 10.5 0 1 1 69.5 14A10.5 10.5 0 1 1 90.5 14Z', '', [80, 14]],
+    ['M14 90.5A10.5 10.5 0 1 0 14 69.5A10.5 10.5 0 1 0 14 90.5Z', '', [14, 80]],
+  ] },
+  { id: 'daisy', lv: 2, areas: [
+    GROUND(90, 8),
+    CORNER(24, 8),
+    ['M78.8 78.8C48.5 72.5 17.9 40.7 26.5 26.5C40.7 17.9 72.5 48.5 78.8 78.8Z', '', [32, 32]],
+    ['M90.8 77.8C62.3 63.9 47.9 26.3 64.8 15C84.8 11.1 101.1 47.8 90.8 77.8Z', '', [74, 37]],
+    ['M77.8 90.8C63.9 62.3 26.3 47.9 15 64.8C11.1 84.8 47.8 101.1 77.8 90.8Z', '', [37, 74]],
+    ROUND(40, 79),
+    ROUND(21, 92),
+  ] },
+  { id: 'quilt', lv: 2, areas: [
+    GROUND(50, 17),
+    ['M50 0L0 50', 'L0 0Z', [16, 16]],
+    ['M50 0L100 50', 'L100 0Z', [84, 16]],
+    ['M0 50L50 100', 'L0 100Z', [16, 84]],
+    ['M50 24L76 50L50 76L24 50Z', '', [50, 50]],
+    ROUND(46, 75),
+    ROUND(24, 92),
+  ] },
+  { id: 'checks', lv: 2, areas: [
+    GROUND(50, 16),
+    ['M33 0V33H0', 'V0Z', [16, 16]],
+    ['M67 0V33H100', 'V0Z', [84, 16]],
+    ['M0 67H33V100', 'H0Z', [16, 84]],
+    ['M100 33H67V67H100', 'Z', [84, 46]],
+    ['M33 100V67H67V100', 'Z', [46, 84]],
+    ['M33 33H67V67H33Z', '', [50, 50]],
+    ROUND(46, 80),
+  ] },
+  { id: 'stars', lv: 2, areas: [
+    GROUND(78, 22),
+    ['M0 70.7L20.7 50H50V79.3L29.3 100', 'L0 100Z', [22, 78]],
+    ['M70.7 0L50 20.7V50H20.7L0 70.7', 'L0 0Z', [38, 38]],
+    CORNER(28, 10),
+    ['M100 29.3L79.3 50H50V79.3L29.3 100', 'L100 100Z', [62, 62]],
+    ROUND(44, 76),
+    ROUND(24, 92),
+  ] },
+  { id: 'lotus', lv: 2, areas: [
+    GROUND(60, 10),
+    CORNER(24, 8),
+    ['M100 100C54 84 54 22 100 4', 'Z', [84, 22]],
+    ['M100 100C84 54 22 54 4 100', 'Z', [22, 84]],
+    ['M100 24A18 18 0 0 0 100 60', 'Z', [92, 42]],
+    ['M24 100A18 18 0 0 1 60 100', 'Z', [42, 92]],
+    ['M100 100C86 54 60 28 20 20C28 60 54 86 100 100Z', '', [32, 32]],
+    ['M100 100C88 66 72 48 44 44C48 72 66 88 100 100Z', '', [58, 58]],
+    ROUND(34, 88),
+  ] },
+  { id: 'posy', lv: 2, areas: [
+    GROUND(29, 29),
+    CORNER(22, 8),
+    ['M76 0A24 24 0 0 0 100 24', 'L100 0Z', [92, 8]],
+    ['M0 76A24 24 0 0 1 24 100', 'L0 100Z', [8, 92]],
+    ['M50 50C26 34 32 8 50 8C68 8 74 34 50 50Z', '', [50, 22]],
+    ['M50 50C66 26 92 32 92 50C92 68 66 74 50 50Z', '', [78, 50]],
+    ['M50 50C74 66 68 92 50 92C32 92 26 66 50 50Z', '', [50, 78]],
+    ['M50 50C34 74 8 68 8 50C8 32 34 26 50 50Z', '', [22, 50]],
+    ['M61 50A11 11 0 1 1 39 50A11 11 0 1 1 61 50Z', '', [50, 50]],
+    ROUND(38, 86),
+  ] },
+  { id: 'butterfly', lv: 2, areas: [
+    GROUND(8, 40),
+    CORNER(24, 8),
+    ['M62 55C84 40 103 52 97 74C92 89 74 85 66 66Z', '', [86, 63]],
+    ['M55 62C40 84 52 103 74 97C89 92 85 74 66 66Z', '', [63, 86]],
+    ['M44 42C42 12 70 0 90 7C102 24 88 50 60 56Z', '', [60, 20]],
+    ['M42 44C12 42 0 70 7 90C24 102 50 88 56 60Z', '', [20, 60]],
+    ['M87 27A10 10 0 1 1 67 27A10 10 0 1 1 87 27Z', '', [77, 27]],
+    ['M27 87A10 10 0 1 0 27 67A10 10 0 1 0 27 87Z', '', [27, 77]],
+    ['M42 30L80 68A8.5 8.5 0 0 1 68 80L30 42A8.5 8.5 0 0 1 42 30ZM38 31L42 17M31 38L17 42', '', [54, 54]],
+    ROUND(27, 91),
+  ] },
+  { id: 'wheel', lv: 2, areas: [
+    GROUND(26, 26),
+    CORNER(25, 9),
+    ['M100 6A94 94 0 0 0 64 13.2L100 100', 'Z', [84, 21]],
+    ['M100 100L64 13.2A94 94 0 0 0 33.5 33.5', 'Z', [55, 33]],
+    ['M100 100L33.5 33.5A94 94 0 0 0 13.2 64', 'Z', [33, 55]],
+    ['M100 100L13.2 64A94 94 0 0 0 6 100', 'Z', [21, 84]],
+    ['M100 34A66 66 0 0 0 74.7 39L100 100', 'Z', [90, 50]],
+    ['M100 100L74.7 39A66 66 0 0 0 53.3 53.3', 'Z', [72, 58]],
+    ['M100 100L53.3 53.3A66 66 0 0 0 39 74.7', 'Z', [58, 72]],
+    ['M100 100L39 74.7A66 66 0 0 0 34 100', 'Z', [50, 90]],
+    ROUND(36, 87),
+  ] },
 ];
 const tileOf = (id) => TILES.find((t) => t.id === id);
-// Level 3: the walls to copy, a tile and its paints, easiest first.
+// Level 3: the walls to copy, a tile and its paints.
 const COPIES = [
   ['petal', 'wybc'], ['star', 'sywb'], ['spark', 'ycw'], ['swirl', 'scwyy'], ['dahlia', 'cwyo'], ['compass', 'wyssbcy'],
   ['lace', 'wcyoocw'], ['rose', 'sygggpwy'], ['trellis', 'wbyggcy'], ['tulip', 'wcggryoc'],
+  ['hoops', 'prw'], ['diamond', 'bwy'], ['clover', 'wsgy'], ['bubbles', 'cyprw'], ['leaves', 'ycscs'], ['windmill', 'wrybw'], ['rings', 'soyvp'], ['ripples', 'swroyg'],
+  ['sunny', 'cwoyrw'], ['fish', 'scbycww'], ['daisy', 'cygpwyo'], ['quilt', 'wcbbycy'], ['checks', 'wcbbyyco'], ['stars', 'wwcygwr'], ['lotus', 'cyggyypwo'],
+  ['posy', 'wcyyprpryg'], ['butterfly', 'syvvppyycg'], ['wheel', 'wyroygpvbsw'],
 ];
+// The patterns of each level, from the fewest areas to the most: { d: its name, T: the tile, target: the paints to copy }.
+// WAS is the order they came in before there were more, for a wall kept by its place in it.
+const ROUNDS = {}, WAS = {};
+[1, 2, 3].forEach((n) => {
+  const all = n === 3 ? COPIES.map(([id, p]) => ({ d: `${id}:${p}`, T: tileOf(id), target: p })) : TILES.filter((T) => T.lv === n).map((T) => ({ d: T.id, T, target: null }));
+  WAS[n] = all.slice(0, n === 3 ? 10 : 5);
+  ROUNDS[n] = all.sort((a, b) => a.T.areas.length - b.T.areas.length);
+});
 const areaD = ([curve, close]) => curve + close;
 // The parts of one tile: each area in its paint and then its ink, so an area covers the ink of the ones under it.
 const tileParts = (T, p, lw, ink = LINE_C) => T.areas.map((a, i) => `<path class="az-area" data-a="${i}" d="${areaD(a)}" fill="${colorOf(p[i] || BARE)}"/>` +
@@ -130,31 +297,33 @@ const tileParts = (T, p, lw, ink = LINE_C) => T.areas.map((a, i) => `<path class
 /* ---------- the wall: 4 x 4 tiles, each turned so that every four make a rosette ---------- */
 const N = 4;
 const turnOf = (k) => { const c = k % N % 2, r = Math.floor(k / N) % 2; return r ? (c ? 2 : 3) : c; };
-// A whole wall as one drawing: the wall to copy, and the ones in the gallery.
-function wallSvg(T, p, lw = 2) {
-  let out = '';
-  for (let k = 0; k < N * N; k++) out += `<g transform="translate(${(k % N) * 100} ${Math.floor(k / N) * 100}) rotate(${turnOf(k) * 90} 50 50)">${tileParts(T, p, lw)}</g>`;
-  return `<svg viewBox="0 0 ${N * 100} ${N * 100}" aria-hidden="true">${out}<path d="${[1, 2, 3].map((i) => `M${i * 100} 0V400M0 ${i * 100}H400`).join('')}" stroke="#F3EBDD" stroke-width="2.4" fill="none"/></svg>`;
+// A wall as one drawing, n x n tiles: the wall to copy, the ones in the gallery, and one rosette for each pattern.
+function wallSvg(T, p, lw = 2, n = N) {
+  let out = '', seams = '';
+  for (let k = 0; k < n * n; k++) out += `<g transform="translate(${(k % n) * 100} ${Math.floor(k / n) * 100}) rotate(${turnOf((k % n) + N * Math.floor(k / n)) * 90} 50 50)">${tileParts(T, p, lw)}</g>`;
+  for (let i = 1; i < n; i++) seams += `M${i * 100} 0V${n * 100}M0 ${i * 100}H${n * 100}`;
+  return `<svg viewBox="0 0 ${n * 100} ${n * 100}" aria-hidden="true">${out}<path d="${seams}" stroke="#F3EBDD" stroke-width="${n * 0.6}" fill="none"/></svg>`;
 }
 
 /* ---------- the levels and the words ---------- */
 const LEVELS = [
   { n: 1, label: { en: 'Paint a tile', pt: 'Pintar um azulejo' } },
-  { n: 2, label: { en: 'Paint a tile, then turn four on the wall', pt: 'Pintar um azulejo e depois rodar quatro na parede' } },
+  { n: 2, label: { en: 'Paint a tile, then turn some on the wall', pt: 'Pintar um azulejo e depois rodar alguns na parede' } },
   { n: 3, label: { en: 'Copy a wall', pt: 'Copiar uma parede' } },
 ];
 const lvOf = (n) => LEVELS.find((l) => l.n === n) || LEVELS[0];
-const tilesFor = (n) => TILES.filter((t) => t.lv === n);
 const W = {
   name: { en: 'Tile Wall', pt: 'Parede de Azulejos' },
   go: { en: 'Paint the tile, and the whole wall changes!', pt: 'Pinta o azulejo e a parede toda muda!' },
-  turn: { en: 'Oh! Four tiles are turned the wrong way. Tap them to turn them!', pt: 'Olha! Quatro azulejos ficaram mal virados. Toca neles para os rodar!' },
+  turn: { en: 'Oh! Some tiles are turned the wrong way. Tap them to turn them!', pt: 'Olha! Alguns azulejos ficaram mal virados. Toca neles para os rodar!' },
   copy: { en: 'Paint your tile, to make a wall like this one!', pt: 'Pinta o teu azulejo, para fazeres uma parede igual a esta!' },
   win: { en: 'What a beautiful wall!', pt: 'Que parede tão bonita!' },
   same: { en: 'It\'s the same! What a beautiful wall!', pt: 'Ficou igual! Que parede tão bonita!' },
   next: { en: 'Next wall', pt: 'Próxima parede' },
   again: { en: 'Paint it again', pt: 'Pintar outra vez' },
   walls: { en: 'My walls', pt: 'As minhas paredes' },
+  tiles: { en: 'All the patterns', pt: 'Todos os padrões' },
+  tileN: { en: 'Pattern {n}', pt: 'Padrão {n}' },
   wallN: { en: 'Wall {n}', pt: 'Parede {n}' },
   close: { en: 'Close', pt: 'Fechar' },
   paints: { en: 'Paints', pt: 'Tintas' },
@@ -163,26 +332,38 @@ const W = {
   model: { en: 'The wall to copy', pt: 'A parede para copiar' },
 };
 
-/* ---------- what is kept: each level's round, and the last walls finished ---------- */
-const KEEP = 12;
+/* ---------- what is kept: each level's pattern, how every pattern was left, the ones finished, and the last walls ---------- */
+const KEEP = 12, LOOSE = 6;   // the walls in the gallery; the most tiles turned wrong
 const isPaints = (p, n, bare) => typeof p === 'string' && p.length === n && [...p].every((k) => paintAt(k) >= 0 || (bare && k === BARE));
-const roundTile = (n, i) => (n === 3 ? tileOf(COPIES[i % COPIES.length][0]) : tilesFor(n)[i % tilesFor(n).length]);
-const targetOf = (n, i) => (n === 3 ? COPIES[i % COPIES.length][1] : null);
-// { i: which tile, p: its paints, off: [[place on the wall, quarters it's turned too far], ...] or null, won, t }, checked.
-function loadRound(n) {
-  const v = store.get('r' + n, null), o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  const i = Number.isInteger(o.i) && o.i >= 0 && o.i < 100000 ? o.i : 0, len = roundTile(n, i).areas.length;
-  const out = { i, p: BARE.repeat(len), off: null, won: false, t: 0 };
-  if (!isPaints(o.p, len, true)) return out;
+const kept = (key) => { const v = store.get(key, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+const bareRound = (R) => ({ p: BARE.repeat(R.T.areas.length), off: null, won: false, t: 0 });
+// How a pattern was left, checked: { p: its paints, off: [[place on the wall, quarters it's turned too far], ...] or null, won, t }.
+function leftAs(n, R, o = kept('w:' + R.d)) {
+  const out = bareRound(R);
+  if (!isPaints(o.p, out.p.length, true)) return out;
   if (o.p.includes(BARE)) { out.p = o.p; return out; }
   // all painted: it's won, or at level 2 its tiles are being turned, or at level 3 it isn't the same wall yet
   const off = n === 2 && Array.isArray(o.off) ? o.off.filter((x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < N * N && [1, 2, 3].includes(x[1])) : [];
   if (o.won === true) return { ...out, p: o.p, won: true, t: Number.isFinite(o.t) ? o.t : 0 };
-  if (off.length && off.length <= 4 && new Set(off.map((x) => x[0])).size === off.length) return { ...out, p: o.p, off };
-  return n === 3 && o.p !== targetOf(3, i) ? { ...out, p: o.p } : out;
+  if (off.length && off.length <= LOOSE && new Set(off.map((x) => x[0])).size === off.length) return { ...out, p: o.p, off };
+  return n === 3 && o.p !== R.target ? { ...out, p: o.p } : out;
+}
+// The pattern a level is at, and how it was left. Before each pattern was kept, the level's place in WAS and the paints were.
+function loadRound(n) {
+  const v = kept('r' + n), R = ROUNDS[n].find((x) => x.d === v.d);
+  if (R) return [R, leftAs(n, R)];
+  if (Number.isInteger(v.i) && v.i >= 0 && v.i < 100000) { const old = WAS[n][v.i % WAS[n].length]; return [old, leftAs(n, old, v)]; }
+  return [ROUNDS[n][0], leftAs(n, ROUNDS[n][0])];
 }
 function saveRound() {
-  if (G) store.set('r' + G.n, { i: G.i, p: G.p.join(''), off: G.off ? [...G.off] : null, won: G.won, t: G.t });
+  if (!G) return;
+  store.set('w:' + G.R.d, { p: G.p.join(''), off: G.off ? [...G.off] : null, won: G.won, t: G.t });
+  store.set('r' + G.n, { d: G.R.d });
+}
+// The patterns she has finished; at first, the ones in the gallery.
+function finished() {
+  const v = store.get('done', null);
+  return new Set(Array.isArray(v) ? v : loadWalls().map((w) => (COPIES.some(([id, p]) => id === w.d && p === w.p) ? `${w.d}:${w.p}` : w.d)));
 }
 function loadWalls() {
   const v = store.get('walls', null);
@@ -199,19 +380,18 @@ function stopAll() {
   clearTimeout(G.hintT);
   hideHand();
 }
-function openLevel(n) { const r = loadRound(n); openRound(n, r); }
-function openRound(n, r) {
+function openLevel(n) { openRound(n, ...loadRound(n)); }
+function openRound(n, R, r) {
   stopAll();
   closeGallery();
   letGoAll();
-  const T = roundTile(n, r.i);
-  G = { n, i: r.i, T, p: [...r.p], target: targetOf(n, r.i), off: r.off ? new Map(r.off) : null, won: r.won, t: r.t, timers: new Set(), hintT: 0, hints: 0, fresh: false, said: false };
+  G = { n, R, T: R.T, p: [...r.p], target: R.target, off: r.off ? new Map(r.off) : null, won: r.won, t: r.t, timers: new Set(), hintT: 0, hints: 0, fresh: false, said: false };
   E.done.hide();
   buildTile();
   showState();
   layout();
   if (G.won) { E.done.show(winWords(), false); return; }
-  armHint(G.i === 0 && !G.off && G.p.every((k) => k === BARE) ? 2600 : 12000);
+  armHint(!G.off && G.p.every((k) => k === BARE) && !finished().size ? 2600 : 12000);
 }
 const winWords = () => (G.n === 3 ? W.same : W.win);
 // The big tile, the wall and the wall to copy, drawn for this round's tile.
@@ -225,7 +405,9 @@ function buildTile() {
     setTurn(k, false);
   });
   E.model.hidden = !G.target;
-  E.modelPic.innerHTML = G.target ? wallSvg(G.T, G.target, 2.2) : '';
+  // a tile of many areas is shown bigger, on fewer tiles
+  const many = G.T.areas.length > 7;
+  E.modelPic.innerHTML = G.target ? wallSvg(G.T, G.target, many ? 1.6 : 2.2, many ? 2 : N) : '';
 }
 // How a tile on the wall lies: turned as the rosette needs, and by any quarters it's off. It always turns clockwise.
 function setTurn(k, anim) {
@@ -240,7 +422,6 @@ function showState() {
   const d = E.stage.dataset;
   d.level = G.n;
   d.tile = G.T.id;
-  d.round = G.i;
   d.paints = G.p.join('');
   d.target = G.target || '';
   d.phase = G.won ? 'won' : G.off ? 'turn' : 'paint';
@@ -283,11 +464,11 @@ function paintArea(a) {
 }
 const ringOf = (k) => { const x = Math.abs((k % N) - 1.5), y = Math.abs(Math.floor(k / N) - 1.5); return x + y - 1; };
 
-/* ---------- level 2: four tiles have come out turned wrong ---------- */
-// One in each rosette, a different place in each, one, two or three taps from right.
+/* ---------- level 2: some tiles have come out turned wrong ---------- */
+// Two for a tile of 6 areas, 3 for 7, 4 for 8, and 6 for more: spread over the rosettes, each one, two or three taps from right.
 function turnSome() {
-  const spots = shuffle([0, 1, 2, 3]), quarters = shuffle([3, 3, 2, 1]);
-  G.off = new Map([0, 2, 8, 10].map((k, b) => [k + (spots[b] % 2) + N * (spots[b] >> 1), quarters[b]]));
+  const n = [2, 3, 4, LOOSE][Math.min(3, G.T.areas.length - 6)], roses = shuffle([0, 2, 8, 10]).map((k) => shuffle([k, k + 1, k + N, k + N + 1]));
+  G.off = new Map(shuffle([3, 2, 3, 1, 2, 3].slice(0, n)).map((q, i) => [roses[i % 4][i >> 2], q]));
   // she sees her wall finished first, then they turn
   later(() => {
     G.off.forEach((_, k) => setTurn(k, true));
@@ -306,7 +487,7 @@ function turnTile(k) {
   setTurn(k, true);
   if (left) sfx.azTurn();
   else {
-    sfx.azSet(4 - G.off.size);
+    sfx.azSet(LOOSE - 1 - G.off.size);
     if (!REDUCED) cell.el.animate([{ scale: 1 }, { scale: 1.14, offset: 0.4 }, { scale: 0.97, offset: 0.75 }, { scale: 1 }], { duration: 420, delay: 120, easing: 'ease-out' });
     sparkle(...mid(cell.el), SPARKS, 7, 60);
     if (!G.off.size) { G.off = null; win(); }
@@ -321,6 +502,7 @@ function win() {
   G.won = G.fresh = true;
   G.t = Date.now();
   store.set('walls', [{ d: G.T.id, p: G.p.join(''), t: G.t }, ...loadWalls()].slice(0, KEEP));
+  store.set('done', [...finished().add(G.R.d)]);
   E.done.won();   // the sticker is hers now, even if she leaves before the panel shows
   clearTimeout(G.hintT);
   hideHand();
@@ -343,9 +525,15 @@ function celebrate() {
   E.done.show(winWords());
   later(() => say(winWords()), 500);
 }
-// The tile after this one, or this one again, bare.
-function bareTile(i) {
-  openRound(G.n, { i, p: BARE.repeat(roundTile(G.n, i).areas.length), off: null, won: false, t: 0 });
+// The next pattern of the level she hasn't finished, as she left it; with none left, the one after this, bare.
+function nextRound() {
+  const list = ROUNDS[G.n], i = list.indexOf(G.R), rest = [...list.slice(i + 1), ...list.slice(0, i)], done = finished();
+  const R = rest.find((x) => !done.has(x.d)) || rest[0], r = leftAs(G.n, R);
+  goTo(R, r.won ? bareRound(R) : r);
+}
+function goTo(R, r) {
+  saveRound();
+  openRound(G.n, R, r);
   saveRound();
 }
 
@@ -382,24 +570,34 @@ function pickPaint(k) {
   E.pots.forEach((el, i) => el.setAttribute('aria-checked', String(PAINTS[i].k === k)));
 }
 
-/* ---------- the gallery: her last walls, small, and one of them big when she taps it ---------- */
+/* ---------- a page of little pictures over the game: the gallery, her last walls, one of them big when she taps it; or
+   the level's patterns, one rosette each, as she left it or as it is to copy, and a tapped one opens ---------- */
 function showGalleryBtn() { E.galleryBtn.hidden = !loadWalls().length; }
-function openGallery() {
-  E.walls = loadWalls();
-  if (!E.walls.length) return;
+function openGallery(what) {
+  if (!E.gallery.hidden) { const was = E.gallery.dataset.of; closeGallery(); if (was === what) return; }
+  E.walls = what === 'walls' ? loadWalls() : [];
+  if (what === 'walls' && !E.walls.length) return;
   letGoAll();
   hideHand();
-  E.wallsRow.innerHTML = E.walls.map((w, i) => `<button class="az-pic" type="button" data-g="${i}" aria-label="${tr(W.wallN, { n: i + 1 })}">${wallSvg(tileOf(w.d), w.p, 2.6)}</button>`).join('');
+  const done = finished(), list = what === 'walls' ? E.walls.map((w) => [wallSvg(tileOf(w.d), w.p, 2.6), W.wallN, false, false])
+    : ROUNDS[G.n].map((R) => [wallSvg(R.T, R.target || leftAs(G.n, R).p, 2.2, 2), W.tileN, done.has(R.d), R === G.R]);
+  E.wallsRow.innerHTML = list.map(([art, name, star, here], i) => `<button class="az-pic" type="button" data-g="${i}"${what === 'tiles' ? ` data-d="${ROUNDS[G.n][i].d}"` : ''}${here ? ' aria-current="true"' : ''} aria-label="${tr(name, { n: i + 1 })}">${art}${star ? `<span class="az-star">${STAR}</span>` : ''}</button>`).join('');
+  E.gallery.dataset.of = what;
   E.gallery.hidden = false;
-  E.galleryBtn.setAttribute('aria-pressed', 'true');
+  pressed();
   look(-1);
   layoutGallery();
-  if (!REDUCED) E.wallsRow.querySelectorAll('.az-pic').forEach((el, i) => el.animate([{ scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 240, delay: i * 35, easing: 'ease-out', fill: 'backwards' }));
+  if (!REDUCED) E.wallsRow.querySelectorAll('.az-pic').forEach((el, i) => el.animate([{ scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 240, delay: Math.min(i, 11) * 35, easing: 'ease-out', fill: 'backwards' }));
+}
+function pressed() {
+  const of = E.gallery.hidden ? '' : E.gallery.dataset.of;
+  E.galleryBtn.setAttribute('aria-pressed', String(of === 'walls'));
+  E.tilesBtn.setAttribute('aria-pressed', String(of === 'tiles'));
 }
 function closeGallery() {
   if (E.gallery.hidden) return;
   E.gallery.hidden = true;
-  E.galleryBtn.setAttribute('aria-pressed', 'false');
+  pressed();
   E.wallsRow.textContent = E.lookPic.textContent = '';
   if (G && !G.won) armHint(12000);
 }
@@ -413,7 +611,7 @@ function look(i) {
 }
 function layoutGallery() {
   if (E.gallery.hidden) return;
-  const w = E.stage.clientWidth, h = E.stage.clientHeight, n = E.walls.length, gap = 18;
+  const w = E.stage.clientWidth, h = E.stage.clientHeight, n = E.wallsRow.children.length, gap = 18;
   // as few columns as make the pictures biggest, under the close button's row
   let best = 0, cols = 1;
   for (let c = 1; c <= n; c++) { const s = Math.min((w - 24 - gap * (c - 1)) / c, (h - 88 - gap * (Math.ceil(n / c) - 1)) / Math.ceil(n / c)); if (s > best) { best = s; cols = c; } }
@@ -522,7 +720,14 @@ function act(on) {
   else if (on.what === 'cell') {
     if (G.off) turnTile(on.k);
     else { wiggle(E.cells[on.k].el); sfx.tap(); }
-  } else if (on.what === 'model') { wiggle(E.model); sfx.tap(); say(W.copy); } else if (on.what === 'pic') { sfx.azPaint(on.i, false); look(on.i); } else if (on.what === 'shut') {
+  } else if (on.what === 'model') { wiggle(E.model); sfx.tap(); say(W.copy); } else if (on.what === 'pic') {
+    sfx.azPaint(on.i % 10, false);
+    if (E.gallery.dataset.of === 'walls') look(on.i);
+    else {
+      const R = ROUNDS[G.n][on.i];
+      if (R === G.R) closeGallery(); else { goTo(R, leftAs(G.n, R)); speakSoon(); }
+    }
+  } else if (on.what === 'shut') {
     sfx.tap();
     if (E.gallery.dataset.look) look(-1); else closeGallery();
   }
@@ -543,6 +748,8 @@ const levelIcon = (n) => {
 };
 const GALLERY_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 11L20 4L28 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="11" width="30" height="25" rx="4" fill="#FFCB3A" stroke="#2A3350" stroke-width="2"/>
   <rect x="9.5" y="15.5" width="21" height="16" fill="#fff" stroke="#2A3350" stroke-width="1.6"/><path d="M20 23.5C16 23.5 13 21 12.5 17.5C17 18 20 20 20 23.5C20 20 23 18 27.5 17.5C27 21 24 23.5 20 23.5C24 23.5 27 26 27.5 29.5C23 29 20 27 20 23.5C20 27 17 29 12.5 29.5C13 26 16 23.5 20 23.5Z" fill="#3F8FE0"/></svg>`;
+// The page of patterns: four different tiles.
+const tilesIcon = () => `<svg viewBox="0 0 40 40" aria-hidden="true">${[['petal', 'wybc', 3, 3], ['hoops', 'yrw', 21, 3], ['diamond', 'gwy', 3, 21], ['windmill', 'wbwbo', 21, 21]].map(([id, p, x, y]) => `<g transform="translate(${x} ${y}) scale(.08)"><g transform="scale(2)">${tileParts(tileOf(id), p, 4)}</g><rect width="200" height="200" fill="none" stroke="#2A3350" stroke-width="22"/></g>`).join('')}</svg>`;
 function renderLevels() {
   rankedSizes(E.sizes, LEVELS, G ? G.n : 1, (x) => levelIcon(x.n), (x) => tr(x.label), (n) => {
     store.set('level', n);
@@ -560,6 +767,8 @@ function words() {
   E.closeBtn.setAttribute('aria-label', tr(W.close));
   E.galleryBtn.setAttribute('aria-label', tr(W.walls));
   E.galleryBtn.title = tr(W.walls);
+  E.tilesBtn.setAttribute('aria-label', tr(W.tiles));
+  E.tilesBtn.title = tr(W.tiles);
   if (G) renderLevels();
 }
 
@@ -602,11 +811,15 @@ ${S} .az-walls { margin: auto; display: grid; grid-template-columns: repeat(var(
 ${S} .az-pic, ${S} .az-look { appearance: none; border: 0; box-sizing: border-box; width: var(--s, 160px); height: var(--s, 160px); padding: 8px; border-radius: 10px; background: #C98B4E; cursor: pointer;
   box-shadow: inset 0 0 0 2px rgba(42,51,80,.35), var(--shadow); -webkit-touch-callout: none; }
 ${S} .az-look { margin: auto; padding: 14px; }
+${S} .az-pic { position: relative; }
+${S} .az-pic[aria-current] { box-shadow: 0 0 0 5px var(--sun), var(--shadow); }
+${S} .az-star { position: absolute; right: -10px; top: -12px; width: 42px; height: 42px; color: var(--sun); filter: drop-shadow(0 2px 0 rgba(30, 41, 68, .35)); }
+${S} .az-star svg { stroke: #2A3350; stroke-width: 1.4; }
 ${S} .az-pic.is-down { scale: .96; }
-${S} .az-gallery-btn svg { width: 38px; height: 38px; }
-${S} .az-gallery-btn[aria-pressed="true"] { background: var(--sun); color: var(--on-sun); }
+${S} :is(.az-gallery-btn, .az-tiles-btn) svg { width: 38px; height: 38px; }
+${S} :is(.az-gallery-btn, .az-tiles-btn)[aria-pressed="true"] { background: var(--sun); color: var(--on-sun); }
 ${S} .game-tools .size { padding: 4px 8px; }
-@media (max-width: 800px) { ${S} .game-tools .sizes { gap: 7px; } ${S} .bar { gap: 9px; } ${S} .bar-title h2 { font-size: 24px; } }
+@media (max-width: 800px) { ${S} .game-tools .sizes { gap: 7px; } ${S} .bar { gap: 9px; } ${S} .bar-title h2 { font-size: 20px; } }
 @media (max-width: 600px) { ${S} .bar-title h2 { visibility: hidden; } ${S} .bar .lbl { display: none; } }
 `,
   sounds: {
@@ -658,11 +871,15 @@ ${S} .game-tools .size { padding: 4px 8px; }
     E.galleryBtn.className = 'btn icon az-gallery-btn';
     E.galleryBtn.setAttribute('aria-pressed', 'false');
     E.galleryBtn.innerHTML = GALLERY_ICON;
-    E.galleryBtn.addEventListener('click', () => { if (E.gallery.hidden) openGallery(); else closeGallery(); });
-    el.tools.append(E.sizes, E.galleryBtn);
+    E.galleryBtn.addEventListener('click', () => openGallery('walls'));
+    E.tilesBtn = E.galleryBtn.cloneNode();
+    E.tilesBtn.className = 'btn icon az-tiles-btn';
+    E.tilesBtn.innerHTML = tilesIcon();
+    E.tilesBtn.addEventListener('click', () => openGallery('tiles'));
+    el.tools.append(E.sizes, E.tilesBtn, E.galleryBtn);
     E.done = donePanel(el.tray, [
-      { label: W.next, icon: 'arrow', primary: true, onClick: () => { bareTile(G.i + 1); speakSoon(); } },
-      { label: W.again, icon: 'reset', onClick: () => bareTile(G.i) },
+      { label: W.next, icon: 'arrow', primary: true, onClick: () => { nextRound(); speakSoon(); } },
+      { label: W.again, icon: 'reset', onClick: () => goTo(G.R, bareRound(G.R)) },
     ]);
     const kept = store.get('paint', 'c');
     pickPaint(paintAt(kept) >= 0 ? kept : 'c');

@@ -23,14 +23,15 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - **Her recorded voice in Story Stage,** now played through the app's own audio, in Safari.
   - The 56 px buttons, and whether the dots under the levels read as easy, medium and hard.
 - **Pixel Pictures (2026-12-25):**
-  - whether she finds sliding a finger by herself, after the hand shows it once, and whether a slide keeps up on 13 x 13;
+  - whether she finds sliding a finger by herself, after the hand shows it once, and whether a slide keeps up on 13 x 13 and 16 x 16, whose squares are 39 px on an iPad mini on its side;
   - the hand resting on the sheet: a touch wider than 80 px counts as a palm, a guess, and Safari may not say how wide a touch is;
   - the note that climbs along a slide, and the wave's; "É um foguetão!" in the voice.
 - **Tile Wall (2026-12-25):**
   - whether the whole wall changes at the tap: 16 small drawings and their wave at once;
   - whether she sees by herself which four tiles are turned wrong, and that a tap turns them;
   - whether a palm on the glass paints an area. Wide touches, touches that rest and touches there before a finger lands are left out;
-  - the sounds (a brush, clay turning, the click, the ripple), and "Quatro azulejos ficaram mal virados" in the voice.
+  - the sounds (a brush, clay turning, the click, the ripple), and "Alguns azulejos ficaram mal virados" in the voice;
+  - whether she finds the page of patterns, and whether six turned tiles are too many.
 - **The sticker celebration:** its sound, and in the garden, the sticker popping up while the picked flower flies to the vase and "Into the vase…" is spoken.
 - **Twin Paintings' memory mode:**
   - whether she reads the big eye button as "I'm ready";
@@ -142,16 +143,16 @@ The research pages offered these as later steps, and the games stop short of the
   - At 5 and 6+ a stroke that starts on a shape of another color is refused whole, even when it was meant for the shape beside it.
   - Level 3 pictures have up to 10 colors, which is a lot of crayon changes at 5.
 - **Pixel Pictures:**
-  - Four pictures a level. More are rows of letters in `games/pixel-pictures.js`, and the shelf's layout is made for four.
+  - Sixteen pictures a level. More are rows of letters in `games/pixel-pictures.js`, from the shortest to the longest; past sixteen, the shelf's tiles get small on an iPad mini.
   - At the easiest level the tints give the picture away as soon as it opens, and at the others the subject comes out well before the background does, since its paints come first. Only the shelf keeps the secret.
   - A few paints have one square only, such as an eye: their pot is ticked at once.
   - The chosen pot isn't kept: coming back, it's the first one with squares left.
   - Upright, there's room to spare above and below the grid.
 - **Tile Wall:**
-  - There are ten tiles, five at each of the first two levels, and ten walls to copy. They come in the same order each time, then round again.
+  - There are 28 tiles, 12 at level 1 and 16 at level 2, and a wall to copy for each. Upright on an iPad mini, the page of 28 is at 129 px a pattern.
   - Level 1 is done the moment the last area has a paint, so a change of mind comes after the celebration. The wall still changes then, and so does its picture in the gallery.
   - Tiles only turn clockwise, so one can take three taps.
-  - A wall in the gallery can be looked at, not painted again, and the oldest goes after twelve, without a word.
+  - A wall in the gallery can be looked at, not painted again, and the oldest goes after twelve, without a word. On the page of patterns, each keeps only its latest paints.
   - Upright at level 3 the wall to copy is about 190 px on an iPad mini, with up to three blues to tell apart.
   - Only the paints and the buttons can be reached by keyboard.
 - **Stencil Art:**

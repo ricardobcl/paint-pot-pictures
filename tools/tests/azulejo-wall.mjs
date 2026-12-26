@@ -1,5 +1,5 @@
-// Tile Wall, played by finger on an iPad: one tap on the tile changing the whole wall, each level won, the four turned
-// tiles, the gallery, and the game surviving leaving, a reload, a turn of the iPad, a palm and broken saved data. And
+// Tile Wall, played by finger on an iPad: one tap on the tile changing the whole wall, each level won, the turned
+// tiles, the page of patterns, the gallery, and the game surviving leaving, a reload, a turn of the iPad, a palm and broken saved data. And
 // the tiles themselves: their lines meet across the wall, and each area has room for a small finger.
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +33,9 @@ const turnAll = async (b, skip = 0) => { for (const [k, off] of (await offs(b)).
 const level = async (b, n) => { await tap(b, `${S} .tools .size[data-n="${n}"]`); await b.until(`document.querySelector('${ST}').dataset.level === '${n}'`, 3000); };
 const leave = async (b) => { await b.ev(`location.hash = ''`); await b.until(`!document.getElementById('hub-screen').hidden`, 3000); };
 const comeBack = async (b) => { await b.ev(`location.hash = 'azulejo-wall'`); await ready(b); };
+// The page of patterns: opened, and one of them tapped.
+const patterns = async (b) => { await tap(b, `${S} .az-tiles-btn`); await b.until(`document.querySelectorAll('${ST} .az-pic').length > 0`, 2000); };
+const choose = async (b, d) => { await patterns(b); await tap(b, `${ST} .az-pic[data-d="${d}"]`); await b.until(`document.querySelector('${ST} .az-gallery').hidden`, 2000); };
 const areas = (b) => b.ev(`document.querySelectorAll('${ST} .az-big .az-area').length`);
 
 export default {
@@ -47,6 +50,10 @@ export default {
       b.check('the easiest level opens first, with a bare tile of 3 to 5 areas and no gallery yet', await data(b, 'level') === '1' && /^-{3,5}$/.test(await data(b, 'paints')) && await b.ev(`document.querySelector('${S} .az-gallery-btn').hidden`), await data(b, 'paints'));
       const hinted = await b.until(`!!document.querySelector('.hand[data-kind="tap"]')`, 6000) >= 0;
       b.check('a hand shows her where to tap the first time', hinted);
+      await patterns(b);
+      b.check('the page of patterns shows the twelve of the level, none finished', await b.ev(`document.querySelectorAll('${ST} .az-pic').length === 12 && !document.querySelector('${ST} .az-star')`));
+      await tap(b, `${ST} .az-pic[data-d="petal"]`);
+      b.check('a tapped one opens, bare', await b.until(`document.querySelector('${ST}').dataset.tile === 'petal' && document.querySelector('${ST} .az-gallery').hidden`, 2000) >= 0 && await data(b, 'paints') === '----');
       // one tap
       const clay = await onWall(b, 2);
       await paint(b, 2, 'y');
@@ -75,8 +82,9 @@ export default {
       b.check('Next wall is another tile, bare', await b.until(`document.querySelector('${ST}').dataset.phase === 'paint'`, 3000) >= 0 && await data(b, 'tile') !== tile && /^-+$/.test(await data(b, 'paints')));
       // level 2: painted, then four turned tiles
       await level(b, 2);
+      b.check('level 2 opens with 6 areas', await areas(b) === 6, String(await areas(b)));
+      await choose(b, 'rose');
       const n = await areas(b);
-      b.check('level 2 has 6 to 9 areas', n >= 6 && n <= 9, String(n));
       await paintAll(b, 'sygbcpwy'.slice(0, n));
       b.check('painted, four tiles come out turned wrong', await b.until(`document.querySelector('${ST}').dataset.phase === 'turn' && document.querySelectorAll('${ST} .az-cell:not([data-off="0"])').length === 4`, 4000) >= 0, JSON.stringify(await offs(b)));
       const four = await offs(b);
@@ -113,10 +121,11 @@ export default {
     async run(b) {
       await b.ipad();
       await b.open('');
-      await save(b, { level: 1, r1: { i: 1 } });
+      await save(b, { level: 1, r1: { i: 1 }, r2: { d: 'rose' } });   // r1 as it was kept before there were more tiles
       await b.open('?keeps#azulejo-wall');
       await ready(b);
       await paint(b, 1, 'c');
+      b.check('a wall kept by its place in the first list is still that one', await data(b, 'tile') === 'spark', await data(b, 'tile'));
       const mid = [await data(b, 'tile'), await data(b, 'paints')].join();
       await leave(b);
       await comeBack(b);
@@ -168,7 +177,7 @@ export default {
         '{"i":99999,"p":"----","won":true}', '[{"d":"petal","p":"zz"},{"d":"toString","p":""},7]'];
       const no = [];
       for (const v of broken) {
-        await b.ev(`localStorage.clear(); ['level', 'paint', 'r1', 'r2', 'r3', 'walls'].forEach((k) => localStorage.setItem('${KEY}' + k, ${JSON.stringify(v)}));`);
+        await b.ev(`localStorage.clear(); ['level', 'paint', 'r1', 'r2', 'r3', 'walls', 'done', 'w:spark', 'w:ripples', 'w:petal'].forEach((k) => localStorage.setItem('${KEY}' + k, ${JSON.stringify(v)}));`);
         await b.open(`?broken=${encodeURIComponent(v)}#azulejo-wall`);
         let why = await ready(b) >= 0 ? '' : 'did not open';
         for (const lv of [2, 3, 1]) {
@@ -247,18 +256,112 @@ export default {
       b.check('after a lost touch, a finger still picks a paint and paints, and nothing stays pressed', (await data(b, 'paints')) === `${after.slice(0, 2)}y${after.slice(3)}` && await b.ev(`document.querySelectorAll('${ST} .is-down').length`) === 0, await data(b, 'paints'));
     },
   },
+  'azulejo-wall-patterns': {
+    about: 'Tile Wall keeps each pattern as she left it: from the page of patterns she goes to another and back; a finished one has a star and opens finished; Next goes to one she has not finished; and the pages fit every iPad, both ways up',
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await b.open('');
+      await save(b, { level: 1, r1: { i: 0, p: 'wy--' } });
+      await b.open('?patterns#azulejo-wall');
+      await ready(b);
+      await choose(b, 'clover');
+      await paint(b, 2, 'g');
+      await choose(b, 'petal');
+      b.check('another pattern and back: the first is as she left it', await data(b, 'paints') === 'wy--', await data(b, 'paints'));
+      await choose(b, 'clover');
+      b.check('and so is the other, after a reload too', await data(b, 'paints') === '--g-' && await b.reload() !== null && await ready(b) >= 0 && [await data(b, 'tile'), await data(b, 'paints')].join() === 'clover,--g-', await data(b, 'paints'));
+      await paint(b, 0, 'w');
+      await paint(b, 1, 'y');
+      await paint(b, 3, 'y');
+      await won(b);
+      await patterns(b);
+      const page = () => b.ev(`[...document.querySelectorAll('${ST} .az-pic')].map((e) => e.dataset.d + (e.querySelector('.az-star') ? '*' : '') + (e.getAttribute('aria-current') ? '<' : '')).join()`);
+      b.check('finished, it has a star, and it is the one marked', await page() === 'spark,hoops,diamond,petal,dahlia,star,clover*<,swirl,bubbles,leaves,windmill,rings', await page());
+      await tap(b, `${ST} .az-pic[data-d="hoops"]`);
+      await paintAll(b, 'wrw');
+      const s0 = await earned(b);
+      await won(b);
+      await tap(b, `${S} .done .btn.primary`);
+      await b.until(`document.querySelector('${ST}').dataset.phase === 'paint'`, 3000);
+      b.check('Next goes on from there', await data(b, 'tile') === 'diamond', await data(b, 'tile'));
+      await choose(b, 'clover');
+      b.check('the finished one opens finished, and earns nothing more', await won(b, 3000) >= 0 && await data(b, 'paints') === 'wygy' && await earned(b) === s0, `${s0} -> ${await earned(b)}`);
+      await tap(b, `${S} .done .btn:not(.primary)`);
+      b.check('to paint again', await b.until(`document.querySelector('${ST}').dataset.paints === '----'`, 3000) >= 0);
+      // everything finished: Next still leads somewhere
+      const names = {};
+      for (const lv of [1, 2, 3]) { await level(b, lv); await patterns(b); names[lv] = await b.ev(`[...document.querySelectorAll('${ST} .az-pic')].map((e) => e.dataset.d)`); await tap(b, `${ST} .az-close`); }
+      b.check('12 tiles, 16 longer ones, and all 28 to copy', names[1].length === 12 && names[2].length === 16 && names[3].length === 28 && new Set(names[3].map((d) => d.split(':')[0])).size === 28, JSON.stringify(Object.values(names).map((x) => x.length)));
+      await save(b, { level: 1, r1: { d: 'rings' }, 'w:rings': { p: 'wyby-' }, done: names[1].filter((d) => d !== 'rings') });
+      await b.reload();
+      await ready(b);
+      await paint(b, 4, 'r');
+      await won(b);
+      await tap(b, `${S} .done .btn.primary`);
+      b.check('with all of a level finished, Next goes round to the first, bare', await b.until(`document.querySelector('${ST}').dataset.phase === 'paint'`, 3000) >= 0 && [await data(b, 'tile'), await data(b, 'paints')].join() === 'spark,---', await data(b, 'tile'));
+      const misfits = [];
+      for (const [w, h] of [[744, 1133], [1133, 744], [820, 1180], [1180, 820], [1024, 1366], [1366, 1024]]) {
+        await b.device({ width: w, height: h });
+        for (const lv of [2, 3]) {
+          await level(b, lv);
+          await patterns(b);
+          const f = await b.settle(`(() => { const s = document.querySelector('${ST}').getBoundingClientRect(), r = [...document.querySelectorAll('${ST} .az-pic')].map((e) => e.getBoundingClientRect()); return [r.every((q) => q.left >= s.left && q.right <= s.right && q.top >= s.top && q.bottom <= s.bottom), Math.round(Math.min(...r.map((q) => q.width)))]; })()`);
+          if (!f[0] || f[1] < 100) misfits.push(`${w}x${h} level ${lv}: ${f}`);
+          await tap(b, `${ST} .az-close`);
+        }
+      }
+      b.check('all the patterns of a level are in sight at once, 100 px or more', !misfits.length, misfits.join('; '));
+    },
+  },
+  'azulejo-wall-turned': {
+    about: 'Tile Wall at level 2: the longer the tile, the more of the wall comes out turned wrong, two to six tiles, spread over the four rosettes; six put right finish it',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      await save(b, { level: 2 });
+      await b.open('?turned#azulejo-wall');
+      await ready(b);
+      await patterns(b);
+      const all = await b.ev(`[...document.querySelectorAll('${ST} .az-pic')].map((e) => e.dataset.d)`), odd = [], many = {};
+      for (const d of all) {   // every area but one painted already, and then that one
+        await tap(b, `${ST} .az-pic[data-d="${d}"]`);
+        await b.until(`document.querySelector('${ST} .az-gallery').hidden`, 2000);
+        const n = await areas(b);
+        await save(b, { r2: { d }, ['w:' + d]: { p: '-' + 'y'.repeat(n - 1) } });
+        await b.reload();
+        await ready(b);
+        await paint(b, 0, 'c');
+        await b.until(`document.querySelector('${ST}').dataset.phase === 'turn' && document.querySelectorAll('${ST} .az-cell:not([data-off="0"])').length > 0`, 3000);
+        const off = await offs(b), roses = [0, 0, 0, 0];
+        off.forEach(([k]) => { roses[((k % 4) >> 1) + 2 * (k >> 3)]++; });
+        many[n] = off.length;
+        if (!off.length || String(off.length) !== await data(b, 'off') || Math.max(...roses) - Math.min(...roses) > 1) odd.push(`${d}: ${JSON.stringify(off)}`);
+        if (d !== all[all.length - 1]) await patterns(b);
+      }
+      b.check('all sixteen come out with some turned, no rosette with more than its share', all.length === 16 && !odd.length, odd.join('; '));
+      b.check('the longer the tile, the more of them', JSON.stringify(many) === '{"6":2,"7":3,"8":4,"9":6,"10":6,"11":6}', JSON.stringify(many));
+      await b.reload();
+      await ready(b);
+      b.check('six are kept over a reload', (await offs(b)).length === 6, JSON.stringify(await offs(b)));
+      await turnAll(b);
+      b.check('and put right, they finish the wall', await won(b) >= 0);
+    },
+  },
   'azulejo-wall-tiles': {
     about: "Tile Wall's tiles: on each, the lines that leave an edge meet the ones on the next tile of the wall, every area has room for a finger, and the wall, the tile and the paints fit every iPad, both ways up",
     quick: true,
     async run(b) {
       await b.ipad({ width: 744, height: 1133 });
       await b.open('');
-      const seen = [], apart = [], small = [], lost = [], least = [];
-      for (const [lv, i] of [1, 2].flatMap((l) => [0, 1, 2, 3, 4].map((k) => [l, k]))) {
-        await b.ev(`localStorage.clear()`);
-        await save(b, { level: lv, ['r' + lv]: { i } });
-        await b.open(`?tile=${lv}-${i}#azulejo-wall`);
-        await ready(b);
+      await b.open('?tiles#azulejo-wall');
+      await ready(b);
+      const seen = [], apart = [], small = [], lost = [], least = [], same = [], all = [];
+      for (const lv of [1, 2]) { await level(b, lv); await patterns(b); all.push(...await b.ev(`[...document.querySelectorAll('${ST} .az-pic')].map((e) => [${lv}, e.dataset.d])`)); await tap(b, `${ST} .az-close`); }
+      for (const [lv, d] of all) {
+        if (await data(b, 'level') !== String(lv)) await level(b, lv);
+        await choose(b, d);
         const id = await data(b, 'tile');
         seen.push(id);
         const t = await b.ev(`(() => {
@@ -269,21 +372,26 @@ export default {
           // the areas as she sees them, on a grid of 2 units, and the biggest circle inside each (in px)
           const N = 50, own = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) own.push(+(document.elementFromPoint(r.left + (x + 0.5) * r.width / N, r.top + (y + 0.5) * r.height / N).dataset.a ?? -1));
           const areas = [...big.querySelectorAll('.az-area')], room = areas.map((_, a) => { let best = 0;
-            for (let k = 0; k < N * N; k += 1) if (own[k] === a) { let near = 1e9; for (let j = 0; j < N * N; j++) if (own[j] !== a) near = Math.min(near, Math.hypot(j % N - k % N, Math.floor(j / N) - Math.floor(k / N))); best = Math.max(best, near); } return Math.round(best * 2 * r.width / N); });
+            const rim = own.map((v, j) => j).filter((j) => own[j] !== a && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => { const x = (j % N) + dx, y = Math.floor(j / N) + dy; return x >= 0 && y >= 0 && x < N && y < N && own[y * N + x] === a; }));
+            for (let k = 0; k < N * N; k += 1) if (own[k] === a) { let near = 1e9; for (const j of rim) near = Math.min(near, Math.hypot(j % N - k % N, Math.floor(j / N) - Math.floor(k / N))); best = Math.max(best, near); } return Math.round(best * 2 * r.width / N); });
           const at = areas.map((e, a) => { const [x, y] = e.dataset.at.split(',').map(Number); return document.elementFromPoint(r.left + x * r.width / 100, r.top + y * r.height / 100) === e; });
-          return { meet: meet(edge.right, edge.bottom) && meet(edge.top, edge.left), room, at };
+          // turned a quarter, a half or three quarters, some line lies well away from every line of the tile as it was
+          const pts = [...big.querySelectorAll('.az-line')].flatMap((l) => { const len = l.getTotalLength(); return Array.from({ length: 80 }, (_, i) => { const p = l.getPointAtLength(len * i / 79); return [p.x, p.y]; }); });
+          const turned = [([x, y]) => [100 - y, x], ([x, y]) => [100 - x, 100 - y], ([x, y]) => [y, 100 - x]].map((f) => Math.max(...pts.map(f).map(([x, y]) => Math.min(...pts.map(([u, v]) => Math.hypot(x - u, y - v))))));
+          return { meet: meet(edge.right, edge.bottom) && meet(edge.top, edge.left), room, at, turned: Math.min(...turned) };
         })()`);
+        if (lv === 2 && t.turned < 8) same.push(`${id}: ${t.turned.toFixed(1)}`);
         if (!t.meet) apart.push(id);
         least.push(Math.min(...t.room));
         if (Math.min(...t.room) < 64) small.push(`${id}: ${t.room}`);
         if (t.at.includes(false)) lost.push(`${id}: ${t.at.indexOf(false)}`);
       }
-      b.check('there are ten different tiles', new Set(seen).size === 10, seen.join());
+      b.check('there are 28 different tiles', new Set(seen).size === 28, seen.join());
+      b.check('a tile turned wrong shows in its lines, whatever its paints', !same.length, same.join('; '));
       b.check('the lines of each meet across the wall', !apart.length, apart.join());
       b.check('every area has room for a finger, a circle of 64 px or more on an iPad mini', !small.length, small.join('; ') || `the smallest of each: ${least}`);
       b.check('and the hand points inside each area', !lost.length, lost.join('; '));
       const bad = [];
-      await save(b, { r3: { i: 5 } });
       for (const [w, h] of [[744, 1133], [1133, 744], [820, 1180], [1180, 820], [1024, 1366], [1366, 1024]]) {
         await b.device({ width: w, height: h });
         for (const lv of [1, 3]) {
@@ -296,6 +404,27 @@ export default {
         }
       }
       b.check('the wall, the tile, the paints and the wall to copy fit apart from each other on every iPad', !bad.length, bad.join('; '));
+    },
+  },
+  // Not in the default run: pictures of the game for looking at (tools/out/azulejo-wall-*.png).
+  'azulejo-wall-look': {
+    about: "Tile Wall shot for looking at: each level's page of patterns, upright and sideways, and its longest tiles",
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await b.open('');
+      await save(b, { level: 1, done: ['spark', 'hoops', 'rose', 'petal:wybc'], 'w:spark': { p: 'ycw', won: true }, 'w:hoops': { p: 'pwr', won: true }, 'w:clover': { p: 'wyg-' }, 'w:rose': { p: 'sygggpwy', won: true } });
+      await b.open('?look#azulejo-wall');
+      await ready(b);
+      for (const turn of ['up', 'side']) {
+        for (const lv of [1, 2, 3]) { await level(b, lv); await patterns(b); await pause(900); await b.shot(shotFile(`page-${lv}-${turn}`)); await tap(b, `${ST} .az-close`); }
+        for (const d of ['wheel:wyroygpvbsw', 'butterfly:syvvppyycg']) { await choose(b, d); await paint(b, 0, 'w'); await pause(500); await b.shot(shotFile(`${d.split(':')[0]}-${turn}`)); }
+        await b.rotate();
+      }
+      // the longest name with every button in the bar
+      await save(b, { walls: [{ d: 'petal', p: 'wybc', t: 1 }] });
+      for (const lang of ['en', 'pt']) { await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('paintpots:v2:settings') || '{}'), lang: '${lang}' }))`); await b.open(`?${lang}#azulejo-wall`); await ready(b); await pause(500); await b.shot(shotFile(`bar-${lang}`)); }
+      const bar = await b.ev(`(() => { const h = document.querySelector('${S} .bar-title h2').getBoundingClientRect(), t = document.querySelector('${S} .tools').getBoundingClientRect(); return [Math.round(h.right), Math.round(t.left), Math.round(t.right), innerWidth]; })()`);
+      b.check('the name and the buttons keep apart, on the screen', bar[0] <= bar[1] && bar[2] <= bar[3], JSON.stringify(bar));
     },
   },
 };
