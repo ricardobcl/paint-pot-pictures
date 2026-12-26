@@ -42,3 +42,6 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - Built after it: Pixel Pictures and Tile Wall, which make 46 games and the sticker book, and finished pictures where whoever is in them blinks now and then, or a few stars twinkle.
   - The famous paintings and the family photo wait until the shaded finish has been tried on her iPad.
   - **Publish first:** "publish optimistically always and fix later if needed". A release goes out once the build passes, and the full test suite runs after it.
+- **2026-12-26: silent tests, and better voices.** The owner asked to "stop playing sounds/phrases when testing locally", and whether the games could have "real human sounding voices".
+  - The tests did speak aloud: `--mute-audio` doesn't stop `speechSynthesis`. Every browser the tools open now gets a silent voice (`tools/silent.mjs`).
+  - The page ships no voices: it hands each phrase to the device. It took the first voice listed for the language, and now takes the most natural one.

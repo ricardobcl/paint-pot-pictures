@@ -18,6 +18,7 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - **After the iPad drops the pictures of an app put away:** the kit draws its own again, and a game from `games/` reopens itself from the copy (`reopenGame`). Seen in desktop WebKit with its graphics process killed, never on an iPad.
   - **Her drawings' move to a database of their own** (`paintpots-drawings`, IndexedDB), and a backup made after it.
   - **The voice's first words:** her first tap wakes the voice silently (`wakeSpeech`). This was only checked in WebKit's source.
+  - **Which voice speaks:** the app now takes the most natural voice Safari lists, never a robotic one first (`voiceRank`). Which ones her iPad lists isn't known.
   - **The palm in the coloring games:** a palm that lands first and rests loses its mark when the finger lands.
   - **Her recorded voice in Story Stage,** now played through the app's own audio, in Safari.
   - The 56 px buttons, and whether the dots under the levels read as easy, medium and hard.

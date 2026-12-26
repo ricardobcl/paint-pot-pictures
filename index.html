@@ -42613,15 +42613,22 @@ function setLang(l) {
 }
 
 /* ---------- speech: the iPad's own voice, in her language, for games that talk ---------- */
-const VOICES = { en: ['en-GB', 'en-US', 'en'], pt: ['pt-PT', 'pt-BR', 'pt'] };
+// English takes the best voice of either accent, British first when they're equal. Portuguese is from Portugal if there's
+// any voice for it at all.
+const VOICES = { en: [['en-gb', 'en-us'], ['en']], pt: [['pt-pt'], ['pt']] };
+// A device lists its voices in no useful order. The robots and the jokes among them come last ("Rocko", "Bad News"), and
+// the big downloaded ones first, where the browser shows them.
+const ROBOTS = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+const voiceRank = (v) => (ROBOTS.test(v.name) || /eloquence/i.test(v.voiceURI) ? 0 : /premium/i.test(v.name + v.voiceURI) ? 3 : /enhanced|natural|neural|siri/i.test(v.name + v.voiceURI) ? 2 : 1);
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let voices = [];
 const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } };
 if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { /* older Safari */ } }
 function voiceFor(l) {
-  for (const tag of VOICES[l]) {
-    const v = voices.find((x) => (x.lang || '').replace('_', '-').toLowerCase().startsWith(tag.toLowerCase()));
-    if (v) return v;
+  for (const tags of VOICES[l]) {
+    let best = null;
+    for (const tag of tags) for (const v of voices) if ((v.lang || '').replace('_', '-').toLowerCase().startsWith(tag) && (!best || voiceRank(v) > voiceRank(best))) best = v;
+    if (best) return best;
   }
   return null;
 }

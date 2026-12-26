@@ -409,6 +409,45 @@ export default {
       b.check('stopping it cuts what is being said and what waits', r.log.slice(4).join() === 'three start,three error interrupted,four error canceled' && !r.after, r.log.join());
     },
   },
+  'kit-voice-best': {
+    about: 'Of the voices a device lists, the games take the most natural one, and Portugal\'s before Brazil\'s',
+    quick: true,
+    async run(b) {
+      // what a shelf's name is spoken with, on a device that has these voices: [name, language, address]
+      const pick = (list) => b.ev(`(() => {
+        window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+        let v = null;
+        speechSynthesis.speak = (u) => { v = u.voice; };
+        speechSynthesis.getVoices = () => ${JSON.stringify(list.map(([name, lang, voiceURI = name]) => ({ name, lang, voiceURI })))};
+        speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+        document.querySelector('#hub-screen .shelf-say').click();
+        return v ? v.voiceURI + ' ' + v.lang : 'none';
+      })()`);
+      const play = async (lang) => {
+        await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ lang: '${lang}' }))`);
+        await b.reload();
+        await b.showing('hub', 10000);
+        await b.ev(`document.querySelector('#hub-screen .sound').click()`);  // it starts quiet here
+      };
+      const is = async (text, list, want) => { const got = await pick(list); b.check(text, got === want, got); };
+      const robots = [['Eddy (English (UK))', 'en-GB'], ['Grandma (English (UK))', 'en-GB'], ['Albert', 'en-US'], ['Bad News', 'en-US']];
+      const joana = ['Joana', 'pt-PT', 'com.apple.voice.compact.pt-PT.Joana'], brazil = ['Luciana (Premium)', 'pt-BR'];
+      await b.ipad();
+      await b.open('');
+      await play('en');
+      await is('a person\'s voice before the robots and the jokes', [...robots, ['Samantha', 'en-US']], 'Samantha en-US');
+      await is('British first when two are as good', [...robots, ['Samantha', 'en-US'], ['Daniel', 'en-GB']], 'Daniel en-GB');
+      await is('a robot under another name is still a robot', [['Vovó', 'en-GB', 'com.apple.eloquence.en-GB.Grandma'], ['Samantha', 'en-US']], 'Samantha en-US');
+      await is('a downloaded premium voice before all, whatever its accent', [['Daniel', 'en-GB'], ['Zoe (Enhanced)', 'en-US'], ['Ava (Premium)', 'en-US']], 'Ava (Premium) en-US');
+      await is('a robot when there is nothing else', robots, 'Eddy (English (UK)) en-GB');
+      await is('any English at last', [['Karen', 'en_AU'], joana], 'Karen en_AU');
+      await play('pt');
+      await is('Portuguese from Portugal, however good Brazil\'s is', [brazil, joana], 'com.apple.voice.compact.pt-PT.Joana pt-PT');
+      await is('of two voices with one name, the enhanced one', [joana, ['Joana', 'pt-PT', 'com.apple.voice.enhanced.pt-PT.Joana'], brazil], 'com.apple.voice.enhanced.pt-PT.Joana pt-PT');
+      await is('Brazil\'s when it is all there is', [brazil, ...robots], 'Luciana (Premium) pt-BR');
+      await is('none when there is no Portuguese', robots, 'none');
+    },
+  },
   'kit-voice': {
     about: 'The voice wakes in the first tap with the sound on, and the paint pot\'s idea isn\'t said over a game she has opened',
     quick: true,
