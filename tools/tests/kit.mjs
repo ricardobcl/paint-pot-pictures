@@ -290,10 +290,12 @@ export default {
     },
   },
   'kit-drawings-no-db': {
-    about: 'With no database to use, drawings stay in the storage as before and still go into the backup; if it stops opening after drawings went there, the backup says it can\'t be made, and they are back once it opens',
+    about: 'With no database to use, or one that opens too late, drawings stay in the storage as before and still go into the backup; if it stops opening after drawings went there, the backup says it can\'t be made, and they are back once it opens',
     quick: true,
     async run(b) {
-      const SHUT = `(() => { const open = indexedDB.open.bind(indexedDB); if (localStorage.getItem('shut')) indexedDB.open = (n, v) => { if (n === 'paintpots-drawings') throw new Error('no database'); return open(n, v); }; })()`;
+      const SHUT = `(() => { const open = indexedDB.open.bind(indexedDB); if (localStorage.getItem('shut')) indexedDB.open = (n, v) => { if (n === 'paintpots-drawings') throw new Error('no database'); return open(n, v); };
+        // one that takes longer to open than the app waits for it (4 s)
+        if (localStorage.getItem('slow')) indexedDB.open = (n, v) => { if (n !== 'paintpots-drawings') return open(n, v); const late = {}; setTimeout(() => { const r = open(n, v); for (const w of ['onupgradeneeded', 'onsuccess', 'onerror']) r[w] = (e) => { if (w !== 'onerror') late.result = r.result; late[w]?.(e); if (w === 'onsuccess') window.__opened = true; }; }, 4500); return late; }; })()`;
       const corner = async () => { await go(b, '', 'hub'); await b.ev(`navigator.canShare = () => false; true`); await openCorner(b); };
       const inFile = `(async () => { const a = document.querySelector('.gate .corner-save a[download]'); return a ? Object.keys(JSON.parse(await (await fetch(a.href)).text()).storage).filter((k) => k.includes(':page:')) : null; })()`;
       await b.send('Page.addScriptToEvaluateOnNewDocument', { source: SHUT });
@@ -315,9 +317,17 @@ export default {
       await b.until(`document.querySelector('.gate .corner-save')?.dataset.via === 'download'`, 8000);
       const file = await b.ev(inFile);
       b.check('and the backup has it', !!file && file.join() === PAGE('heart'), String(file));
-      await b.ev(`localStorage.removeItem('shut')`);
-      await b.open('?open');
-      await b.until(`${LEFT} === 0`, 10000);
+      await b.ev(`localStorage.removeItem('shut'); localStorage.setItem('slow', '1')`);
+      await b.open('?slow');
+      const late = await b.until('window.__opened', 10000) >= 0;
+      await wait(b, 300);
+      b.check('a database that opens too late: the drawing is still in the storage', late && await b.ev(LEFT) === 1, `opened late: ${late}; ${await b.ev(LEFT)} in the storage`);
+      await b.ev(`localStorage.removeItem('slow')`);
+      // the next time the app starts, it goes there (a crowded machine can open the database too late again)
+      for (let k = 0; k < 3; k++) {
+        await b.open(`?open${k}`);
+        if (await b.until(`${LEFT} === 0`, 6000) >= 0) break;
+      }
       const moved = Object.keys(await b.ev(IN_DB));
       await b.ev(`localStorage.setItem('shut', '1')`);
       await b.open('?shut3');

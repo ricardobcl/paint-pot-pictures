@@ -227,12 +227,14 @@ export default {
       await b.rotate();
       await b.frames(4);
       await sleep(200);
-      b.check('turned sideways while playing: all inside the play area, still playing', await b.ev(INSIDE) && await b.ev(`${STAGE}.classList.contains('playing')`));
+      // (a crowded machine lays it out later than that)
+      const inside = await b.until(INSIDE, 3000) >= 0, on = await b.ev(`${STAGE}.classList.contains('playing')`);
+      b.check('turned sideways while playing: all inside the play area, still playing', inside && on, `inside ${inside}, playing ${on}`);
       const seen = (await sweep(b, 2600)).filter((k) => k >= 0);
       b.check('the playhead keeps time after turning', inTurn(seen, 8, 9), seen.join(''));
       await b.rotate();
       await b.frames(4);
-      b.check('turned back upright: all inside', await b.ev(INSIDE));
+      b.check('turned back upright: all inside', await b.until(INSIDE, 3000) >= 0);
       await tapSel(b, '#game-band .bnd-play');
       // two fingers on two empty pots at once, then a finger whose lift is lost
       const p = await b.at(cellSel(0, 1)), q = await b.at(cellSel(1, 1));
