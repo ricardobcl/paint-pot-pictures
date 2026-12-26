@@ -47214,7 +47214,7 @@ function tick(now) {
   const dt = Math.min(0.05, Math.max(0, (now - G.last) / 1000));
   G.last = now;
   // the beam: a damped spring towards where the weights put it, so it eases there and settles with a little bounce
-  const tgt = target();
+  const tgt = target(), off = (to) => Math.abs(G.th - to) > 0.0006 || Math.abs(G.om) > 0.004;
   if (REDUCED) { G.th = tgt; G.om = 0; } else {
     for (let k = 0; k < 4; k++) {
       const h = dt / 4, a = -42 * (G.th - tgt) - 5.6 * G.om;
@@ -47222,13 +47222,13 @@ function tick(now) {
       G.th += G.om * h;
     }
   }
-  const swinging = Math.abs(G.th - tgt) > 0.0006 || Math.abs(G.om) > 0.004;
-  if (!swinging) { G.th = tgt; G.om = 0; }
+  if (!off(tgt)) { G.th = tgt; G.om = 0; }
   // things flying from place to place
   const t = performance.now();
   G.flyers.slice().forEach((f) => { if (t >= f.t0 + f.dur) { G.flyers = G.flyers.filter((x) => x !== f); f.then(); } });
   draw();
-  if (swinging || G.flyers.length || G.drag || G.pulseUntil > t) G.raf = requestAnimationFrame(tick);
+  // asked again here: what just landed on a pan has given the beam a new place to go
+  if (off(target()) || G.flyers.length || G.drag || G.pulseUntil > t) G.raf = requestAnimationFrame(tick);
   else onStill();
 }
 // The weights on each pan now, and where the beam should lean: further the more one side outweighs the other, so

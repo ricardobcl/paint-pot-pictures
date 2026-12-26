@@ -45,3 +45,4 @@ What the owner asked for and what was decided, by date. Add to it when the owner
 - **2026-12-26: silent tests, and better voices.** The owner asked to "stop playing sounds/phrases when testing locally", and whether the games could have "real human sounding voices".
   - The tests did speak aloud: `--mute-audio` doesn't stop `speechSynthesis`. Every browser the tools open now gets a silent voice (`tools/silent.mjs`).
   - The page ships no voices: it hands each phrase to the device. It took the first voice listed for the language, and now takes the most natural one.
+  - Recorded phrases from a natural voice are possible. What was found is in docs/next.md, "Ideas waiting"; the owner picks the voice.

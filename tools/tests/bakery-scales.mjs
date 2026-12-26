@@ -46,14 +46,23 @@ export default {
         && (await b.ev(`document.querySelector('#game-bakery-scales .size[aria-checked="true"]').dataset.n`)) === '4');
       await tapAt(b, 'plateL', -20);
       await b.until(`${ST}.dataset.pa === 'L'`, 3000);
+      b.check('one treat on its pan: the beam leans that way', await b.until(`+${ST}.dataset.tilt < -0.05`, 4000) >= 0, await data(b, 'tilt'));
       await still(b);
-      b.check('one treat on its pan: the beam leans that way', (await tilt(b)) < -0.05, await data(b, 'tilt'));
+      // the page keeps the last place the beam rested with both on: on a busy machine, the next job can clear the pans
+      // before it's asked
+      await b.ev(`(() => { const d = ${ST}.dataset; let tilt = '', since = 0, both = false; window.rest = null;
+        const f = () => {
+          const now = performance.now(), on = d.pa === 'L' && d.pb === 'R';
+          if (both && !on) return;
+          if (on) { both = true; if (d.tilt !== tilt) { tilt = d.tilt; since = now; } if (now - since > 100) window.rest = { tilt: +tilt, ms: Math.round(now - since) }; }
+          requestAnimationFrame(f);
+        };
+        f(); })()`);
       await tapAt(b, 'plate', -20);
-      const both = await b.until(`${ST}.dataset.pb === 'R'`, 3000) >= 0;
-      await still(b);
-      const t = await tilt(b);
-      b.check('both on: the beam leans to the heavier one, and stops there', both && (j.heavy === 'a' ? t < -0.05 : t > 0.05), `${j.a} vs ${j.b}: tilt ${t}`);
-      b.check('a wrong guess still counts the job: the next one comes', await b.until(`${ST}.dataset.solved === '1' && ${ST}.dataset.task === '1' && ${isPhase('guess')}`, 15000) >= 0);
+      const next = await b.until(`${ST}.dataset.solved === '1' && ${ST}.dataset.task === '1' && ${isPhase('guess')}`, 15000) >= 0;
+      const r = await b.ev('window.rest'), t = r ? r.tilt : 0;
+      b.check('both on: the beam leans to the heavier one, and stops there', r && (j.heavy === 'a' ? t < -0.05 : t > 0.05), `${j.a} vs ${j.b}: ${JSON.stringify(r)}`);
+      b.check('a wrong guess still counts the job: the next one comes', next);
       // a right guess, the treats dragged on this time
       const k = await guessJob(b, false);
       const [ax, ay] = await place(b, 'plateL', -20), [px, py] = await place(b, 'pl', -30);

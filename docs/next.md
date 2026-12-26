@@ -84,6 +84,13 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 From the review of 2026-12-25 (https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt), all approved by the owner:
 - **After the shaded finish has been tried on her iPad:** a shelf of six famous paintings, out of copyright, then a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner.
 
+**Human-sounding voices** (asked on 2026-12-26, researched, waiting for the owner to pick where they come from):
+- The way: make every phrase once, in both languages, and ship them as small sound files. `say()` plays the file, and asks the iPad's voice when there's none (a name typed in Paint My Name). About 500 sentences and 700 names and labels per language are written in the games, before the ones put together from parts.
+- Safari doesn't list the better voices downloaded in the iPad's settings (WebKit bug 290497), and Apple's license forbids shipping recordings of its voices.
+- First choice: Azure Speech, paid tier, about 2 dollars per 100,000 characters. It has real voices from Portugal, and its paid tier allows publishing what it makes. It asks for a note that the voice is synthetic.
+- ElevenLabs and Google's newer voices bar apps for children. Local models with a voice from Portugal: Chatterbox pt-PT (MIT, copies a voice from a short recording), Kokoro EU-PT and Sopro V2 Turbo (Apache-2.0).
+- Nobody has listened to any of them yet.
+
 ## Ideas from the research not built yet
 
 The research pages offered these as later steps, and the games stop short of them:
