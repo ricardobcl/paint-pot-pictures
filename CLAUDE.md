@@ -20,7 +20,9 @@ screen. The main player was almost 5 in December 2026. English, and Portuguese f
 - **Release:** `python3 tools/build.py`, `node tools/test.mjs`, commit, push. Commits carry no credit to Claude.
 - **Keep rounds small.** "More pictures" means 6 to 12 new pictures, unless the owner says how many. Cap preview and
   screenshot rounds, and read `index.html` (6.5 MB) in parts.
-- **Every local run is silent:** any Chrome you start gets `--mute-audio`. The app starts muted on `file:` and localhost.
+- **Every local run is silent:** any Chrome you start gets `--mute-audio` and, before its first page, `SILENT` from
+  `tools/silent.mjs`: the flag doesn't stop spoken words, which the Mac's own voice says aloud. The tools here do both.
+  The app starts muted on `file:` and localhost.
 - **Never change a published picture's shapes:** saved progress depends on them, and `tools/locked.json` makes the
   build check it.
 - **Look before you ship:** `node tools/shots.mjs <address> --lang en,pt --size 820x1180,1180x820 --theme light,dark`

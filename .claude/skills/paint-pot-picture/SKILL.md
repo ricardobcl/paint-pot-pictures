@@ -14,7 +14,7 @@ pinching to zoom on small parts.
 - **Never change a published picture's id, shapes, colors, deco, `sp` or `res`.** Progress is saved per section and
   the cut is seeded from the id; `tools/locked.json` makes the build refuse a changed one. Name, level and shelf may
   change. Shared figures such as `princess()` may gain options, never change what the defaults draw.
-- **Silent runs:** any browser you launch gets `--mute-audio` (`tools/test.mjs` and the previews do).
+- **Silent runs:** any browser you launch gets `--mute-audio` and `SILENT` from `tools/silent.mjs` (the tools here do both).
 - **Draw for a 5 to 7 year old:** cute, bright, easy to recognize. Vary skin tones and hair colors. No words or
   letters in a picture. Fairy-tale motifs are fine; the look of Disney or other copyrighted characters is not (no
   red-haired mermaid with a green tail, platinum-braided ice queen, blonde tower princess in purple, brown-haired

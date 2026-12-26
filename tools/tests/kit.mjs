@@ -384,6 +384,31 @@ export default {
       b.check('on a Portuguese device with no choice made, it is in Portuguese', (await now()).page === 'pt-PT');
     },
   },
+  'kit-silent': {
+    about: 'Nothing these tests say is heard: the voice is a silent stand-in, which starts, ends and stops like a real one',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await b.open('');
+      await b.showing('hub', 10000);
+      const r = await b.ev(`(async () => {
+        const real = Object.getOwnPropertyDescriptor(SpeechSynthesis.prototype, 'speaking').get, log = [], heard = [];
+        const u = (text) => { const x = new SpeechSynthesisUtterance(text); x.volume = 0; for (const e of ['start', 'end', 'error']) x['on' + e] = (v) => { log.push(text + ' ' + e + (v.error ? ' ' + v.error : '')); heard.push(real.call(speechSynthesis)); }; return x; };
+        const wait = (n) => new Promise((ok) => { const t0 = performance.now(), f = () => (log.length >= n || performance.now() - t0 > 8000 ? ok() : setTimeout(f, 20)); f(); });
+        speechSynthesis.speak(u('one')); speechSynthesis.speak(u('two'));
+        const busy = speechSynthesis.speaking && speechSynthesis.pending;
+        await wait(4);
+        speechSynthesis.speak(u('three')); speechSynthesis.speak(u('four'));
+        await wait(5);
+        speechSynthesis.cancel();
+        await wait(7);
+        return { busy, log, heard: heard.some(Boolean), after: speechSynthesis.speaking, native: /native code/.test(speechSynthesis.speak) };
+      })()`);
+      b.check('the real voice is never asked', !r.heard && !r.native, JSON.stringify(r));
+      b.check('one thing at a time, each with a start and an end', r.busy && r.log.slice(0, 4).join() === 'one start,one end,two start,two end', r.log.join());
+      b.check('stopping it cuts what is being said and what waits', r.log.slice(4).join() === 'three start,three error interrupted,four error canceled' && !r.after, r.log.join());
+    },
+  },
   'kit-voice': {
     about: 'The voice wakes in the first tap with the sound on, and the paint pot\'s idea isn\'t said over a game she has opened',
     quick: true,

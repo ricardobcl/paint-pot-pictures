@@ -15,6 +15,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { SILENT } from './silent.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -47,6 +48,7 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; waiti
 const ev = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.value;
 await send('Runtime.enable');
 await send('Page.enable');
+await send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT });  // --mute-audio leaves the Mac's voice on
 
 const shots = [];
 for (const theme of THEMES) for (const size of SIZES) for (const lang of LANGS) {

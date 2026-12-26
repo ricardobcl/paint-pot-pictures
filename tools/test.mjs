@@ -1,4 +1,5 @@
-// Browser tests: each runs in a fresh headless Chrome with its sound muted, on a local server for index.html.
+// Browser tests: each runs in a fresh headless Chrome with its sound muted and its voice silent (see silent.mjs), on a
+// local server for index.html.
 //
 //   node tools/test.mjs              the default tests, a few Chromes at once
 //   node tools/test.mjs soak         the tests you name (soak and monkeysoak are long, and not in the default run)
@@ -26,6 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SILENT } from './silent.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'tools', 'out');
@@ -1118,6 +1120,7 @@ async function browser(base, name) {
   b.on('Inspector.targetCrashed', () => b.errors.push('the page crashed'));
   b.on('Fetch.requestPaused', ({ requestId }) => b.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/css' }], body: '' }).catch(() => {}));
   for (const m of ['Page.enable', 'Runtime.enable', 'Log.enable', 'Performance.enable', 'Inspector.enable']) await b.send(m);
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: SILENT });  // --mute-audio leaves the Mac's voice on
   await b.send('Runtime.addBinding', { name: '__error' });
   await b.send('Fetch.enable', { patterns: [{ urlPattern: '*://fonts.googleapis.com/*' }, { urlPattern: '*://fonts.gstatic.com/*' }] });
   await b.device();

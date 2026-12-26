@@ -147,4 +147,4 @@ export default {
 - `python3 tools/build.py --fast` rebuilds `index.html` with your game, skipping the slow picture checks.
 - Look at it as it is: `node tools/shots.mjs <id> --lang en,pt --size 820x1180,1180x820 --theme light,dark` writes screenshots and a contact sheet to `tools/out/shots/`. A test can take its own with `b.shot(file)`.
 - The README's picture: if its first screen needs a few moves to look like play, add a stage in `tools/readme.mjs`; run `node tools/readme.mjs <id>`, look at `docs/readme/<id>.webp`, and add its cell to its shelf in [README.md](README.md).
-- Add what you leave rough or unbuilt to [docs/next.md](docs/next.md). Every local run is silent: any Chrome you start gets `--mute-audio`.
+- Add what you leave rough or unbuilt to [docs/next.md](docs/next.md). Every local run is silent: any Chrome you start gets `--mute-audio` and `SILENT` from `tools/silent.mjs`, since spoken words ignore the flag.
