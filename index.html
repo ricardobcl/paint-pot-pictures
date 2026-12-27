@@ -72749,6 +72749,7 @@ function newRound(level, players) {
   relayout();
   sfx.plDeal();
   later(() => {
+    if (phase() !== 'deck') return;   // she's turned a card already: its name matters more
     say(W.intro[mode]);
     if (!G.taught) { G.taught = true; later(() => { if (phase() === 'deck') showHand({ tap: E.card }); }, 1600); }
   }, 500);
