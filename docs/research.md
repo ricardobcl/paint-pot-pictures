@@ -138,7 +138,7 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 6+: no tints. A small colored copy sits beside the page, and her strokes go over the lines. A wrong color leaves no mark, and the shape blinks on the copy.
 - A shape colored about half fills in all over. The background fills itself at the end, since rubbing a whole sky is the tedious part. A page earns a sticker the first time it's finished.
 
-**Mirror Magic.** A mirror down the middle of a picture: a butterfly, a crown, a cake, an owl, a rocket and more. Practises symmetry, matching shapes across a line, and spatial thinking.
+**Mirror Magic.** A mirror down the middle of a picture: a butterfly, a crown, a cake, an owl, a rocket, a robot and more, twenty in all. Practises symmetry, matching shapes across a line, and spatial thinking.
 - Why it fits: Portugal's preschool guidelines ask for mirrors and symmetry [42, pp. 83 and 84]. In a small classroom study, children moved from "looks the same" to the properties of symmetry with a moving "symmetry machine" [68]. Children of 5 and 6 can't yet draw while watching their hand in a mirror [69], so the app does the mirroring.
 - Levels:
   - 4: a live mirror, like an ink blot: whatever she colors on one side appears on the other.
@@ -159,8 +159,8 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Levels:
   - 4: each stencil is put down for her, and after each lift she picks the next. Any color.
   - 5: she moves the stencil by its handle, and turns or sizes it with big buttons, before she colors.
-  - 6+: five picture cards: a garden, the night, the sea, a castle and a home. A stencil snaps to its place when it's near, and gets a tick when its shape, place and color are right.
-- The thirteen stencils have uncut islands, as real ones do: the cat's eyes, the house's windows and the flower's middle.
+  - 6+: seventeen picture cards, from a pond of three stencils to a party of nine. A stencil snaps to its place when it's near, and gets a tick when its shape, place and color are right.
+- The twenty stencils have uncut islands, as real ones do: the cat's eyes, the house's windows and the flower's middle.
 
 **Mix-a-Color.** Pouring drops of red, yellow, blue and white (and later black) into a bowl and stirring, to reach the colour a picture needs, with a paint-like mixing model.
 - Why it fits: cause and effect, predicting, and adjusting amounts, inside her favourite game. A close enough match counts.
@@ -175,13 +175,15 @@ Each game below gives what it practises, why it suits about age 5, and how its l
   - 4: 6 by 6 to 8 by 8, each square already tinted with its paint.
   - 5: 9 by 9 to 11 by 11, with numbers only, and the chosen paint's squares lit.
   - 6+: 12 by 12 to 16 by 16, the same way.
+- A second shelf has no numbers: half a picture to match, square by square, and blank sheets with a mirror she can turn on. Copying across a line practises symmetry and counting squares, as in Mirror Magic.
 
 **Tile Wall.** She paints one tile, and a whole wall of Portuguese azulejos changes with it, turned and repeated.
 - Why it fits: she sees what repeating and turning do to a shape, and any choice of paints makes a pattern. Turning shapes in the mind leaps between 3 and 5 [44].
 - Levels:
   - 4: paint a tile of 3 to 5 areas in any colors.
   - 5: a tile of 6 to 11 areas; then two to six tiles in the finished wall are turned wrong, and a tap turns them.
-  - 6+: paint the tile, of 3 to 11 areas, so that the wall matches a finished one.
+  - 6+: paint the tile, of 3 to 11 areas, so that the wall matches a finished one. Some also need the tiles laid the same way.
+- A tap on the wall lays all the tiles another way, five in all, so one tile makes five patterns.
 
 ### Make and pretend
 

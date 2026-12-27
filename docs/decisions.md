@@ -50,3 +50,7 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - Pixel Pictures went from 12 pictures to 48, sixteen a level, in 36 to 256 squares. The shelf goes from the shortest to the longest.
   - Tile Wall went from 10 tiles to 28, of 3 to 11 areas, each with a wall to copy as well. At level 2, two to six tiles come out turned wrong, more for a longer tile.
   - With that many, Tile Wall got a page of patterns, like Pixel Pictures' shelf: she picks any, each stays as she left it, and finished ones have a star.
+- **2026-12-27: more variations for the recent games.** The owner asked to "do more variations for the recent games". It was read as new ways to play in the two newest, and more to do in the painting games of 2026-12-14; its other games were left alone.
+  - Tile Wall: a tap on the wall lays the tiles another way, five in all, and fourteen more walls to copy (42) need the right way as well as the right paints.
+  - Pixel Pictures: a shelf without numbers, with 22 halves to match and 12 blank sheets with a mirror.
+  - Stencil Art went from 13 stencils to 20 and from 5 picture cards to 17, of 3 to 9 stencils. Magic Easel went from 12 draw-alongs to 24, and Mirror Magic from 10 pictures to 20.
