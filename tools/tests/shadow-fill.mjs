@@ -449,6 +449,7 @@ export default {
       // What the buttons cover: for each loose piece but the picked one, how many points of the buttons (5 px apart) lie
       // on its paint; and whether they're on the stage and off its bottom corners. null if they're not showing.
       const COVER = `(() => { const t = document.querySelector('${SF} .sf-tools'); if (t.hidden) return null;
+        t.getAnimations({ subtree: true }).forEach((m) => m.finish());   // where they rest, not mid-wiggle
         const st = document.querySelector('${SF} .play-stage').getBoundingClientRect(), at = [...t.querySelectorAll('button')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
         const on = [...document.querySelectorAll('${SF} .sf-piece:not(.sf-in):not(.sf-sel)')].map((e) => { const D = e.offsetWidth, m = new DOMMatrix(getComputedStyle(e).transform).inverse(), k = e.width / D;
           const px = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let n = 0;
