@@ -4,6 +4,9 @@
 // it takes. One dot is 6 x 6 to 8 x 8, each square tinted with its paint; two is 9 x 9 to 11 x 11 and three 12 x 12 to
 // 16 x 16, with numbers only, and the chosen paint's squares lit. Each square she paints is kept as she goes. All of it is plain elements and SVG, so there's nothing to draw again when the iPad
 // drops its canvases.
+// A second shelf has no numbers. On it are the pictures whose two sides are the same, with one side painted: she paints
+// the other to match, any square in any paint, and it's done when the two are the same. And there are blank sheets, to
+// draw what she likes, with a mirror that paints the other side too when it's on.
 const store = gameStore('pixel-pictures');
 let G = null;   // the game while it's built: its elements, the picture open, the fingers down
 
@@ -154,29 +157,56 @@ PICTURES.forEach((p) => {
   p.lit = rgb.map((c, t) => (pale[t] ? blend(WHITE, CLOUD, 0.24) : blend(WHITE, c, 0.4)));     // one that takes the chosen paint
   p.says = { en: `It's ${p.name.en}!`, pt: `É ${p.name.pt}!` };
 });
-const byId = (id) => PICTURES.find((p) => p.id === id);
-const ofLevel = (n) => PICTURES.filter((p) => p.lv === n);
+// The second shelf: pictures to finish by their other side, and blank sheets. sq is what each square should be (-1: hers
+// to say), given the ones painted already: the left half and the middle, or the right half on every other picture.
+const twin = (k, n) => k - (k % n) + n - 1 - (k % n);
+const HALVES = PICTURES.filter((p) => p.sq.every((t, k) => t === p.sq[twin(k, p.size)])).map((p, i) => {
+  const given = p.sq.map((t, k) => (i % 2 ? k % p.size >= (p.size - 1) / 2 : k % p.size <= (p.size - 1) / 2));
+  return { ...p, id: p.id + '-half', of: p.id, kind: 'half', given, total: p.colors.map((c, t) => p.sq.filter((v, k) => v === t && !given[k]).length),
+    says: { en: 'Both sides are the same!', pt: 'Os dois lados estão iguais!' } };
+});
+const OWN_PAINTS = ['#E8383D', '#FF8A1F', '#FFD21F', '#8BD346', '#1FA35B', '#5BC4F1', '#2F6FD6', '#8E5CE6', '#FF7FB6', '#A35F2C', '#2B2630', '#FFFFFF'];
+const SHEETS = [[4, 8], [5, 12], [6, 16]].flatMap(([lv, size]) => [1, 2, 3, 4].map((i) => ({
+  id: `own-${lv}-${i}`, lv, size, kind: 'own', colors: OWN_PAINTS, on: OWN_PAINTS.map((c) => (lum(hexRgb(c)) > 0.227 ? INK : '#FFFFFF')),
+  sq: Array(size * size).fill(-1), given: Array(size * size).fill(false), total: OWN_PAINTS.map(() => 0), name: { en: `Your sheet ${i}`, pt: `A tua folha ${i}` },
+})));
+const ALL = [...PICTURES, ...HALVES, ...SHEETS];
+const byId = (id) => ALL.find((p) => p.id === id);
+const ofLevel = (n) => (G.plain ? [...HALVES, ...SHEETS] : PICTURES).filter((p) => p.lv === n);
 
 const WORDS = {
   pick: { en: 'What is hiding in the squares?', pt: 'O que se esconde nos quadradinhos?' },
   go: { en: 'Pick a paint, and fill in its squares!', pt: 'Escolhe uma tinta e pinta os quadradinhos dela!' },
+  half: { en: 'Paint the other side, to make both sides the same!', pt: 'Pinta o outro lado, para os dois ficarem iguais!' },
+  look: { en: 'Almost! Look for the squares that are different!', pt: 'Quase! Procura os quadradinhos que estão diferentes!' },
+  own: { en: 'Draw anything you like, square by square!', pt: 'Desenha o que quiseres, quadradinho a quadradinho!' },
+  plain: { en: 'Without numbers', pt: 'Sem números' },
+  mirror: { en: 'Mirror', pt: 'Espelho' },
+  halfOf: { en: 'Half of {n}', pt: 'Metade de {n}' },
   sheet: { en: 'Squares to color. Arrow keys pick a square, Enter colors it.', pt: 'Quadradinhos para pintar. As setas escolhem um, Enter pinta-o.' },
 };
 
-/* ---------- what's kept: the level, the squares painted in each picture ('0110…'), and the pictures she has finished ---------- */
+/* ---------- what's kept: the level, the squares painted in each picture ('0110…', or with no numbers a letter for each
+   one's paint, '-ab…'), and the pictures she has finished ---------- */
 const levelNow = () => lvOf(store.get('level', 4));
 function squaresOf(p) {
   const v = store.get('p:' + p.id, ''), ok = typeof v === 'string' && v.length === p.sq.length && /^[01]+$/.test(v);
   return Uint8Array.from(p.sq, (t, k) => (ok && v[k] === '1' ? 1 : 0));
 }
+// With no numbers: the paint on each square, -1 for none; the ones given have theirs.
+function paintsOf(p) {
+  const v = store.get('p:' + p.id, ''), ok = typeof v === 'string' && v.length === p.sq.length;
+  return p.sq.map((t, k) => { const c = ok ? v.charCodeAt(k) - 97 : -1; return p.given[k] ? t : c >= 0 && c < p.colors.length ? c : -1; });
+}
+const same = (p, cols) => p.kind === 'half' && p.sq.every((t, k) => cols[k] === t);
 function finished() {
   if (!G.fin) {
     const v = store.get('done', []), list = Array.isArray(v) ? v : [];
-    G.fin = new Set(PICTURES.filter((p) => list.includes(p.id) || squaresOf(p).every((x) => x)).map((p) => p.id));
+    G.fin = new Set(ALL.filter((p) => p.kind !== 'own' && (list.includes(p.id) || (p.kind ? same(p, paintsOf(p)) : squaresOf(p).every((x) => x)))).map((p) => p.id));
   }
   return G.fin;
 }
-const saveSquares = () => store.set('p:' + G.p.id, G.on.join(''));
+const saveSquares = () => store.set('p:' + G.p.id, G.col ? G.col.map((t) => (t < 0 ? '-' : String.fromCharCode(97 + t))).join('') : G.on.join(''));
 
 /* ---------- the shelf: a secret on every tile until it's done ---------- */
 // A picture as SVG, a rectangle for each run of squares of one paint.
@@ -186,8 +216,19 @@ function pictureArt(p) {
   return `<svg viewBox="0 0 ${p.size} ${p.size}" aria-hidden="true">${out}</svg>`;
 }
 const ASK = ['#EF3E5C', '#2F9BD6', '#2FAE76', '#8E5CE6'], ICONS = ['#EF3E5C', '#4BA6E6', '#57C15A'];   // the "?"s, and the levels' little squares
+const gridD = (n) => Array.from({ length: n - 1 }, (_, k) => `M${k + 1} 0V${n}M0 ${k + 1}H${n}`).join('');
+const PENCIL = `<g transform="rotate(40 50 50)" stroke="#2A3350" stroke-width="3.4" stroke-linejoin="round"><path d="M42 26h16v38l-8 14-8-14z" fill="#FFCB3A"/><path d="M42 64h16l-8 14z" fill="#FFE3C2"/><path d="M42 18h16v10H42z" fill="#FF7FB6"/></g>`;
+// One with no numbers: the squares as they are now, and the mirror down the middle, or a pencil on a sheet still blank.
+function plainArt(p) {
+  const n = p.size, cols = finished().has(p.id) ? p.sq : paintsOf(p);
+  let out = '';
+  cols.forEach((t, k) => { if (t >= 0) out += `<rect x="${k % n}" y="${Math.floor(k / n)}" width="1.02" height="1.02" fill="${p.colors[t]}"/>`; });
+  return `<svg viewBox="0 0 ${n} ${n}" aria-hidden="true"><rect width="${n}" height="${n}" fill="#F4F7FC"/><path d="${gridD(n)}" stroke="#C6D0E2" stroke-width="${n / 260}"/>${out}` +
+    (p.kind === 'half' ? (finished().has(p.id) ? '' : `<path d="M${n / 2} 0V${n}" stroke="#fff" stroke-width="${n / 28}"/><path d="M${n / 2} 0V${n}" stroke="#2F6FD6" stroke-width="${n / 50}" stroke-dasharray="${n / 18} ${n / 26}"/>`)
+      : out ? '' : `<g transform="scale(${n / 100})">${PENCIL}</g>`) + '</svg>';
+}
 function secretArt(p, i) {
-  const n = p.size, d = Array.from({ length: n - 1 }, (_, k) => `M${k + 1} 0V${n}M0 ${k + 1}H${n}`).join('');
+  const n = p.size, d = gridD(n);
   return `<svg viewBox="0 0 ${n} ${n}" aria-hidden="true"><rect width="${n}" height="${n}" fill="#F4F7FC"/><path d="${d}" stroke="#C6D0E2" stroke-width="${n / 260}"/>
     <g transform="scale(${n / 100})"><path d="M35 39c0-9 6-15 15-15s15 6 15 14c0 11-15 11-15 24" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/><circle cx="50" cy="77" r="10" fill="#fff"/>
     <path d="M35 39c0-9 6-15 15-15s15 6 15 14c0 11-15 11-15 24" fill="none" stroke="${ASK[i % ASK.length]}" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="77" r="6" fill="${ASK[i % ASK.length]}"/></g></svg>`;
@@ -210,12 +251,12 @@ function showShelf() {
 function renderShelf() {
   G.shelf.textContent = '';
   ofLevel(G.lv.n).forEach((p, i) => {
-    const b = document.createElement('button'), fin = finished().has(p.id), n = fin ? 0 : squaresOf(p).reduce((a, v) => a + v, 0);
+    const b = document.createElement('button'), fin = finished().has(p.id), n = fin || p.kind ? 0 : squaresOf(p).reduce((a, v) => a + v, 0);
     b.type = 'button';
     b.className = 'px-tile';
     b.dataset.pic = p.id;
     b.dataset.fin = fin ? '1' : '0';
-    b.innerHTML = (fin ? pictureArt(p) + `<span class="px-star">${STAR}</span>` : secretArt(p, i)) +
+    b.innerHTML = (p.kind ? plainArt(p) : fin ? pictureArt(p) : secretArt(p, i)) + (fin ? `<span class="px-star">${STAR}</span>` : '') +
       (n ? `<span class="px-meter"><i style="width:${Math.max(6, Math.round((n / p.sq.length) * 100))}%"></i></span>` : '');
     b.addEventListener('click', () => { sfx.hello((i * 2) % 10); go('pixel-pictures/' + p.id); });
     G.shelf.append(b);
@@ -232,18 +273,27 @@ function openPicture(p) {
   if (levelNow() !== G.lv) store.set('level', G.lv.n);
   G.shelf.hidden = true;
   G.board.hidden = false;
-  G.board.classList.toggle('px-tint', !!G.lv.tint);
-  G.on = squaresOf(p);
+  G.plain = !!p.kind;
+  store.set('plain', G.plain);
+  G.board.classList.toggle('px-tint', !!G.lv.tint && !p.kind);
+  G.board.classList.toggle('px-plain', !!p.kind);
+  G.pots.classList.toggle('px-plain', !!p.kind);
+  G.col = p.kind ? paintsOf(p) : null;
+  G.on = p.kind ? G.col.map((t) => (t < 0 ? 0 : 1)) : squaresOf(p);
+  showMirror();
   G.board.textContent = '';
   G.sq = p.sq.map((t, k) => {
     const s = document.createElement('i');
     s.className = 'px-sq';
     s.dataset.k = k;
     s.dataset.t = t;
-    s.textContent = t + 1;
-    s.style.setProperty('--c', p.colors[t]);
-    s.style.setProperty('--t', p.tint[t]);
-    s.style.setProperty('--l', p.lit[t]);
+    if (p.kind) s.classList.toggle('given', p.given[k]);
+    else {
+      s.textContent = t + 1;
+      s.style.setProperty('--c', p.colors[t]);
+      s.style.setProperty('--t', p.tint[t]);
+      s.style.setProperty('--l', p.lit[t]);
+    }
     G.board.append(s);
     return s;
   });
@@ -254,9 +304,10 @@ function openPicture(p) {
     b.className = 'pot';
     b.setAttribute('role', 'radio');
     b.dataset.t = t;
+    b.hidden = p.kind === 'half' && !p.total[t];   // only on the side already painted
     b.style.setProperty('--c', c);
     b.style.setProperty('--on', p.on[t]);
-    b.innerHTML = `<span class="pot-in"><span class="pot-num">${t + 1}</span>${ICON.check}</span>`;
+    b.innerHTML = `<span class="pot-in"><span class="pot-num">${p.kind ? '' : t + 1}</span>${ICON.check}</span>`;
     b.addEventListener('click', () => { if (performance.now() - G.potAt > 700) choose(t); });   // a keyboard: a finger's tap has chosen it already
     b.addEventListener('animationend', () => b.classList.remove('nudge'));
     G.pots.append(b);
@@ -268,17 +319,19 @@ function openPicture(p) {
     // finished before, or left between the win and the celebration: as it was, and any sticker still owed pops up
     G.pots.hidden = true;
     G.done.show(p.says, false);
-  } else if (!G.saidGo) { G.saidGo = true; later(() => say(WORDS.go), 400); }
+  } else if (!G.said[p.kind || 'go']) { G.said[p.kind || 'go'] = true; later(() => say(WORDS[p.kind || 'go']), 400); }
   renderBar();
   layout();
-  if (!G.won) armHint(store.get('taught', false) === true ? 12000 : 1800);
+  if (!G.won) armHint(store.get(p.kind === 'half' ? 'taughtHalf' : 'taught', false) === true ? 12000 : p.kind ? 4200 : 1800);
 }
 // The counts, the chosen pot and every square, from G.on.
 function fresh() {
   const p = G.p;
-  G.left = p.total.slice();
-  p.sq.forEach((t, k) => { if (G.on[k]) G.left[t]--; G.sq[k].classList.toggle('on', !!G.on[k]); });
-  G.won = G.left.every((n) => n === 0);
+  if (G.col) { G.col.forEach((t, k) => colored(k, t)); countPlain(); } else {
+    G.left = p.total.slice();
+    p.sq.forEach((t, k) => { if (G.on[k]) G.left[t]--; G.sq[k].classList.toggle('on', !!G.on[k]); });
+  }
+  G.won = p.kind !== 'own' && G.left.every((n) => n === 0);
   G.sel = Math.max(0, G.left.findIndex((n) => n > 0));
   G.pots.hidden = G.won;
   G.cursor = -1;
@@ -295,16 +348,17 @@ function leavePicture() {
 }
 // The squares waiting for the chosen paint are lit.
 function light() {
+  if (G.col) return;   // with no numbers, that's for her to see
   G.p.sq.forEach((t, k) => G.sq[k].classList.toggle('lit', !G.won && t === G.sel && !G.on[k]));
 }
 function paintPots() {
   G.pot.forEach((b, t) => {
-    const done = G.left[t] === 0;
+    const done = G.left[t] === 0 && !G.col;   // with no numbers, a paint is never used up
     b.classList.toggle('is-done', done);
     b.disabled = done;
     b.setAttribute('aria-checked', String(!G.won && t === G.sel));
-    b.setAttribute('aria-label', tr(UI.potN, { n: t + 1, state: done ? tr(UI.allDone) : tr(UI.nLeft, { n: G.left[t] }) }));
-    b.style.setProperty('--p', 1 - G.left[t] / G.p.total[t]);
+    b.setAttribute('aria-label', tr(UI.potN, { n: t + 1, state: G.p.kind === 'own' ? '' : done ? tr(UI.allDone) : tr(UI.nLeft, { n: G.left[t] }) }));
+    b.style.setProperty('--p', G.col ? 1 : 1 - G.left[t] / G.p.total[t]);
   });
   tell();
 }
@@ -313,13 +367,14 @@ function tell() {
   const d = G.el.stage.dataset;
   d.view = G.view;
   d.level = G.lv.n;
+  d.shelf = G.plain ? 'plain' : 'numbers';
   for (const k of ['pic', 'sel', 'left', 'won']) delete d[k];
   if (G.view === 'picture') Object.assign(d, { pic: G.p.id, sel: G.sel, left: G.left.join(), won: G.won ? '1' : '' });
 }
 
 /* ---------- the pots ---------- */
 function choose(t) {
-  if (G.won || !G.left[t]) return;
+  if (G.won || (!G.left[t] && !G.col)) return;
   disarm();
   armHint();
   sfx.pick(t);
@@ -329,12 +384,14 @@ function choose(t) {
   light();
   paintPots();
 }
-const waiting = (t = G.sel) => G.p.sq.map((v, k) => (v === t && !G.on[k] ? k : -1)).filter((k) => k >= 0);
+const waiting = (t = G.sel) => G.p.sq.map((v, k) => (v === t && (G.col ? G.col[k] !== t : !G.on[k]) ? k : -1)).filter((k) => k >= 0);
 // The chosen pot tapped again: one of its squares winks, another each time.
 function wink() {
   const list = waiting();
-  if (!list.length) return;
-  const k = list[(G.winks++ * 5) % list.length], s = G.sq[k];
+  if (list.length) winkAt(list[(G.winks++ * 5) % list.length]);
+}
+function winkAt(k) {
+  const s = G.sq[k];
   G.el.stage.dataset.wink = k;
   if (G.winking) G.winking.classList.remove('wink');
   clearTimeout(G.winkT);
@@ -347,6 +404,7 @@ function wink() {
 /* ---------- painting ---------- */
 // Paint square k, if it's waiting for paint t. Says whether it did.
 function paint(k, t) {
+  if (G.col) return paintPlain(k, t);
   if (G.won || k < 0 || G.on[k] || G.p.sq[k] !== t) return false;
   const s = G.sq[k];
   G.on[k] = 1;
@@ -362,12 +420,42 @@ function painted(t, n = 0) {
   G.cursor = -1;
   const now = performance.now();
   if (now - G.lastPop > 65) { G.lastPop = now; sfx.pxDab(n); }
+  if (G.col) { paintedPlain(); return; }
   if (G.left[t] === 0) {
     const next = G.left.map((v, i) => (i + t) % G.left.length).find((i) => G.left[i] > 0);
     sparkle(...mid(G.pot[t]));
     if (next === undefined) { win(); return; }
     later(sfx.chime, 150);
     if (t === G.sel) { G.sel = next; light(); }
+  }
+  paintPots();
+  armHint();
+}
+/* with no numbers: any square takes any paint, and can be painted over */
+// The square's color, as G.col has it; -1 is none.
+function colored(k, t) {
+  G.col[k] = t;
+  G.on[k] = t < 0 ? 0 : 1;
+  G.sq[k].classList.toggle('on', t >= 0);
+  if (t >= 0) G.sq[k].style.setProperty('--c', G.p.colors[t]);
+}
+function countPlain() { G.left = G.p.colors.map((c, t) => (G.p.kind === 'own' ? 0 : waiting(t).length)); }
+function paintPlain(k, t) {
+  if (G.won || k < 0 || G.p.given[k] || G.col[k] === t) return false;
+  for (const q of G.p.kind === 'own' && G.mirror ? new Set([k, twin(k, G.p.size)]) : [k]) {
+    colored(q, t);
+    G.sq[q].classList.remove('wink');
+    if (!REDUCED) G.sq[q].animate([{ scale: t < 0 ? 1 : 0.55 }, { scale: t < 0 ? 0.7 : 1.14, offset: 0.6 }, { scale: 1 }], { duration: 230, easing: 'ease-out' });
+  }
+  return true;
+}
+function paintedPlain() {
+  countPlain();
+  if (G.p.kind === 'half') {
+    clearTimeout(G.lookT);
+    if (G.left.every((n) => n === 0)) { win(); return; }
+    // every square painted, and some not the same: after a moment, one of them winks
+    if (G.on.every((v) => v)) G.lookT = later(() => { say(WORDS.look); winkAt(G.p.sq.findIndex((t, k) => G.col[k] !== t)); }, 1800);
   }
   paintPots();
   armHint();
@@ -379,6 +467,13 @@ function squareAt(x, y) {
 // A tap: the square under it, or one waiting for the chosen paint that it just missed; else a soft "not here", and the
 // pot that square wants wiggles.
 function tapAt(x, y) {
+  if (G.col) {
+    const q = squareAt(x, y);
+    if (q < 0) return;
+    if (G.p.given[q]) { sfx.tap(); if (!REDUCED) G.sq[twin(q, G.p.size)].animate([{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], { duration: 380, easing: 'ease-in-out' }); return; }   // its place on the other side answers
+    if (paint(q, G.col[q] === G.sel ? -1 : G.sel)) painted(G.sel, q);   // the same paint again takes it off
+    return;
+  }
   let k = squareAt(x, y), best = Math.min(12, G.cell * 0.22);
   if (k < 0 || G.on[k] || G.p.sq[k] !== G.sel) {
     let near = -1;
@@ -471,12 +566,12 @@ function letGoAll() { G.touch.clear(); G.draw = null; G.stroke = null; }
 // The arrow keys step through the squares waiting for the chosen paint, and Enter paints one.
 function onKey(e) {
   if (G.view !== 'picture' || G.won) return;
-  const list = waiting(), at = list.indexOf(G.cursor), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  const list = G.col ? [...G.p.sq.keys()].filter((k) => !G.p.given[k]) : waiting(), at = list.indexOf(G.cursor), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (step) {
     if (at >= 0) G.sq[G.cursor].classList.remove('wink');
     G.cursor = list[at < 0 ? 0 : (at + step + list.length) % list.length];
     G.sq[G.cursor].classList.add('wink');
-  } else if (e.key === 'Enter' || e.key === ' ') { if (paint(at >= 0 ? G.cursor : list[0], G.sel)) painted(G.sel); }
+  } else if (e.key === 'Enter' || e.key === ' ') { const k = at >= 0 ? G.cursor : list[0]; if (paint(k, G.sel)) painted(G.sel); if (G.col) G.cursor = k; }
   else return;
   e.preventDefault();
 }
@@ -510,14 +605,15 @@ function win() {
 }
 // The next one she hasn't finished: of this level first, then of the ones after it, and round again.
 function nextOne() {
-  const i = PICTURES.indexOf(G.p), rest = [...PICTURES.slice(i + 1), ...PICTURES.slice(0, i)].filter((q) => !finished().has(q.id));
+  const of = G.p.kind === 'half' ? HALVES : PICTURES, i = of.indexOf(G.p), rest = [...of.slice(i + 1), ...of.slice(0, i)].filter((q) => !finished().has(q.id));
   return rest.find((q) => q.lv === G.p.lv) || rest[0] || null;
 }
-const nextWords = () => (G && G.p && !nextOne() ? UI.allPictures : UI.nextPicture);
+const nextWords = () => (G && G.p && G.p.kind !== 'own' && !nextOne() ? UI.allPictures : UI.nextPicture);
 function clearPicture() {
   stopTimers();
   G.done.hide();
   G.on.fill(0);
+  if (G.col) G.col = G.p.sq.map((t, k) => (G.p.given[k] ? t : -1));
   saveSquares();
   fresh();
   renderBar();
@@ -541,7 +637,7 @@ function clearInTwo(btn, lbl, was) {
     clearPicture();
     return;
   }
-  if (!G.on.some((v) => v)) return;
+  if (!G.on.some((v, k) => v && !(G.col && G.p.given[k]))) return;
   disarm();
   G.armed = { btn, lbl, words: was, at: performance.now() };
   btn.classList.add('armed');
@@ -564,6 +660,8 @@ function armHint(ms = 12000) {
       if (b && !finished().size && !G.hintedShelf) { G.hintedShelf = true; showHand({ tap: b }); }
       return;
     }
+    if (G.p.kind === 'own') return;
+    if (G.col) { showHalf(); return; }
     const n = G.p.size, list = new Set(waiting());
     let run = [];
     list.forEach((k) => {
@@ -578,13 +676,24 @@ function armHint(ms = 12000) {
     armLater();
   }, ms);
 }
+// A square still to match: the same one on the painted side winks, and the hand taps its paint, or its place.
+function showHalf() {
+  const k = [...G.p.sq.keys()].filter((q) => G.col[q] !== G.p.sq[q]).sort((a, b) => (G.p.sq[b] === G.sel) - (G.p.sq[a] === G.sel))[0];
+  if (k === undefined) return;
+  store.set('taughtHalf', true);
+  winkAt(twin(k, G.p.size));
+  showHand({ tap: G.p.sq[k] === G.sel ? G.sq[k] : G.pot[G.p.sq[k]], size: 64 });
+  armLater();
+}
 // the first time, the hand comes early: it comes once more after a quiet spell, and no more
 function armLater() { if (!G.again) { G.again = true; armHint(); } }
 
 /* ---------- the bar: the levels on the shelf; on a picture, starting over, and the way back leads to the shelf ---------- */
 function renderBar() {
   const pic = G.view === 'picture', a = G.back, lbl = a.querySelector('.lbl');
-  G.sizes.hidden = pic;
+  G.sizes.hidden = G.plainBtn.hidden = pic;
+  G.plainBtn.setAttribute('aria-pressed', String(!!G.plain));
+  G.mirrorBtn.hidden = !pic || G.p.kind !== 'own';
   G.clear.hidden = !pic || G.won;
   if (!pic) {
     rankedSizes(G.sizes, LEVELS, G.lv.n, (x) => gridIcon(x.n - 1, x.n - 1, (r, c) => ICONS[(r + c) % 3]), (x) => tr(x.label), (n) => {
@@ -609,10 +718,17 @@ function renderBar() {
   G.clear.setAttribute('aria-label', t('startOver'));
   G.nextLbl.textContent = tr(nextWords());
 }
+// The mirror on a blank sheet, on or off, and the line down the middle of anything that has two sides.
+function showMirror() {
+  G.mirror = store.get('mirror', false) === true;
+  G.mirrorBtn.setAttribute('aria-pressed', String(G.mirror));
+  G.board.classList.toggle('px-two', G.p.kind === 'half' || (G.p.kind === 'own' && G.mirror));
+}
 function words() {
+  [[G.plainBtn, WORDS.plain], [G.mirrorBtn, WORDS.mirror]].forEach(([b, w]) => { b.setAttribute('aria-label', tr(w)); b.title = tr(w); });
   G.board.setAttribute('aria-label', tr(WORDS.sheet));
   G.pots.setAttribute('aria-label', t('paintPots'));
-  G.shelf.querySelectorAll('.px-tile').forEach((b, i) => b.setAttribute('aria-label', b.dataset.fin === '1' ? tr(byId(b.dataset.pic).name) : `${t('mystery')} ${i + 1}`));
+  G.shelf.querySelectorAll('.px-tile').forEach((b, i) => { const p = byId(b.dataset.pic), name = tr(p.name); b.setAttribute('aria-label', p.kind === 'half' ? tr(WORDS.halfOf, { n: name }) : p.kind || b.dataset.fin === '1' ? name : `${t('mystery')} ${i + 1}`); });
 }
 
 /* ---------- laying out: the squares as big as fit, the pots under them, or beside them when the iPad is on its side ---------- */
@@ -633,16 +749,16 @@ function layout() {
   if (G.size === size) return;
   G.size = size;
   letGoAll();   // where a finger is means another square now
-  const p = G.p, m = p.colors.length, side = W > H * 1.05, gap = 12;
+  const p = G.p, all = G.pot.filter((b) => !b.hidden).length, lines = all > 9 ? 2 : 1, m = Math.ceil(all / lines), side = W > H * 1.05, gap = 12;
   const pot = Math.max(40, Math.min(72, Math.floor(((side ? H : W) - 28 - gap * (m - 1)) / m))), row = m * pot + (m - 1) * gap;
-  const room = G.pots.hidden ? 0 : pot + 30;
+  const room = G.pots.hidden ? 0 : lines * (pot + gap) + 18;
   G.pad = 10;
   G.cell = Math.max(12, Math.floor((Math.min(side ? W - 16 - room : W - 8, side ? H - 12 : H - 12 - room) - 2 * G.pad) / p.size));
   const S = G.cell * p.size + 2 * G.pad, x = Math.round((W - S - (side ? room : 0)) / 2), y = Math.round((H - S - (side ? 0 : room)) / 2);
   G.board.style.translate = `${x}px ${y}px`;
   G.board.style.setProperty('--px-s', G.cell + 'px');
   G.board.style.setProperty('--px-n', p.size);
-  Object.assign(G.pots.style, { flexDirection: side ? 'column' : 'row', translate: side ? `${x + S + 26}px ${Math.round((H - row) / 2)}px` : `${Math.round((W - row) / 2)}px ${y + S + 22}px` });
+  Object.assign(G.pots.style, { [side ? 'height' : 'width']: row + 2 + 'px', [side ? 'width' : 'height']: 'auto', gridAutoFlow: side ? 'column' : 'row', [side ? 'gridTemplateRows' : 'gridTemplateColumns']: `repeat(${m}, ${pot}px)`, [side ? 'gridTemplateColumns' : 'gridTemplateRows']: 'none', translate: side ? `${x + S + 26}px ${Math.round((H - row) / 2)}px` : `${Math.round((W - row) / 2)}px ${y + S + 22}px` });
   G.pots.style.setProperty('--pot', pot + 'px');
   st.dataset.cell = G.cell;
 }
@@ -660,6 +776,15 @@ const TILE = (() => {
     <g transform="rotate(-38 88 88)" ${INKLINE}><rect x="83" y="86" width="10" height="34" rx="5" fill="#C98B4E"/><rect x="81" y="76" width="14" height="11" rx="2.5" fill="#DCE4F2"/>
       <path d="M81 76h14c0-8-3-14-7-19-4 5-7 11-7 19z" fill="#EF3E5C"/></g></svg>`;
 })();
+
+// A butterfly of squares, one side painted and the other not; and a mirror's line with a square on each side.
+const HALF_ICON = (() => {
+  const rows = ['R...', 'RR.K', 'RYRK', '.RRK', 'RYRK', 'RR.K'], ink = { R: '#EF3E5C', Y: '#FFD21F', K: '#2A3350' };
+  let out = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') out += `<rect x="${4 + x * 4}" y="${8 + y * 4}" width="4" height="4" fill="${ink[ch]}"/><rect x="${32 - x * 4}" y="${8 + y * 4}" width="4" height="4" fill="#fff" stroke="#8A97AD" stroke-width=".8"/>`; }));
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">${out}<path d="M20 3V37" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3"/></svg>`;
+})();
+const MIRROR_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3V37" stroke="currentColor" stroke-width="2.6" stroke-dasharray="4 3"/><g fill="#5BC4F1" stroke="#2A3350" stroke-width="1.6"><rect x="4" y="9" width="11" height="11" rx="2"/><rect x="25" y="9" width="11" height="11" rx="2"/><g fill="#FFD21F"><rect x="4" y="21" width="11" height="11" rx="2"/><rect x="25" y="21" width="11" height="11" rx="2"/></g></g></svg>`;
 
 const P = '#game-pixel-pictures';
 addGame({
@@ -686,9 +811,17 @@ addGame({
     ${P} .px-tint .px-sq.lit { box-shadow: inset 0 0 0 2px rgba(30, 41, 68, .4); }
     ${P} .px-board .px-sq.on { background: var(--c); color: transparent; border-radius: 14%;
       box-shadow: inset 0 0 0 .5px rgba(30, 41, 68, .22), inset 0 -3px 0 rgba(30, 41, 68, .1), inset 0 2px 0 rgba(255, 255, 255, .3); }
+    ${P} .px-plain .px-sq { background: radial-gradient(circle, #AEBBD3 0 8%, transparent 10%) #E9EEF7; }   /* a dot in an empty one, or it would pass for white */
     ${P} .px-sq.wink { z-index: 2; border-radius: 14%; box-shadow: 0 0 0 4px var(--sun), 0 0 0 6px #1E2944; }
     ${P} .px-tint .px-sq.wink { box-shadow: 0 0 0 4px var(--sun), 0 0 0 6px #1E2944; }
-    ${P} .px-pots { position: absolute; left: 0; top: 0; display: flex; gap: 12px; }
+    ${P} .px-pots { position: absolute; left: 0; top: 0; display: grid; gap: 12px; }
+    ${P} .px-pots .pot[hidden] { display: none; }
+    ${P} .px-two::after { content: ""; position: absolute; top: 4px; bottom: 4px; left: calc(50% - 2.5px); width: 5px; pointer-events: none; border-radius: 3px;
+      background: repeating-linear-gradient(#2F6FD6 0 14px, #fff 14px 22px); box-shadow: 0 0 0 1.5px #fff; }
+    ${P} .px-two.won::after { display: none; }
+    ${P} :is(.px-plain-btn, .px-mirror-btn) svg { width: 38px; height: 38px; }
+    ${P} :is(.px-plain-btn, .px-mirror-btn)[aria-pressed="true"] { background: var(--sun); color: var(--on-sun); }
+    @media (max-width: 800px) { ${P} .game-tools .sizes { gap: 7px; } ${P} .bar { gap: 9px; } }
     ${P} .px-pots .pot { width: var(--pot); flex: none; touch-action: manipulation; }
     ${P} .px-clear .lbl { display: none; }
     ${P} .px-clear.armed .lbl { display: inline; }
@@ -708,6 +841,18 @@ addGame({
     G.back = el.bar.querySelector('a.has-lbl');
     el.stage.innerHTML = '<div class="px-shelf" hidden></div><div class="px-board" tabindex="0" role="group" hidden></div><div class="px-pots" role="radiogroup" hidden></div>';
     [G.shelf, G.board, G.pots] = el.stage.children;
+    G.said = {};
+    G.plain = store.get('plain', false) === true;
+    // the shelf with no numbers, and the mirror on a blank sheet
+    [G.plainBtn, G.mirrorBtn] = ['plain', 'mirror'].map((k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn icon px-${k}-btn`;
+      b.innerHTML = k === 'plain' ? HALF_ICON : MIRROR_ICON;
+      return b;
+    });
+    G.plainBtn.addEventListener('click', () => { sfx.tap(); G.plain = !G.plain; store.set('plain', G.plain); showShelf(); });
+    G.mirrorBtn.addEventListener('click', () => { sfx.tap(); store.set('mirror', !G.mirror); showMirror(); });
     G.sizes = document.createElement('div');
     G.sizes.className = 'sizes';
     G.sizes.setAttribute('role', 'radiogroup');
@@ -717,7 +862,7 @@ addGame({
     G.clear.hidden = true;
     G.clear.innerHTML = `${ICON.reset}<span class="lbl"></span>`;
     G.clear.addEventListener('click', () => clearInTwo(G.clear, G.clear.querySelector('.lbl'), UI.startOver));
-    el.tools.append(G.sizes, G.clear);
+    el.tools.append(G.sizes, G.plainBtn, G.mirrorBtn, G.clear);
     G.done = donePanel(el.tray, [
       { label: { get en() { return nextWords().en; }, get pt() { return nextWords().pt; } }, icon: 'arrow', primary: true, onClick: () => { const q = nextOne(); go(q ? 'pixel-pictures/' + q.id : 'pixel-pictures'); } },
       { label: UI.colorAgain, icon: 'reset', onClick: () => clearInTwo(again, again.querySelector('span'), UI.colorAgain) },

@@ -36,7 +36,7 @@ async function sweepAll(b, leave = 0) {
   }
   return g;
 }
-const fits = (b) => b.ev(`(() => { const s = document.querySelector('${ST}').getBoundingClientRect(), q = document.querySelector('${S} .px-board').getBoundingClientRect(), p = [...document.querySelectorAll('${S} .pot')].map((e) => e.getBoundingClientRect());
+const fits = (b) => b.ev(`(() => { const s = document.querySelector('${ST}').getBoundingClientRect(), q = document.querySelector('${S} .px-board').getBoundingClientRect(), p = [...document.querySelectorAll('${S} .pot')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
   const inside = [q, ...p].every((r) => r.left >= s.left - 1 && r.top >= s.top - 1 && r.right <= s.right + 1 && r.bottom <= s.bottom + 1);
   const apart = p.every((r) => r.left >= q.right || r.top >= q.bottom);
   return { inside, apart, cell: +document.querySelector('${ST}').dataset.cell, pot: Math.round(Math.min(...p.map((r) => r.width))) }; })()`);
@@ -363,6 +363,133 @@ export default {
       b.check('all sixteen of a level are in sight at once, 130 px or more, on every iPad', !small.length, small.join('; '));
     },
   },
+  'pixel-pictures-halves': {
+    about: 'Pixel Pictures without numbers: one side is painted, and she paints the other to match; a wrong paint stays until she changes it, a square left different winks, and it is done when both sides are the same; kept, and on every iPad it fits',
+    quick: true,
+    async run(b) {
+      await b.ipad({ width: 744, height: 1133 });
+      await seed(b, { taught: 'true', taughtHalf: 'true' });
+      await b.open('?px#pixel-pictures');
+      await onShelf(b);
+      await tapOn(b, `${S} .px-plain-btn`);
+      b.check('the button in the bar opens the other shelf: seven halves and four blank sheets', await b.until(`document.querySelectorAll('${S} .px-tile[data-pic$="-half"]').length === 7 && document.querySelectorAll('${S} .px-tile[data-pic^="own-"]').length === 4`, 3000) >= 0 && (await data(b)).shelf === 'plain');
+      await tapOn(b, `${S} .px-tile[data-pic="ghost-half"]`);
+      await onPicture(b, 'ghost-half');
+      await still(b);
+      const g = await grid(b), mine = (k) => (k % g.n) < g.n / 2;   // the second half is given by its right side
+      b.check('one side is painted and the other is not, with no numbers', g.on.every((on, k) => on === !mine(k)) && await b.ev(`document.querySelector('${S} .px-board').textContent.trim() === '' && !document.querySelector('${S} .px-sq.lit')`), JSON.stringify(g.on));
+      const need = g.t.map((t, k) => [k, t]).filter(([k]) => mine(k)), [k0, t0] = need[0], other = need.find(([, t]) => t !== t0)[1];
+      await tapSquare(b, g, 5);
+      b.check('the painted side stays as it is', JSON.stringify((await grid(b)).on) === JSON.stringify(g.on));
+      if (+(await data(b)).sel !== other) await pot(b, other);
+      await tapSquare(b, g, k0);
+      const wrong = await b.ev(`(() => { const e = document.querySelector('${S} .px-sq[data-k="${k0}"]'); return [e.classList.contains('on'), e.style.getPropertyValue('--c')].join(); })()`);
+      b.check('any paint goes on any square', wrong === `true,${await b.ev(`document.querySelector('${S} .pot[data-t="${other}"]').style.getPropertyValue('--c')`)}`, wrong);
+      await pause(400);
+      await tapSquare(b, g, k0);
+      b.check('the same paint again takes it off', !(await grid(b)).on[k0]);
+      await tapSquare(b, g, k0);
+      for (const t of [...new Set(need.map((x) => x[1]))]) {
+        if (+(await data(b)).sel !== t) await pot(b, t);
+        for (const [k, v] of need) if (v === t && k !== k0) await tapSquare(b, g, k);
+      }
+      b.check('all painted and one different: not done, and that one winks', await b.until(`document.querySelector('${S} .px-sq[data-k="${k0}"]').classList.contains('wink')`, 5000) >= 0 && !(await data(b)).won, JSON.stringify(await data(b)));
+      await b.reload();
+      await onPicture(b, 'ghost-half');
+      await still(b);
+      b.check('it is all there after a reload', await count(b) === g.n * g.n && !(await data(b)).won, String(await count(b)));
+      const s0 = await earned(b);
+      if (+(await data(b)).sel !== t0) await pot(b, t0);
+      await tapSquare(b, g, k0);
+      b.check('put right, both sides are the same: done, with a sticker', await celebrated(b) >= 0 && await earned(b) === s0 + 1, `${s0} -> ${await earned(b)}`);
+      await tapOn(b, `${S} .done .btn.primary`);
+      b.check('Next opens another half', await onPicture(b, 'sun-half') >= 0, JSON.stringify(await data(b)));
+      await b.ev(`location.hash = 'pixel-pictures'`);
+      await b.until(`document.querySelector('${ST}').dataset.view === 'shelf'`, 3000);
+      b.check('it has a star on its shelf, and with numbers the ghost is still a secret', await b.ev(`document.querySelector('${S} .px-tile[data-pic="ghost-half"]').dataset.fin`) === '1' && (await tapOn(b, `${S} .px-plain-btn`), await onShelf(b)) >= 0 && await b.ev(`document.querySelector('${S} .px-tile[data-pic="ghost"]').dataset.fin`) === '0');
+      await tapOn(b, `${S} .px-plain-btn`);
+      // every half and sheet, on an iPad mini both ways up
+      const all = [], bad = [];
+      for (const lv of LV) {
+        await tapOn(b, `${S} .size[data-n="${lv}"]`);
+        await b.until(`document.querySelector('${ST}').dataset.level === '${lv}'`, 3000);
+        all.push(...await b.ev(`[...document.querySelectorAll('${S} .px-tile')].map((e) => e.dataset.pic)`));
+      }
+      for (const turn of ['upright', 'sideways']) {
+        if (turn === 'sideways') { await b.rotate(); await still(b); }
+        for (const id of all) {
+          await b.ev(`location.hash = 'pixel-pictures/${id}'`);
+          await onPicture(b, id);
+          const q = await grid(b), f = await fits(b), half = id.endsWith('-half');
+          if (id !== 'ghost-half' && (!f.inside || !f.apart || f.cell < 38 || f.pot < 56)) bad.push(`${id} ${turn}: ${JSON.stringify(f)}`);   // that one is finished, its pots away
+          if (half && !q.t.every((t, k) => t === q.t[k - (k % q.n) + q.n - 1 - (k % q.n)])) bad.push(`${id}: its sides are not the same`);
+          if (half && id !== 'ghost-half' && q.on.filter((v) => !v).length !== q.n * Math.floor(q.n / 2)) bad.push(`${id}: ${q.on.filter((v) => !v).length} squares to paint`);
+        }
+      }
+      b.check('22 halves and 12 sheets, each with squares of 38 px or more, pots of 56 px or more, all in sight', all.length === 34 && all.filter((x) => x.endsWith('-half')).length === 22 && !bad.length, bad.join('; ') || String(all.length));
+      // the longest, by dragging along each run of one paint
+      await b.ev(`location.hash = 'pixel-pictures/birthday-cake-half'`);
+      await onPicture(b, 'birthday-cake-half');
+      await still(b);
+      const c = await grid(b), s1 = await earned(b);
+      for (let t = 0; t <= Math.max(...c.t); t++) {
+        const list = c.t.map((v, k) => (v === t && !c.on[k] ? k : -1)).filter((k) => k >= 0);
+        if (!list.length) continue;
+        if (+(await data(b)).sel !== t) await pot(b, t);
+        while (list.length) {
+          const run = [list.shift()];
+          while (list[0] === run[run.length - 1] + 1 && list[0] % c.n) run.push(list.shift());
+          if (run.length === 1) await tapSquare(b, c, run[0]); else await b.swipe([mid(c, run[0]), mid(c, run[run.length - 1])], 3);
+        }
+      }
+      b.check('the cake, 14 x 14, is matched by dragging', await celebrated(b) >= 0 && await earned(b) === s1 + 1, JSON.stringify(await data(b)));
+    },
+  },
+  'pixel-pictures-own': {
+    about: "Pixel Pictures' blank sheets: she draws with any of twelve paints, with a mirror that paints the other side too; each sheet is kept, shows on the shelf, and is cleared with two taps; junk saved leaves it blank",
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await seed(b, { taught: 'true', plain: 'true' });
+      await b.open('?px#pixel-pictures/own-4-1');
+      await onPicture(b, 'own-4-1');
+      await still(b);
+      const g = await grid(b);
+      const shown = () => b.ev(`[...document.querySelectorAll('${S} .px-sq')].map((e) => (e.classList.contains('on') ? [...document.querySelectorAll('${S} .pot')].findIndex((p) => p.style.getPropertyValue('--c') === e.style.getPropertyValue('--c')).toString(16) : '-')).join('')`);
+      b.check('a blank sheet, 8 x 8, with twelve paints', g.n === 8 && await count(b) === 0 && await b.ev(`document.querySelectorAll('${S} .pot').length`) === 12);
+      await tapSquare(b, g, 0);
+      await pot(b, 6);
+      await b.swipe([mid(g, 8), mid(g, 11)], 4);
+      b.check('a tap paints one, and a drag a row', await shown() === '0-------6666----' + '-'.repeat(48), await shown());
+      await tapOn(b, `${S} .px-mirror-btn`);
+      await tapSquare(b, g, 17);
+      b.check('with the mirror on, the other side too', (await shown()).slice(16, 24) === '-6----6-' && await b.ev(`document.querySelector('${S} .px-board').classList.contains('px-two')`), await shown());
+      await pause(400);
+      await tapSquare(b, g, 22);
+      b.check('and off again, both', (await shown()).slice(16, 24) === '--------', await shown());
+      await tapSquare(b, g, 9);
+      const was = await shown();
+      await b.reload();
+      await onPicture(b, 'own-4-1');
+      b.check('kept over a reload, the mirror too', await shown() === was && await b.ev(`document.querySelector('${S} .px-mirror-btn').getAttribute('aria-pressed')`) === 'true', `${was} -> ${await shown()}`);
+      await b.ev(`location.hash = 'pixel-pictures'`);
+      await b.until(`document.querySelector('${ST}').dataset.view === 'shelf'`, 3000);
+      b.check('and it shows on the shelf, beside the blank ones', await b.ev(`[...document.querySelectorAll('${S} .px-tile[data-pic^="own-"]')].map((e) => e.querySelectorAll('svg > rect').length > 1).join()`) === 'true,false,false,false');
+      await b.ev(`location.hash = 'pixel-pictures/own-4-1'`);
+      await onPicture(b, 'own-4-1');
+      await still(b);
+      await tapOn(b, `${S} .px-clear`);
+      await pause(700);
+      b.check('one tap to start over only asks', await shown() === was);
+      await tapOn(b, `${S} .px-clear`);
+      b.check('and a second clears it', await b.until(`document.querySelectorAll('${S} .px-sq.on').length === 0`, 2000) >= 0);
+      await seed(b, { 'p:own-4-2': JSON.stringify('zz'), 'p:own-4-3': JSON.stringify('~'.repeat(64)), 'p:ghost-half': '42' });
+      for (const id of ['own-4-2', 'own-4-3']) { await b.open(`?junk#pixel-pictures/${id}`); await onPicture(b, id); b.check(`with junk saved, ${id} is blank`, await count(b) === 0); }
+      await b.open('?junk#pixel-pictures/ghost-half');
+      await onPicture(b, 'ghost-half');
+      b.check('and a half has only the side it gives', await count(b) === 18, String(await count(b)));
+    },
+  },
   // Not in the default run: pictures of the game for looking at (tools/out/pixel-look/).
   'pixel-pictures-look': {
     about: 'Pixel Pictures shot for looking at: each shelf with secrets and with its pictures out, upright and sideways, and a few pictures half painted and finished',
@@ -388,6 +515,26 @@ export default {
         await pause(3200);
         await shot(`${id}-done`);
       }
+      // without numbers
+      for (const [i, id] of ['teddy-half', 'lion-half', 'own-4-1', 'own-6-1'].entries()) {
+        await theme(i % 2);
+        await b.ev(`localStorage.setItem('${KEY}mirror', '${id === 'own-6-1'}'); localStorage.setItem('${KEY}p:own-4-1', JSON.stringify('-------------cc-----cccc---cddccc---cccc-----cc------e-----eee---'.slice(0, 64)))`);
+        await b.ev(`location.hash = 'pixel-pictures/${id}'`);
+        await onPicture(b, id);
+        await shot(`${id}-up`);
+        await b.rotate();
+        await still(b);
+        await shot(`${id}-side`);
+        await b.rotate();
+      }
+      await b.ev(`localStorage.setItem('${KEY}plain', 'true')`);
+      for (const lv of LV) {
+        await b.ev(`localStorage.setItem('${KEY}level', '${lv}')`);
+        await b.open(`?plain${lv}#pixel-pictures`);
+        await b.until(`document.querySelectorAll('${S} .px-tile').length > 9`, 5000);
+        await shot(`plain-${lv}`);
+      }
+      await b.ev(`localStorage.setItem('${KEY}plain', 'false')`);
       for (const what of ['some', 'all']) {
         if (what === 'all') await b.ev(`localStorage.setItem('${KEY}done', ${JSON.stringify(JSON.stringify(Object.values(every).flat()))})`);
         for (const lv of LV) {
