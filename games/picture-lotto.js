@@ -274,23 +274,9 @@ function savedPlayers() { const n = store.get('players', 1); return [1, 2, 3, 4]
 
 /* ---------- the voice: her language, or the other one ---------- */
 const otherLang = () => (lang === 'pt' ? 'en' : 'pt');
-const canSayOther = () => settings.sound && canSpeak && (loadVoices(), !!voiceFor(otherLang()));
-// The iPad's voice for the other language saying a word: say() speaks in hers.
-function sayOther(text, then) {
-  const done = () => { if (then) then(); };
-  if (!settings.sound || !canSpeak) { done(); return; }
-  try {
-    speechSynthesis.cancel();
-    const l = otherLang(), u = new SpeechSynthesisUtterance(text), v = voiceFor(l);
-    try { if (v) u.voice = v; } catch (e) { /* the language alone picks one */ }
-    u.lang = v ? v.lang : l === 'pt' ? 'pt-PT' : 'en-GB';
-    u.rate = 0.82;
-    u.pitch = 1.08;
-    let ended = false;
-    u.onend = u.onerror = () => { if (!ended) { ended = true; done(); } };
-    speechSynthesis.speak(u);
-  } catch (e) { done(); }
-}
+const canSayOther = () => { loadClips(otherLang()); return canSay(otherLang()); };
+// A word in the other language: say() speaks in hers.
+const sayOther = (text, then) => speak(text, otherLang(), { rate: 0.82, then });
 function fill(pair, vars) {
   const out = {};
   ['en', 'pt'].forEach((l) => { out[l] = pair[l].replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k][l] : m)); });

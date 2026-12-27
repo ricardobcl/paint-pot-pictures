@@ -887,7 +887,7 @@ const picName = (info) => ({ en: info.art.name, pt: PT_NAMES[info.id] || info.ar
 const doneWords = () => {
   const info = G.page;
   if (info.kind === 'pic' && info.mode === 'match') return WORDS.same;
-  if (info.kind === 'pic') return { en: fill(UI.youColored.en, { name: 'the ' + info.art.name.toLowerCase() }), pt: fill(UI.youColored.pt, { name: PT_THE[info.id] || info.art.name }) };
+  if (info.kind === 'pic') return { en: fill(UI.youColored.en, { name: theOne(info.art.name) }), pt: fill(UI.youColored.pt, { name: PT_THE[info.id] || info.art.name }) };
   return WORDS.done;
 };
 function finish() {

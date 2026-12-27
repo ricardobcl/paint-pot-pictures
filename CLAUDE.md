@@ -7,7 +7,7 @@ screen. The main player was almost 5 in December 2026. English, and Portuguese f
 
 | File | When |
 |---|---|
-| [GAMES.md](GAMES.md) | Adding or changing a game: the rules, the game kit, the tests. |
+| [GAMES.md](GAMES.md) | Adding or changing a game, or anything it says: the rules, the game kit, the tests, recording new phrases. |
 | [.claude/skills/paint-pot-picture/SKILL.md](.claude/skills/paint-pot-picture/SKILL.md) | Drawing pictures, stickers, scenes and the dress-up princess. |
 | [docs/decisions.md](docs/decisions.md) | What the owner asked for and decided, by date. Add each new ask. |
 | [docs/research.md](docs/research.md) | Why the games suit children of 4 to 6, with sources. Check new game ideas against it. |

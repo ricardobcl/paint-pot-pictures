@@ -1,0 +1,106 @@
+# How the Portuguese voice should say words it reads wrongly (checked word by word on 2026-12-27, all 1,350 of them).
+# word: its sounds, one by one, ˈ before the stressed vowel, S for an s at the end. make.py gives them to the voice.
+# Mostly an open vowel it closes: tóca, pótes, séta.
+toca: t ˈɔ k ɐ
+tocam: t ˈɔ k ɐ̃ʊ̃
+toque: t ˈɔ k ɨ
+troca: t ɾ ˈɔ k ɐ
+trocam: t ɾ ˈɔ k ɐ̃ʊ̃
+seta: s ˈɛ t ɐ
+setas: s ˈɛ t ɐ S
+pesam: p ˈɛ z ɐ̃ʊ̃
+mexe: m ˈɛ ʃ ɨ
+rega: ʁ ˈɛ ɡ ɐ
+sopra: s ˈɔ p ɾ ɐ
+pode: p ˈɔ d ɨ
+podes: p ˈɔ d ɨ S
+pote: p ˈɔ t ɨ
+potes: p ˈɔ t ɨ S
+corre: k ˈɔ ʁ ɨ
+esfrega: ɨ ʃ f ɾ ˈɛ ɡ ɐ
+repete: ʁ ɨ p ˈɛ t ɨ
+resolvem: ʁ ɨ z ˈɔ l v ɐ̃ j
+sobram: s ˈɔ b ɾ ɐ̃ʊ̃
+queres: k ˈɛ ɾ ɨ S
+quiseres: k i z ˈɛ ɾ ɨ S
+fizeste: f i z ˈɛ ʃ t ɨ
+farol: f ɐ ɾ ˈɔ l
+caracol: k ɐ ɾ ɐ k ˈɔ l
+girassol: ʒ i ɾ ɐ s ˈɔ l
+cachecol: k a ʃ ɨ k ˈɔ l
+colher: k u ʎ ˈɛ ɾ
+flocos: f l ˈɔ k u S
+bloco: b l ˈɔ k u
+blocos: b l ˈɔ k u S
+bonecas: b u n ˈɛ k ɐ S
+bonecos: b u n ˈɛ k u S
+castelos: k ɐ ʃ t ˈɛ l u S
+neles: n ˈe l ɨ S
+poças: p ˈɔ s ɐ S
+pipocas: p i p ˈɔ k ɐ S
+galochas: ɡ ɐ l ˈɔ ʃ ɐ S
+horta: ˈɔ ɾ t ɐ
+jota: ʒ ˈɔ t ɐ
+loto: l ˈɔ t u
+molde: m ˈɔ l d ɨ
+moldes: m ˈɔ l d ɨ S
+polo: p ˈɔ l u
+rosas: ʁ ˈɔ z ɐ S
+sebes: s ˈɛ b ɨ S
+eco: ˈɛ k u
+efe: ˈɛ f ɨ
+eme: ˈɛ m ɨ
+ene: ˈɛ n ɨ
+erre: ˈɛ ʁ ɨ
+creme: k ɾ ˈɛ m ɨ
+queque: k ˈɛ k ɨ
+queques: k ˈɛ k ɨ S
+transportes: t ɾ ɐ̃ ʃ p ˈɔ ɾ t ɨ S
+xarope: ʃ ɐ ɾ ˈɔ p ɨ
+extraterrestres: ɐ j ʃ t ɾ ɐ t ɨ ʁ ˈɛ ʃ t ɾ ɨ S
+bebé: b ɛ b ˈɛ
+nível: n ˈi v ɛ l
+impermeável: ĩ p ɨ ɾ m j ˈa v ɛ l
+golfinhos: ɡ o l f ˈi ɲ u S
+soltar: s o l t ˈa ɾ
+autocarro: a w t ɔ k ˈa ʁ u
+autocolante: a w t ɔ k u l ˈɐ̃ t ɨ
+autocolantes: a w t ɔ k u l ˈɐ̃ t ɨ S
+dinossauro: d i n ɔ s ˈa w ɾ u
+dinossauros: d i n ɔ s ˈa w ɾ u S
+estegossauro: ɨ ʃ t ɛ ɡ ɔ s ˈa w ɾ u
+estetoscópio: ɨ ʃ t ɨ t ɔ ʃ k ˈɔ p j u
+caleidoscópio: k ɐ l ɐ j d ɔ ʃ k ˈɔ p j u
+tricerátops: t ɾ i s ɨ ɾ ˈa t ɔ p S
+tratorzinho: t ɾ ɐ t o ɾ z ˈi ɲ u
+igualzinho: i ɡ w a l z ˈi ɲ u
+moedinha: m w ɛ d ˈi ɲ ɐ
+olá: ɔ l ˈa
+obrigado: ɔ b ɾ i ɡ ˈa d u
+obrigada: ɔ b ɾ i ɡ ˈa d ɐ
+oceano: ɔ s j ˈɐ n u
+oficina: ɔ f i s ˈi n ɐ
+ovelha: ɔ v ˈɐ ʎ ɐ
+orelhas: ɔ ɾ ˈɐ ʎ ɐ S
+elefante: i l ɨ f ˈɐ̃ t ɨ
+equilibra: i k i l ˈi b ɾ ɐ
+equilibrar: i k i l i b ɾ ˈa ɾ
+equilibrada: i k i l i b ɾ ˈa d ɐ
+emaranhado: i m ɐ ɾ ɐ ɲ ˈa d u
+iupi: j u p ˈi
+# words from other languages
+cof: k ˈɔ f
+cupcake: k ˈɐ p k ɐ j k
+cupcakes: k ˈɐ p k ɐ j k s
+puzzle: p ˈɐ z l ɨ
+puzzles: p ˈɐ z l ɨ S
+croissant: k ɾ w a s ˈɐ̃
+donut: d ˈɔ n ɐ t
+hamster: ˈɐ̃ ʃ t ɛ ɾ
+ipad: a j p ˈɛ d
+enter: ˈẽ t ɛ ɾ
+spray: ʃ p ɾ ˈɐ j
+mééé: m ˈɛ ɛ
+# the letters L and S, as phrases.mjs writes them, not the words "ele" and "esse"
+éle: ˈɛ l ɨ
+ésse: ˈɛ s ɨ

@@ -977,15 +977,17 @@ async function startRec() {
   hush();
   const story = S.story, i = S.pi;
   let stream;
+  const letGo = () => { if (stream) stream.getTracks().forEach((t) => t.stop()); useMic(false); };
+  useMic(true);
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { stream = null; }
-  if (!stream) { S.micOff = true; renderRail(); sfx.oops(); return; }
-  if (!S.open || S.story !== story || S.pi !== i || S.rec) { stream.getTracks().forEach((t) => t.stop()); return; }
+  if (!stream) { letGo(); S.micOff = true; renderRail(); sfx.oops(); return; }
+  if (!S.open || S.story !== story || S.pi !== i || S.rec) { letGo(); return; }
   let rec;
-  try { rec = new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach((t) => t.stop()); S.micOff = true; renderRail(); return; }
-  const chunks = [], R = { rec, stream, story, i, keep: true };
+  try { rec = new MediaRecorder(stream); } catch (e) { letGo(); S.micOff = true; renderRail(); return; }
+  const chunks = [], R = { rec, letGo, story, i, keep: true };
   rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
   rec.onstop = () => {
-    stream.getTracks().forEach((t) => t.stop());
+    letGo();
     if (!R.keep || !chunks.length) return;
     const blob = new Blob(chunks, { type: rec.mimeType || chunks[0].type || 'audio/mp4' });
     putVoice(voiceKey(story, i), blob).then(() => {
@@ -994,7 +996,7 @@ async function startRec() {
       if (S.open && S.story === story && S.pi === i) { renderRail(); sfx.chime(); sparkle(...mid(S.voice), SPARKS, 8, 40); pulse(S.voice); }
     });
   };
-  try { rec.start(); } catch (e) { stream.getTracks().forEach((t) => t.stop()); S.micOff = true; renderRail(); return; }
+  try { rec.start(); } catch (e) { letGo(); S.micOff = true; renderRail(); return; }
   S.rec = R;
   R.timer = later(MAX_REC, () => stopRec(false));
   sfx.ssRec(true);
@@ -1007,7 +1009,7 @@ function stopRec(drop) {
   S.rec = null;
   clearTimeout(R.timer);
   R.keep = !drop;
-  try { if (R.rec.state !== 'inactive') R.rec.stop(); else R.stream.getTracks().forEach((t) => t.stop()); } catch (e) { R.stream.getTracks().forEach((t) => t.stop()); }
+  try { if (R.rec.state !== 'inactive') R.rec.stop(); else R.letGo(); } catch (e) { R.letGo(); }
   if (!drop) sfx.ssRec(false);
   renderRail();
 }

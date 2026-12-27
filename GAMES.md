@@ -63,7 +63,8 @@ Things to know:
 | Name | What it is |
 |---|---|
 | `tr({ en, pt }, vars)`, `lang`, `onLang(f)` | Words in her language, `{name}` filled from `vars`. Redraw words in `onLang`. |
-| `say({ en, pt }, { then })`, `hush()`, `canSay()` | Speaks if the sound is on and a voice exists; `then` runs when done, or at once (keep a fallback timer: some voices never report the end). `hush()` stops; `canSay()` says whether she'll hear it. |
+| `say({ en, pt }, { then })`, `hush()`, `canSay()` | Speaks if the sound is on: with the recorded voice, or with the iPad's own for a phrase that has no recording. `then` runs when done, or at once (keep a fallback timer: some voices never report the end). `hush()` stops; `canSay()` says whether she'll hear it. |
+| `speak(text, 'en' or 'pt', { then })` | The same in the language given, not hers. |
 | `LETTER_NAMES` | A capital letter's name for the voice, spelt as it sounds: `LETTER_NAMES.en.B` is `'bee'`, `LETTER_NAMES.pt.B` `'bê'`. |
 | `setSound(on)` | The speaker buttons' switch, for a game that needs sound and offers a big button for it. |
 | `sfx.*` | `pop(n)`, `pick(n)`, `tap()`, `oops()`, `chime()`, `fanfare()`, `magic()`, `lift()`, `drop()`, `snap(n)`, `flip(up)`, `match()`, `miss()`, `dot(n)`, `grow(up)`, `whoosh()`, `bin()`, `clear()`, `swish()`, `hello(n)` |
@@ -145,6 +146,16 @@ export default {
 ## Building and looking
 
 - `python3 tools/build.py --fast` rebuilds `index.html` with your game, skipping the slow picture checks.
+- Record its phrases (see below).
 - Look at it as it is: `node tools/shots.mjs <id> --lang en,pt --size 820x1180,1180x820 --theme light,dark` writes screenshots and a contact sheet to `tools/out/shots/`. A test can take its own with `b.shot(file)`.
 - The README's picture: if its first screen needs a few moves to look like play, add a stage in `tools/readme.mjs`; run `node tools/readme.mjs <id>`, look at `docs/readme/<id>.webp`, and add its cell to its shelf in [README.md](README.md).
 - Add what you leave rough or unbuilt to [docs/next.md](docs/next.md). Every local run is silent: any Chrome you start gets `--mute-audio` and `SILENT` from `tools/silent.mjs`, since spoken words ignore the flag.
+
+## Recording what it says
+
+Every phrase is recorded in both languages, in `voice/`. The build notes any that isn't: the iPad's own voice says those, which sounds like someone else.
+
+- `node tools/voices/phrases.mjs` finds the phrases in the page: each `{ en: '…', pt: '…' }` pair, whole. A sentence your game puts together (`'Put the kitten {r}!'`) needs a line at the end of that file, with the lists that fill it. A game that joins whole sentences needs nothing.
+- `python tools/voices/make.py en`, and then `pt`, record the new ones into a new file, so an iPad only fetches that one. They need the two voices installed; the top of `make.py` says how.
+- Read the pronunciations it asks about. A Portuguese word that's read wrong gets a line in `tools/voices/pt-sounds.txt`, and `--again "the phrase"` records it again.
+- Opened from this computer, the app uses the recordings only with `?voice` in the address. `node tools/test.mjs voice voice-kept voice-games` checks them.

@@ -408,7 +408,7 @@ The garden is the one game that runs on real days. Each day brings one seed to p
   <img src="docs/readme/languages.webp" width="100%" alt="The games screen on two iPads, in English and in Portuguese">
 </p>
 
-Every word is in both languages, and the spoken words use the iPad's own voices. The Portuguese is Portugal's.
+Every word is in both languages, and the Portuguese is Portugal's. What the games say is recorded, in two voices made on a computer: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (`af_heart`) in English and [tiny-voca](https://github.com/joseruimemory/tiny-voca-pt-pt) (F07) in Portuguese, both Apache-2.0. Names typed in Paint My Name use the iPad's own voice.
 
 **Em português:** uma sala de jogos gratuita para crianças dos 2 aos 6 anos, feita para o iPad. São 46 jogos, e nenhum precisa de saber ler: não há tempo a contar nem se perde. Não há anúncios nem compras, e nada sai do aparelho. Num aparelho em português, abre logo em português; a língua muda-se no canto dos adultos.
 
@@ -430,7 +430,7 @@ In short:
 - Rounds are short and end with a celebration.
 - Nothing nags to come back: there are no streaks, and nothing in the garden ever dies.
 
-Progress, stickers, outfits and names stay in the browser's storage on that iPad. Nothing is sent anywhere: the page only fetches itself and its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
+Progress, stickers, outfits and names stay in the browser's storage on that iPad. Nothing is sent anywhere: the page only fetches itself, its voice and its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
 
 ## 🛠️ Making it
 
@@ -440,12 +440,14 @@ Everything ships as one page, `index.html`, built by `tools/build.py` from the p
 |---|---|
 | `index.html` | The app: the games screen, the first six games, the sound engine, the game kit, the sticker book's stickers, the grown-ups' corner and both languages. The build fills in its data. |
 | `sw.js` | The copy for no Wi-Fi. The page opens from it, and a newer one is fetched in the background for the next time; the refresh button fetches it at once. |
+| `voice/` | What the games say, recorded: a few files a language, fetched once and kept on the iPad. |
 | `games/<id>.js` | Each of the other games, written against the kit in [GAMES.md](GAMES.md). |
 | `tools/gen/` | Python that draws the pictures, the stickers, the scenes, the dress-up princess and the games' own art. `pt.json` holds the Portuguese names. |
 | `tools/build.py` | Builds and checks everything; `--fast` skips cutting the pictures, `--lock` locks newly published pictures. |
 | `tools/test.mjs`, `tools/tests/` | Browser tests in a muted headless Chrome: every game played by mouse and by finger, rotation, storage that's broken or full, routes, and a seeded monkey. `--list` lists them. |
 | `tools/check.mjs`, `tools/preview.py`, `tools/preview_art.py` | Contact sheets for new pictures and art. |
 | `tools/shots.mjs` | Screenshots of any screen, in either language, upright or sideways, light or dark, with a contact sheet. |
+| `tools/voices/` | Lists every phrase in the app and records the new ones. |
 | `tools/readme.mjs`, `docs/readme/` | This page's pictures: each game caught mid-play, the film, the banner and the buttons, made from the app itself. |
 | `docs/research.md` | The research behind the games. |
 | `docs/next.md` | What's still open: ideas not built, rough edges, gaps in the game kit. |

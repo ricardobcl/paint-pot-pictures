@@ -16,6 +16,7 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - **`sw.js`, the copy for no Wi-Fi:** that the home-screen app opens in airplane mode, that a release shows on the second opening, and that the refresh button always fetches it at once. Safari may drop the copy after some weeks unused.
   - **After the iPad drops the pictures of an app put away:** the kit draws its own again, and a game from `games/` reopens itself from the copy (`reopenGame`). Seen in desktop WebKit with its graphics process killed, never on an iPad.
   - **Her drawings' move to a database of their own** (`paintpots-drawings`, IndexedDB), and a backup made after it.
+  - **The recorded voice (2026-12-27).** Nobody has heard all of it: the phrases were checked by how each word is pronounced and how long each takes. To listen for: Portuguese words read wrong, the pause between two sentences, and how loud it is next to the sound effects and the music. On the iPad: the first download, the voice with the iPad set to silent (`navigator.audioSession`), and Story Stage's microphone after a recorded phrase.
   - **The voice's first words:** her first tap wakes the voice silently (`wakeSpeech`). This was only checked in WebKit's source.
   - **Which voice speaks:** the app now takes the most natural voice Safari lists, never a robotic one first (`voiceRank`). Which ones her iPad lists isn't known.
   - **The palm in the coloring games:** a palm that lands first and rests loses its mark when the finger lands.
@@ -85,12 +86,10 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 From the review of 2026-12-25 (https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt), all approved by the owner:
 - **Next, now that the shaded finish runs well on her iPad** (the owner, 2026-12-27): a shelf of six famous paintings, out of copyright, then a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner.
 
-**Human-sounding voices** (asked on 2026-12-26, researched; on 2026-12-27 the owner chose the free ones, and Azure if they aren't good enough):
-- The way: make every phrase once, in both languages, and ship them as small sound files. `say()` plays the file, and asks the iPad's voice when there's none (a name typed in Paint My Name). About 500 sentences and 700 names and labels per language are written in the games, before the ones put together from parts.
-- Safari doesn't list the better voices downloaded in the iPad's settings (WebKit bug 290497), and Apple's license forbids shipping recordings of its voices.
-- First choice: Azure Speech, paid tier, about 2 dollars per 100,000 characters. It has real voices from Portugal, and its paid tier allows publishing what it makes. It asks for a note that the voice is synthetic.
-- ElevenLabs and Google's newer voices bar apps for children. Local models with a voice from Portugal: Chatterbox pt-PT (MIT, copies a voice from a short recording), Kokoro EU-PT and Sopro V2 Turbo (Apache-2.0).
-- Ten phrases a language in six free voices are on a page for the owner to listen to: https://claude.ai/artifact/6obcuP9jPGP86MWSh7aw4j. Portuguese: Kokoro EU-PT (A), tiny-voca 2.1.1 F07 (B), Sopro V2 Turbo speaking as Kokoro's `af_heart` (C) and as Kokoro EU-PT (D). English: Kokoro `af_heart` (E) and `bf_emma` (F). All are Apache-2.0. Kokoro needs `torch==2.8.0`: newer ones lack `torch.jit.script`.
+**Better voices still**, if the recorded ones (2026-12-27, tiny-voca F07 and Kokoro `af_heart`) aren't good enough:
+- Azure Speech, paid tier, about 2 dollars per 100,000 characters. It has real voices from Portugal, and its paid tier allows publishing what it makes. It asks for a note that the voice is synthetic. `tools/voices/make.py` would need a third way of making a recording, then `--again all`.
+- ElevenLabs and Google's newer voices bar apps for children. Apple's license forbids shipping recordings of its voices.
+- The six free voices the owner chose from: https://claude.ai/artifact/6obcuP9jPGP86MWSh7aw4j.
 
 ## Ideas from the research not built yet
 

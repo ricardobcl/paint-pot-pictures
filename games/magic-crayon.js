@@ -400,7 +400,7 @@ function finishQuietly() {
   G.el.stage.dataset.state = 'done';
   G.done.show(doneWords(), first, first);
 }
-const doneWords = () => ({ en: fill(UI.youColored.en, { name: 'the ' + G.p.name.toLowerCase() }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
+const doneWords = () => ({ en: fill(UI.youColored.en, { name: theOne(G.p.name) }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
 // Color it again: a clean page, the same picture.
 function again() {
   if (!G.p) return;

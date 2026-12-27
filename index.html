@@ -38774,7 +38774,8 @@ const countPainted = (a) => a.reduce((n, v) => n + v, 0);
 let settings = { sound: true };
 try { Object.assign(settings, JSON.parse(store.get(SETTINGS) || '{}')); } catch (e) { /* keep defaults */ }
 // Opened from this computer (a file or localhost), as in tests and development: start quiet.
-if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) settings.sound = false;
+const LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+if (LOCAL) settings.sound = false;
 const saveSettings = () => store.set(SETTINGS, JSON.stringify(settings));
 
 /* ---------- sound ---------- */
@@ -38984,7 +38985,7 @@ function setSound(on) {
   settings.sound = !!on;
   saveSettings();
   renderSound();
-  if (settings.sound) sfx.on(); else hush();
+  if (settings.sound) { sfx.on(); loadClips(lang); } else hush();
 }
 document.addEventListener('click', (e) => { if (e.target.closest('.sound')) setSound(!settings.sound); });
 
@@ -42579,7 +42580,9 @@ const t = (key, vars) => (UI[key] ? tr(UI[key], vars) : key);
 // A picture's name in her language ("Swan Boat", "Barco cisne"), and with its article ("the swan boat", "o barco cisne").
 const ptName = (p) => (PT.pictures || {})[p.id];
 const nameOf = (p) => { const n = lang === 'pt' && ptName(p); return n ? n.replace(/^(o|a|os|as) /, '').replace(/^./, (c) => c.toUpperCase()) : p.name; };
-const theName = (p) => { const n = lang === 'pt' && ptName(p); return n || 'the ' + p.name.toLowerCase(); };
+// "the lighthouse", for "You colored {name}!"; a name that isn't a thing (On the Moon, Flying a Kite) stays as it is.
+const theOne = (name) => (/^(on|under|santa's|\w+ing (a|the)) /i.test(name) ? name : 'the ' + name.toLowerCase().replace(/^the /, ''));
+const theName = (p) => { const n = lang === 'pt' && ptName(p); return n || theOne(p.name); };
 const langWatchers = [];
 const onLang = (f) => langWatchers.push(f);
 function applyLang(root = document) {
@@ -42619,10 +42622,111 @@ function setLang(l) {
   settings.lang = l;
   saveSettings();
   hush();
+  if (settings.sound) loadClips(l);
   applyLang();
 }
 
-/* ---------- speech: the iPad's own voice, in her language, for games that talk ---------- */
+/* ---------- speech, in her language, for games that talk: a recorded voice, and the iPad's own for the rest ---------- */
+// Every phrase the games know is recorded, with a voice made on a computer (tools/voices). A language is a few files,
+// voice/<language>-<version>.bin: four bytes that say how long the list is, the list ({ phrase: [start, length] }), and
+// the recordings, one after another. They're fetched once and kept on the device, so they're there without Wi-Fi. Until
+// they've come, and for a phrase that has no recording, such as a name typed in Paint My Name, the iPad's own voice speaks.
+const VOICE = /*VOICE*/{"en":["43037787","f534b071","6f771c5b","56f40233","b5223270","d8085ecf","1534487a","e60ca65a"],"pt":["7ec0b928","615bd538","131ac638","537f4fe7","56138c96","9a046073","8d64c662","46fa7e95"]}/*ENDVOICE*/;
+const clipsOn = !LOCAL || /[?&]voice\b/.test(location.search);   // opened from this computer: only when asked for
+const clipBox = {};   // language -> { list: { phrase: [file, start, end] }, got: the files that are here, busy }
+const clipKey = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').replace(/^ | $/g, '').replace(/[\s.!\u2026:,]+$/, '');
+async function loadClips(l) {
+  const box = clipBox[l] || (clipBox[l] = { list: {}, got: new Set(), busy: false });
+  if (!clipsOn || box.busy || box.got.size === VOICE[l].length) return;
+  box.busy = true;
+  let kept = null;
+  const urls = VOICE[l].map((v) => new URL(`voice/${l}-${v}.bin`, location.href).href);
+  try { kept = await caches.open('paint-pot-voice'); } catch (e) { /* nowhere to keep them: fetched each time */ }
+  for (const url of urls) {
+    if (box.got.has(url)) continue;
+    try {
+      let res = kept && await kept.match(url);
+      if (!res) {
+        res = await fetch(url);
+        if (!res.ok) throw new Error('no voice: ' + res.status);
+        if (kept) try { await kept.put(url, res.clone()); } catch (e) { /* no room to keep it */ }
+      }
+      const file = await res.blob(), n = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0);
+      const list = JSON.parse(await file.slice(4, 4 + n).text());
+      for (const k of Object.keys(list)) box.list[k] = [file, 4 + n + list[k][0], 4 + n + list[k][0] + list[k][1]];
+      box.got.add(url);
+    } catch (e) {   // no Wi-Fi, or half a file: the rest another time
+      if (kept) kept.delete(url).catch(() => {});
+      setTimeout(() => { box.busy = false; }, 60000);
+      return;
+    }
+  }
+  box.busy = false;
+  try { for (const old of await kept.keys()) if (old.url.includes(`/voice/${l}-`) && !urls.includes(old.url)) await kept.delete(old); } catch (e) { /* they stay */ }
+}
+// The recordings that make up a phrase: its own, or the longest ones that together say it ("Hello!", "Try this one: Tea
+// Party!"). null if a bit of it isn't there.
+function clipsFor(text, l) {
+  const box = clipBox[l];
+  if (!box) return null;
+  const has = (s) => { const k = clipKey(s); return Object.hasOwn(box.list, k) ? box.list[k] : null; }, whole = has(text);
+  if (whole) return [whole];
+  const bits = text.replace(/([.!?:,\u2026]) +/g, '$1\n').replace(/ +(and|e) /g, '\n$1 ').split('\n').filter((s) => clipKey(s)), out = [];
+  for (let i = 0; i < bits.length;) {
+    let j = bits.length, found = null;
+    while (j > i && !(found = has(bits.slice(i, j).join(' ')))) j--;
+    if (!found) return null;
+    out.push(found);
+    i = j;
+  }
+  return out.length ? out : null;
+}
+// How long a recording is silent before its first sound: the way they're packed puts a tenth of a second there.
+function quietStart(b) {
+  const d = b.getChannelData(0), most = Math.min(d.length, b.sampleRate * 0.4);
+  let i = 0;
+  while (i < most && Math.abs(d[i]) < 0.004) i++;
+  return i < most ? Math.max(0, i / b.sampleRate - 0.01) : 0;
+}
+let clip = null;   // the recording being played: { end() }
+const stopClip = () => { if (clip) clip.end(); };
+// Plays recordings one after another. done() runs when they're over or cut short; miss() when they can't be played.
+function playClips(found, done, miss) {
+  const a = audio();
+  if (!a) { miss(); return; }
+  // sound that carries on when the iPad is set to silent, as its own voice does (a microphone in use has its own way)
+  try { if (navigator.audioSession && navigator.audioSession.type === 'auto' && !micOn) navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
+  const srcs = [], me = clip = { over: false, timer: 0, end() {
+    if (me.over) return;
+    me.over = true;
+    clearTimeout(me.timer);
+    if (clip === me) clip = null;
+    srcs.forEach((s) => { try { s.stop(); } catch (e) { /* over already */ } });
+    setTimeout(done, 0);
+  } };
+  Promise.all(found.map(async ([file, from, to]) => a.decodeAudioData(await file.slice(from, to).arrayBuffer()))).then((bufs) => {
+    if (me.over) return;
+    let t = a.currentTime + 0.02;
+    for (const b of bufs) {
+      const s = a.createBufferSource();
+      s.buffer = b;
+      s.connect(a.destination);
+      const skip = quietStart(b);
+      s.start(t, skip);
+      srcs.push(s);
+      t += b.duration - skip + 0.1;
+    }
+    srcs[srcs.length - 1].onended = () => me.end();
+    me.timer = setTimeout(() => me.end(), (t - a.currentTime) * 1000 + 1500);   // the sound can be taken away mid-word
+  }).catch(() => { if (!me.over) { me.over = true; if (clip === me) clip = null; miss(); } });
+}
+// A game with the microphone on says so: recording needs the sound set up its own way.
+let micOn = false;
+function useMic(on) {
+  micOn = on;
+  try { if (on && navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { /* older Safari */ }
+}
+
 // English takes the best voice of either accent, British first when they're equal. Portuguese is from Portugal if there's
 // any voice for it at all.
 const VOICES = { en: [['en-gb', 'en-us'], ['en']], pt: [['pt-pt'], ['pt']] };
@@ -42644,14 +42748,21 @@ function voiceFor(l) {
 }
 // Say something, if the sound is on: a { en, pt } pair or words already in her language. then() runs when it's
 // said, or straight away when nothing can be said, so a game can wait on it either way.
-function say(words, { rate = 0.92, pitch = 1.08, then } = {}) {
+const say = (words, opts) => speak(String(tr(words)), lang, opts);
+function speak(text, l, { rate = 0.92, pitch = 1.08, then } = {}) {
   const done = () => { if (then) then(); };
-  if (!settings.sound || !canSpeak) { done(); return; }
+  hush();
+  if (!settings.sound) { done(); return; }
+  const found = clipsFor(text, l);
+  if (found) playClips(found, done, () => speakAloud(text, l, rate, pitch, done));
+  else { loadClips(l); speakAloud(text, l, rate, pitch, done); }
+}
+function speakAloud(text, l, rate, pitch, done) {
+  if (!canSpeak) { done(); return; }
   try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(tr(words)), v = voiceFor(lang);
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : lang === 'pt' ? 'pt-PT' : 'en-GB';
+    const u = new SpeechSynthesisUtterance(text), v = voiceFor(l);
+    try { if (v) u.voice = v; } catch (e) { /* the language alone picks one */ }
+    u.lang = v ? v.lang : l === 'pt' ? 'pt-PT' : 'en-GB';
     u.rate = rate;
     u.pitch = pitch;
     let ended = false;
@@ -42668,10 +42779,14 @@ function wakeSpeech() {
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); speechSynthesis.cancel(); } catch (e) { /* no voice to wake */ }
 }
 document.addEventListener('click', wakeSpeech, true);
-const hush = () => { try { if (canSpeak) speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ } };
-// Whether say() will be heard: the sound is on, and the iPad has a voice for her language (voices load late, so ask
-// when it matters, not once at the start).
-const canSay = () => settings.sound && canSpeak && (loadVoices(), !!voiceFor(lang));
+function hush() {
+  stopClip();
+  try { if (canSpeak) speechSynthesis.cancel(); } catch (e) { /* nothing to stop */ }
+}
+setTimeout(() => { if (settings.sound) loadClips(lang); }, 1200);   // once the page is up
+// Whether say() will be heard: the sound is on, and there's a voice for her language, recorded or the iPad's own (both
+// come late, so ask when it matters, not once at the start).
+const canSay = (l = lang) => settings.sound && ((!!clipBox[l] && clipBox[l].got.size > 0) || (canSpeak && (loadVoices(), !!voiceFor(l))));
 // Capital letters' names, for the voice: a lone letter is often read as a word ("A" as in "a cat", "O" as "o gato"),
 // so each is spelt as it sounds.
 const LETTER_NAMES = {
@@ -54752,7 +54867,7 @@ function changed() {
   armHint();
 }
 // "You colored the heart!", in both languages.
-const doneWords = () => ({ en: fill(UI.youColored.en, { name: 'the ' + G.p.name.toLowerCase() }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
+const doneWords = () => ({ en: fill(UI.youColored.en, { name: theOne(G.p.name) }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
 function finish() {
   if (!G.p || G.share < FAIR || !G.done.el.hidden) return;
   G.pad.cancel();
@@ -64861,7 +64976,7 @@ function finishQuietly() {
   G.el.stage.dataset.state = 'done';
   G.done.show(doneWords(), first, first);
 }
-const doneWords = () => ({ en: fill(UI.youColored.en, { name: 'the ' + G.p.name.toLowerCase() }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
+const doneWords = () => ({ en: fill(UI.youColored.en, { name: theOne(G.p.name) }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
 // Color it again: a clean page, the same picture.
 function again() {
   if (!G.p) return;
@@ -67616,7 +67731,7 @@ const picName = (info) => ({ en: info.art.name, pt: PT_NAMES[info.id] || info.ar
 const doneWords = () => {
   const info = G.page;
   if (info.kind === 'pic' && info.mode === 'match') return WORDS.same;
-  if (info.kind === 'pic') return { en: fill(UI.youColored.en, { name: 'the ' + info.art.name.toLowerCase() }), pt: fill(UI.youColored.pt, { name: PT_THE[info.id] || info.art.name }) };
+  if (info.kind === 'pic') return { en: fill(UI.youColored.en, { name: theOne(info.art.name) }), pt: fill(UI.youColored.pt, { name: PT_THE[info.id] || info.art.name }) };
   return WORDS.done;
 };
 function finish() {
@@ -72411,23 +72526,9 @@ function savedPlayers() { const n = store.get('players', 1); return [1, 2, 3, 4]
 
 /* ---------- the voice: her language, or the other one ---------- */
 const otherLang = () => (lang === 'pt' ? 'en' : 'pt');
-const canSayOther = () => settings.sound && canSpeak && (loadVoices(), !!voiceFor(otherLang()));
-// The iPad's voice for the other language saying a word: say() speaks in hers.
-function sayOther(text, then) {
-  const done = () => { if (then) then(); };
-  if (!settings.sound || !canSpeak) { done(); return; }
-  try {
-    speechSynthesis.cancel();
-    const l = otherLang(), u = new SpeechSynthesisUtterance(text), v = voiceFor(l);
-    try { if (v) u.voice = v; } catch (e) { /* the language alone picks one */ }
-    u.lang = v ? v.lang : l === 'pt' ? 'pt-PT' : 'en-GB';
-    u.rate = 0.82;
-    u.pitch = 1.08;
-    let ended = false;
-    u.onend = u.onerror = () => { if (!ended) { ended = true; done(); } };
-    speechSynthesis.speak(u);
-  } catch (e) { done(); }
-}
+const canSayOther = () => { loadClips(otherLang()); return canSay(otherLang()); };
+// A word in the other language: say() speaks in hers.
+const sayOther = (text, then) => speak(text, otherLang(), { rate: 0.82, then });
 function fill(pair, vars) {
   const out = {};
   ['en', 'pt'].forEach((l) => { out[l] = pair[l].replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k][l] : m)); });
@@ -79370,15 +79471,17 @@ async function startRec() {
   hush();
   const story = S.story, i = S.pi;
   let stream;
+  const letGo = () => { if (stream) stream.getTracks().forEach((t) => t.stop()); useMic(false); };
+  useMic(true);
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { stream = null; }
-  if (!stream) { S.micOff = true; renderRail(); sfx.oops(); return; }
-  if (!S.open || S.story !== story || S.pi !== i || S.rec) { stream.getTracks().forEach((t) => t.stop()); return; }
+  if (!stream) { letGo(); S.micOff = true; renderRail(); sfx.oops(); return; }
+  if (!S.open || S.story !== story || S.pi !== i || S.rec) { letGo(); return; }
   let rec;
-  try { rec = new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach((t) => t.stop()); S.micOff = true; renderRail(); return; }
-  const chunks = [], R = { rec, stream, story, i, keep: true };
+  try { rec = new MediaRecorder(stream); } catch (e) { letGo(); S.micOff = true; renderRail(); return; }
+  const chunks = [], R = { rec, letGo, story, i, keep: true };
   rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
   rec.onstop = () => {
-    stream.getTracks().forEach((t) => t.stop());
+    letGo();
     if (!R.keep || !chunks.length) return;
     const blob = new Blob(chunks, { type: rec.mimeType || chunks[0].type || 'audio/mp4' });
     putVoice(voiceKey(story, i), blob).then(() => {
@@ -79387,7 +79490,7 @@ async function startRec() {
       if (S.open && S.story === story && S.pi === i) { renderRail(); sfx.chime(); sparkle(...mid(S.voice), SPARKS, 8, 40); pulse(S.voice); }
     });
   };
-  try { rec.start(); } catch (e) { stream.getTracks().forEach((t) => t.stop()); S.micOff = true; renderRail(); return; }
+  try { rec.start(); } catch (e) { letGo(); S.micOff = true; renderRail(); return; }
   S.rec = R;
   R.timer = later(MAX_REC, () => stopRec(false));
   sfx.ssRec(true);
@@ -79400,7 +79503,7 @@ function stopRec(drop) {
   S.rec = null;
   clearTimeout(R.timer);
   R.keep = !drop;
-  try { if (R.rec.state !== 'inactive') R.rec.stop(); else R.stream.getTracks().forEach((t) => t.stop()); } catch (e) { R.stream.getTracks().forEach((t) => t.stop()); }
+  try { if (R.rec.state !== 'inactive') R.rec.stop(); else R.letGo(); } catch (e) { R.letGo(); }
   if (!drop) sfx.ssRec(false);
   renderRail();
 }

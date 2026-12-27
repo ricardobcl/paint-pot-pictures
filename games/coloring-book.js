@@ -284,7 +284,7 @@ function changed() {
   armHint();
 }
 // "You colored the heart!", in both languages.
-const doneWords = () => ({ en: fill(UI.youColored.en, { name: 'the ' + G.p.name.toLowerCase() }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
+const doneWords = () => ({ en: fill(UI.youColored.en, { name: theOne(G.p.name) }), pt: fill(UI.youColored.pt, { name: (PT.pictures || {})[G.p.id] || G.p.name }) });
 function finish() {
   if (!G.p || G.share < FAIR || !G.done.el.hidden) return;
   G.pad.cancel();

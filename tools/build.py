@@ -186,6 +186,17 @@ def validate(pics, themes):
     return errors, notes, locked, unlocked
 
 
+def voices(page):
+    """Says which phrases have no recording yet (tools/voices): the iPad's own voice says those."""
+    listed = json.loads(re.search(r"/\*VOICE\*/(.*?)/\*ENDVOICE\*/", page)[1])
+    gone = [f"voice/{l}-{v}.bin" for l in listed for v in listed[l] if not os.path.exists(os.path.join(ROOT, "voice", f"{l}-{v}.bin"))]
+    if gone: sys.exit("error: index.html names recordings that aren't there: " + ", ".join(gone))
+    try: out = subprocess.run(["node", os.path.join(ROOT, "tools", "voices", "phrases.mjs"), "--new"], capture_output=True, text=True)
+    except FileNotFoundError: return
+    if out.returncode: print("note: tools/voices/phrases.mjs stopped:", out.stderr.strip()[-300:])
+    elif re.search(r", [1-9]\d* without", out.stdout): print("note: some phrases have no recording yet (tools/voices/make.py):\n" + out.stdout.rstrip())
+
+
 def main():
     args = sys.argv[1:]
     with contextlib.redirect_stdout(io.StringIO()):
@@ -230,6 +241,7 @@ def main():
     open(readme, "w").write(text)
     print(f"wrote index.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes, "
           f"{n_games} games from games/", flush=True)
+    voices(page)
 
     if "--fast" not in args:
         r = subprocess.run(["node", os.path.join(TOOLS, "check.mjs"), "--quiet"])
