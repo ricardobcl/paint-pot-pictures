@@ -11,7 +11,6 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - the reload after a restore;
   - what `navigator.storage.persist()` answers in a home-screen web app. The corner shows it.
 - **The round of 2026-12-25,** all of it untried on an iPad:
-  - **The shaded finish:** whether it runs smoothly on the biggest pictures. This decides the famous paintings (see "Ideas waiting").
   - **Finished pictures that blink or twinkle:** whether it's calm enough, and that it doesn't tire the battery. The page draws nothing between one blink and the next.
   - **The painting board:** a resting palm that no longer blocks taps or pinches; a tap that slides a little; painting while zoomed in; all the pots in up to four rows; whether she finds the counting dots, the mystery picture and the replay by herself.
   - **`sw.js`, the copy for no Wi-Fi:** that the home-screen app opens in airplane mode, that a release shows on the second opening, and that the refresh button always fetches it at once. Safari may drop the copy after some weeks unused.
@@ -84,14 +83,14 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 ## Ideas waiting
 
 From the review of 2026-12-25 (https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt), all approved by the owner:
-- **After the shaded finish has been tried on her iPad:** a shelf of six famous paintings, out of copyright, then a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner.
+- **Next, now that the shaded finish runs well on her iPad** (the owner, 2026-12-27): a shelf of six famous paintings, out of copyright, then a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner.
 
-**Human-sounding voices** (asked on 2026-12-26, researched, waiting for the owner to pick where they come from):
+**Human-sounding voices** (asked on 2026-12-26, researched; on 2026-12-27 the owner chose the free ones, and Azure if they aren't good enough):
 - The way: make every phrase once, in both languages, and ship them as small sound files. `say()` plays the file, and asks the iPad's voice when there's none (a name typed in Paint My Name). About 500 sentences and 700 names and labels per language are written in the games, before the ones put together from parts.
 - Safari doesn't list the better voices downloaded in the iPad's settings (WebKit bug 290497), and Apple's license forbids shipping recordings of its voices.
 - First choice: Azure Speech, paid tier, about 2 dollars per 100,000 characters. It has real voices from Portugal, and its paid tier allows publishing what it makes. It asks for a note that the voice is synthetic.
 - ElevenLabs and Google's newer voices bar apps for children. Local models with a voice from Portugal: Chatterbox pt-PT (MIT, copies a voice from a short recording), Kokoro EU-PT and Sopro V2 Turbo (Apache-2.0).
-- Nobody has listened to any of them yet.
+- Ten phrases a language in six free voices are on a page for the owner to listen to: https://claude.ai/artifact/6obcuP9jPGP86MWSh7aw4j. Portuguese: Kokoro EU-PT (A), tiny-voca 2.1.1 F07 (B), Sopro V2 Turbo speaking as Kokoro's `af_heart` (C) and as Kokoro EU-PT (D). English: Kokoro `af_heart` (E) and `bf_emma` (F). All are Apache-2.0. Kokoro needs `torch==2.8.0`: newer ones lack `torch.jit.script`.
 
 ## Ideas from the research not built yet
 

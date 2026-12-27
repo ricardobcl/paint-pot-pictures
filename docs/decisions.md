@@ -54,3 +54,4 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - Tile Wall: a tap on the wall lays the tiles another way, five in all, and fourteen more walls to copy (42) need the right way as well as the right paints.
   - Pixel Pictures: a shelf without numbers, with 22 halves to match and 12 blank sheets with a mirror.
   - Stencil Art went from 13 stencils to 20 and from 5 picture cards to 17, of 3 to 9 stencils. Magic Easel went from 12 draw-alongs to 24, and Mirror Magic from 10 pictures to 20.
+- **2026-12-27: the shaded finish is fine, and free voices first.** The owner tried the shading on her iPad ("shading is fine"), so the famous paintings can be drawn. For the voices: "let's try 2 since it's free", voices made on the Mac, and Azure's if those aren't good.
