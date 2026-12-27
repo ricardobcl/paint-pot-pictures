@@ -9,10 +9,13 @@ let G = null;   // the game while it's built: its elements, the pad, the page op
 
 /* ---------- the pages: the pictures (tools/gen/game_mirror_magic.py) and the blank ones ---------- */
 const ART = (ART_DATA.games && ART_DATA.games[GAME]) || [];
-const ORDER = ['heart', 'butterfly', 'ladybug', 'flower', 'crown', 'owl', 'cake', 'rocket', 'mask', 'castle'];
+const ORDER = ['heart', 'butterfly', 'ladybug', 'flower', 'crown', 'owl', 'cake', 'rocket', 'mask', 'castle',
+  'frog', 'bee', 'bear', 'bunny', 'balloon', 'snowman', 'turtle', 'unicorn', 'tree', 'robot'];
 const PICS_MM = ORDER.map((id) => ART.find((a) => a.id === id)).filter(Boolean);
-const PT_NAMES = { heart: 'Coração', butterfly: 'Borboleta', ladybug: 'Joaninha', flower: 'Flor', crown: 'Coroa', owl: 'Coruja', cake: 'Bolo', rocket: 'Foguetão', mask: 'Máscara', castle: 'Castelo' };
-const PT_THE = { heart: 'o coração', butterfly: 'a borboleta', ladybug: 'a joaninha', flower: 'a flor', crown: 'a coroa', owl: 'a coruja', cake: 'o bolo', rocket: 'o foguetão', mask: 'a máscara', castle: 'o castelo' };
+const PT_NAMES = { heart: 'Coração', butterfly: 'Borboleta', ladybug: 'Joaninha', flower: 'Flor', crown: 'Coroa', owl: 'Coruja', cake: 'Bolo', rocket: 'Foguetão', mask: 'Máscara', castle: 'Castelo',
+  frog: 'Sapo', bee: 'Abelha', bear: 'Urso', bunny: 'Coelho', balloon: 'Balão', snowman: 'Boneco de neve', turtle: 'Tartaruga', unicorn: 'Unicórnio', tree: 'Árvore de Natal', robot: 'Robô' };
+const PT_THE = { heart: 'o coração', butterfly: 'a borboleta', ladybug: 'a joaninha', flower: 'a flor', crown: 'a coroa', owl: 'a coruja', cake: 'o bolo', rocket: 'o foguetão', mask: 'a máscara', castle: 'o castelo',
+  frog: 'o sapo', bee: 'a abelha', bear: 'o urso', bunny: 'o coelho', balloon: 'o balão', snowman: 'o boneco de neve', turtle: 'a tartaruga', unicorn: 'o unicórnio', tree: 'a árvore de Natal', robot: 'o robô' };
 // Blank pages: n mirrors through the middle. One is the ink blot, two make four copies, four and six a kaleidoscope.
 const BLANKS = { mirror: { n: 1 }, mirror2: { n: 2 }, kaleido4: { n: 4 }, kaleido6: { n: 6 } };
 const BOOK_BLANKS = { 4: ['mirror'], 5: ['mirror2'], 6: ['kaleido4', 'kaleido6'] };

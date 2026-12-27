@@ -3,6 +3,7 @@
 // finishes), joining the dots of the missing half at 6+ and then coloring it, the blank pages' one, two, four and six
 // mirrors; the book, finishing with a sticker, and everything kept through leaving, a reload, a turn of the iPad, junk
 // in storage and a full one. SHOTS=<dir> writes screenshots of the play there.
+import fs from 'node:fs';
 import path from 'node:path';
 
 const S = '#game-mirror-magic';
@@ -71,7 +72,7 @@ export default {
       await fresh(b, 'mirror-magic');
       await inBook(b);
       const cards = await b.ev(`[...document.querySelectorAll('${S} .mm-page')].map((e) => e.dataset.page)`);
-      b.check('the book: a blank page with a mirror first, then the ten pictures, simplest first', cards.length === 11 && cards[0] === 'mirror' && cards[1] === 'heart', cards.join(' '));
+      b.check('the book: a blank page with a mirror first, then the twenty pictures, simplest first', cards.length === 21 && cards[0] === 'mirror' && cards[1] === 'heart', cards.join(' '));
       b.check('the easiest level is chosen, and the way back goes to the games', await b.ev(`document.querySelector('${S} .mm-sizes .size[aria-checked="true"]')?.dataset.n`) === '4' && await b.ev(`document.querySelector('${S} .bar a').getAttribute('href')`) === '#');
       await tapEl(b, `${S} .mm-page[data-page="butterfly"]`, true);
       b.check('a card opens its picture, with the way back to the book', await state(b, 'color') >= 0 && (await data(b)).mode === 'live' && await b.ev(`document.querySelector('${S} .bar a').getAttribute('href')`) === '#mirror-magic');
@@ -209,6 +210,48 @@ export default {
       await b.ev(`location.hash = ''`);
     },
   },
+  ...Object.assign({}, ...[0, 1].map((half) => ({
+    ['mirror-magic-pictures' + (half ? '-2' : '')]: {
+      about: `Mirror Magic: ${half ? 'the last' : 'the first'} ten pictures: at 5 every shape beside the mirror has its partner and is big enough for a finger, and at 6+ the dots go round the missing half, apart enough to tap; writes the halves with their dots to tools/out/`,
+      quick: true,
+      async run(b) {
+        await fresh(b, 'mirror-magic', { level: 5 });
+        await inBook(b);
+        const ids = (await b.ev(`[...document.querySelectorAll('${S} .mm-page')].map((e) => e.dataset.page)`)).filter((id) => !/^(mirror|kaleido)/.test(id)).slice(half * 10, half * 10 + 10);
+        const alone = [], small = [], dotted = [];
+        const go = async (id, want) => { await b.ev(`location.hash = 'mirror-magic/${id}'`); return b.until(`${STAGE}.dataset.page === '${id}' && ${JSON.stringify(want)}.includes(${STAGE}.dataset.state) && !!${STAGE}.dataset.areas`, 8000); };
+        for (const id of ids) {
+          if (await go(id, ['color']) < 0) { alone.push(`${id} didn't open`); continue; }
+          const list = await areas(b), pairs = JSON.parse((await data(b)).pairs || '[]'), has = new Set(pairs.flat());
+          const lone = list.filter((a) => a.edge < 2 && !has.has(a.i));
+          if (pairs.length < 5 || lone.length) alone.push(`${id}: ${pairs.length} pairs, without one: ${lone.map((a) => `${a.x},${a.y} (${a.share}%)`).join(' ')}`);
+          for (const a of list) if (a.share < 0.12 && !['butterfly', 'owl'].includes(id))   // those two were published with a crumb each
+            small.push(`${id}: ${a.x},${a.y} (${a.share}%)`);
+        }
+        b.check('at 5 every shape beside the mirror has its partner', ids.length === 10 && !alone.length, alone.join('; ') || ids.join(' '));
+        b.check('and none is a crumb', !small.length, small.join('; '));
+        await b.ev(`location.hash = 'mirror-magic'`);
+        await inBook(b);
+        await level(b, 6, true);
+        await b.ev(`(() => { const c = window.__sheet = document.createElement('canvas'); c.width = 5 * 310; c.height = 2 * 310; const g = c.getContext('2d'); g.fillStyle = '#999'; g.fillRect(0, 0, c.width, c.height); })()`);
+        for (const [k, id] of ids.entries()) {
+          if (await go(id, ['dots']) < 0) { dotted.push(`${id} has no dots`); continue; }
+          const dots = JSON.parse((await data(b)).dots || '[]'), gap = Math.min(...dots.slice(1).map(([x, y], i) => Math.hypot(x - dots[i][0], y - dots[i][1])));
+          if (dots.length < 6 || dots.length > 26 || gap < 5 || dots[0][0] !== 50 || dots[dots.length - 1][0] !== 50) dotted.push(`${id}: ${dots.length} dots, ${gap.toFixed(1)} apart, ${dots[0]} to ${dots[dots.length - 1]}`);
+          await b.frames(3);
+          await b.ev(`(() => { const g = window.__sheet.getContext('2d'), x = ${(k % 5) * 310 + 5}, y = ${Math.floor(k / 5) * 310 + 5}; g.fillStyle = '#fff'; g.fillRect(x, y, 300, 300);
+            for (const c of document.querySelectorAll('${S} .cpad-cv, ${S} .cpad-lines')) if (c.width) g.drawImage(c, x, y, 300, 300);
+            g.fillStyle = '#E8383D'; for (const [px, py] of ${JSON.stringify(dots)}) { g.beginPath(); g.arc(x + px * 3, y + py * 3, 4, 0, 7); g.fill(); } })()`);
+        }
+        b.check('at 6+ each has dots round its missing half, from the top of the mirror to its bottom', !dotted.length, dotted.join('; '));
+        fs.mkdirSync('tools/out', { recursive: true });
+        fs.writeFileSync(`tools/out/mirror-magic-dots-${half + 1}.png`, Buffer.from((await b.ev(`window.__sheet.toDataURL('image/png')`)).split(',')[1], 'base64'));
+        const errs = b.takeErrors();
+        b.check('no errors', !errs.length, errs.join('; '));
+      },
+    },
+  }))),
+
   'mirror-magic-blank': {
     about: 'Mirror Magic\'s blank pages: one mirror (an ink blot) at 4, two at 5, and kaleidoscopes of four and six at 6+, each stroke drawn in every wedge; drawn on, the page can be finished',
     quick: true,
