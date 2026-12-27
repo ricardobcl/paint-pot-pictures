@@ -46321,7 +46321,8 @@ addGame({
 // the wall is hers, turned a quarter at a time so that four of them make a rosette. At level 1 a tile has 3 to 5 big
 // areas, and it's done when each has a paint. At 2 it has 6 to 11, and then 2 to 6 tiles of the wall come out turned
 // wrong: a tap turns one a quarter, and it settles with a click when it's right. At 3 a small finished wall shows the
-// paints to copy. Nothing she paints is wrong. Each level's patterns go from the shortest to the longest, and a page of
+// paints to copy, and on some of them the tiles are laid another way too: a tap on the wall lays all its tiles in the
+// next way, which is hers to play with at level 1 and on any finished wall. Nothing she paints is wrong. Each level's patterns go from the shortest to the longest, and a page of
 // them all lets her pick one; each stays as she left it. Her last 12 walls hang in a little gallery, kept as a tile's
 // name and its paints.
 const store = gameStore('azulejo-wall');
@@ -46592,34 +46593,49 @@ const TILES = [
   ] },
 ];
 const tileOf = (id) => TILES.find((t) => t.id === id);
-// Level 3: the walls to copy, a tile and its paints.
+// Level 3: the walls to copy, a tile and its paints, and the way it's laid when that isn't in rosettes.
 const COPIES = [
   ['petal', 'wybc'], ['star', 'sywb'], ['spark', 'ycw'], ['swirl', 'scwyy'], ['dahlia', 'cwyo'], ['compass', 'wyssbcy'],
   ['lace', 'wcyoocw'], ['rose', 'sygggpwy'], ['trellis', 'wbyggcy'], ['tulip', 'wcggryoc'],
   ['hoops', 'prw'], ['diamond', 'bwy'], ['clover', 'wsgy'], ['bubbles', 'cyprw'], ['leaves', 'ycscs'], ['windmill', 'wrybw'], ['rings', 'soyvp'], ['ripples', 'swroyg'],
   ['sunny', 'cwoyrw'], ['fish', 'scbycww'], ['daisy', 'cygpwyo'], ['quilt', 'wcbbycy'], ['checks', 'wcbbyyco'], ['stars', 'wwcygwr'], ['lotus', 'cyggyypwo'],
   ['posy', 'wcyyprpryg'], ['butterfly', 'syvvppyycg'], ['wheel', 'wyroygpvbsw'],
+  ['hoops', 'csw', 'rows'], ['hoops', 'ygw', 'wave'], ['diamond', 'rwy', 'wave'], ['diamond', 'csy', 'knot'], ['petal', 'cywr', 'knot'], ['star', 'wbyc', 'big'], ['clover', 'pwgy', 'rows'],
+  ['dahlia', 'vypw', 'rows'], ['rings', 'scwbw', 'wave'], ['rings', 'yrwgw', 'knot'], ['swirl', 'wrypp', 'wave'], ['ripples', 'wbscyy', 'knot'], ['sunny', 'sywocr', 'big'], ['fish', 'cwoyysw', 'rows'],
 ];
-// The patterns of each level, from the fewest areas to the most: { d: its name, T: the tile, target: the paints to copy }.
+// The patterns of each level, from the fewest areas to the most (another way of laying them counts as one more):
+// { d: its name, T: the tile, target: the paints to copy, lay: the way to lay them, if there's one to copy }.
 // WAS is the order they came in before there were more, for a wall kept by its place in it.
 const ROUNDS = {}, WAS = {};
 [1, 2, 3].forEach((n) => {
-  const all = n === 3 ? COPIES.map(([id, p]) => ({ d: `${id}:${p}`, T: tileOf(id), target: p })) : TILES.filter((T) => T.lv === n).map((T) => ({ d: T.id, T, target: null }));
+  const all = n === 3 ? COPIES.map(([id, p, lay]) => ({ d: `${id}:${p}${lay ? '@' + lay : ''}`, T: tileOf(id), target: p, lay })) : TILES.filter((T) => T.lv === n).map((T) => ({ d: T.id, T, target: null }));
   WAS[n] = all.slice(0, n === 3 ? 10 : 5);
-  ROUNDS[n] = all.sort((a, b) => a.T.areas.length - b.T.areas.length);
+  const long = (R) => R.T.areas.length + (R.lay ? 1 : 0);
+  ROUNDS[n] = all.sort((a, b) => long(a) - long(b));
 });
 const areaD = ([curve, close]) => curve + close;
 // The parts of one tile: each area in its paint and then its ink, so an area covers the ink of the ones under it.
 const tileParts = (T, p, lw, ink = LINE_C) => T.areas.map((a, i) => `<path class="az-area" data-a="${i}" d="${areaD(a)}" fill="${colorOf(p[i] || BARE)}"/>` +
   (a[0] && `<path class="az-line" d="${a[0]}" fill="none" stroke="${ink}" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"/>`)).join('');
 
-/* ---------- the wall: 4 x 4 tiles, each turned so that every four make a rosette ---------- */
+/* ---------- the wall: 4 x 4 tiles, and the ways to lay them: how many quarters each is turned, by its column and row ---------- */
 const N = 4;
-const turnOf = (k) => { const c = k % N % 2, r = Math.floor(k / N) % 2; return r ? (c ? 2 : 3) : c; };
+const four = (c, r) => (r % 2 ? (c % 2 ? 2 : 3) : c % 2);   // every four make a rosette
+const half = (v) => v >> 1, edge = (v) => v === 0 || v === N - 1;
+const LAYS = {
+  rose: four,
+  wave: (c, r) => ((c + r) % 2) * 2,                        // stripes and waves from corner to corner
+  big: (c, r) => four(half(c), half(r)),                    // one big rosette, ring after ring
+  rows: () => 0,                                            // all the same way up
+  knot: (c, r) => (four(half(c), half(r)) + (edge(c) || edge(r) ? 0 : 2)) % 4,   // the big one, its middle turned inside out
+};
+const WAYS = Object.keys(LAYS), ROSE = WAYS[0];
+const wayOf = (v) => (WAYS.includes(v) ? v : ROSE);
+const turnOf = (k, lay = ROSE) => LAYS[lay](k % N, Math.floor(k / N));
 // A wall as one drawing, n x n tiles: the wall to copy, the ones in the gallery, and one rosette for each pattern.
-function wallSvg(T, p, lw = 2, n = N) {
+function wallSvg(T, p, lw = 2, n = N, lay = ROSE) {
   let out = '', seams = '';
-  for (let k = 0; k < n * n; k++) out += `<g transform="translate(${(k % n) * 100} ${Math.floor(k / n) * 100}) rotate(${turnOf((k % n) + N * Math.floor(k / n)) * 90} 50 50)">${tileParts(T, p, lw)}</g>`;
+  for (let k = 0; k < n * n; k++) out += `<g transform="translate(${(k % n) * 100} ${Math.floor(k / n) * 100}) rotate(${turnOf((k % n) + N * Math.floor(k / n), lay) * 90} 50 50)">${tileParts(T, p, lw)}</g>`;
   for (let i = 1; i < n; i++) seams += `M${i * 100} 0V${n * 100}M0 ${i * 100}H${n * 100}`;
   return `<svg viewBox="0 0 ${n * 100} ${n * 100}" aria-hidden="true">${out}<path d="${seams}" stroke="#F3EBDD" stroke-width="${n * 0.6}" fill="none"/></svg>`;
 }
@@ -46635,6 +46651,9 @@ const W = {
   name: { en: 'Tile Wall', pt: 'Parede de Azulejos' },
   go: { en: 'Paint the tile, and the whole wall changes!', pt: 'Pinta o azulejo e a parede toda muda!' },
   turn: { en: 'Oh! Some tiles are turned the wrong way. Tap them to turn them!', pt: 'Olha! Alguns azulejos ficaram mal virados. Toca neles para os rodar!' },
+  lay: { en: 'Now tap the wall, until the tiles lie like the ones in the picture!', pt: 'Agora toca na parede, até os azulejos ficarem como os da imagem!' },
+  ways: { en: 'Tap the wall, to lay the tiles another way!', pt: 'Toca na parede, para pores os azulejos de outra maneira!' },
+  way: { en: 'Another way', pt: 'De outra maneira' },
   copy: { en: 'Paint your tile, to make a wall like this one!', pt: 'Pinta o teu azulejo, para fazeres uma parede igual a esta!' },
   win: { en: 'What a beautiful wall!', pt: 'Que parede tão bonita!' },
   same: { en: 'It\'s the same! What a beautiful wall!', pt: 'Ficou igual! Que parede tão bonita!' },
@@ -46655,16 +46674,17 @@ const W = {
 const KEEP = 12, LOOSE = 6;   // the walls in the gallery; the most tiles turned wrong
 const isPaints = (p, n, bare) => typeof p === 'string' && p.length === n && [...p].every((k) => paintAt(k) >= 0 || (bare && k === BARE));
 const kept = (key) => { const v = store.get(key, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
-const bareRound = (R) => ({ p: BARE.repeat(R.T.areas.length), off: null, won: false, t: 0 });
-// How a pattern was left, checked: { p: its paints, off: [[place on the wall, quarters it's turned too far], ...] or null, won, t }.
+const bareRound = (R) => ({ p: BARE.repeat(R.T.areas.length), off: null, won: false, t: 0, lay: ROSE });
+// How a pattern was left, checked: { p: its paints, off: [[place on the wall, quarters it's turned too far], ...] or null, won, t, lay: how it's laid }.
 function leftAs(n, R, o = kept('w:' + R.d)) {
-  const out = bareRound(R);
+  const out = bareRound(R), lay = wayOf(o.lay);
   if (!isPaints(o.p, out.p.length, true)) return out;
-  if (o.p.includes(BARE)) { out.p = o.p; return out; }
+  if (o.p.includes(BARE)) return { ...out, p: o.p, lay: n === 1 || R.lay ? lay : ROSE };
   // all painted: it's won, or at level 2 its tiles are being turned, or at level 3 it isn't the same wall yet
   const off = n === 2 && Array.isArray(o.off) ? o.off.filter((x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < N * N && [1, 2, 3].includes(x[1])) : [];
-  if (o.won === true) return { ...out, p: o.p, won: true, t: Number.isFinite(o.t) ? o.t : 0 };
+  if (o.won === true) return { ...out, p: o.p, won: true, t: Number.isFinite(o.t) ? o.t : 0, lay };
   if (off.length && off.length <= LOOSE && new Set(off.map((x) => x[0])).size === off.length) return { ...out, p: o.p, off };
+  if (R.lay && (o.p !== R.target || lay !== R.lay)) return { ...out, p: o.p, lay };
   return n === 3 && o.p !== R.target ? { ...out, p: o.p } : out;
 }
 // The pattern a level is at, and how it was left. Before each pattern was kept, the level's place in WAS and the paints were.
@@ -46676,18 +46696,18 @@ function loadRound(n) {
 }
 function saveRound() {
   if (!G) return;
-  store.set('w:' + G.R.d, { p: G.p.join(''), off: G.off ? [...G.off] : null, won: G.won, t: G.t });
+  store.set('w:' + G.R.d, { p: G.p.join(''), off: G.off ? [...G.off] : null, won: G.won, t: G.t, lay: G.lay });
   store.set('r' + G.n, { d: G.R.d });
 }
 // The patterns she has finished; at first, the ones in the gallery.
 function finished() {
   const v = store.get('done', null);
-  return new Set(Array.isArray(v) ? v : loadWalls().map((w) => (COPIES.some(([id, p]) => id === w.d && p === w.p) ? `${w.d}:${w.p}` : w.d)));
+  return new Set(Array.isArray(v) ? v : loadWalls().map((w) => (COPIES.some(([id, p, lay]) => id === w.d && p === w.p && !lay) ? `${w.d}:${w.p}` : w.d)));
 }
 function loadWalls() {
   const v = store.get('walls', null);
   return (Array.isArray(v) ? v : []).filter((w) => w && typeof w === 'object' && tileOf(w.d) && isPaints(w.p, tileOf(w.d).areas.length, false))
-    .map((w) => ({ d: w.d, p: w.p, t: Number.isFinite(w.t) ? w.t : 0 })).slice(0, KEEP);
+    .map((w) => ({ d: w.d, p: w.p, t: Number.isFinite(w.t) ? w.t : 0, lay: wayOf(w.lay) })).slice(0, KEEP);
 }
 
 /* ---------- a round ---------- */
@@ -46704,7 +46724,7 @@ function openRound(n, R, r) {
   stopAll();
   closeGallery();
   letGoAll();
-  G = { n, R, T: R.T, p: [...r.p], target: R.target, off: r.off ? new Map(r.off) : null, won: r.won, t: r.t, timers: new Set(), hintT: 0, hints: 0, fresh: false, said: false };
+  G = { n, R, T: R.T, p: [...r.p], target: R.target, off: r.off ? new Map(r.off) : null, won: r.won, t: r.t, lay: r.lay, timers: new Set(), hintT: 0, hints: 0, fresh: false, said: false };
   E.done.hide();
   buildTile();
   showState();
@@ -46726,11 +46746,11 @@ function buildTile() {
   E.model.hidden = !G.target;
   // a tile of many areas is shown bigger, on fewer tiles
   const many = G.T.areas.length > 7;
-  E.modelPic.innerHTML = G.target ? wallSvg(G.T, G.target, many ? 1.6 : 2.2, many ? 2 : N) : '';
+  E.modelPic.innerHTML = G.target ? wallSvg(G.T, G.target, many ? 1.6 : 2.2, many ? 2 : N, G.R.lay) : '';
 }
-// How a tile on the wall lies: turned as the rosette needs, and by any quarters it's off. It always turns clockwise.
+// How a tile on the wall lies: turned as the way it's laid needs, and by any quarters it's off. It always turns clockwise.
 function setTurn(k, anim) {
-  const cell = E.cells[k], off = (G.off && G.off.get(k)) || 0, want = turnOf(k) + off;
+  const cell = E.cells[k], off = (G.off && G.off.get(k)) || 0, want = turnOf(k, G.lay) + off;
   cell.turn = anim && cell.turn !== undefined ? cell.turn + ((((want - cell.turn) % 4) + 4) % 4) : want;
   cell.tile.classList.toggle('az-still', !anim || REDUCED);
   cell.tile.style.rotate = `${cell.turn * 90}deg`;
@@ -46743,15 +46763,20 @@ function showState() {
   d.tile = G.T.id;
   d.paints = G.p.join('');
   d.target = G.target || '';
-  d.phase = G.won ? 'won' : G.off ? 'turn' : 'paint';
+  d.phase = G.won ? 'won' : G.off ? 'turn' : painted() ? 'lay' : 'paint';
   d.off = G.off ? G.off.size : 0;
-  E.wall.classList.toggle('az-turning', d.phase === 'turn');
+  d.lay = G.lay;
+  d.way = G.R.lay || '';
+  E.wall.classList.toggle('az-turning', d.phase === 'turn' || d.phase === 'lay');
+  E.wall.classList.toggle('az-loose', canLay());
 }
 function speakSoon() {
   if (!G || G.said || G.won) return;
   G.said = true;
-  later(() => say(G.off ? W.turn : G.target ? W.copy : W.go), 500);
+  later(() => say(G.off ? W.turn : painted() ? W.lay : G.target ? W.copy : W.go), 500);
 }
+// Level 3: her paints are the ones to copy; on a wall laid another way, that may still be left to do.
+const painted = () => !!G.target && G.p.join('') === G.target;
 
 /* ---------- painting: one tap on the tile, and all the wall changes ---------- */
 function paintArea(a) {
@@ -46776,12 +46801,37 @@ function paintArea(a) {
     if (w) { w.p = G.p.join(''); store.set('walls', walls); }
   } else if (!G.off && !G.p.includes(BARE)) {
     if (G.n === 2) turnSome();
-    else if (!G.target || G.p.join('') === G.target) win();
+    else if (!G.target || (painted() && laid())) win();
+    else if (painted()) { later(() => { if (!laid()) say(W.lay); }, 600); armHint(5000); }
   }
   saveRound();
   showState();
 }
 const ringOf = (k) => { const x = Math.abs((k % N) - 1.5), y = Math.abs(Math.floor(k / N) - 1.5); return x + y - 1; };
+
+/* ---------- another way to lay the tiles: a tap on the wall turns them all to the next ---------- */
+const laid = () => !G.R.lay || G.lay === G.R.lay;
+const canLay = () => G.won || (!G.off && (G.n === 1 || !!G.R.lay));
+function layAgain() {
+  if (!canLay()) return;
+  touched();
+  G.lay = WAYS[(WAYS.indexOf(G.lay) + 1) % WAYS.length];
+  store.set('laid', true);
+  E.cells.forEach((cell, k) => {
+    setTurn(k, true);
+    if (!REDUCED) cell.el.animate([{ scale: 1 }, { scale: 0.86, offset: 0.4 }, { scale: 1 }], { duration: 320, delay: ringOf(k) * 30, easing: 'ease-in-out' });
+  });
+  sfx.azLay(WAYS.indexOf(G.lay));
+  if (G.won) {
+    const walls = loadWalls(), w = walls.find((x) => x.t === G.t);
+    if (w) { w.lay = G.lay; store.set('walls', walls); }
+  } else if (G.R.lay && laid()) {
+    if (painted()) win();
+    else { later(() => sfx.azMatch(3), 260); sparkle(...mid(E.wall), SPARKS, 9, 90); }
+  }
+  saveRound();
+  showState();
+}
 
 /* ---------- level 2: some tiles have come out turned wrong ---------- */
 // Two for a tile of 6 areas, 3 for 7, 4 for 8, and 6 for more: spread over the rosettes, each one, two or three taps from right.
@@ -46820,7 +46870,7 @@ function wiggle(el) { if (!REDUCED) el.animate([{ rotate: '0deg' }, { rotate: '-
 function win() {
   G.won = G.fresh = true;
   G.t = Date.now();
-  store.set('walls', [{ d: G.T.id, p: G.p.join(''), t: G.t }, ...loadWalls()].slice(0, KEEP));
+  store.set('walls', [{ d: G.T.id, p: G.p.join(''), t: G.t, lay: G.lay }, ...loadWalls()].slice(0, KEEP));
   store.set('done', [...finished().add(G.R.d)]);
   E.done.won();   // the sticker is hers now, even if she leaves before the panel shows
   clearTimeout(G.hintT);
@@ -46843,6 +46893,8 @@ function celebrate() {
   confetti([...new Set(G.p.map(colorOf)), '#FFD447', '#FFFFFF']);
   E.done.show(winWords());
   later(() => say(winWords()), 500);
+  // until she has tried it, a finished wall says there are other ways to lay it
+  if (store.get('laid', false) !== true) later(() => say(W.ways), 3600);
 }
 // The next pattern of the level she hasn't finished, as she left it; with none left, the one after this, bare.
 function nextRound() {
@@ -46874,7 +46926,7 @@ function hint() {
   }
   // something in the middle of the tile first, where one tap shows the most, and the ground last
   const left = [...G.p.keys()].filter((i) => !right(i)), a = left.includes(2) ? 2 : left.find((i) => i > 0) ?? left[0];
-  if (a === undefined) return;
+  if (a === undefined) { if (!laid()) showHand({ tap: E.wall, size: 72 }); return; }
   if (G.target) {
     // where it is on the wall to copy, then its paint, then its place on the tile
     if (!REDUCED) E.modelPic.querySelectorAll(`[data-a="${a}"]`).forEach((x) => x.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], { duration: 900, iterations: 2 }));
@@ -46898,8 +46950,8 @@ function openGallery(what) {
   if (what === 'walls' && !E.walls.length) return;
   letGoAll();
   hideHand();
-  const done = finished(), list = what === 'walls' ? E.walls.map((w) => [wallSvg(tileOf(w.d), w.p, 2.6), W.wallN, false, false])
-    : ROUNDS[G.n].map((R) => [wallSvg(R.T, R.target || leftAs(G.n, R).p, 2.2, 2), W.tileN, done.has(R.d), R === G.R]);
+  const done = finished(), list = what === 'walls' ? E.walls.map((w) => [wallSvg(tileOf(w.d), w.p, 2.6, N, w.lay), W.wallN, false, false])
+    : ROUNDS[G.n].map((R) => { const r = R.target ? { p: R.target, lay: R.lay || ROSE } : leftAs(G.n, R); return [wallSvg(R.T, r.p, 2.2, r.lay === ROSE ? 2 : N, r.lay), W.tileN, done.has(R.d), R === G.R]; });
   E.wallsRow.innerHTML = list.map(([art, name, star, here], i) => `<button class="az-pic" type="button" data-g="${i}"${what === 'tiles' ? ` data-d="${ROUNDS[G.n][i].d}"` : ''}${here ? ' aria-current="true"' : ''} aria-label="${tr(name, { n: i + 1 })}">${art}${star ? `<span class="az-star">${STAR}</span>` : ''}</button>`).join('');
   E.gallery.dataset.of = what;
   E.gallery.hidden = false;
@@ -46925,16 +46977,17 @@ function look(i) {
   E.lookPic.hidden = !w;
   E.wallsRow.hidden = !!w;
   E.gallery.dataset.look = w ? i : '';
-  E.lookPic.innerHTML = w ? wallSvg(tileOf(w.d), w.p, 1.7) : '';
+  E.lookPic.innerHTML = w ? wallSvg(tileOf(w.d), w.p, 1.7, N, w.lay) : '';
   if (w && !REDUCED) E.lookPic.animate([{ scale: 0.7, opacity: 0.4 }, { scale: 1, opacity: 1 }], { duration: 260, easing: 'ease-out' });
 }
 function layoutGallery() {
   if (E.gallery.hidden) return;
-  const w = E.stage.clientWidth, h = E.stage.clientHeight, n = E.wallsRow.children.length, gap = 18;
+  const w = E.stage.clientWidth, h = E.stage.clientHeight, n = E.wallsRow.children.length, gap = n > 30 ? 12 : 18;
   // as few columns as make the pictures biggest, under the close button's row
   let best = 0, cols = 1;
   for (let c = 1; c <= n; c++) { const s = Math.min((w - 24 - gap * (c - 1)) / c, (h - 88 - gap * (Math.ceil(n / c) - 1)) / Math.ceil(n / c)); if (s > best) { best = s; cols = c; } }
   E.wallsRow.style.setProperty('--n', cols);
+  E.wallsRow.style.gap = gap + 'px';
   E.wallsRow.style.setProperty('--s', Math.floor(Math.min(best, 300)) + 'px');
   E.lookPic.style.setProperty('--s', Math.floor(Math.min(w - 24, h - 88)) + 'px');
 }
@@ -47038,6 +47091,7 @@ function act(on) {
   if (on.what === 'paint') { touched(); pickPaint(on.k); store.set('paint', on.k); sfx.pick(paintAt(on.k)); } else if (on.what === 'area') paintArea(on.a);
   else if (on.what === 'cell') {
     if (G.off) turnTile(on.k);
+    else if (canLay()) layAgain();
     else { wiggle(E.cells[on.k].el); sfx.tap(); }
   } else if (on.what === 'model') { wiggle(E.model); sfx.tap(); say(W.copy); } else if (on.what === 'pic') {
     sfx.azPaint(on.i % 10, false);
@@ -47105,7 +47159,7 @@ ${S} .az-cell { position: relative; min-width: 0; min-height: 0; }
 ${S} .az-cell::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 2px 2px rgba(255,255,255,.5), inset 0 -2px 2px rgba(30,41,68,.13); }
 ${S} .az-tile { width: 100%; height: 100%; transition: rotate .26s cubic-bezier(.3,1.35,.5,1); }
 ${S} .az-tile.az-still { transition: none; }
-${S} .az-turning .az-cell { cursor: pointer; }
+${S} :is(.az-turning, .az-loose) .az-cell { cursor: pointer; }
 ${S} .az-cell.is-down .az-tile { filter: brightness(1.06); }
 ${S} svg { display: block; }
 ${S} :is(.az-tile, .az-big, .az-model, .az-pic, .az-look) svg { width: 100%; height: 100%; overflow: hidden; }
@@ -47161,6 +47215,11 @@ ${S} .game-tools .size { padding: 4px 8px; }
       blip(m, t0 + 0.13, { f: 1500, to: 900, vol: 0.08, dur: 0.04, rise: 0.001 });
       bell(m, t0 + 0.17, penta(4 + n), 0.09, 0.9);
     },
+    // all the tiles turn at once to another way of lying, a few notes for each way
+    azLay: (m, t0, w) => {
+      for (let i = 0; i < 4; i++) hiss(m, t0 + i * 0.03, { f: 900 + i * 140, to: 1900, q: 1.3, vol: 0.045, dur: 0.12, rise: 0.02 });
+      [0, 2, 4].forEach((n, k) => mallet(m, t0 + 0.1 + k * 0.07, penta(w + n), 0.09, 0.4));
+    },
     // the finished wall, tile by tile
     azRipple: (m, t0) => { for (let i = 0; i < 7; i++) { mallet(m, t0 + i * 0.085, penta(i + 1), 0.06, 0.4); bell(m, t0 + i * 0.085, penta(i + 6), 0.02, 0.6); } },
   },
@@ -47198,6 +47257,7 @@ ${S} .game-tools .size { padding: 4px 8px; }
     el.tools.append(E.sizes, E.tilesBtn, E.galleryBtn);
     E.done = donePanel(el.tray, [
       { label: W.next, icon: 'arrow', primary: true, onClick: () => { nextRound(); speakSoon(); } },
+      { label: W.way, icon: 'refresh', onClick: () => layAgain() },
       { label: W.again, icon: 'reset', onClick: () => goTo(G.R, bareRound(G.R)) },
     ]);
     const kept = store.get('paint', 'c');

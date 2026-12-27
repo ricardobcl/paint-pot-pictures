@@ -287,12 +287,12 @@ export default {
       b.check('Next goes on from there', await data(b, 'tile') === 'diamond', await data(b, 'tile'));
       await choose(b, 'clover');
       b.check('the finished one opens finished, and earns nothing more', await won(b, 3000) >= 0 && await data(b, 'paints') === 'wygy' && await earned(b) === s0, `${s0} -> ${await earned(b)}`);
-      await tap(b, `${S} .done .btn:not(.primary)`);
+      await tap(b, `${S} .done .btn:last-child`);
       b.check('to paint again', await b.until(`document.querySelector('${ST}').dataset.paints === '----'`, 3000) >= 0);
       // everything finished: Next still leads somewhere
       const names = {};
       for (const lv of [1, 2, 3]) { await level(b, lv); await patterns(b); names[lv] = await b.ev(`[...document.querySelectorAll('${ST} .az-pic')].map((e) => e.dataset.d)`); await tap(b, `${ST} .az-close`); }
-      b.check('12 tiles, 16 longer ones, and all 28 to copy', names[1].length === 12 && names[2].length === 16 && names[3].length === 28 && new Set(names[3].map((d) => d.split(':')[0])).size === 28, JSON.stringify(Object.values(names).map((x) => x.length)));
+      b.check('12 tiles, 16 longer ones, and all 28 to copy, 14 of them laid another way too', names[1].length === 12 && names[2].length === 16 && names[3].length === 42 && names[3].filter((d) => d.includes('@')).length === 14 && new Set(names[3].map((d) => d.split(':')[0])).size === 28, JSON.stringify(Object.values(names).map((x) => x.length)));
       await save(b, { level: 1, r1: { d: 'rings' }, 'w:rings': { p: 'wyby-' }, done: names[1].filter((d) => d !== 'rings') });
       await b.reload();
       await ready(b);
@@ -312,6 +312,64 @@ export default {
         }
       }
       b.check('all the patterns of a level are in sight at once, 100 px or more', !misfits.length, misfits.join('; '));
+    },
+  },
+  'azulejo-wall-ways': {
+    about: 'Tile Wall laid another way: a tap on the wall turns every tile to the next of five ways, kept with the pattern and in the gallery; and walls to copy that need the paints and the way',
+    quick: true,
+    async run(b) {
+      const lay = () => data(b, 'lay');
+      // how each tile lies, in quarters, on the wall and on the one to copy
+      const WALL = `[...document.querySelectorAll('${ST} .az-cell .az-tile')].map((e) => ((parseFloat(e.style.rotate) / 90) % 4 + 4) % 4).join('')`;
+      const TURNS = { rose: '0101323201013232', wave: '0202202002022020', big: '0011001133223322', rows: '0000000000000000', knot: '0011023131023322' };
+      await b.ipad();
+      await b.open('');
+      await save(b, { level: 1, r1: { d: 'petal' }, 'w:petal': { p: 'wyb-', lay: 'sideways' } });
+      await b.open('?ways#azulejo-wall');
+      await ready(b);
+      const seen = [];
+      for (let i = 0; i < 6; i++) { seen.push([await lay(), await b.ev(WALL)]); await tapCell(b, 5); }
+      b.check('a tap on the wall lays it another way, five ways and round again', seen.map((x) => x[0]).join() === 'rose,wave,big,rows,knot,rose', seen.map((x) => x[0]).join());
+      b.check('and every tile lies as that way has it', seen.every(([w, t]) => TURNS[w] === t), JSON.stringify(seen));
+      b.check('the paints stay', await data(b, 'paints') === 'wyb-', await data(b, 'paints'));
+      await b.reload();
+      await ready(b);
+      b.check('it is kept over a reload', await lay() === 'wave' && await b.ev(WALL) === TURNS.wave, await lay());
+      await paint(b, 3, 'c');
+      await won(b);
+      await tap(b, `${S} .done .btn:nth-child(2)`);
+      await tapCell(b, 10);
+      b.check('finished, the button and the wall still do it, and the gallery has it so', await lay() === 'rows' && (await walls(b))[0].lay === 'rows' && await data(b, 'phase') === 'won', `${await lay()}, ${JSON.stringify((await walls(b))[0])}`);
+      // level 2 turns tiles by themselves, so its wall stays in rosettes until it's done
+      await save(b, { level: 2, r2: { d: 'ripples' }, 'w:ripples': { p: 'swroy-', lay: 'big' } });
+      await b.reload();
+      await ready(b);
+      await tapCell(b, 5);
+      b.check('at level 2 the wall waits until it is finished', await lay() === 'rose' && await b.ev(WALL) === TURNS.rose, await lay());
+      // walls to copy
+      await level(b, 3);
+      await patterns(b);
+      const LIES = "(e) => [...e.querySelectorAll('g')].map((g) => +g.getAttribute('transform').match(/rotate\\((\\d+)/)[1] / 90).join('')";
+      const odd = (await b.ev(`[...document.querySelectorAll('${ST} .az-pic')].map((e) => [e.dataset.d, (${LIES})(e)])`)).filter(([d, m]) => m !== (d.includes('@') ? TURNS[d.split('@')[1]] : '0132'));
+      b.check('every wall to copy is laid the way it asks for', !odd.length, JSON.stringify(odd));
+      await tap(b, `${ST} .az-pic[data-d="petal:wybc"]`);
+      await b.until(`document.querySelector('${ST} .az-gallery').hidden`, 2000);
+      await tapCell(b, 5);
+      b.check('one in rosettes only asks for the paints', await lay() === 'rose', await lay());
+      await choose(b, 'hoops:csw@rows');
+      b.check('and is so beside the tile', await b.ev(`(${LIES})(document.querySelector('${ST} .az-model'))`) === TURNS.rows);
+      await paintAll(b, 'csw');
+      await pause(300);
+      b.check('the paints right and the tiles not: not finished yet, and the wall asks for a tap', await data(b, 'phase') === 'lay' && await b.ev(`document.querySelector('${ST} .az-wall').classList.contains('az-turning')`), await data(b, 'phase'));
+      await b.reload();
+      await ready(b);
+      b.check('nor after a reload', await data(b, 'phase') === 'lay' && await data(b, 'paints') === 'csw', await data(b, 'phase'));
+      for (let i = 0; i < 3; i++) await tapCell(b, 5);
+      b.check('three taps, and it is the same: finished', await won(b) >= 0 && await lay() === 'rows', await lay());
+      await choose(b, 'diamond:rwy@wave');
+      await tapCell(b, 5);
+      await paintAll(b, 'rwy');
+      b.check('laid first, the last paint finishes it', await won(b) >= 0 && await lay() === 'wave', await lay());
     },
   },
   'azulejo-wall-turned': {
@@ -412,13 +470,22 @@ export default {
     async run(b) {
       await b.ipad({ width: 744, height: 1133 });
       await b.open('');
-      await save(b, { level: 1, done: ['spark', 'hoops', 'rose', 'petal:wybc'], 'w:spark': { p: 'ycw', won: true }, 'w:hoops': { p: 'pwr', won: true }, 'w:clover': { p: 'wyg-' }, 'w:rose': { p: 'sygggpwy', won: true } });
+      await save(b, { level: 1, done: ['spark', 'hoops', 'rose', 'petal:wybc', 'fish:cwoyysw@rows'], 'w:rings': { p: 'scwbw', won: true, lay: 'knot' }, 'w:spark': { p: 'ycw', won: true }, 'w:hoops': { p: 'pwr', won: true }, 'w:clover': { p: 'wyg-' }, 'w:rose': { p: 'sygggpwy', won: true } });
       await b.open('?look#azulejo-wall');
       await ready(b);
       for (const turn of ['up', 'side']) {
         for (const lv of [1, 2, 3]) { await level(b, lv); await patterns(b); await pause(900); await b.shot(shotFile(`page-${lv}-${turn}`)); await tap(b, `${ST} .az-close`); }
-        for (const d of ['wheel:wyroygpvbsw', 'butterfly:syvvppyycg']) { await choose(b, d); await paint(b, 0, 'w'); await pause(500); await b.shot(shotFile(`${d.split(':')[0]}-${turn}`)); }
+        for (const d of ['wheel:wyroygpvbsw', 'butterfly:syvvppyycg', 'rings:yrwgw@knot']) { await choose(b, d); await paint(b, 0, 'w'); await pause(500); await b.shot(shotFile(`${d.split(':')[0]}-${turn}`)); }
         await b.rotate();
+      }
+      // a finished wall, with its three buttons, in Portuguese too
+      for (const lang of ['en', 'pt']) {
+        await b.ev(`localStorage.setItem('paintpots:v2:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('paintpots:v2:settings') || '{}'), lang: '${lang}' }))`);
+        await save(b, { level: 1, r1: { d: 'rings' }, 'w:rings': { p: 'scwbw', won: true, t: 5, lay: 'knot' } });
+        await b.open(`?won-${lang}#azulejo-wall`);
+        await won(b);
+        await pause(500);
+        await b.shot(shotFile(`won-${lang}`));
       }
       // the longest name with every button in the bar
       await save(b, { walls: [{ d: 'petal', p: 'wybc', t: 1 }] });
