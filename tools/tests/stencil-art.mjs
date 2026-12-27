@@ -2,6 +2,9 @@
 // the card and through its cut-out only, lifting it leaves the crisp shape, and the new tools (spray, sponge, chalk)
 // each leave their mark; finishing, the card's checks, undo, and her picture kept through leaving, a reload, a turn of
 // the iPad and junk in storage.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 const S = '#game-stencil-art';
 const STAGE = `document.querySelector('${S} .play-stage')`;
 const KEY = (k) => `paintpots:v2:game:stencil-art:${k}`;
@@ -64,6 +67,9 @@ const fits = (min = 56) => `(() => { const s = ${STAGE}.getBoundingClientRect(),
   const inS = (r) => r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1;
   const bad = els.filter((e) => { const r = e.getBoundingClientRect(); return !inS(r) || (!e.classList.contains('sa-model') && r.width < ${min} - 0.5) || (r.left < sh.right && r.right > sh.left && r.top < sh.bottom && r.bottom > sh.top); });
   return inS(sh) && !bad.length && document.documentElement.scrollWidth <= innerWidth ? true : bad.map((e) => e.className).join(' ') || 'sheet'; })()`;
+
+// The picture cards, as the game has them: [{ id, t: [[shape, x, y, color], …] }, …].
+const CARDS = new Function(fs.readFileSync(new URL('../../games/stencil-art.js', import.meta.url), 'utf8').match(/const CARDS = \[[\s\S]*?\n\];/)[0] + ' return CARDS;')();
 
 export default {
   'stencil-art': {
@@ -202,6 +208,62 @@ export default {
       await ready(b);
       b.check('"Next card" brings the next picture card, on fresh paper', (await data(b)).target === 'night' && paper(await px(b, 24, 24)) && (await data(b)).ticks === '');
       await b.ev(`location.hash = ''`);
+    },
+  },
+  'stencil-art-cards': {
+    about: 'Every picture card of Stencil Art: its stencils lie on the paper, clear of each other, from three to nine of them; it fits an iPad mini both ways up; and the longest, nine stencils, can be matched',
+    quick: true,
+    async run(b) {
+      const bad = [], n = CARDS.map((c) => c.t.length);
+      for (const { id, t } of CARDS) {
+        if (t.some(([, x, y]) => Math.min(x, y) < 15 || Math.max(x, y) > 85)) bad.push(`${id}: off the paper`);
+        t.forEach(([, x, y], i) => t.slice(i + 1).forEach(([, x2, y2]) => { if (Math.hypot(x - x2, y - y2) < 26) bad.push(`${id}: two too close, at ${x},${y} and ${x2},${y2}`); }));
+      }
+      b.check('17 cards, their stencils on the paper and apart', CARDS.length === 17 && new Set(CARDS.map((c) => c.id)).size === 17 && !bad.length, bad.join('; '));
+      b.check('the twelve new ones go from three stencils to nine', n.slice(5).every((v, i, a) => !i || v >= a[i - 1]) && n[5] === 3 && n[16] === 9, n.join());
+      await b.ipad({ width: 744, height: 1133 });
+      await fresh(b, { level: 6 });
+      const misfit = [];
+      for (const turn of ['upright', 'sideways']) {
+        if (turn === 'sideways') await b.rotate();
+        for (const [i, c] of CARDS.entries()) {
+          await b.ev(`location.hash = ''`);
+          await b.until(`!document.getElementById('hub-screen').hidden`, 3000);
+          await b.ev(`localStorage.setItem('${KEY('card')}', '${i}'); location.hash = 'stencil-art'`);
+          await b.until(`${STAGE}.dataset.target === '${c.id}'`, 5000);
+          await ready(b);
+          const f = await b.settle(fits(48)), has = await b.ev(`[...document.querySelectorAll('${S} .sa-pick')].map((e) => e.dataset.shape)`);
+          if (f !== true || !c.t.every(([s]) => has.includes(s))) misfit.push(`${c.id} ${turn}: ${f}, ${has.join()}`);
+        }
+      }
+      b.check('each fits an iPad mini, with the stencils it needs', !misfit.length, misfit.join('; '));
+      await tool(b, 'saSponge', true);
+      for (const [shape, x, y, hex] of CARDS[16].t) {
+        await pick(b, shape, true);
+        await moveTo(b, x + 2, y - 2);
+        await color(b, hex, true);
+        await scrub(b, await card(b), true, 9);
+        await lift(b, true);
+      }
+      b.check('all nine of the last one matched, with a sticker', await b.until(`${STAGE}.dataset.state === 'done' && !document.querySelector('${S} .done').hidden`, 5000) >= 0 && await sticks(b) === 1, JSON.stringify(await data(b)));
+    },
+  },
+  // Not in the default run: pictures of the game for looking at (tools/out/stencil-art-*.png).
+  'stencil-art-look': {
+    about: 'Stencil Art shot for looking at: every stencil, and every picture card',
+    async run(b) {
+      const shot = (name) => b.shot(fileURLToPath(new URL(`../out/stencil-art-${name}.png`, import.meta.url)));
+      await b.ipad({ width: 744, height: 1133 });
+      for (const [name, turn] of [['up', false], ['side', true]]) {
+        if (turn) await b.rotate();
+        for (const lv of [5, 6]) { await fresh(b, { level: lv, card: 16 }); await ready(b); await b.frames(8); await shot(`${lv}-${name}`); }
+      }
+      const pics = [];
+      for (const i of CARDS.keys()) { await b.ev(`localStorage.setItem('${KEY('card')}', '${i}')`); await b.open(`?c${i}#stencil-art`); await ready(b); await b.frames(4); pics.push(await b.ev(`(() => { const c = document.querySelector('${S} .sa-model').matches('canvas') ? document.querySelector('${S} .sa-model') : document.querySelector('${S} .sa-model canvas'); return c.toDataURL(); })()`)); }
+      await b.ev(`document.body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px;background:#999">' + ${JSON.stringify(pics)}.map((p) => '<img style="width:100%;background:#fff" src="' + p + '">').join('') + '</div>'`);
+      await b.frames(4);
+      await shot('cards');
+      b.check('shot', true);
     },
   },
   'stencil-art-ipad': {

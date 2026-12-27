@@ -13,7 +13,7 @@ const SHOTS = process.env.SHOTS;
 const shot = async (b, name) => { if (SHOTS) await b.shot(path.join(SHOTS, `${name}.png`)); };
 const data = (b) => b.ev(`({ ...${STAGE}.dataset })`);
 const state = (b, want, ms = 10000) => b.until(`!document.getElementById('game-magic-easel').hidden && ${JSON.stringify([].concat(want))}.includes(${STAGE}.dataset.state)`, ms);
-const atHome = (b, ms = 10000) => b.until(`!document.getElementById('game-magic-easel').hidden && ${STAGE}.dataset.view === 'home' && document.querySelectorAll('${S} .me-along').length === 12`, ms);
+const atHome = (b, ms = 10000) => b.until(`!document.getElementById('game-magic-easel').hidden && ${STAGE}.dataset.view === 'home' && document.querySelectorAll('${S} .me-along').length === 24`, ms);
 const px = (b, x, y, r = 3) => b.ev(`(() => { const c = document.querySelector('${S} .cpad-cv'); if (!c || !c.width) return null;
   const X = Math.round(${x} * c.width / 100), Y = Math.round(${y} * c.height / 100), d = c.getContext('2d').getImageData(X - ${r}, Y - ${r}, ${2 * r + 1}, ${2 * r + 1}).data, s = [0, 0, 0];
   for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; } const n = d.length / 4; return s.map((v) => Math.round(v / n)); })()`);
@@ -71,7 +71,7 @@ export default {
     async run(b) {
       await fresh(b, 'magic-easel');
       await atHome(b);
-      b.check('the easel: a new page, then twelve draw-alongs, still hidden', await b.ev(`document.querySelectorAll('${S} .me-new').length === 1 && [...document.querySelectorAll('${S} .me-along')].every((e) => e.dataset.k === '0')`) &&
+      b.check('the easel: a new page, then 24 draw-alongs, still hidden', await b.ev(`document.querySelectorAll('${S} .me-new').length === 1 && [...document.querySelectorAll('${S} .me-along')].every((e) => e.dataset.k === '0')`) &&
         await b.ev(`document.querySelector('${S} .bar a').getAttribute('href')`) === '#');
       await shot(b, 'me-home');
       await tapEl(b, `${S} .me-along[data-page="cat"]`);
@@ -145,12 +145,13 @@ export default {
       await b.ev(`location.hash = ''`);
     },
   },
-  'magic-easel-subjects': {
-    about: 'Every one of Magic Easel\'s draw-alongs can be drawn at 6+ by following its dots, and then has areas to color',
+  ...Object.assign({}, ...[0, 1, 2, 3].map((part) => ({
+  ['magic-easel-subjects' + (part ? '-' + (part + 1) : '')]: {
+    about: 'Magic Easel\'s draw-alongs, six of them (part ' + (part + 1) + ' of 4): each can be drawn at 6+ by following its dots, and then has areas to color',
     async run(b) {
       await fresh(b, 'magic-easel', { level: 6 });
       await atHome(b);
-      const ids = ['sun', 'fish', 'flower', 'house', 'butterfly', 'car', 'snowman', 'rocket', 'princess', 'unicorn', 'cat'];
+      const ids = (await b.ev(`[...document.querySelectorAll('${S} .me-along')].map((e) => e.dataset.page)`)).slice(part * 6, part * 6 + 6);
       const bad = [];
       for (const id of ids) {
         await b.ev(`location.hash = 'magic-easel/${id}'`);
@@ -163,10 +164,11 @@ export default {
         if (await state(b, 'color', 4000) < 0) bad.push(`${id}: not drawn`);
         else if ((await areas(b)).length < 5) bad.push(`${id}: ${(await areas(b)).length} areas`);
       }
-      b.check('every draw-along can be drawn by following its dots, and colored', !bad.length, bad.join('; '));
+      b.check('each can be drawn by following its dots, and colored', ids.length === 6 && !bad.length, bad.join('; ') || ids.join(' '));
       await b.ev(`location.hash = ''`);
     },
   },
+  }))),
   'magic-easel-free': {
     about: 'Magic Easel\'s blank page: the paint pot fills a shape she drew (with a small gap too) and not the rest; stamps of a shape and a sticker, a trail of them, sizes, undo; finishing with a sticker; the gallery of drawings through a reload, the oldest going after twelve',
     quick: true,

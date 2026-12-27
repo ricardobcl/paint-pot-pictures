@@ -296,17 +296,51 @@ const SHAPES = {
     polyPath(p, [[20, 58], [34, 58], [34, 70], [20, 70]]);
     return polyPath(p, [[66, 58], [80, 58], [80, 70], [66, 70]]);
   },
+  tree: () => {
+    const p = new Path2D('M43 95V71H29C11 71 3 54 17 45C10 29 26 16 38 22C44 5 67 7 69 23C85 19 95 34 85 46C99 55 91 71 74 71H57V95Z');
+    ring(p, 33, 44, 5);
+    ring(p, 57, 34, 5);
+    return ring(p, 67, 55, 5);
+  },
+  boat: () => {
+    const p = new Path2D('M7 68H93L79 91H21Z');
+    polyPath(p, [[54, 8], [54, 61], [88, 61]]);
+    return polyPath(p, [[46, 20], [46, 61], [18, 61]]);
+  },
+  rocket: () => {
+    const p = new Path2D('M50 3C66 16 72 36 70 57L85 73V89L67 78H33L15 89V73L30 57C28 36 34 16 50 3Z');
+    polyPath(p, [[40, 84], [60, 84], [50, 99]]);
+    return ring(p, 50, 40, 10);
+  },
+  car: () => {
+    const p = new Path2D('M4 71V57C4 50 8 48 15 47L26 45L36 30C38 26 41 25 45 25H64C68 25 71 26 74 30L84 45L91 47C95 48 97 51 97 57V71H91A12 12 0 0 0 67 71H34A12 12 0 0 0 10 71Z');
+    [22, 79].forEach((x) => { p.moveTo(x + 8, 72); p.arc(x, 72, 8, 0, 2 * Math.PI); p.closePath(); });
+    polyPath(p, [[37, 45], [45, 33], [52, 33], [52, 45]]);
+    return polyPath(p, [[58, 45], [58, 33], [65, 33], [73, 45]]);
+  },
+  mushroom: () => {
+    const p = new Path2D('M5 52C5 24 27 9 50 9C73 9 95 24 95 52C95 60 84 62 76 62H24C16 62 5 60 5 52Z');
+    p.addPath(new Path2D('M38 68H62C60 78 62 85 67 93H33C38 85 40 78 38 68Z'));
+    ring(p, 28, 40, 7);
+    ring(p, 53, 27, 8);
+    return ring(p, 74, 44, 6);
+  },
+  duck: () => ring(new Path2D('M18 33L3 36C4 43 11 46 20 44C21 47 21 50 19 54C10 73 28 89 54 89C82 89 97 65 94 37C86 46 74 50 62 48C52 46 48 42 49 34C50 20 42 9 32 9C22 9 17 19 18 33Z'), 32, 26, 4.2),
+  dinosaur: () => ring(new Path2D('M19 13C30 8 41 15 41 28C41 38 40 45 48 46C62 42 77 48 83 62C87 70 92 74 99 74C95 85 85 85 79 81V93H66V82H49V93H36V78C26 68 28 50 27 37C20 39 9 37 7 28C5 20 11 15 19 13Z'), 24, 23, 3.4),
 };
 const SHAPE_IDS = Object.keys(SHAPES);
 const SHAPE_PATH = {};
 const shapePath = (id) => SHAPE_PATH[id] || (SHAPE_PATH[id] = SHAPES[id]());
 // Each stencil card its own pale plastic.
 const CARD_TINT = { heart: '#F9CFDC', star: '#FFE6A8', flower: '#D9CCF6', butterfly: '#C6E8F7', sun: '#FFE0B8', moon: '#D3DBF5', cloud: '#CDEFF0',
-  fish: '#FFD6C2', cat: '#E5D8F7', rainbow: '#D6EFC6', crown: '#FFE6A8', unicorn: '#F9D6EC', house: '#D6EFC6' };
+  fish: '#FFD6C2', cat: '#E5D8F7', rainbow: '#D6EFC6', crown: '#FFE6A8', unicorn: '#F9D6EC', house: '#D6EFC6', tree: '#D6EFC6', boat: '#C6E8F7', rocket: '#F9CFDC', car: '#FFE0B8',
+  mushroom: '#FFD6C2', duck: '#FFF0B0', dinosaur: '#CDEFF0' };
 const NAMES = {
   heart: { en: 'Heart', pt: 'Coração' }, star: { en: 'Star', pt: 'Estrela' }, flower: { en: 'Flower', pt: 'Flor' }, butterfly: { en: 'Butterfly', pt: 'Borboleta' },
   sun: { en: 'Sun', pt: 'Sol' }, moon: { en: 'Moon', pt: 'Lua' }, cloud: { en: 'Cloud', pt: 'Nuvem' }, fish: { en: 'Fish', pt: 'Peixe' }, cat: { en: 'Cat', pt: 'Gato' },
   rainbow: { en: 'Rainbow', pt: 'Arco-íris' }, crown: { en: 'Crown', pt: 'Coroa' }, unicorn: { en: 'Unicorn', pt: 'Unicórnio' }, house: { en: 'House', pt: 'Casa' },
+  tree: { en: 'Tree', pt: 'Árvore' }, boat: { en: 'Boat', pt: 'Barco' }, rocket: { en: 'Rocket', pt: 'Foguetão' }, car: { en: 'Car', pt: 'Carro' },
+  mushroom: { en: 'Mushroom', pt: 'Cogumelo' }, duck: { en: 'Duck', pt: 'Pato' }, dinosaur: { en: 'Dinosaur', pt: 'Dinossauro' },
 };
 const CARD = 1.3;   // a card's side, times its shape's size
 
@@ -361,13 +395,26 @@ const LEVELS = [
 const SIZES = [22, 28, 34, 42, 52];
 // Where stencils go down for her at 4 (and start at 5): the middle, then round about.
 const SPOTS = [[50, 48], [27, 27], [73, 27], [27, 73], [73, 73], [50, 24], [26, 50], [74, 50], [50, 76]];
-// The picture cards: each target a stencil, where it goes and its color.
+// The picture cards: each target a stencil, where it goes and its color. The first five came first; the rest go from
+// three stencils to nine.
 const CARDS = [
   { id: 'garden', t: [['sun', 24, 24, '#FFD21F'], ['butterfly', 72, 30, '#8E5CE6'], ['flower', 27, 72, '#FF7FB6'], ['flower', 70, 72, '#E8383D']] },
   { id: 'night', t: [['moon', 27, 28, '#FFD21F'], ['star', 72, 24, '#FF8A1F'], ['star', 66, 66, '#FF7FB6'], ['cloud', 29, 70, '#5BC4F1']] },
   { id: 'sea', t: [['fish', 30, 28, '#FF8A1F'], ['fish', 68, 50, '#2F6FD6'], ['star', 30, 74, '#FF7FB6']] },
   { id: 'castle', t: [['crown', 50, 24, '#FFD21F'], ['unicorn', 28, 68, '#8E5CE6'], ['heart', 72, 68, '#E8383D']] },
   { id: 'home', t: [['house', 34, 62, '#E8383D'], ['sun', 76, 24, '#FFD21F'], ['cloud', 28, 22, '#5BC4F1'], ['flower', 76, 74, '#1FA35B']] },
+  { id: 'pond', t: [['cloud', 50, 22, '#5BC4F1'], ['duck', 29, 66, '#FFD21F'], ['duck', 71, 66, '#FF8A1F']] },
+  { id: 'sailing', t: [['sun', 24, 24, '#FFD21F'], ['boat', 60, 44, '#E8383D'], ['fish', 28, 78, '#FF8A1F'], ['fish', 74, 80, '#1FA35B']] },
+  { id: 'road', t: [['cloud', 24, 22, '#5BC4F1'], ['tree', 74, 30, '#1FA35B'], ['car', 28, 72, '#E8383D'], ['car', 72, 74, '#2F6FD6']] },
+  { id: 'woods', t: [['tree', 24, 32, '#1FA35B'], ['tree', 72, 26, '#8BD346'], ['mushroom', 30, 76, '#E8383D'], ['mushroom', 72, 70, '#FF8A1F']] },
+  { id: 'space', t: [['rocket', 50, 50, '#E8383D'], ['moon', 20, 22, '#FFD21F'], ['star', 80, 22, '#FF8A1F'], ['star', 20, 78, '#8E5CE6'], ['star', 80, 78, '#5BC4F1']] },
+  { id: 'dinosaurs', t: [['sun', 50, 18, '#FFD21F'], ['tree', 20, 34, '#1FA35B'], ['dinosaur', 74, 46, '#8E5CE6'], ['dinosaur', 30, 78, '#FF8A1F'], ['mushroom', 76, 82, '#E8383D']] },
+  { id: 'kittens', t: [['heart', 50, 20, '#E8383D'], ['cat', 24, 50, '#FF8A1F'], ['cat', 76, 50, '#2B2630'], ['fish', 24, 84, '#5BC4F1'], ['fish', 76, 84, '#2F6FD6']] },
+  { id: 'meadow', t: [['butterfly', 20, 22, '#8E5CE6'], ['sun', 50, 26, '#FFD21F'], ['butterfly', 80, 22, '#5BC4F1'], ['flower', 20, 74, '#FF7FB6'], ['flower', 50, 78, '#E8383D'], ['flower', 80, 74, '#FF8A1F']] },
+  { id: 'fairy', t: [['rainbow', 50, 24, '#FF7FB6'], ['star', 18, 20, '#FFD21F'], ['star', 82, 20, '#FFD21F'], ['unicorn', 26, 72, '#8E5CE6'], ['heart', 53, 58, '#E8383D'], ['unicorn', 78, 76, '#5BC4F1']] },
+  { id: 'reef', t: [['fish', 20, 22, '#FF8A1F'], ['fish', 56, 20, '#FFD21F'], ['fish', 78, 48, '#E8383D'], ['fish', 40, 50, '#8E5CE6'], ['star', 18, 80, '#FF7FB6'], ['star', 50, 82, '#FF8A1F'], ['star', 82, 82, '#FFD21F']] },
+  { id: 'town', t: [['cloud', 20, 18, '#5BC4F1'], ['sun', 50, 18, '#FFD21F'], ['cloud', 80, 18, '#5BC4F1'], ['house', 20, 50, '#E8383D'], ['house', 50, 50, '#2F6FD6'], ['house', 80, 50, '#8E5CE6'], ['car', 28, 82, '#FF8A1F'], ['tree', 74, 82, '#1FA35B']] },
+  { id: 'party', t: [['star', 18, 18, '#FFD21F'], ['rainbow', 50, 18, '#FF7FB6'], ['star', 82, 18, '#FFD21F'], ['cat', 18, 50, '#FF8A1F'], ['crown', 50, 50, '#FFD21F'], ['duck', 82, 50, '#8BD346'], ['flower', 18, 82, '#8E5CE6'], ['heart', 50, 82, '#E8383D'], ['flower', 82, 82, '#5BC4F1']] },
 ];
 const COPY_SIZE = 30;
 const FEW = 3;            // stencils printed before her picture can be finished, at 4 and 5
@@ -1098,7 +1145,8 @@ function layout() {
     B = Math.max(40, Math.min(56, Math.floor((sw - 24 - 104) / 11)));
   }
   // the stencils' grid, and the same room for the lift button and its friends when a stencil is down
-  const n = (G.stencilIds || SHAPE_IDS).length, cols = side ? 5 : 7, rows = Math.ceil(n / cols);
+  const n = (G.stencilIds || SHAPE_IDS).length, cols = side || lv.copy ? 5 : 7, rows = Math.ceil(n / cols);
+  G.stencils.style.setProperty('--sa-cols', cols);
   G.picks.style.minWidth = Math.min(n, cols) * B + (Math.min(n, cols) - 1) * 8 + 'px';
   G.picks.style.minHeight = Math.max(rows * B + (rows - 1) * 8, Math.round(B * 1.75)) + 'px';
   sd.style.setProperty('--sa-s', B + 'px');
