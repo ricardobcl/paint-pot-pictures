@@ -455,7 +455,11 @@ function anim(el, frames, opts) {
   if (REDUCED || !el) return null;
   try { const a = el.animate(frames, opts); G.anims.add(a); const off = () => G.anims.delete(a); a.addEventListener('finish', off); a.addEventListener('cancel', off); return a; } catch (e) { return null; }
 }
-function stopAnims() { G.anims.forEach((a) => { try { a.cancel(); } catch (e) { /* gone */ } }); G.anims.clear(); }
+function stopAnims() {
+  G.anims.forEach((a) => { try { a.cancel(); } catch (e) { /* gone */ } });
+  G.anims.clear();
+  G.el.glow.hidden = true;   // cut short, it would stay lit, like a block that's there
+}
 
 // ---------- a round ----------
 function begin(R, fresh) {
@@ -739,7 +743,8 @@ function toTray(d) {
   const to = `${Math.round(bin.x - (T.w * u) / 2)}px ${Math.round(bin.y - (T.h * u) / 2)}px`;
   sfx.cbAway();
   const a = anim(el, [{ translate: el.style.translate, scale: 1, opacity: 1 }, { translate: to, scale: s, opacity: 0.2 }], { duration: 320, easing: 'ease-in' });
-  if (a) a.addEventListener('finish', () => el.remove()); else el.remove();
+  // over, or cut short by leaving or by another level
+  if (a) ['finish', 'cancel'].forEach((t) => a.addEventListener(t, () => el.remove())); else el.remove();
   later(400, () => el.remove());
   placed();
 }

@@ -141,7 +141,7 @@ function glyph(ch) {
 /* ---------- words ---------- */
 // What she paints with no names typed in: the alphabet (4), family words (5), and little words with a picture (6+).
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const FAMILY = { en: ['MUM', 'DAD', 'BABY', 'LOVE'], pt: ['MÃE', 'PAI', 'BEBÉ', 'AVÓ', 'AVÔ'] };
+const FAMILY = { en: ['MOM', 'DAD', 'BABY', 'LOVE'], pt: ['MÃE', 'PAI', 'BEBÉ', 'AVÓ', 'AVÔ'] };
 const PICTURE_WORDS = {
   en: [['cat', 'kitten'], ['sun', 'sun'], ['dog', 'puppy'], ['bee', 'bee'], ['car', 'car'], ['fish', 'fish'], ['star', 'star'], ['frog', 'frog'],
     ['duck', 'duckling'], ['tree', 'tree'], ['ball', 'ball'], ['kite', 'kite'], ['bird', 'bird']],
@@ -364,7 +364,7 @@ const T = {
   namesNote: { en: "The child's own name first, then the family's. Letters only. Kept on this device, and nowhere else.",
     pt: 'Primeiro o nome da criança, depois os da família. Só letras. Ficam guardados neste aparelho e em mais nenhum sítio.' },
   childName: { en: "Child's name", pt: 'Nome da criança' },
-  familyName: { en: 'Mum, Dad, Grandma…', pt: 'Mãe, Pai, Avó…' },
+  familyName: { en: 'Mom, Dad, Grandma…', pt: 'Mãe, Pai, Avó…' },
   addName: { en: 'Add a name', pt: 'Juntar um nome' },
   save: { en: 'Done', pt: 'Feito' },
   remove: { en: 'Remove this name', pt: 'Tirar este nome' },

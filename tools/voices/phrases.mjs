@@ -228,7 +228,7 @@ for (const l of ['en', 'pt']) {
   range(0, 20).forEach((n) => digits({ en: '{n}', pt: '{n}' }, n));
   range(2, 12).forEach((n) => digits(start('The clay boat carried'), n));
 }
-both({ en: 'Your jewellery box', pt: 'A tua caixa de joias' });
+both({ en: 'Your jewelry box', pt: 'A tua caixa de joias' });
 // What the tests heard that isn't covered above (tools/voices/heard.json).
 const heard = path.join(ROOT, 'tools', 'voices', 'heard.json');
 if (fs.existsSync(heard)) { const h = JSON.parse(fs.readFileSync(heard, 'utf8')); for (const l of ['en', 'pt']) h[l].forEach((s) => add(l, s)); }

@@ -157,6 +157,22 @@ export default {
       await b.until(`document.querySelector('${S} .play-stage').dataset.laid === '0'`, 4000);
       s = await st(b);
       b.check('the next game at 6+: big dots, five and more', s.kind === 'big' && s.open >= 5 && s.open <= 9 && s.need === s.open, JSON.stringify(s));
+      // the iPad turned during the ride: the train rides on from where it had got to, on the new screen's track
+      const near = { level: 4, kind: 'col', track: Array.from({ length: 6 }, () => ({ v: [2, 2], n: [false, false] })), hands: [Array.from({ length: 3 }, () => ({ v: [2, 2], n: [false, false] })), Array.from({ length: 3 }, () => ({ v: [2, 2], n: [false, false] }))], turn: 0, over: false };
+      await start(b, { level: 4, players: 1, game: near });
+      await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'turn'`, 5000);
+      await move(b);
+      await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'ride'`, 5000);
+      await sleep(1400);
+      const TRAIN = `(() => { const t = document.querySelector('${S} .dt-train'), r = t.getBoundingClientRect(), s = document.querySelector('${S} .play-stage').getBoundingClientRect(), a = t.getAnimations()[0];
+        return { inside: r.left >= s.left - 2 && r.right <= s.right + 2 && r.top >= s.top - 2 && r.bottom <= s.bottom + 2, at: a ? a.currentTime / a.effect.getTiming().duration : -1, phase: document.querySelector('${S} .play-stage').dataset.phase }; })()`;
+      const r0 = await b.ev(TRAIN);
+      await b.rotate();
+      await b.frames(6);
+      const r1 = await b.ev(TRAIN);
+      b.check('turned during the ride, the train rides on from where it was', r0.phase === 'ride' && r1.phase === 'ride' && r1.inside && r1.at >= r0.at && r1.at > 0.1, JSON.stringify([r0, r1]));
+      b.check('and it gets to the station', await b.until(`document.querySelector('${S} .play-stage').dataset.phase === 'done'`, 8000) >= 0 && await fits(b));
+      await b.rotate();
       // leave during the ride to the station: the train is there when she comes back, and the sticker was hers already
       await start(b, { level: 6, players: 1, game: { level: 6, kind: 'big', track: [5, 7, 9, 6, 8, 5, 9, 7].reduce((t, v) => t.concat([{ v: [t.length ? t[t.length - 1].v[1] : v, v], n: [false, false] }]), []),
         hands: [[{ v: [7, 6], n: [false, false] }, { v: [5, 5], n: [false, false] }, { v: [8, 9], n: [false, false] }, { v: [6, 6], n: [false, false] }], [{ v: [5, 6], n: [false, false] }, { v: [9, 9], n: [false, false] }, { v: [5, 8], n: [false, false] }, { v: [6, 8], n: [false, false] }]], turn: 0, over: false } });

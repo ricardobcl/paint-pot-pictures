@@ -63,7 +63,7 @@ Things to know:
 | Name | What it is |
 |---|---|
 | `tr({ en, pt }, vars)`, `lang`, `onLang(f)` | Words in her language, `{name}` filled from `vars`. Redraw words in `onLang`. |
-| `say({ en, pt }, { then })`, `hush()`, `canSay()` | Speaks if the sound is on: with the recorded voice, or with the iPad's own for a phrase that has no recording. `then` runs when done, or at once (keep a fallback timer: some voices never report the end). `hush()` stops; `canSay()` says whether she'll hear it. |
+| `say({ en, pt }, { then, after })`, `hush()`, `canSay()` | Speaks if the sound is on: with the recorded voice, or with the iPad's own for a phrase that has no recording. A new phrase cuts short the one being said, which is right when she did something. One the game says by itself a while later takes `after: true`, and waits for the other to end. `then` runs when done, or at once (keep a fallback timer: some voices never report the end). `hush()` stops; `canSay()` says whether she'll hear it. |
 | `speak(text, 'en' or 'pt', { then })` | The same in the language given, not hers. |
 | `LETTER_NAMES` | A capital letter's name for the voice, spelt as it sounds: `LETTER_NAMES.en.B` is `'bee'`, `LETTER_NAMES.pt.B` `'bê'`. |
 | `setSound(on)` | The speaker buttons' switch, for a game that needs sound and offers a big button for it. |

@@ -289,6 +289,8 @@ function stopAll() {
   G.anims.forEach((a) => { try { a.cancel(); } catch (e) { /* gone */ } }); G.anims.clear();
   clearTimeout(G.hintT);
   G.places.forEach((p) => { p.fx.textContent = ''; });
+  G.flowers.forEach((f) => f.remove());
+  G.flowers = [];
   hideHand();
 }
 
@@ -492,7 +494,7 @@ function swap() {
   refreshMarks();
   G.places.forEach((q, j) => { paintAnimal(q, j); anim(q.el, [0, -3, 3, -2, 0].map((d) => ({ rotate: `${d}deg` })), { duration: 500, delay: j * 60 }); });
   showBubble(true);
-  later(500, () => say(ANIMALS[R.ask].where));
+  later(500, () => say(ANIMALS[R.ask].where, { after: true }));
   armHint();
 }
 // Everyone out: every place open, everyone doing their thing, and the well-done row.

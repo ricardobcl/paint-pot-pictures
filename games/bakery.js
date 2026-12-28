@@ -1320,7 +1320,7 @@ function newRound(fresh) {
 function greet() {
   if (G.mode !== 'orders' || !G.queue.length || G.phase !== 'build') return;
   const o = G.queue[0].order;
-  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : o.bday ? T.helloBday : o.kind === 'cupcakes' ? T.helloCupcakes : o.kind === 'cookies' ? T.helloCookies : T.hello);
+  say(G.level === 6 && G.queue.length > 1 ? T.helloTwo : o.bday ? T.helloBday : o.kind === 'cupcakes' ? T.helloCupcakes : o.kind === 'cookies' ? T.helloCookies : T.hello, { after: true });
 }
 function hideCustomers() {
   G.whoEl.concat(G.friendEls).forEach((w) => { w.hidden = true; });
@@ -1943,7 +1943,7 @@ function startChange() {
     anim(b, [{ transform: `translate(${P.cust.cx}px, ${P.counterY - 80 * P.s}px) scale(.5)`, opacity: 0 }, { transform: b.style.transform, opacity: 1 }], { duration: 320, delay: k * 110, easing: 'ease-out', fill: 'backwards' });
     later(k * 110, () => sfx.bkCoin(k));
   });
-  if (G.left.length) later(700, () => say(T.change)); else later(600, finishCustomer);
+  if (G.left.length) later(700, () => say(T.change, { after: true })); else later(600, finishCustomer);
   mark();
   armHint();
 }

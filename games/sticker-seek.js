@@ -104,7 +104,7 @@ const WORDS = {
   level: [
     { en: 'Age 4: find these stickers', pt: '4 anos: encontra estes autocolantes' },
     { en: 'Age 5: find kinds of things and how many', pt: '5 anos: encontra tipos de coisas e quantas' },
-    { en: 'Age 6 and up: find by size and colour', pt: '6 anos ou mais: encontra pelo tamanho e pela cor' },
+    { en: 'Age 6 and up: find by size and color', pt: '6 anos ou mais: encontra pelo tamanho e pela cor' },
   ],
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

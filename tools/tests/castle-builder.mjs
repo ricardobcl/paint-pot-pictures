@@ -195,6 +195,31 @@ export default {
       await b.fingers('touchEnd');
       s = await ready(b);
       b.check('a block lifted when the iPad is put away goes back to its place', held && down && !!q && has(s, q), `held ${held}, down ${down}, ${JSON.stringify(s.blocks)}`);
+      // a block dropped off the board flies back to the tray; leaving, or another level, while it flies leaves nothing behind
+      const loose = `document.querySelectorAll('#game-castle-builder .cb-held, #game-castle-builder .play-stage > .cb-block').length`;
+      const left = [], flew = [];
+      for (const go of [`location.hash = ''`, `document.querySelector('#game-castle-builder .size[data-n="4"]').click()`]) {
+        s = await ready(b);
+        const c = s.bins.brick || Object.values(s.bins)[0], none = await b.ev(loose);
+        await b.swipe([[c.x, c.y], [c.x, c.y - 60], [await b.ev('innerWidth - 12'), s.top + 30]], 5);
+        flew.push(await b.ev(loose) - none);
+        await b.ev(go);
+        await sleep(700);
+        await b.ev(`location.hash = 'castle-builder'`);
+        await ready(b);
+        left.push(await b.ev(loose) - none);
+      }
+      b.check('a block flying back to the tray when she leaves or changes level is not left on the screen', flew.join() === '1,1' && left.join() === '0,0', `flew ${flew}, left ${left}`);
+      // the outline lit up for a block with no place yet goes out when she leaves, or it would look like a block
+      s = await openAt(b, 'glow', {}, 'castle-builder/twins');
+      const cone = s.bins.cone, lit = `!document.querySelector('#game-castle-builder .cb-glow').hidden`;
+      await b.swipe([[cone.x, cone.y], [cone.x, cone.y - 40], over(s, 'cone', s.target.find((p) => p.t === 'cone').c)], 6);
+      const on = await b.until(lit, 1000) >= 0;
+      await b.ev(`location.hash = ''`);
+      await sleep(300);
+      await b.ev(`location.hash = 'castle-builder'`);
+      await b.frames(3);
+      b.check('an outline lit up when she leaves is out when she comes back', on && !(await b.ev(lit)), `lit ${on}`);
       // broken saved data: the game still opens and builds
       const bad = [];
       for (const val of ['{oops', 'null', '42', '"text"', '[]', '{}', '{"v":1,"level":5,"kind":"copy","castle":"nope","blocks":[],"won":false}',

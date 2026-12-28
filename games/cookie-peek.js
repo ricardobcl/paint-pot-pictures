@@ -576,7 +576,7 @@ function towelDown() {
 /* ---------- answers ---------- */
 // Count some cookies out loud, a numeral on each as it hops, then go on.
 function countOff(list, from, then) {
-  const step = canSay() ? 720 : 420;
+  const step = canSay() ? 760 : 420;
   list.forEach((k, j) => later(j * step, () => {
     const n = from + j;
     sfx.cpkCount(n);
@@ -666,7 +666,7 @@ function flyIn(b, n, then) {
   const [VW, VH] = cardBox(n), k0 = Math.min(ar.width / VW, ar.height / VH);
   const ox = ar.left - st.left + (ar.width - VW * k0) / 2, oy = ar.top - st.top + (ar.height - VH * k0) / 2;
   const from = (j) => { const [x, y] = cardSpot(j, n); return [ox + x * k0, oy + y * k0]; };   // card cookie j, on the stage
-  const step = canSay() ? 650 : 380, room = 10 - have;
+  const step = canSay() ? 740 : 380, room = 10 - have;
   for (let j = 0; j < n; j++) {
     later(j * step, () => {
       const i = have + j, [x0, y0] = from(j), k = mkCookie(0, i, false);
@@ -710,7 +710,7 @@ function tryFill(b, v) {
     extra.forEach((k, j) => {
       const a = anim(k.el, [{ translate: k.el.style.translate, transform: 'none', opacity: 1 }, { translate: `${bx - k.el.offsetWidth / 2}px ${by - k.el.offsetHeight / 2}px`, transform: 'scale(.3)', opacity: 0.2 }],
         { duration: 360, delay: j * 40, easing: 'ease-in', fill: 'forwards' });
-      if (a) a.addEventListener('finish', () => k.el.remove()); else k.el.remove();
+      if (a) ['finish', 'cancel'].forEach((t) => a.addEventListener(t, () => k.el.remove())); else k.el.remove();
       later(420 + j * 40, () => k.el.remove());
     });
     later(500 + extra.length * 40, () => { setPhase('ask'); armHint(); });

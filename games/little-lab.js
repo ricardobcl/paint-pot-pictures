@@ -796,7 +796,7 @@ function afterDrop(id) {
   if (R.phase === 'drop' && R.things.every((t) => t.at !== 'shelf') && !G.flights.length && [...G.bodies.values()].every((b) => b.mode === 'rest')) {
     R.phase = 'sort';
     save();
-    later(1500, () => { sfx.magic(); say(WORDS.sort); stamp(); draw(performance.now()); if (!G.sortTaught) { G.sortTaught = true; later(3000, () => { if (G.R.phase === 'sort' && G.R.things.every((t) => t.at !== 'float' && t.at !== 'sink')) demo(); }); } });
+    later(1500, () => { sfx.magic(); say(WORDS.sort, { after: true }); stamp(); draw(performance.now()); if (!G.sortTaught) { G.sortTaught = true; later(3000, () => { if (G.R.phase === 'sort' && G.R.things.every((t) => t.at !== 'float' && t.at !== 'sink')) demo(); }); } });
   }
   stamp();
 }
@@ -859,7 +859,7 @@ function result(id, right) {
   draw(performance.now());
   if (id === 'clayboat') {
     // the boat stays afloat for the cupcakes
-    later(1100, () => { G.busy = 0; G.testing = null; say(WORDS.load); stamp(); demoSoon(); armHint(); });
+    later(1100, () => { G.busy = 0; G.testing = null; say(WORDS.load, { after: true }); stamp(); demoSoon(); armHint(); });
     return;
   }
   later(1100, () => {
@@ -869,9 +869,9 @@ function result(id, right) {
     G.busy = 0;
     const to = places()[id];
     if (b && to) fly({ id, from: [T.ix + b.u * T.iw, T.iy + b.v * T.ih], to: [to[0], to[1]], s0: sizeOf(id), s1: to[2], done: () => {} });
-    if (id === 'clay') later(500, () => { say(WORDS.shape); demoSoon(); });
+    if (id === 'clay') later(500, () => { say(WORDS.shape, { after: true }); demoSoon(); });
     else if (R.phase === 'done') later(600, finish);
-    else later(700, () => say(sayGuess()));
+    else later(700, () => say(sayGuess(), { after: true }));
     stamp();
     armHint();
   });
@@ -885,7 +885,7 @@ function squash() {
   hideHand();
   R.clay.shape++;
   sfx.llSquish(R.clay.shape);
-  if (R.clay.shape >= 3) { R.phase = 'boat'; later(700, () => { say(WORDS.boat); stamp(); armHint(); }); }
+  if (R.clay.shape >= 3) { R.phase = 'boat'; later(700, () => { say(WORDS.boat, { after: true }); stamp(); armHint(); }); }
   save();
   stamp();
   kick();
@@ -940,7 +940,7 @@ function finish() {
   confetti(['#8EC5F0', '#FFD447', '#EF3E5C', '#57C15A', '#B07CE8', ...SPARKS]);
   const words = doneWords();
   E.done.show(words);
-  later(400, () => say(words));
+  later(400, () => say(words, { after: true }));
   stamp();
 }
 

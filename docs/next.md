@@ -357,7 +357,7 @@ Each game works around these on its own. A shared fix in `index.html` would make
 - **No tune that can be stopped.** Echo Bells and the Bakery each put a gain node of their own in front of `play()`'s bus, so leaving silences it.
 - **The Band's instruments aren't shared.** Freeze Statues has a copy of their recipes.
 - **Nothing says when the sound is switched on or off.** Freeze Statues listens for clicks on the bar's sound button.
-- **`say()` can only cancel what's playing, not queue after it.** Echo Bells, Cookie Peek, Bakery Scales and Tiered Cake each have a `sayThen` (speak, then go on, with a fallback timer), and Peekaboo Farm's level 3 waits on a timer before its next question.
+- **No shared `sayThen`** (speak, then go on, with a fallback timer): Echo Bells, Cookie Peek, Bakery Scales, Tiered Cake and Snail Parade each have their own. `say()` with `after: true` waits for the phrase before it, but only one phrase can wait: a newer one takes its place.
 - **`say()` speaks only her language.** Picture Lotto has its own `sayOther()` and `canSayOther()`, for names in the other one.
 - **No numbers as words.** Tea Party Count, Cookie Peek, Bakery Scales and Tiered Cake each have their own, with the Portuguese feminine forms ("uma", "duas").
 - **No pull-up-from-the-tray drag.** The Bakery has its own for toppings, cases, cutters and icing, and nine of the games of 2026-12-14 have one too: Teddy Clinic, Castle Builder, Cupcake Grid, Bakery Scales, Tiered Cake, Where's the Kitten?, Weather Wardrobe, Little Lab and Domino Train.
@@ -378,6 +378,7 @@ Each game works around these on its own. A shared fix in `index.html` would make
 
 ## Tests
 
+- **The suite runs with the sound off,** except the tests that ask for the voice, so it can't see a phrase cut short by the next one. On 2026-12-28 it ran once on a copy of the app that starts with the sound on and logs every phrase; that copy isn't in the repo.
 - **`monkey`** failed once, unexplained, with "it still answers": sideways, the last screen a jigsaw, on a very busy machine. The seed was lost.
 - **Where's the Kitten?'s tests** failed twice while it was built, unexplained, a different way each time: a round lost within half a second early on, and once, with four runs in parallel, `where-kitten-keeps`'s check "left while looking from the princess's side".
 - **`routes`** goes back and forward through the last 45 addresses only, as Chrome keeps only the last 50 pages of history. The addresses before those are each opened and reloaded, but never reached by going back.

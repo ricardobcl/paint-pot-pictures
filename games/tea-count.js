@@ -727,18 +727,19 @@ function howMany(face, range) {
       sfx.oops();
       wiggle(b);
       b.classList.add('no');
-      later(() => { if (!going(T)) return; say(SAY.together); countAlong(T); }, 500);
+      later(() => { if (!going(T)) return; say(SAY.together); countAlong(T, settings.sound ? 1700 : 900); }, 500);
     },
     hint(T) { countAlong(T); },
   };
 }
 // Is this job still on? A count out loud stops at the right answer.
 const going = (T) => !!G && G.task === T && !T.done;
+// When number i of a count is said, so the one before it has been said whole: past ten they're long words.
+const beat = (i) => (settings.sound ? i * 740 + Math.max(0, i - 9) * 300 : i * 420);
 // Count the cakes out loud, one by one, tagging each.
-function countAlong(T) {
+function countAlong(T, wait = 300) {
   if (T.along || !going(T)) return;
   T.along = true;
-  const step = settings.sound ? 650 : 420;
   T.cakes.forEach((it) => { dropTag(it); it.counted = 0; });
   T.k = 0;
   T.cakes.forEach((it, i) => later(() => {
@@ -749,7 +750,7 @@ function countAlong(T) {
     sfx.teaCount(T.k);
     say(num(T.k));
     if (i === T.cakes.length - 1) later(() => { T.along = false; T.cards.forEach((b) => b.classList.remove('no')); }, 300);
-  }, 900 + i * step));
+  }, wait + beat(i)));
 }
 TASKS.dots = howMany((v) => dotsSVG(v), () => [2, 5]);
 TASKS.fingers = howMany((v) => fingersSVG(v), () => [1, 5]);
@@ -1017,14 +1018,13 @@ TASKS.arrive = {
   hint(T) {
     if (!T.all || T.along || !going(T)) return;
     T.along = true;
-    const step = settings.sound ? 650 : 420;
     G.guests.forEach((gu, i) => later(() => {
       if (!going(T)) return;
       hop(gu.el, gu.base, 1.06);
       sfx.teaCount(i + 1);
       say(num(i + 1));
       if (i === G.guests.length - 1) later(() => { T.along = false; T.cards.forEach((x) => x.classList.remove('no')); }, 300);
-    }, 300 + i * step));
+    }, 300 + beat(i)));
   },
 };
 
@@ -1232,7 +1232,7 @@ function startTask(i, arriving) {
   relayout(true);
   const go = () => {
     if (G && G.task === T && !T.done) {
-      if (TASKS[kind].begin) TASKS[kind].begin(T); else if (T.say) say(T.say);
+      if (TASKS[kind].begin) TASKS[kind].begin(T); else if (T.say) say(T.say, { after: true });
     }
   };
   later(go, arriving ? 1100 : 600);

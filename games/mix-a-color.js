@@ -34,7 +34,7 @@ const TARGETS = [
   { id: 'brown', lvl: 3, mix: { r: 1, y: 1, b: 1 }, name: { en: 'brown', pt: 'castanho' }, pics: ['teddy'] },
   { id: 'olive', lvl: 3, mix: { r: 1, y: 2, b: 1 }, name: { en: 'olive green', pt: 'verde-azeitona' }, pics: ['olives'] },
   { id: 'pink', lvl: 3, mix: { r: 1, w: 1 }, name: { en: 'pink', pt: 'cor-de-rosa' }, pics: ['flamingo'] },
-  { id: 'grey', lvl: 3, mix: { w: 2, k: 1 }, name: { en: 'grey', pt: 'cinzento' }, pics: ['elephant'] },
+  { id: 'grey', lvl: 3, mix: { w: 2, k: 1 }, name: { en: 'gray', pt: 'cinzento' }, pics: ['elephant'] },
   { id: 'dark-green', lvl: 3, mix: { y: 1, b: 1, k: 1 }, name: { en: 'dark green', pt: 'verde-escuro' }, pics: ['pine'] },
 ];
 const WORDS = {

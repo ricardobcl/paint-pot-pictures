@@ -787,7 +787,7 @@ function begin(R, fresh) {
   layout();
   if (R.phase === 'done') { showFinal(); return; }
   if (fresh) {
-    later(450, () => say(R.later ? WORDS.plan[R.now + '>' + R.later] || WORDS.intro[R.now] : WORDS.intro[R.now]));
+    later(450, () => say(R.later ? WORDS.plan[R.now + '>' + R.later] || WORDS.intro[R.now] : WORDS.intro[R.now], { after: true }));
     if (!taught) later(3600, () => { if (!taught) demo(); });
   }
   if (R.glow.length) glowMissing();

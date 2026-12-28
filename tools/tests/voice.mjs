@@ -186,4 +186,32 @@ export default {
       b.check('Picture Lotto says the word in the other language', mode === 'lang' && l.cut.some((k) => k.startsWith('pt:')) && l.starts > 0, `${mode} ${JSON.stringify(l)}`);
     },
   },
+  'voice-turns': {
+    about: 'Phrases a game says by itself don\'t cut each other short: the snail hops when its number has been said, and the lab\'s next question waits for the answer',
+    quick: true,
+    async run(b) {
+      await b.ipad();
+      await spy(b);
+      await hub(b, 'pt');
+      // the friendly snail's turn, up among the long numbers
+      const K = 'paintpots:v2:game:snail-parade:';
+      await b.ev(`localStorage.setItem('${K}level', '100'); localStorage.setItem('${K}players', '1'); __cut.length = 0; __cuts = __ends = 0;
+        localStorage.setItem('${K}game', JSON.stringify({ level: 100, pos: [52, 66], turn: 1, specials: {}, goal: 101, over: false })); location.hash = 'snail-parade'`);
+      const D = `document.querySelector('#game-snail-parade .play-stage').dataset`;
+      await b.until(`${D}.phase === 'choose'`, 12000);
+      const back = await b.until(`${D}.phase === 'roll' && ${D}.turn === '0'`, 40000), s = await see(b);
+      b.check('on its turn the friendly snail says every number to the end', back >= 0 && s.cuts === 0 && s.ends >= 3, `${back} ms, ${JSON.stringify(s)}`);
+
+      await b.ev(`localStorage.setItem('paintpots:v2:game:little-lab:level', '5'); location.hash = 'little-lab'`);
+      const L = `document.querySelector('#game-little-lab .play-stage')?.dataset`, quiet = `__on === 0`;
+      await b.until(`${L}?.board && ${L}.calm === '1'`, 8000);
+      await sleep(700);
+      await b.until(quiet, 8000);
+      await b.ev(`__cut.length = 0; __cuts = __starts = __ends = 0`);
+      const at = await b.ev(`(() => { const s = document.querySelector('#game-little-lab .play-stage'), r = s.getBoundingClientRect(), [x, y] = JSON.parse(s.dataset.trays).float; return { x: r.left + x, y: r.top + y }; })()`);
+      await b.tap(at.x, at.y);
+      const next = await b.until(`__cut.length >= 3 && ${quiet}`, 14000), l = await see(b);
+      b.check('the lab says what it did to the end, then asks about the next thing', next >= 0 && l.cuts === 0 && l.ends === l.starts, `${next} ms, ${JSON.stringify(l)}`);
+    },
+  },
 };

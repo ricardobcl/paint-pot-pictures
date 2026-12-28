@@ -553,7 +553,7 @@ function beginTurn(first) {
   // two players hear whose turn it is; one player hears it at the start
   if (first || (G.players === 2 && G.said !== G.turn)) {
     G.said = G.turn;
-    later(() => { if (G.phase === 'roll') say(first ? { en: words(SAY.turn, { s: m }).en + ' ' + SAY.tapDie.en, pt: words(SAY.turn, { s: m }).pt + ' ' + SAY.tapDie.pt } : words(SAY.turn, { s: m })); }, first ? 700 : 300);
+    later(() => { if (G.phase === 'roll') say(first ? { en: words(SAY.turn, { s: m }).en + ' ' + SAY.tapDie.en, pt: words(SAY.turn, { s: m }).pt + ' ' + SAY.tapDie.pt } : words(SAY.turn, { s: m }), { after: true }); }, first ? 700 : 300);
   }
   armHint();
 }
@@ -578,14 +578,14 @@ function rolled(vals) {
   if (vals.length > 1) {
     E.sum.innerHTML = `<span>${vals[0]}</span><span>+</span><span>${vals[1]}</span><span>=</span><b>${total}</b>`;
     E.sum.hidden = false;
-    say(words(SAY.sum, { a: vals[0], b: vals[1], c: total }));
-  } else say(num(total));
+  }
   G.total = total;
+  const w = vals.length > 1 ? words(SAY.sum, { a: vals[0], b: vals[1], c: total }) : num(total), ms = vals.length > 1 ? 1500 : 800;
   if (G.dice > 1 && !home(0) && !home(1) && G.pos[0] !== G.pos[1]) {
-    later(() => choose(), vals.length > 1 ? 1500 : 800);
+    sayThen(w, ms, choose);
     return;
   }
-  later(() => go(moverFor(G.turn)), vals.length > 1 ? 1500 : 800);
+  sayThen(w, ms, () => go(moverFor(G.turn)));
 }
 // Two dice: either snail may take the hops. Ghosts show where each would land.
 function choose() {
@@ -643,6 +643,15 @@ function go(i) {
   }
 }
 const hopMs = () => (settings.sound ? 640 : 420);
+// Say it, then go on: once it's been said (or at once with no voice), and never sooner than ms.
+function sayThen(w, ms, fn) {
+  const g = G;
+  let spoke = !canSay(), timeUp = false, went = false;
+  const go = () => { if (!went && spoke && timeUp && G === g && !g.away) { went = true; later(fn, 0); } };
+  say(w, { then: () => { spoke = true; go(); } });
+  later(() => { timeUp = true; go(); }, ms);
+  later(() => { spoke = true; go(); }, Math.max(ms, 5000));
+}
 function step() {
   if (!G || (G.phase !== 'moving' && G.phase !== 'hop')) return;
   const i = G.mover, to = G.pos[i] + 1;
@@ -663,23 +672,22 @@ function step() {
     return;
   }
   sfx.snailHop((to - 1) % 10);
-  say(num(to));
   popNumber(to);
   if (to >= G.goal) {   // a stop: the rest of the hops wait for the next round
     G.left = 0;
     hideNext();
     setPhase('moving');
-    later(() => atStop(i), 700);
+    sayThen(num(to), 700, () => atStop(i));
     return;
   }
   if (G.left > 0) {
     // (back to the start of the next row on the hundred board takes the snail a little longer)
-    if (G.phase === 'hop') { showNext(); armHint(); } else later(step, hopMs() + (G.n > 50 && to % 10 === 1 ? 260 : 0));
+    if (G.phase === 'hop') { say(num(to)); showNext(); armHint(); } else sayThen(num(to), hopMs() + (G.n > 50 && to % 10 === 1 ? 260 : 0), step);
     return;
   }
   hideNext();
   setPhase('moving');
-  later(landed, 450);
+  sayThen(num(to), 450, landed);
 }
 // Where the hops ended: a flower to roll again, a puddle to splash in, or the next turn.
 function landed() {
@@ -719,7 +727,7 @@ function arrived(i) {
   [0, 1].forEach((k) => later(() => hopIn(E.snails[k].el, E.snails[k].at), 150 + k * 150));
   if (G.pos[0] > G.n && G.pos[1] > G.n) { say(words(SAY.arrived, { s: i })); later(allHome, 1600); return; }
   say(words(SAY.arrived, { s: i }));
-  later(() => say(words(SAY.help, { s: 1 - i })), 2200);
+  later(() => say(words(SAY.help, { s: 1 - i }), { after: true }), 2200);
   later(nextTurn, 2400);
 }
 // A snail at a stop on the way: a cheer, and the same help for the other as at the party.
@@ -732,7 +740,7 @@ function atStop(i) {
   hopIn(E.snails[i].el, E.snails[i].at);
   say(words(SAY.rest, { s: i }));
   if (home(1 - i)) { later(rested, 1600); return; }
-  later(() => say(words(SAY.help, { s: 1 - i })), 2200);
+  later(() => say(words(SAY.help, { s: 1 - i }), { after: true }), 2200);
   later(nextTurn, 2400);
 }
 // Both snails at the stop: this round ends with a picnic, and the next goes on from here.
@@ -747,7 +755,7 @@ function rested() {
   E.rest.show(SAY.picnic);
   sfx.fanfare();
   confetti(['#EF3E5C', '#FFFFFF', '#FFD447', '#FF8FBF', '#64B5F0']);
-  later(() => say(SAY.picnic), 300);
+  later(() => say(SAY.picnic, { after: true }), 300);
   [0, 1].forEach((k) => later(() => hopIn(E.snails[k].el, E.snails[k].at), 400 + k * 200));
 }
 function carryOn() {
@@ -772,7 +780,7 @@ function allHome() {
   E.done.show(SAY.all);
   sfx.fanfare();
   confetti(['#FF8FBF', '#64B5F0', '#FFD447', '#8FE0B8', '#B98CFF']);
-  later(() => say(SAY.all), 300);
+  later(() => say(SAY.all, { after: true }), 300);
   [0, 1].forEach((k) => later(() => hopIn(E.snails[k].el, E.snails[k].at), 400 + k * 200));
 }
 

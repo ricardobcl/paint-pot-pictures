@@ -516,6 +516,7 @@ function relayout() {
   G.track.forEach((d, i) => { paintTrack(d, i); setDom(d, trackSpot(i), false); });
   [0, 1].forEach((s) => layoutHand(s, false));
   placeTrain();
+  if (G.phase === 'ride' && G.riding) rollTrain();
   placePassengers();
   markTurn();
 }
@@ -629,7 +630,7 @@ function beginTurn(first, quiet) {
   armHint();
   if (!quiet && G.said !== side) {
     G.said = side;
-    later(() => { if (G.phase === 'turn') say(G.players === 2 ? words(SAY.side, { s: side }) : SAY.your); }, 250);
+    later(() => { if (G.phase === 'turn') say(G.players === 2 ? words(SAY.side, { s: side }) : SAY.your, { after: true }); }, 250);
   }
 }
 function nextTurn() { if (!G) return; G.turn = 1 - G.turn; save(); beginTurn(false); }
@@ -652,7 +653,7 @@ function gift(side) {
   later(() => snd('gift'), 380);
   hop(E.train, 'translate');
   puff(2);
-  if (!isAuto(side)) say(SAY.gift);
+  if (!isAuto(side)) say(SAY.gift, { after: true });
   save();
   markTurn();
   later(() => {
@@ -765,33 +766,40 @@ function ride() {
   clearTimeout(G.hintT);
   hideHand();
   markTurn();
-  const g = G.geo, P = g.route, end = trainEnd(g);
-  // stop where the engine reaches the station
-  let last = P.findIndex((p) => (end.dir > 0 ? p.x >= end.x : p.x <= end.x) && Math.abs(p.y - end.y) < 2);
-  if (last < 0) last = P.length - 1;
-  const ms = REDUCED ? 0 : clamp(P[last].s * 4.2, 2600, 6200);
-  say(SAY.ride);
+  const P = G.geo.route, ms = REDUCED ? 0 : clamp(P[rideEnd()].s * 4.2, 2600, 6200);
+  say(SAY.ride, { after: true });
   snd('toot');
   if (ms) {
-    const n = 48, frames = [], flips = [];
-    let dir = 1;
-    for (let k = 0; k <= n; k++) {
-      const s = (P[last].s * k) / n;
-      let i = 1;
-      while (i < last && P[i].s < s) i++;
-      const p = P[i], q = P[Math.max(0, i - 1)];
-      if (Math.abs(p.x - q.x) > 0.5) dir = p.x < q.x ? -1 : 1;   // facing the way it goes (round a turn, it turns over)
-      frames.push({ translate: trainT(g, p.x, p.y), offset: k / n });
-      flips.push({ scale: dir < 0 ? '-1 1' : '1 1', offset: k / n });
-    }
-    E.train.style.translate = frames[n].translate;
-    E.trainIn.style.scale = flips[n].scale;
-    E.train.animate(frames, { duration: ms, easing: 'ease-in-out' });
-    E.trainIn.animate(flips, { duration: ms, easing: 'ease-in-out' });
+    G.riding = { t0: performance.now(), ms };
+    rollTrain();
     for (let t = 0; t < ms - 300; t += 680) later(() => snd('chug', 4), t);
     for (let t = 300; t < ms - 200; t += 420) later(() => puff(1), t);
   }
   later(arrived, ms + 150);
+}
+// Where the ride stops: where the engine reaches the station.
+function rideEnd() {
+  const g = G.geo, P = g.route, end = trainEnd(g);
+  const last = P.findIndex((p) => (end.dir > 0 ? p.x >= end.x : p.x <= end.x) && Math.abs(p.y - end.y) < 2);
+  return last < 0 ? P.length - 1 : last;
+}
+// The train rolls along the track, from as far as it has got (the iPad can turn during the ride).
+function rollTrain() {
+  const g = G.geo, P = g.route, last = rideEnd(), { t0, ms } = G.riding, n = 48, frames = [], flips = [];
+  let dir = 1;
+  for (let k = 0; k <= n; k++) {
+    const s = (P[last].s * k) / n;
+    let i = 1;
+    while (i < last && P[i].s < s) i++;
+    const p = P[i], q = P[Math.max(0, i - 1)];
+    if (Math.abs(p.x - q.x) > 0.5) dir = p.x < q.x ? -1 : 1;   // facing the way it goes (round a turn, it turns over)
+    frames.push({ translate: trainT(g, p.x, p.y), offset: k / n });
+    flips.push({ scale: dir < 0 ? '-1 1' : '1 1', offset: k / n });
+  }
+  E.train.style.translate = frames[n].translate;
+  E.trainIn.style.scale = flips[n].scale;
+  const so = Math.max(0, performance.now() - t0);
+  [E.train.animate(frames, { duration: ms, easing: 'ease-in-out' }), E.trainIn.animate(flips, { duration: ms, easing: 'ease-in-out' })].forEach((a) => { a.currentTime = so; });
 }
 function arrived() {
   if (!G || G.phase === 'done') return;
@@ -805,7 +813,7 @@ function arrived() {
     E.done.show(SAY.done);
     sfx.fanfare();
     confetti(['#EF3E5C', '#FFD447', '#4BA6E6', '#57C15A', '#FF8FBF']);
-    say(SAY.done);
+    say(SAY.done, { after: true });
   }, 500);
 }
 

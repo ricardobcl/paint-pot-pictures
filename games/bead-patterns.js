@@ -253,7 +253,7 @@ function modeIcon(n) {
 }
 const BOX_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5h17v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="#FF8FC8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
   <path d="M3 7.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3z" fill="#B07CE8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 13l2 2.4-2 2.4-2-2.4z" fill="${GOLD}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
-const MODE_NAMES = { 4: { en: 'Two colours', pt: 'Duas cores' }, 5: { en: 'Gaps in the middle', pt: 'Espaços no meio' }, 6: { en: 'Colours and shapes', pt: 'Cores e formas' }, 1: { en: 'Your turn', pt: 'A tua vez' } };
+const MODE_NAMES = { 4: { en: 'Two colors', pt: 'Duas cores' }, 5: { en: 'Gaps in the middle', pt: 'Espaços no meio' }, 6: { en: 'Colors and shapes', pt: 'Cores e formas' }, 1: { en: 'Your turn', pt: 'A tua vez' } };
 const WORDS = {
   end: { en: 'What comes next?', pt: 'O que vem a seguir?' },
   middle: { en: 'Which beads are missing?', pt: 'Que contas faltam?' },
@@ -262,7 +262,7 @@ const WORDS = {
   pick: { en: 'A necklace or a crown?', pt: 'Um colar ou uma coroa?' },
   worn: { en: 'So pretty!', pt: 'Que lindo!' },
   done: { en: 'Beautiful!', pt: 'Que bonito!' },
-  box: { en: 'Your jewellery box', pt: 'A tua caixa de joias' },
+  box: { en: 'Your jewelry box', pt: 'A tua caixa de joias' },
   empty: { en: 'Finish a pattern to keep it here.', pt: 'Acaba um padrão para o guardares aqui.' },
 };
 
@@ -361,14 +361,14 @@ function build(el) {
   stage.append(E.felt, E.cv, E.rings, E.her, E.tray, E.choice, E.box, E.ghost);
   E.done = donePanel(el.tray, [
     { label: { en: 'Make another', pt: 'Fazer outro' }, icon: 'reset', primary: true, onClick: () => { if (G) begin(newRound(G.R.mode), true); } },
-    { label: { en: 'Jewellery box', pt: 'Caixa de joias' }, icon: 'arrow', onClick: () => go('bead-patterns/box') },
+    { label: { en: 'Jewelry box', pt: 'Caixa de joias' }, icon: 'arrow', onClick: () => go('bead-patterns/box') },
   ]);
   // in the jewellery box, the way back to the beads
   E.back = document.createElement('div');
   E.back.className = 'done bp-back';
   E.back.hidden = true;
   E.back.innerHTML = `<div class="done-actions"><button type="button" class="btn primary"><span></span>${ICON.arrow}</button></div>`;
-  const backLbl = E.back.querySelector('span'), label = () => { backLbl.textContent = tr({ en: 'Make jewellery', pt: 'Fazer joias' }); };
+  const backLbl = E.back.querySelector('span'), label = () => { backLbl.textContent = tr({ en: 'Make jewelry', pt: 'Fazer joias' }); };
   label();
   onLang(label);
   E.back.querySelector('button').addEventListener('click', () => go('bead-patterns'));

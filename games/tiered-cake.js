@@ -765,7 +765,7 @@ function addCookie() {
     clearTimeout(G.hintTimer);
     const last = advance();
     later(700, () => {
-      const placed = G.pieces.filter((q) => q.placed).sort((a, b) => a.at - b.at), step = canSay() ? 650 : 360;
+      const placed = G.pieces.filter((q) => q.placed).sort((a, b) => a.at - b.at), step = canSay() ? 740 : 360;
       placed.forEach((q, i) => later(i * step, () => {
         sfx.tcLand(i);
         say(numSay(i + 1));

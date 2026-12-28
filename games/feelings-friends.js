@@ -332,7 +332,7 @@ const WORDS = {
   again: { en: 'Play again', pt: 'Jogar outra vez' },
 };
 // Say words with {placeholders}, filled for each language.
-const say2 = (w, vars) => say({ en: tr(w.en, vars.en), pt: tr(w.pt, vars.pt) });
+const say2 = (w, vars, opts) => say({ en: tr(w.en, vars.en), pt: tr(w.pt, vars.pt) }, opts);
 
 /* ---------- a round: which scenes, and how far she is ----------
    { v: 1, level, list: [{ s: scene id, kinds: [friend kinds] }], i: the scene now, phase: 'face' (picking faces),
@@ -756,7 +756,7 @@ function playCause(first) {
     if (first) { anim(w.el, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); sfx.pop(k + 3); }
   }));
   later(first ? wantMs : 0, () => {
-    say(sc.says);
+    say(sc.says, { after: first });
     G.props.forEach((p) => playProp(p, len));
     if (sc.sparkle) later(sc.sparkle, () => { const p = G.props[0]; if (p && p.el) sparkle(...mid(p.el), SPARKS, 10, 60); sfx.magic(); });
     if (sc.rumble) later(sc.rumble, () => sfx.ffRumble());
@@ -793,7 +793,7 @@ function askFace(fresh) {
   if (fresh) anim(f.q, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
   mark();
   renderPicks(fresh);
-  if (fresh) later(250, () => { const who = nameOf(f.kind); say2(WORDS.ask, { en: { who: who.en }, pt: { who: who.pt } }); });
+  if (fresh) later(250, () => { const who = nameOf(f.kind); say2(WORDS.ask, { en: { who: who.en }, pt: { who: who.pt } }, { after: true }); });
   armHint();
 }
 
@@ -891,7 +891,7 @@ function askHelp(fresh) {
   mark();
   renderPicks(fresh);
   const sc = sceneNow(), sad = (sc.helps || [0]).some((k) => G.R.faces[k] !== 'happy');
-  if (fresh) later(200, () => say(sad ? WORDS.help : WORDS.joy));
+  if (fresh) later(200, () => say(sad ? WORDS.help : WORDS.joy, { after: true }));
   armHint();
 }
 // She picks what helps: any of the three does. The round moves on at once (saved), then it plays out.
@@ -918,9 +918,9 @@ function pickHelp(id, btn) {
     G.friends.forEach((f, k) => later(k * 120, () => feelMove(f, 'happy')));
     hearts(helped);
     sfx.chime();
-    if (!sad) say(WORDS.hooray);
-    else if (helped.length > 1) say(WORDS.both);
-    else { const who = nameOf(helped[0].kind); say2(WORDS.better, { en: { who: who.en }, pt: { who: who.pt } }); }
+    if (!sad) say(WORDS.hooray, { after: true });
+    else if (helped.length > 1) say(WORDS.both, { after: true });
+    else { const who = nameOf(helped[0].kind); say2(WORDS.better, { en: { who: who.en }, pt: { who: who.pt } }, { after: true }); }
   });
   later(end + 2200, () => {
     if (R.phase === 'done') celebrate();
@@ -1029,7 +1029,7 @@ function celebrate() {
   sfx.fanfare();
   confetti(['#FFD447', '#FF6FA0', '#8FC7FF', '#B98CFF', '#57C15A']);
   E.done.show(WORDS.done);
-  later(400, () => say(WORDS.done));
+  later(400, () => say(WORDS.done, { after: true }));
 }
 
 /* ---------- the calm corner: a balloon to breathe along with ---------- */

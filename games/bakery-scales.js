@@ -869,7 +869,7 @@ function checkLevel() {
 }
 // Count her cookies on the pan out loud, a numeral over each.
 function countHers(n, then) {
-  const step = canSay() ? 650 : 330;
+  const step = canSay() ? 740 : 330;
   for (let i = 1; i <= n; i++) later((i - 1) * step, () => { G.tags = i; sfx.bscCount(i); say(numSay(i)); dirty(); });
   later(n * step + 200, then);
 }

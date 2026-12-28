@@ -413,7 +413,7 @@ function openRound(n, R, r) {
   if (G.won) { E.done.show(winWords(), false); return; }
   armHint(!G.off && G.p.every((k) => k === BARE) && !finished().size ? 2600 : 12000);
 }
-const winWords = () => (G.n === 3 ? W.same : W.win);
+const winWords = () => (G.n === 3 && painted() && laid() ? W.same : W.win);   // she can still change it once it's finished
 // The big tile, the wall and the wall to copy, drawn for this round's tile.
 function buildTile() {
   const svg = (lw) => `<svg viewBox="0 0 100 100" aria-hidden="true">${tileParts(G.T, G.p, lw)}</svg>`;
@@ -483,7 +483,7 @@ function paintArea(a) {
   } else if (!G.off && !G.p.includes(BARE)) {
     if (G.n === 2) turnSome();
     else if (!G.target || (painted() && laid())) win();
-    else if (painted()) { later(() => { if (!laid()) say(W.lay); }, 600); armHint(5000); }
+    else if (painted()) { later(() => { if (!laid()) say(W.lay, { after: true }); }, 600); armHint(5000); }
   }
   saveRound();
   showState();
@@ -575,7 +575,7 @@ function celebrate() {
   E.done.show(winWords());
   later(() => say(winWords()), 500);
   // until she has tried it, a finished wall says there are other ways to lay it
-  if (store.get('laid', false) !== true) later(() => say(W.ways), 3600);
+  if (store.get('laid', false) !== true) later(() => say(W.ways, { after: true }), 3600);
 }
 // The next pattern of the level she hasn't finished, as she left it; with none left, the one after this, bare.
 function nextRound() {
