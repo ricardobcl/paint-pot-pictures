@@ -65,3 +65,8 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - They're drawn by hand over the paintings, in brighter paints and clear shapes. Cutting up a photograph of a painting had come out muddy, with sections too small to tap.
   - Finished, the flat paint melts into the real painting, not into light and shadow. A tap goes back to her own, and another to the real one. A line under "You colored it!" says who painted it first, for the grown-up reading along.
   - The paintings are six files of 120 to 360 KB beside the page, fetched one at a time and kept on the iPad. Without Wi-Fi, a picture never opened before gets light and shadow instead.
+- **2026-12-28: a family photo to color.** The last of what was agreed on 2026-12-25 ("do it"). A grown-up chooses a photo in the grown-ups' corner, drags it into a square, picks big, medium or small sections, sees how it will look painted, and adds it. It gets a shelf of its own, above the others and only while there's a photo.
+  - The photo stays on the iPad: it's cut up in the page itself and kept in a database of its own (`paintpots-photos`), twelve at most. The backup file carries them, so whoever gets that file gets the photos.
+  - The photo's own lines are drawn faintly under the numbers. Without them a face was a blob until it was finished; with them it's someone from the start. Skin of any tone gets a paint of its own.
+  - Finished, it melts into the photo, as the famous paintings do.
+  - Photos are for painting only: puzzles, memory, dot to dot, the mystery picture and the count of pictures leave them out.

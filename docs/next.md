@@ -10,6 +10,12 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - the restore file picker. It has no `accept` filter on purpose, so iOS can't grey out the `.json` file; the cost is one extra tap on "Choose File";
   - the reload after a restore;
   - what `navigator.storage.persist()` answers in a home-screen web app. The corner shows it.
+- **Photos to color (2026-12-28):**
+  - choosing one from the photo library, and one taken there and then: iOS should hand over a jpeg even for a HEIC photo, the right way up;
+  - a very large photo (48 megapixels), which Safari may refuse to draw. The corner then says it couldn't be opened;
+  - dragging and pinching the photo in its square, inside a card that scrolls;
+  - how long the preview takes (under a second on a Mac), and how real family photos come out. Tuned on three photos only: a portrait, three people and a cat.
+- **The famous paintings (2026-12-28):** the melt into the real one, and that a painting opened once is there in airplane mode.
 - **The round of 2026-12-25,** all of it untried on an iPad:
   - **Finished pictures that blink or twinkle:** whether it's calm enough, and that it doesn't tire the battery. The page draws nothing between one blink and the next.
   - **The painting board:** a resting palm that no longer blocks taps or pinches; a tap that slides a little; painting while zoomed in; all the pots in up to four rows; whether she finds the counting dots, the mystery picture and the replay by herself.
@@ -84,7 +90,7 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 ## Ideas waiting
 
 From the review of 2026-12-25 (https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt), all approved by the owner:
-- **Next** (the owner, 2026-12-28): a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner. The six famous paintings that came before it are out.
+- **A puzzle from a family photo,** now that a photo can be a picture to color: `openJigsaw` draws from a picture's shapes, so it would need the photo itself.
 - **More famous paintings:** the finish takes any painting out of copyright. Trace its shapes over a square crop, call `real()` in `tools/gen/famous.py` and add the crop to `paintings/`.
 
 **Better voices still**, if the recorded ones (2026-12-27, tiny-voca F07 and Kokoro `af_heart`) aren't good enough:
@@ -121,6 +127,13 @@ The research pages offered these as later steps, and the games stop short of the
 - The tests can't hear the spoken idea, since every local run is silent.
 - Each row keeps where she swiped it only while the page lives. A reload, or the iPad closing the page, starts every row at the left again.
 - The corner's list of games is per device: a game played only on another iPad shows there as never opened.
+
+### Photos to color
+
+- A dark or busy photo makes a gray picture with many lines. One or two faces near the middle, in good light, come out best.
+- Light hair can get a patch of the skin's paint, and a strong shadow can split a face in two.
+- A photo's sections depend on the cutter as much as a drawn picture's do, but `tools/locked.json` can't check them: a change to `build()` would misplace what was painted on them.
+- Its name is only read aloud by the iPad's own voice, if a game ever says it. Painting doesn't.
 
 ### The sticker book and the grown-ups' corner
 

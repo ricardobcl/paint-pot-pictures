@@ -31,6 +31,7 @@ Pick a paint pot, then tap every section with its number. Painting, puzzles, mem
 - three shelves of Christmas;
 - shelves of hearts, bears, bunnies, cute animals, the farm, pets, forest friends, birds, safari animals, sea creatures, the seaside, garden bugs, flowers, dinosaurs, fruit and vegetables, sweets, a bakery, toys, a fair, houses, things that go, rain and rainbows, space, children and families;
 - a shelf of six famous paintings, from Vermeer's girl with a pearl earring to Van Gogh's starry night: when one is finished, the paint melts into the real painting;
+- a shelf for **photos of your own**: in the grown-ups' corner, choose a photo and how small its sections should be, and it becomes a picture with numbers. Finished, it turns into the photo. It never leaves the iPad;
 - six levels, from a 34-section heart to an 800-section mandala, with pinch to zoom for the tiny parts.
 
 A finished picture turns from flat color to soft light and shade, and can be watched again as it was painted. The easier pictures can show dots to count in place of numbers, and the mystery picture keeps what it is a secret until it's painted.
@@ -431,7 +432,7 @@ In short:
 - Rounds are short and end with a celebration.
 - Nothing nags to come back: there are no streaks, and nothing in the garden ever dies.
 
-Progress, stickers, outfits and names stay in the browser's storage on that iPad. Nothing is sent anywhere: the page only fetches itself, its voice and its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
+Progress, stickers, outfits, names and photos stay in the browser's storage on that iPad. Nothing is sent anywhere: the page only fetches itself, its voice, its famous paintings and its fonts. Clearing Safari's website data clears everything, and Safari may clear it when space runs low, so the **grown-ups' corner** (behind a little sum) saves all of it, Story Stage's voices too, to one file through the share sheet, and restores it from that file on any iPad.
 
 ## 🛠️ Making it
 

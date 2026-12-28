@@ -617,6 +617,25 @@ button:focus-visible, .card:focus-visible { outline: 3px solid var(--accent); ou
 .corner-lang .size { padding: 6px 18px; }
 .gate-card p.corner-say { margin: 0 0 10px; color: var(--ink); font-weight: 700; }
 .gate-card p.corner-say.bad { color: var(--warn); }
+.photo-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.photo-list:empty { display: none; }
+.photo-row { display: flex; align-items: center; gap: 12px; }
+.photo-row canvas { width: 60px; height: 60px; border-radius: 12px; }
+.photo-row span { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+.photo-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.photo-two figure { margin: 0; }
+.photo-two canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; background: var(--paper); }
+.photo-crop { touch-action: none; cursor: grab; }
+.photo-look { transition: opacity .2s; }
+.photo-look.old { opacity: .45; }
+.photo-two figcaption { margin-top: 6px; font-size: 14px; color: var(--ink-soft); text-align: center; text-wrap: balance; }
+.photo-line { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.photo-line > span:first-child { flex: 0 0 92px; font-weight: 700; }
+.photo-line input { flex: 1; min-width: 0; }
+.photo-zoom { height: 44px; accent-color: var(--accent); }
+.photo-name { box-sizing: border-box; height: 46px; padding: 0 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); color: #1E2944; font: 600 17px/1 var(--font-body); }
+.photo-sizes { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; }
+.photo-sizes .size { padding: 6px 16px; }
 .corner-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .corner-game {
   appearance: none; border: 0; margin: 0; padding: 6px 4px 8px; border-radius: 16px; background: none; color: var(--ink);
@@ -38919,6 +38938,7 @@ function build(pic) {
       if (contains(s, ux, uy)) put(y * L + x, s, k, ux, uy);
     }
   });
+  if (pic.grid) col.set(pic.grid);  // a photo: the paint of every point
   paint(pic.shapes, (i, s, k, ux, uy) => { col[i] = colorAt(s, ux, uy); });
   paint(pic.deco, (i, s, k) => { mask[i] = k + 1; });
   // Sharp tips leave crumbs a few pixels big; give them the colour next door.
@@ -39206,13 +39226,14 @@ const rgbCss = (a) => `rgb(${a[0]},${a[1]},${a[2]})`;
 const WHITE = [255, 255, 255];
 const LINE_RGB = hexRgb(LINE);
 
-PICS.forEach((p) => {
+function prepPic(p) {
   p.rgb = p.colors.map(hexRgb);
   p.on = p.rgb.map((c) => (lum(c) > 0.227 ? INK : '#FFFFFF'));  // whichever stands out more: they tie at 0.227
   // Unpainted sections of the chosen pot get a light wash; very pale paints use a blue-grey wash instead.
   p.hi = p.rgb.map((c) => rgbCss(lum(c) > 0.72 ? mix(WHITE, [96, 122, 170], 0.24) : mix(WHITE, c, 0.4)));
   p.decoRgb = p.deco.map((s) => hexRgb(s.c));
-});
+}
+PICS.forEach(prepPic);
 
 /* ---------- cutting pictures up, in a background worker so the page stays responsive ---------- */
 const GEN_FNS = [rng, hashStr, prepShape, inPoly, nearLine, contains, colorAt, components, distanceField, regionStats, mergeOnce, build, traceLoops, dropStraight, cutCorners, smoothPts, buildGeometry];
@@ -39246,7 +39267,7 @@ function pump() {
   if (worker === undefined) {
     try {
       worker = makeWorker();
-      worker.onmessage = (e) => finish(PICS.find((q) => q.id === e.data.id), e.data.g, e.data.gm);
+      worker.onmessage = (e) => finish(working, e.data.g, e.data.gm);
       worker.onerror = (e) => {
         // No worker allowed here: cut the pictures on the page instead.
         e.preventDefault();
@@ -39257,7 +39278,7 @@ function pump() {
     } catch (err) { worker = null; }
   }
   const p = working;
-  if (worker) worker.postMessage({ id: p.id, sp: p.sp, res: p.res, shapes: p.shapes, deco: p.deco });
+  if (worker) worker.postMessage({ id: p.id, sp: p.sp, res: p.res, shapes: p.shapes, deco: p.deco, grid: p.grid });
   else setTimeout(() => {
     try { const g = build(p); finish(p, g, buildGeometry(g)); } catch (err) { working = null; pump(); }
   }, 0);
@@ -39585,6 +39606,7 @@ function drawThumb(canvas, p, all = false) {
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
   }
   x.putImageData(img, 0, 0);
+  if (p.sketch) x.drawImage(p.sketch, 0, 0, T, T);
 }
 
 function fillCard(p) {
@@ -39600,10 +39622,12 @@ function fillCard(p) {
 }
 
 function renderShelf() {
+  shelf.querySelectorAll('canvas').forEach((cv) => { cv.width = cv.height = 0; });
   shelf.textContent = '';
   cards.clear();
   const order = [];
   const groups = [
+    ...(PHOTOS.length ? [{ head: `<h2 data-theme="${PHOTO_SHELF.id}"></h2>`, pics: PHOTOS }] : []),
     ...THEMES.map((th) => ({ head: `<h2 data-theme="${th.id}"></h2>`, pics: PICS.filter((p) => p.theme === th.id) })),
     ...LEVELS.map((lv) => ({
       head: `<h2 data-level="${lv.n}"></h2>` +
@@ -39642,7 +39666,7 @@ function renderShelf() {
 // The row of themes: each shelf's first picture, painted. It marks the shelf she is looking at.
 const themesEl = $('#themes');
 const shelfName = (h) => {
-  const th = h.dataset.theme && THEMES.find((x) => x.id === h.dataset.theme);
+  const th = h.dataset.theme && themeOf(h.dataset.theme);
   if (th) return { en: th.title, pt: th.pt ? th.pt[0] : th.title };
   return { en: UI.level.en.replace('{n}', h.dataset.level), pt: UI.level.pt.replace('{n}', h.dataset.level) };
 };
@@ -39669,8 +39693,10 @@ function renderThemes(firsts) {
   markTheme();
 }
 function paintTheme(b) {
-  const p = PICS.find((q) => q.id === b.dataset.pic), pic = b.querySelector('canvas'), x = pic.getContext('2d');
+  const p = picById(b.dataset.pic), pic = b.querySelector('canvas'), x = pic.getContext('2d');
+  if (!p) return;
   pic.width = pic.height = 136;
+  if (p.photo) { photoFlat(x, p, 136); return; }
   x.scale(1.36, 1.36);
   drawArt(x, p, p, null, 0.5);
 }
@@ -39698,7 +39724,7 @@ shelfScreen.addEventListener('scroll', () => { marking ||= requestAnimationFrame
 function shelfWords() {
   [...themesEl.children].slice(1).forEach((b, i) => b.setAttribute('aria-label', tr(shelfName(shelf.children[i].querySelector('h2')))));
   shelf.querySelectorAll('h2[data-theme]').forEach((h) => {
-    const th = THEMES.find((x) => x.id === h.dataset.theme), pt = lang === 'pt' && th.pt;
+    const th = themeOf(h.dataset.theme), pt = lang === 'pt' && th.pt;
     h.textContent = pt ? pt[0] : th.title;
     h.nextElementSibling.textContent = pt ? pt[1] : th.note;
   });
@@ -39710,7 +39736,7 @@ function shelfWords() {
   });
   shelf.querySelectorAll('.ncol').forEach((x) => { x.textContent = t('colorsN', { n: x.dataset.n }); });
   cards.forEach((b, id) => {
-    const p = PICS.find((q) => q.id === id);
+    const p = picById(id);
     b.querySelector('.card-name').textContent = shownName(p);
     if (p.th) fillCard(p); else b.setAttribute('aria-label', shownName(p));
   });
@@ -39894,6 +39920,7 @@ function geometry(p) {
     p.geo = {
       regions: gm.regionLoops.map((loops) => { const path = new Path2D(); loops.forEach((pts) => addPts(path, pts, true)); return path; }),
       thin, bold, chains: gm.chains, edges: gm.edges, edgePaths: [],
+      sketch: p.sketch || null,  // a photo's own lines
       deco: p.deco.map((s) => ({ path: shapePath(s), clip: s.in ? shapePath(s.in) : null, w: s.l ? s.w : s.ring ? s.ring[3] : 0, c: s.c })),
     };
     delete gm.regionLoops;
@@ -39948,6 +39975,8 @@ function openBoard(p) {
   updateMeter();
   if (isDone()) showDone(false); else hideDone();
   if (p.real) realOf(cur);
+  // its lines, sharp enough for the board
+  if (p.photo) { const on = cur; blobImage(p.photo.sketch).then((im) => { if (cur === on) { on.geo.sketch = im; invalidate(); } }, () => {}); }
   fit();
   updateZoomBtns();
   armHint();
@@ -40230,6 +40259,7 @@ function decoOn(c, L, geo) {
   const U = L / 100;
   c.save();
   c.scale(U, U);
+  if (geo.sketch) c.drawImage(geo.sketch, 0, 0, 100, 100);
   for (const d of geo.deco) {
     c.save();
     if (d.clip) c.clip(d.clip);
@@ -40281,6 +40311,7 @@ function* shadeSteps(p, geo, px) {
    It's fetched as the picture opens and kept on the device, so it's there without Wi-Fi the next time. When it can't be
    had, or takes too long, the picture gets its light and shadow like the others. A file never changes once it's out. */
 async function realPainting(p) {
+  if (p.photo) return blobImage(p.photo.photo);
   const url = new URL(`paintings/${p.id}.webp`, location.href).href;
   let kept = null;
   try { kept = await caches.open('paint-pot-art'); } catch (e) { /* nowhere to keep it */ }
@@ -40313,7 +40344,7 @@ function shadeUp() {
   if (!cur.pic.real) { requestAnimationFrame(work); return; }
   Promise.race([realOf(cur), new Promise((r) => setTimeout(r, 4000))]).then((im) => {
     if (!cur || cur.shade !== job) return;
-    if (!im) { requestAnimationFrame(work); return; }
+    if (!im) { if (!cur.pic.photo) requestAnimationFrame(work); return; }
     const pic = job.pic = document.createElement('canvas'), x = pic.getContext('2d');
     pic.width = pic.height = Math.min(SHADE, Math.round(cur.size * dpr));
     x.imageSmoothingQuality = 'high';
@@ -41008,16 +41039,16 @@ function showDone(fresh) {
 }
 function doneTitle() {
   const real = cur.pic.real, by = $('#done-by');
-  $('#done-title').textContent = t('youColored', { name: theName(cur.pic) });
-  by.hidden = !real;
-  by.textContent = real ? t('paintedBy', { by: real.by, when: real[lang] || real.en }) : '';
+  $('#done-title').textContent = cur.pic.photo ? t('youColoredIt') : t('youColored', { name: theName(cur.pic) });
+  by.hidden = !real || !real.by;
+  by.textContent = by.hidden ? '' : t('paintedBy', { by: real.by, when: real[lang] || real.en });
 }
 // What comes after a picture: the next one on its shelf that isn't finished, going round at the end; then one from any
 // shelf; and once every picture is finished, simply the next on the shelf.
 function nextPic(p) {
   const after = (list) => { const i = list.indexOf(p); return [...list.slice(i + 1), ...list.slice(0, i)]; };
-  const mates = after(PICS.filter((q) => q.theme === p.theme)), open = (q) => !isFinished(q);
-  return mates.find(open) || after(PICS).find(open) || mates[0];
+  const mates = after((p.photo ? PHOTOS : PICS).filter((q) => q.theme === p.theme)), open = (q) => !isFinished(q);
+  return mates.find(open) || after(PICS).find(open) || mates[0] || PICS[0];
 }
 function showNext() {
   const from = cur.pic, p = nextPic(from), pic = nextBtn.querySelector('canvas');
@@ -43114,6 +43145,8 @@ const UI = {
   sheetHelp: { en: '{name} coloring sheet. Arrow keys pick a section, Enter colors it, number keys or the [ and ] keys pick a paint pot, plus and minus zoom.',
     pt: 'Folha para pintar: {name}. As setas escolhem uma parte, Enter pinta-a, os números ou as teclas [ e ] escolhem um pote, mais e menos aproximam.' },
   youColored: { en: 'You colored {name}!', pt: 'Pintaste {name}!' },
+  youColoredIt: { en: 'You colored it!', pt: 'Pintaste tudo!' },
+  ourPhoto: { en: 'Our photo', pt: 'A nossa fotografia' },
   paintedBy: { en: 'First painted by {by}, {when}', pt: 'Pintado primeiro por {by}, {when}' },
   nextPicture: { en: 'Next picture', pt: 'Próximo desenho' },
   countDots: { en: 'Count the dots', pt: 'Contar as pintas' },
@@ -43178,10 +43211,10 @@ const tr = (pair, vars) => fill(pair == null ? '' : typeof pair === 'string' ? p
 const t = (key, vars) => (UI[key] ? tr(UI[key], vars) : key);
 // A picture's name in her language ("Swan Boat", "Barco cisne"), and with its article ("the swan boat", "o barco cisne").
 const ptName = (p) => (PT.pictures || {})[p.id];
-const nameOf = (p) => { const n = lang === 'pt' && ptName(p); return n ? n.replace(/^(o|a|os|as) /, '').replace(/^./, (c) => c.toUpperCase()) : p.name; };
+const nameOf = (p) => { if (p.photo) return p.name || t('ourPhoto'); const n = lang === 'pt' && ptName(p); return n ? n.replace(/^(o|a|os|as) /, '').replace(/^./, (c) => c.toUpperCase()) : p.name; };
 // "the lighthouse", for "You colored {name}!"; a name that isn't a thing (On the Moon, Flying a Kite) stays as it is.
 const theOne = (name) => (/^(on|under|santa's|\w+ing (a|the)) /i.test(name) ? name : 'the ' + name.toLowerCase().replace(/^the /, ''));
-const theName = (p) => { const n = lang === 'pt' && ptName(p); return n || theOne(p.name); };
+const theName = (p) => { if (p.photo) return nameOf(p); const n = lang === 'pt' && ptName(p); return n || theOne(p.name); };
 const langWatchers = [];
 const onLang = (f) => langWatchers.push(f);
 function applyLang(root = document) {
@@ -43230,7 +43263,7 @@ function setLang(l) {
 // voice/<language>-<version>.bin: four bytes that say how long the list is, the list ({ phrase: [start, length] }), and
 // the recordings, one after another. They're fetched once and kept on the device, so they're there without Wi-Fi. Until
 // they've come, and for a phrase that has no recording, such as a name typed in Paint My Name, the iPad's own voice speaks.
-const VOICE = /*VOICE*/{"en":["43037787","f534b071","6f771c5b","56f40233","b5223270","d8085ecf","1534487a","e60ca65a","51e3e7de","1b6880eb"],"pt":["7ec0b928","615bd538","131ac638","537f4fe7","56138c96","9a046073","8d64c662","46fa7e95","a1a841a7"]}/*ENDVOICE*/;
+const VOICE = /*VOICE*/{"en":["43037787","f534b071","6f771c5b","56f40233","b5223270","d8085ecf","1534487a","e60ca65a","51e3e7de","1b6880eb","d5853ca1"],"pt":["7ec0b928","615bd538","131ac638","537f4fe7","56138c96","9a046073","8d64c662","46fa7e95","a1a841a7","91d74d97"]}/*ENDVOICE*/;
 const clipsOn = !LOCAL || /[?&]voice\b/.test(location.search);   // opened from this computer: only when asked for
 const clipBox = {};   // language -> { list: { phrase: [file, start, end] }, got: the files that are here, busy }
 const clipKey = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').replace(/^ | $/g, '').replace(/[\s.!\u2026:,]+$/, '');
@@ -43568,7 +43601,7 @@ function wakeCanvases() {
 }
 function redrawAll() {
   if (grainTiles) makeGrains();
-  PICS.forEach((p) => { if (p.th) fillCard(p); });
+  [...PHOTOS, ...PICS].forEach((p) => { if (p.th) fillCard(p); });
   themesEl.querySelectorAll('.theme[data-pic]').forEach(paintTheme);
   if (cur && !doneEl.hidden) showNext();
   puzzleShelf.querySelectorAll('.card:not(.is-loading)').forEach((b) => drawThumb(b.querySelector('canvas'), PICS.find((p) => p.id === b.dataset.pic), true));
@@ -45136,6 +45169,481 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
+/* ---------- photos to color: in their corner, a grown-up turns a photo of theirs into a picture with numbers ----------
+   Nothing is sent anywhere: the photo is cut up here, and kept in a database of its own on this device. What's kept is the
+   square of the photo (a jpeg), its paints, which paint each point has (the grid the cutter takes in place of shapes), and the
+   photo's own lines, drawn faintly over the sheet, so faces are there from the start. Finished, the paint melts into the photo.
+   A picture made this way is in PHOTOS, not in PICS: it has a shelf and the painting board, and no other game deals it. */
+const PHOTOS = [], PHOTOS_MAX = 12, PHOTO_ID = /^photo-[a-z0-9]{1,24}$/;
+const PHOTO_SHELF = { id: 'photos', title: 'Our Photos', note: 'Photos to color, from this device. Finish one, and the photo appears.', pt: ['As nossas fotografias', 'Fotografias para pintar, deste aparelho. Quando acabas uma, aparece a fotografia.'] };
+const themeOf = (id) => (id === PHOTO_SHELF.id ? PHOTO_SHELF : THEMES.find((x) => x.id === id));
+const picById = (id) => PICS.find((p) => p.id === id) || PHOTOS.find((p) => p.id === id);
+const PHOTO_SIZES = { 1: { L: 240, k: 7, sp: 26, soft: 1.5 }, 2: { L: 320, k: 11, sp: 20, soft: 1.15 }, 3: { L: 400, k: 16, sp: 15, soft: 0.9 } };  // big sections, medium, small
+
+// The work itself, on plain arrays of pixels, in a worker of its own.
+function photoLab(r, g, b) {
+  const up = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  r = up(r); g = up(g); b = up(b);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+function photoHex(l, a, b) {
+  const f = (t) => (t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787), y = (l + 16) / 116, X = 0.9505 * f(y + a / 500), Y = f(y), Z = 1.089 * f(y - b / 200);
+  return '#' + [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z].map((c) => {
+    c = Math.min(1, Math.max(0, c));
+    return Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0');
+  }).join('').toUpperCase();
+}
+// Sums over any box at once: t[y * (L + 1) + x] is the sum of all that's above and to the left.
+function boxTable(src, L, squared) {
+  const W = L + 1, t = new Float64Array(W * W);
+  for (let y = 0; y < L; y++) {
+    let row = 0;
+    for (let x = 0; x < L; x++) { const v = src[y * L + x]; row += squared ? v * v : v; t[(y + 1) * W + x + 1] = t[y * W + x + 1] + row; }
+  }
+  return t;
+}
+function boxSum(t, W, x0, y0, x1, y1) { return t[y1 * W + x1] - t[y0 * W + x1] - t[y1 * W + x0] + t[y0 * W + x0]; }
+// Each point takes the mean of the calmest of the four squares it's a corner of: skin, cloth and walls go flat, and edges stay.
+function flattenPhoto(ch, L, r) {
+  const W = L + 1, T = ch.map((c) => boxTable(c, L)), Q = ch.map((c) => boxTable(c, L, true)), out = ch.map(() => new Float32Array(L * L));
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    let best = Infinity, b = null;
+    for (let q = 0; q < 4; q++) {
+      const x0 = Math.max(0, q & 1 ? x : x - r), y0 = Math.max(0, q & 2 ? y : y - r), x1 = Math.min(L, (q & 1 ? x + r : x) + 1), y1 = Math.min(L, (q & 2 ? y + r : y) + 1), n = (x1 - x0) * (y1 - y0);
+      let v = 0;
+      for (let c = 0; c < 3; c++) { const m = boxSum(T[c], W, x0, y0, x1, y1) / n; v += boxSum(Q[c], W, x0, y0, x1, y1) / n - m * m; }
+      if (v < best) { best = v; b = [x0, y0, x1, y1, n]; }
+    }
+    for (let c = 0; c < 3; c++) out[c][y * L + x] = boxSum(T[c], W, b[0], b[1], b[2], b[3]) / b[4];
+  }
+  return out;
+}
+// S x S pixels into { L, grid, colors }: at most k paints, and the paint of every point of an L x L grid.
+function cutPhoto(px, S, { L, k, soft }) {
+  const N = L * L, U = L / 100, ch = [0, 1, 2].map(() => new Float32Array(N)), rnd = rng(7);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    const x0 = Math.floor((x * S) / L), x1 = Math.max(x0 + 1, Math.floor(((x + 1) * S) / L)), y0 = Math.floor((y * S) / L), y1 = Math.max(y0 + 1, Math.floor(((y + 1) * S) / L));
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let v = y0; v < y1; v++) for (let u = x0; u < x1; u++) { const i = (v * S + u) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+    photoLab(r / n, g / n, b / n).forEach((v, c) => { ch[c][y * L + x] = v; });
+  }
+  // a dull photo's darkest and lightest further apart
+  const sorted = Float32Array.from(ch[0]).sort(), lo = sorted[Math.floor(N * 0.02)], span = Math.max(25, sorted[Math.floor(N * 0.98)] - lo);
+  for (let i = 0; i < N; i++) ch[0][i] = Math.min(98, Math.max(4, 6 + ((ch[0][i] - lo) / span) * 90));
+  let f = ch;
+  for (let q = 0; q < 3; q++) f = flattenPhoto(f, L, Math.max(2, Math.round(1.3 * U * soft)));
+  // the paints: k-means, color counting for more than light, and the middle of the photo for more than its edges
+  const W = [0.8, 1.35, 1.35], at = (i) => [f[0][i] * W[0], f[1][i] * W[1], f[2][i] * W[2]], d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  // Faces are what a family photo is about: whatever has the color of skin, of any tone, counts for more, and has a paint of its own.
+  const skin = (l, a, b) => { const far = Math.hypot(a, b), hue = Math.atan2(b, a); return l > 22 && l < 95 && far > 9 && far < 48 && hue > 0.3 && hue < 1.3; };
+  const pts = [], wt = [], tone = [0, 0, 0, 0];
+  for (let y = 1; y < L; y += 3) for (let x = 1; x < L; x += 3) {
+    const i = y * L + x, p = at(i), mine = skin(f[0][i], f[1][i], f[2][i]), w = (1.6 - Math.min(1, Math.hypot(x / L - 0.5, y / L - 0.45) * 1.7)) * (mine ? 2.5 : 1);
+    pts.push(p);
+    wt.push(w);
+    if (mine) { tone[0] += p[0] * w; tone[1] += p[1] * w; tone[2] += p[2] * w; tone[3] += w; }
+  }
+  let mid = [tone[3] > pts.length * 0.03 ? tone.slice(0, 3).map((v) => v / tone[3]) : pts[Math.floor(rnd() * pts.length)]];
+  const near = pts.map((p) => d2(p, mid[0]));
+  while (mid.length < k) {
+    let left = rnd() * near.reduce((n, d, i) => n + d * wt[i], 0), i = 0;
+    while (i < pts.length - 1 && (left -= near[i] * wt[i]) > 0) i++;
+    const c = pts[i];
+    mid.push(c);
+    pts.forEach((p, j) => { near[j] = Math.min(near[j], d2(p, c)); });
+  }
+  const nearest = (p) => { let b = 0, bd = Infinity; for (let j = 0; j < mid.length; j++) { const d = d2(p, mid[j]); if (d < bd) { bd = d; b = j; } } return b; };
+  for (let q = 0; q < 14; q++) {
+    const s = mid.map(() => [0, 0, 0, 0]);
+    pts.forEach((p, i) => { const m = s[nearest(p)], w = wt[i]; m[0] += p[0] * w; m[1] += p[1] * w; m[2] += p[2] * w; m[3] += w; });
+    mid = mid.map((c, j) => (s[j][3] ? [s[j][0] / s[j][3], s[j][1] / s[j][3], s[j][2] / s[j][3]] : c));
+  }
+  // two paints she couldn't tell apart become one
+  const twins = () => { for (let a = 0; a < mid.length; a++) for (let b = a + 1; b < mid.length; b++) if (d2(mid[a], mid[b]) < 121) return [a, b]; return null; };
+  for (let two; (two = twins());) { mid[two[0]] = mid[two[0]].map((v, c) => (v + mid[two[1]][c]) / 2); mid.splice(two[1], 1); }
+  let col = new Uint8Array(N);
+  for (let i = 0; i < N; i++) col[i] = nearest(at(i));
+  // calm edges: each point takes the paint most of the points round it have
+  for (let q = 0; q < 2; q++) {
+    const r = Math.max(2, Math.round(1.1 * U * soft)), best = new Float32Array(N), out = new Uint8Array(N), is = new Uint8Array(N);
+    for (let c = 0; c < mid.length; c++) {
+      for (let i = 0; i < N; i++) is[i] = col[i] === c ? 1 : 0;
+      const t = boxTable(is, L);
+      for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+        const i = y * L + x, v = boxSum(t, L + 1, Math.max(0, x - r), Math.max(0, y - r), Math.min(L, x + r + 1), Math.min(L, y + r + 1)) + 0.5 * is[i];
+        if (v > best[i]) { best[i] = v; out[i] = c; }
+      }
+    }
+    col = out;
+  }
+  // a patch too small to tap takes the paint most like it of those it touches; and so does a bigger one that's only the shade
+  // on a nose or a cheek: skin, against skin of nearly the same tone
+  const isSkin = mid.map((m) => skin(m[0] / W[0], m[1] / W[1], m[2] / W[2])), shade = (a, b) => isSkin[a] && isSkin[b] && Math.abs(mid[a][0] - mid[b][0]) < 24 && Math.hypot(mid[a][1] - mid[b][1], mid[a][2] - mid[b][2]) < 20;
+  for (let q = 0; q < 6; q++) {
+    const lab = new Int32Array(N).fill(-1), st = [], area = [], who = [], by = [];
+    for (let s = 0; s < N; s++) {
+      if (lab[s] >= 0) continue;
+      const id = area.length;
+      lab[s] = id; st.push(s); area.push(0); who.push(col[s]); by.push(new Map());
+      while (st.length) {
+        const i = st.pop(), x = i % L;
+        area[id]++;
+        for (const j of [x > 0 ? i - 1 : -1, x < L - 1 ? i + 1 : -1, i - L, i + L]) {
+          if (j < 0 || j >= N) continue;
+          if (col[j] !== who[id]) by[id].set(col[j], (by[id].get(col[j]) || 0) + 1);
+          else if (lab[j] < 0) { lab[j] = id; st.push(j); }
+        }
+      }
+    }
+    const to = who.map((c, id) => {
+      if (!by[id].size) return c;
+      if (area[id] < 9 * U * U * soft) return [...by[id].keys()].sort((a, b) => d2(mid[a], mid[c]) - d2(mid[b], mid[c]))[0];
+      const [most, len] = [...by[id]].sort((a, b) => b[1] - a[1])[0];
+      return area[id] < 70 * U * U * soft && shade(c, most) && len > 0.45 * [...by[id].values()].reduce((n, v) => n + v, 0) ? most : c;
+    });
+    let moved = 0;
+    for (let i = 0; i < N; i++) if (to[lab[i]] !== col[i]) { col[i] = to[lab[i]]; moved++; }
+    if (!moved) break;
+  }
+  // the most used paint first, all of them a little brighter than the photo, and no two the same
+  const n = mid.map(() => 0), used = new Set();
+  col.forEach((c) => { n[c]++; });
+  const order = mid.map((_, j) => j).filter((j) => n[j]).sort((a, b) => n[b] - n[a]);
+  const colors = order.map((j) => {
+    const [l, a, b] = mid[j].map((v, c) => v / W[c]), up = Math.hypot(a, b) < 5 ? 1 : 1.22;
+    const light = 14 + l * 0.86, by = light > 60 ? -1 : 1;
+    let hex = photoHex(light, a * up, b * up);
+    for (let q = 1; used.has(hex); q++) hex = photoHex(light + q * by, a * up, b * up);
+    used.add(hex);
+    return hex;
+  });
+  return { L, grid: col.map((c) => order.indexOf(c)), colors };
+}
+// The photo's own lines, as a drawing has: how dark each of S x S points is against what's round it, from 0 to 255.
+function sketchPhoto(px, S) {
+  const N = S * S, g = new Float32Array(N), out = new Uint8ClampedArray(N);
+  for (let i = 0; i < N; i++) g[i] = (0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2]) / 255;
+  const blur = (src, s) => {
+    const r = Math.ceil(s * 2.6), w = [], a = new Float32Array(N), b = new Float32Array(N);
+    for (let i = -r; i <= r; i++) w.push(Math.exp((-i * i) / (2 * s * s)));
+    const all = w.reduce((n, v) => n + v, 0);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0; for (let i = -r; i <= r; i++) v += w[i + r] * src[y * S + Math.min(S - 1, Math.max(0, x + i))]; a[y * S + x] = v / all; }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0; for (let i = -r; i <= r; i++) v += w[i + r] * a[Math.min(S - 1, Math.max(0, y + i)) * S + x]; b[y * S + x] = v / all; }
+    return b;
+  };
+  const fine = blur(g, S / 330), soft = blur(g, S / 194), W = S + 1, t = boxTable(g, S), wide = Math.round(S / 26);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    // a dark coat has its lines too: they're measured against how light it is there
+    const x0 = Math.max(0, x - wide), y0 = Math.max(0, y - wide), x1 = Math.min(S, x + wide + 1), y1 = Math.min(S, y + wide + 1), i = y * S + x;
+    const d = (soft[i] - fine[i]) / (0.12 + (0.55 * boxSum(t, W, x0, y0, x1, y1)) / ((x1 - x0) * (y1 - y0)));
+    out[i] = 255 * Math.min(1, Math.max(0, (d - 0.012) / 0.05));
+  }
+  // faint specks, such as fur and grain make by the hundred, go
+  const seen = new Uint8Array(N), st = [];
+  for (let s = 0; s < N; s++) {
+    if (seen[s] || out[s] < 40) continue;
+    const mine = [s];
+    let x0 = S, y0 = S, x1 = 0, y1 = 0, most = 0;
+    seen[s] = 1; st.push(s);
+    while (st.length) {
+      const i = st.pop(), x = i % S, y = (i / S) | 0;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); most = Math.max(most, out[i]);
+      for (const j of [x > 0 ? i - 1 : -1, x < S - 1 ? i + 1 : -1, i - S, i + S]) if (j >= 0 && j < N && !seen[j] && out[j] >= 40) { seen[j] = 1; st.push(j); mine.push(j); }
+    }
+    if (Math.hypot(x1 - x0, y1 - y0) < S / (most > 200 ? 60 : 32)) mine.forEach((i) => { out[i] = 0; });
+  }
+  return out;
+}
+// Cut into its sections once, as the board will: a paint whose every patch was too narrow for a number is left with none, and
+// would be a pot with nothing to paint, so its points take the paint they were given there.
+function tidyPhoto(id, sp, { L: res, grid, colors }) {
+  const g = build({ id, sp, res, shapes: [], deco: [], grid }), on = colors.map((_, j) => g.color.includes(j)), left = colors.map((_, j) => j).filter((j) => on[j]);
+  return { L: res, grid: grid.map((v, i) => left.indexOf(on[v] ? v : g.col[i])), colors: left.map((j) => colors[j]) };
+}
+const PHOTO_FNS = [rng, hashStr, prepShape, components, distanceField, regionStats, mergeOnce, build, photoLab, photoHex, boxTable, boxSum, flattenPhoto, cutPhoto, tidyPhoto, sketchPhoto];
+const photoJob = (m) => ({ cut: m.size ? cutPhoto(m.px, m.S, m.size) : m.cut && tidyPhoto(m.id, m.sp, m.cut), sketch: m.sketch && sketchPhoto(m.px, m.S) });
+// photoWorker().run(job) does one away from the page: { px, S, size } gives { cut }, { id, sp, cut } the same one tidied, and
+// { px, S, sketch: true } gives { sketch }. stop() ends the worker.
+function photoWorker() {
+  let w = null, n = 0;
+  const waiting = new Map();
+  try {
+    w = new Worker(URL.createObjectURL(new Blob(['let L = 240;\n' + PHOTO_FNS.map(String).join('\n') + `\nconst photoJob = ${photoJob};\nonmessage = (e) => { const out = photoJob(e.data); postMessage({ n: e.data.n, out }); };`], { type: 'text/javascript' })));
+    w.onmessage = (e) => { const f = waiting.get(e.data.n); waiting.delete(e.data.n); if (f) f.res(e.data.out); };
+    w.onerror = (e) => { e.preventDefault(); w = null; waiting.forEach((f) => { try { f.res(photoJob(f.m)); } catch (err) { f.no(err); } }); waiting.clear(); };
+  } catch (e) { w = null; }
+  return {
+    run: (m) => new Promise((res, no) => {
+      if (!w) { setTimeout(() => { try { res(photoJob(m)); } catch (e) { no(e); } }, 0); return; }
+      waiting.set(++n, { res, no, m });
+      w.postMessage({ ...m, n });
+    }),
+    stop() { if (w) w.terminate(); waiting.clear(); },
+  };
+}
+
+// The database: a record is { id, name, at, size, L, sp, grid, colors, photo, sketch }, photo and sketch being Blobs.
+function onPhotos(mode, step) {
+  return new Promise((res) => {
+    let late = false;
+    const end = (v) => { if (!late) { late = true; res(v); } };
+    setTimeout(() => end(null), 8000);
+    try {
+      const r = indexedDB.open('paintpots-photos', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('photos');
+      r.onerror = (e) => { e.preventDefault(); end(null); };
+      r.onsuccess = () => {
+        const db = r.result;
+        try {
+          const tx = db.transaction('photos', mode), q = step(tx.objectStore('photos'));
+          tx.oncomplete = () => { db.close(); end({ got: q ? q.result : null }); };
+          tx.onabort = () => { db.close(); end(null); };
+        } catch (e) { db.close(); end(null); }
+      };
+    } catch (e) { end(null); }
+  });
+}
+const goodPhoto = (r) => !!r && typeof r === 'object' && PHOTO_ID.test(r.id) && typeof r.name === 'string' && r.name.length <= 40 && [240, 320, 400].includes(r.L) && r.grid instanceof Uint8Array && r.grid.length === r.L * r.L
+  && Number.isFinite(r.at) && r.sp >= 8 && r.sp <= 40 && [1, 2, 3].includes(r.size) && Array.isArray(r.colors) && r.colors.length > 0 && r.colors.length <= 24 && r.colors.every((c) => /^#[0-9A-F]{6}$/.test(c)) && r.grid.every((v) => v < r.colors.length)
+  && r.photo instanceof Blob && r.sketch instanceof Blob;
+const blobImage = async (blob) => {
+  const im = new Image(), src = URL.createObjectURL(blob);
+  im.src = src;
+  try { await im.decode(); } finally { setTimeout(() => URL.revokeObjectURL(src), 0); }
+  return im;
+};
+const squareCanvas = (S) => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+// A record as a picture, with a small copy of its lines for its card.
+async function photoPic(r) {
+  const p = { id: r.id, name: r.name, level: r.size, sp: r.sp, res: r.L, theme: PHOTO_SHELF.id, colors: r.colors, shapes: [], deco: [], grid: r.grid, photo: r, real: {}, sketch: squareCanvas(300) };
+  try { p.sketch.getContext('2d').drawImage(await blobImage(r.sketch), 0, 0, 300, 300); } catch (e) { /* no lines, then */ }
+  prepPic(p);
+  return p;
+}
+const PHOTOS_MADE = 'paintpots:photos-made';  // in the storage, outside the backup, once a photo has gone to the database
+let photosKnown = false;  // whether the database has said what it holds
+async function loadPhotos() {
+  const r = !photosKnown && await onPhotos('readonly', (st) => st.getAll());
+  if (!r || photosKnown) return;
+  photosKnown = true;
+  const all = r.got.filter((v) => goodPhoto(v) && !PHOTOS.some((p) => p.id === v.id)).sort((a, b) => b.at - a.at);
+  PHOTOS.push(...await Promise.all(all.map(photoPic)));
+  if (PHOTOS.length && cards.size) renderShelf();
+}
+const photosReady = loadPhotos().catch(() => {});
+// Its paints laid flat, with its lines, on a canvas S across.
+function photoFlat(x, p, S) {
+  const c = squareCanvas(p.res), q = c.getContext('2d'), img = q.createImageData(p.res, p.res);
+  for (let i = 0, d = img.data; i < p.grid.length; i++) { const rgb = p.rgb[p.grid[i]]; d[i * 4] = rgb[0]; d[i * 4 + 1] = rgb[1]; d[i * 4 + 2] = rgb[2]; d[i * 4 + 3] = 255; }
+  q.putImageData(img, 0, 0);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(c, 0, 0, S, S);
+  if (p.sketch) x.drawImage(p.sketch, 0, 0, S, S);
+}
+// Alpha from sketchPhoto as an ink drawing.
+function inkCanvas(alpha, S, by = 0.62) {
+  const c = squareCanvas(S), x = c.getContext('2d'), img = x.createImageData(S, S);
+  for (let i = 0; i < alpha.length; i++) { img.data[i * 4] = LINE_RGB[0]; img.data[i * 4 + 1] = LINE_RGB[1]; img.data[i * 4 + 2] = LINE_RGB[2]; img.data[i * 4 + 3] = alpha[i] * by; }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+async function dropPhoto(p) {
+  if (frozen || !(await onPhotos('readwrite', (st) => st.delete(p.id)))) return false;
+  const i = PHOTOS.indexOf(p);
+  if (i >= 0) PHOTOS.splice(i, 1);
+  delete memo[p.id];
+  try { localStorage.removeItem(KEY(p.id)); } catch (e) { /* storage blocked */ }
+  if (cards.size) renderShelf();
+  return true;
+}
+
+const PW = {
+  head: { en: 'Photos to color', pt: 'Fotografias para pintar' },
+  note: { en: 'Turn a photo into a picture with numbers. It stays on this device, on a shelf of its own above the other pictures.', pt: 'Transforma uma fotografia num desenho com números. Fica neste aparelho, numa prateleira própria por cima dos outros desenhos.' },
+  choose: { en: 'Choose a photo', pt: 'Escolher uma fotografia' },
+  full: { en: 'There\'s room for {n} photos. Delete one to add another.', pt: 'Cabem {n} fotografias. Apaga uma para juntar outra.' },
+  cant: { en: 'This photo couldn\'t be opened.', pt: 'Não foi possível abrir esta fotografia.' },
+  crop: { en: 'Drag it to choose what to color', pt: 'Arrasta-a para escolheres o que pintar' },
+  closer: { en: 'Closer', pt: 'Mais perto' },
+  painted: { en: 'How it looks once it\'s painted', pt: 'Como fica depois de pintada' },
+  parts: { en: 'Sections', pt: 'Partes' },
+  sizes: [{ en: 'Big', pt: 'Grandes' }, { en: 'Medium', pt: 'Médias' }, { en: 'Small', pt: 'Pequenas' }],
+  called: { en: 'Name', pt: 'Nome' },
+  add: { en: 'Add it to the pictures', pt: 'Juntar aos desenhos' },
+  adding: { en: 'Adding it…', pt: 'A juntar…' },
+  added: { en: 'Added. It\'s at the top of the pictures.', pt: 'Já está no cimo dos desenhos.' },
+  cantSave: { en: 'There was no room to save it on this device.', pt: 'Não houve espaço para a guardar neste aparelho.' },
+  del: { en: 'Delete {name}', pt: 'Apagar {name}' },
+  delSure: { en: 'Delete?', pt: 'Apagar?' },
+  cantDel: { en: 'It couldn\'t be deleted. Try again.', pt: 'Não foi possível apagá-la. Tenta outra vez.' },
+};
+// The photos' part of the corner: the ones made already, and making another.
+function cornerPhotos(C) {
+  const sec = C.body.querySelector('.corner-photos'), words = (el, w, vars) => { el.textContent = tr(w, vars); };
+  sec.innerHTML = `<h4>${escHtml(tr(PW.head))}</h4><p>${escHtml(tr(PW.note))}</p><div class="photo-list"></div>
+    <div class="corner-acts"><button class="btn photo-pick" type="button">${ICON.picture}<span>${escHtml(tr(PW.choose))}</span></button><input class="photo-file" type="file" accept="image/*" hidden></div>
+    <p class="corner-say" hidden></p><div class="photo-maker"></div>`;
+  const list = sec.querySelector('.photo-list'), pick = sec.querySelector('.photo-pick'), input = sec.querySelector('.photo-file'), sayEl = sec.querySelector('.corner-say'), maker = sec.querySelector('.photo-maker');
+  const tell = (w, bad, vars) => { sayEl.hidden = !w; if (w) words(sayEl, w, vars); sayEl.classList.toggle('bad', !!bad); };
+  const here = () => corner === C && sec.isConnected;
+  const showList = () => {
+    list.textContent = '';
+    PHOTOS.forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'photo-row';
+      row.innerHTML = `<canvas width="120" height="120"></canvas><span></span><button class="btn icon" type="button" aria-label="${escHtml(tr(PW.del, { name: nameOf(p) }))}">${ICON.trash}</button>`;
+      row.querySelector('span').textContent = nameOf(p);
+      photoFlat(row.querySelector('canvas').getContext('2d'), p, 120);
+      const b = row.querySelector('button');
+      let sure = 0;
+      b.addEventListener('click', async () => {
+        if (!sure) { sure = setTimeout(() => { sure = 0; b.className = 'btn icon'; b.innerHTML = ICON.trash; }, 3500); b.className = 'btn warn'; b.textContent = tr(PW.delSure); return; }
+        clearTimeout(sure);
+        b.disabled = true;
+        const gone = await dropPhoto(p);
+        if (!here()) return;
+        tell(gone ? null : PW.cantDel, !gone);
+        showList();
+        if (gone) freshBackup(C);
+      });
+      list.append(row);
+    });
+    pick.disabled = PHOTOS.length >= PHOTOS_MAX;
+    if (pick.disabled) tell(PW.full, false, { n: PHOTOS_MAX });
+  };
+  const close = () => { if (C.maker) { C.maker.work.stop(); clearTimeout(C.maker.wait); C.maker = null; } maker.textContent = ''; pick.hidden = false; };
+  C.closePhotos = close;
+  photosReady.then(() => { if (here()) showList(); });
+  pick.addEventListener('click', () => { input.value = ''; input.click(); });
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    tell(null);
+    try {
+      const im = await blobImage(f), by = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), all = document.createElement('canvas');
+      all.width = Math.round(im.naturalWidth * by);
+      all.height = Math.round(im.naturalHeight * by);
+      if (!(all.width > 40 && all.height > 40)) throw new Error('too small');
+      const x = all.getContext('2d');
+      x.fillStyle = PAPER;
+      x.fillRect(0, 0, all.width, all.height);
+      x.drawImage(im, 0, 0, all.width, all.height);
+      if (here()) make(all);
+    } catch (e) { if (here()) tell(PW.cant, true); }
+  });
+  function make(all) {
+    close();
+    pick.hidden = true;
+    const M = C.maker = { work: photoWorker(), wait: 0, turn: 0, size: 1, z: 1, x: all.width / 2, y: all.height * (all.height > all.width ? 0.42 : 0.5), done: null, saving: false };
+    maker.innerHTML = `<div class="photo-two"><figure><canvas class="photo-crop" width="560" height="560"></canvas><figcaption>${escHtml(tr(PW.crop))}</figcaption></figure>
+        <figure><canvas class="photo-look" width="560" height="560"></canvas><figcaption>${escHtml(tr(PW.painted))}</figcaption></figure></div>
+      <label class="photo-line"><span>${escHtml(tr(PW.closer))}</span><input class="photo-zoom" type="range" min="1" max="4" step="0.02" value="1"></label>
+      <div class="photo-line"><span>${escHtml(tr(PW.parts))}</span><span class="photo-sizes" role="radiogroup" aria-label="${escHtml(tr(PW.parts))}">${PW.sizes.map((w, i) => `<button class="size" type="button" role="radio" aria-checked="${!i}" data-n="${i + 1}">${escHtml(tr(w))}</button>`).join('')}</span></div>
+      <label class="photo-line"><span>${escHtml(tr(PW.called))}</span><input class="photo-name" type="text" maxlength="30" autocomplete="off" placeholder="${escHtml(t('ourPhoto'))}"></label>
+      <div class="corner-acts"><button class="btn primary photo-add" type="button" disabled>${ICON.check}<span>${escHtml(tr(PW.add))}</span></button><button class="btn photo-no" type="button">${escHtml(tr(CW.cancel))}</button></div>`;
+    const crop = maker.querySelector('.photo-crop'), look = maker.querySelector('.photo-look'), zoom = maker.querySelector('.photo-zoom'), add = maker.querySelector('.photo-add');
+    const side = () => Math.min(all.width, all.height) / M.z;
+    const cropped = (S) => { const c = squareCanvas(S), x = c.getContext('2d'), s = side(); x.imageSmoothingQuality = 'high'; x.drawImage(all, M.x - s / 2, M.y - s / 2, s, s, 0, 0, S, S); return c; };
+    const mine = () => here() && C.maker === M;
+    const moved = () => {
+      const s = side() / 2;
+      M.x = Math.min(all.width - s, Math.max(s, M.x));
+      M.y = Math.min(all.height - s, Math.max(s, M.y));
+      crop.getContext('2d').drawImage(all, M.x - s, M.y - s, s * 2, s * 2, 0, 0, crop.width, crop.height);
+      M.done = null;
+      add.disabled = true;
+      look.classList.add('old');
+      clearTimeout(M.wait);
+      M.wait = setTimeout(preview, 250);
+    };
+    async function preview() {
+      const turn = ++M.turn, size = M.size, S = 560, px = cropped(S).getContext('2d').getImageData(0, 0, S, S).data;
+      let out;
+      try { out = await M.work.run({ px, S, size: PHOTO_SIZES[size], sketch: true }); } catch (e) { if (mine()) { close(); tell(PW.cant, true); } return; }
+      if (!mine() || turn !== M.turn || M.saving) return;
+      const p = { ...out.cut, res: out.cut.L, rgb: out.cut.colors.map(hexRgb), sketch: inkCanvas(out.sketch, S) };
+      photoFlat(look.getContext('2d'), p, look.width);
+      look.classList.remove('old');
+      M.done = { size, cut: out.cut };
+      add.disabled = false;
+    }
+    // drag it about; two fingers bring it closer
+    const at = new Map();
+    let apart = 0;
+    crop.addEventListener('pointerdown', (e) => { at.set(e.pointerId, [e.clientX, e.clientY]); try { crop.setPointerCapture(e.pointerId); } catch (err) { /* gone already */ } apart = 0; e.preventDefault(); });
+    crop.addEventListener('pointermove', (e) => {
+      const was = at.get(e.pointerId);
+      if (!was || M.saving) return;
+      const by = side() / crop.getBoundingClientRect().width;
+      at.set(e.pointerId, [e.clientX, e.clientY]);
+      M.x -= ((e.clientX - was[0]) * by) / at.size;
+      M.y -= ((e.clientY - was[1]) * by) / at.size;
+      if (at.size === 2) {
+        const [a, b] = [...at.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (apart > 0) { M.z = Math.min(4, Math.max(1, (M.z * d) / apart)); zoom.value = M.z; }
+        apart = d;
+      }
+      moved();
+    });
+    ['pointerup', 'pointercancel'].forEach((k2) => crop.addEventListener(k2, (e) => { at.delete(e.pointerId); apart = 0; }));
+    zoom.addEventListener('input', () => { if (M.saving) return; M.z = +zoom.value; moved(); });
+    maker.querySelector('.photo-sizes').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-n]');
+      if (!b || M.saving || +b.dataset.n === M.size) return;
+      M.size = +b.dataset.n;
+      maker.querySelectorAll('.photo-sizes [data-n]').forEach((o) => o.setAttribute('aria-checked', String(o === b)));
+      moved();
+    });
+    maker.querySelector('.photo-no').addEventListener('click', () => { if (!M.saving) { close(); tell(null); } });
+    add.addEventListener('click', async () => {
+      if (!M.done || M.saving) return;
+      const { size, cut } = M.done, name = maker.querySelector('.photo-name').value.replace(/\s+/g, ' ').trim().slice(0, 30), S = 800, sq = cropped(S), big = Math.round(Math.min(1200, Math.max(600, side())));
+      M.saving = C.busy = true;
+      add.disabled = true;
+      words(add.querySelector('span'), PW.adding);
+      const toBlob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
+      let p = null;
+      try {
+        const id = 'photo-' + Date.now().toString(36), { sp } = PHOTO_SIZES[size];
+        const { cut: tidy, sketch } = await M.work.run({ px: sq.getContext('2d').getImageData(0, 0, S, S).data, S, sketch: true, id, sp, cut });
+        const r = { id, name, at: Date.now(), size, L: tidy.L, sp, grid: tidy.grid, colors: tidy.colors, photo: await toBlob(cropped(big), 'image/jpeg', 0.86), sketch: await toBlob(inkCanvas(sketch, S), 'image/png') };
+        if (!frozen && goodPhoto(r) && await onPhotos('readwrite', (st) => st.put(r, r.id))) { store.set(PHOTOS_MADE, '1'); p = await photoPic(r); }
+      } catch (e) { /* it couldn't be made */ }
+      C.busy = false;
+      if (p) { PHOTOS.unshift(p); if (cards.size) renderShelf(); }
+      if (!here()) return;
+      close();
+      showList();
+      tell(p ? PW.added : PW.cantSave, !p);
+      if (p) { sfx.magic(); freshBackup(C); }
+    });
+    moved();
+    maker.scrollIntoView({ block: 'nearest' });
+  }
+}
+// In a backup, and back from one. No backup is made without the photos when there are some and the database won't open.
+async function photosForBackup() {
+  await photosReady;
+  await loadPhotos();
+  if (!photosKnown && store.get(PHOTOS_MADE)) throw new Error('the photos can\'t be read');
+  return Promise.all(PHOTOS.map(async ({ photo: r }) => ({ id: r.id, name: r.name, at: r.at, size: r.size, L: r.L, sp: r.sp, colors: r.colors, grid: await toBase64(new Blob([r.grid])), photo: await toBase64(r.photo), sketch: await toBase64(r.sketch) })));
+}
+// null when a backup's photos aren't ones this app made.
+function photosFromBackup(list) {
+  if (!Array.isArray(list) || list.length > PHOTOS_MAX) return null;
+  const bytes = (s, max) => { if (typeof s !== 'string' || s.length > max || s.length % 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(s)) return null; const raw = atob(s), u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u; };
+  const out = [];
+  for (const v of list) {
+    if (!v || typeof v !== 'object') return null;
+    const grid = bytes(v.grid, 3e5), photo = bytes(v.photo, 6e6), sketch = bytes(v.sketch, 6e6);
+    const r = grid && photo && sketch && { id: v.id, name: v.name, at: v.at, size: v.size, L: v.L, sp: v.sp, colors: v.colors, grid, photo: new Blob([photo], { type: 'image/jpeg' }), sketch: new Blob([sketch], { type: 'image/png' }) };
+    if (!goodPhoto(r) || out.some((o) => o.id === r.id)) return null;
+    out.push(r);
+  }
+  return out;
+}
+
 /* ---------- the grown-ups' corner, behind the gate: everything saved, in one file to keep, and put back from one ---------- */
 const BACKED_UP = 'paintpots:v2:backed-up';  // when a backup was last saved: left out of backups, and kept by a restore
 const VOICES_DB = 'paintpots-story-stage';     // Story Stage keeps the recordings of her voice here (games/story-stage.js)
@@ -45146,8 +45654,8 @@ const CW = {
   corner: { en: 'Grown-ups\' corner', pt: 'Canto dos adultos' },
   language: { en: 'Language', pt: 'Língua' },
   backup: { en: 'Backup', pt: 'Cópia de segurança' },
-  backupNote: { en: 'Everything made in the games, in one file: paintings, stickers, the garden, stories and their voices.',
-    pt: 'Tudo o que foi feito nos jogos, num só ficheiro: pinturas, autocolantes, o jardim, as histórias e as vozes.' },
+  backupNote: { en: 'Everything made in the games, in one file: paintings, photos to color, stickers, the garden, stories and their voices.',
+    pt: 'Tudo o que foi feito nos jogos, num só ficheiro: pinturas, fotografias para pintar, autocolantes, o jardim, as histórias e as vozes.' },
   getting: { en: 'Getting it ready…', pt: 'A preparar…' },
   save: { en: 'Save a backup', pt: 'Guardar uma cópia' },
   download: { en: 'Download the backup', pt: 'Descarregar a cópia' },
@@ -45180,6 +45688,7 @@ const CW = {
   restoring: { en: 'Putting it back…', pt: 'A repor…' },
   failed: { en: 'It couldn\'t all be written, so nothing was changed.', pt: 'Não foi possível guardar tudo, por isso nada mudou.' },
   noVoices: { en: 'Restored, but the voice recordings couldn\'t be put back.', pt: 'Reposta, mas não foi possível repor as gravações de voz.' },
+  noPhotos: { en: 'Restored, but the photos to color couldn\'t be put back.', pt: 'Reposta, mas não foi possível repor as fotografias para pintar.' },
   ok: { en: 'OK', pt: 'OK' },
   tried: { en: 'Games tried', pt: 'Jogos experimentados' },
   triedNote: { en: 'Faded games haven\'t been opened on this device yet. Tap one, and the paint pot offers it the next time it\'s tapped: a way to find a game together.',
@@ -45285,7 +45794,8 @@ async function makeBackup() {
   try {
     voices = voices && await Promise.all(voices.map(async (v) => ({ key: v.key, type: v.type, data: await toBase64(v.blob) })));
   } catch (e) { voices = null; }
-  const text = JSON.stringify({ app: 'paint-pot-pictures', backup: 1, saved: now.toISOString(), storage, voices });
+  const photos = await photosForBackup();
+  const text = JSON.stringify({ app: 'paint-pot-pictures', backup: 1, saved: now.toISOString(), storage, voices, ...(photos.length ? { photos } : {}) });
   const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
   const name = `paint-pot-pictures-${day}.json`, blob = new Blob([text], { type: 'application/json' });
   let file = null;
@@ -45325,7 +45835,9 @@ function checkBackup(text) {
       voices.push({ key: v.key, blob: new Blob([u], { type: v.type }) });
     }
   }
-  return { storage, voices, saved };
+  const photos = d.photos == null ? null : photosFromBackup(d.photos);
+  if (d.photos != null && !photos) return no;
+  return { storage, voices, saved, photos };
 }
 // What some saved things hold, for a grown-up to compare: pictures finished (as the painting shelf counts them),
 // stickers, games with saved play, recordings.
@@ -45361,20 +45873,30 @@ async function restoreBackup(B) {
     frozen = false;
     return { ok: false };
   }
-  return { ok: true, voices: B.voices ? await writeVoices(B.voices) : true };
+  // a backup from before there were photos leaves the ones here alone
+  const photos = !B.photos || !!await onPhotos('readwrite', (st) => { st.clear(); B.photos.forEach((r) => st.put(r, r.id)); });
+  if (B.photos && photos) try { localStorage.setItem(PHOTOS_MADE, '1'); } catch (e) { /* it's in the database all the same */ }
+  return { ok: true, voices: B.voices ? await writeVoices(B.voices) : true, photos };
 }
 
+// The backup the button will save, made again whenever something in the corner changes what's in it.
+function freshBackup(C) {
+  const turn = C.turn = (C.turn || 0) + 1, got = (bk) => { if (corner === C && C.turn === turn) { C.backup = bk; saveButton(C, false); } };
+  makeBackup().then(got, () => got(null));
+}
 let corner = null;  // the corner while it's open: { body, backup, url }
 function openCorner() {
   grownUpGate({ note: CW.note, pass: renderCorner, closed: () => {
     const C = corner;
     corner = null;
     if (C && C.url) URL.revokeObjectURL(C.url);
+    if (C && C.closePhotos) C.closePhotos();
     if (frozen && !(C && C.busy)) location.reload();  // a backup was put back: nothing is saved until the page starts again
   } });
 }
 function renderCorner({ card, title, body }) {
   if (corner && corner.url) URL.revokeObjectURL(corner.url);
+  if (corner && corner.closePhotos) corner.closePhotos();
   const C = corner = { body, backup: null, url: '', busy: false };
   card.classList.add('wide');
   card.querySelector('.gate-close').setAttribute('aria-label', tr(GATE.close));
@@ -45382,6 +45904,7 @@ function renderCorner({ card, title, body }) {
   body.innerHTML = `<section class="corner-sec"><h4>${escHtml(tr(CW.language))}</h4>
       <div class="corner-acts corner-lang" role="radiogroup" aria-label="${escHtml(tr(CW.language))}">${[['en', 'English'], ['pt', 'Português']].map(([l, name]) =>
     `<button class="size" type="button" role="radio" aria-checked="${l === lang}" data-l="${l}" lang="${l}">${name}</button>`).join('')}</div></section>
+    <section class="corner-sec corner-photos"></section>
     <section class="corner-sec"><h4>${escHtml(tr(CW.backup))}</h4><p>${escHtml(tr(CW.backupNote))}</p>
       <div class="corner-acts corner-save"><button class="btn primary" type="button" disabled>${ICON.save}<span>${escHtml(tr(CW.getting))}</span></button></div>
       <p class="corner-say" hidden></p><p class="corner-last"></p></section>
@@ -45392,6 +45915,7 @@ function renderCorner({ card, title, body }) {
     <section class="corner-sec"><h4>${escHtml(tr(CW.tried))}</h4><p>${escHtml(tr(CW.triedNote))}</p>
       <div class="corner-games"></div><p class="corner-say corner-next" hidden></p></section>
     <p class="corner-foot">${escHtml(tr(CW.private))}</p>`;
+  cornerPhotos(C);
   lastBackup(C);
   cornerGames(C);
   // the other language: at once, here and behind the card
@@ -45415,7 +45939,7 @@ function renderCorner({ card, title, body }) {
       sec.hidden = false;
     }, () => {});
   } catch (e) { /* not offered: the line stays hidden */ }
-  makeBackup().then((bk) => { if (corner === C) { C.backup = bk; saveButton(C, false); } }, () => { if (corner === C) saveButton(C, false); });
+  freshBackup(C);
 }
 // Every game, faded where it has never been opened here, with the day it last was. Tapped, it's the paint pot's
 // next idea; tapped again, it isn't.
@@ -45499,7 +46023,8 @@ async function readBackup(C, f) {
   const n = (v) => (v == null ? tr(CW.notIn) : String(v));
   box.innerHTML = `<table class="corner-table"><thead><tr><th></th><th>${escHtml(tr(CW.inFile))}</th><th>${escHtml(tr(CW.onDevice))}</th></tr></thead><tbody>
     ${row(CW.when, longDate(B.saved), '–')}${row(CW.pics, there.pics, here.pics)}${row(CW.stickers, there.stickers, here.stickers)}
-    ${row(CW.games, there.games, here.games)}${row(CW.voices, n(there.voices), n(here.voices))}</tbody></table>
+    ${row(CW.games, there.games, here.games)}${row(CW.voices, n(there.voices), n(here.voices))}
+    ${B.photos || PHOTOS.length ? row(PW.head, n(B.photos && B.photos.length), PHOTOS.length) : ''}</tbody></table>
     <p class="corner-say">${escHtml(tr(CW.sure))}</p>
     <div class="corner-acts"><button class="btn warn corner-yes" type="button">${ICON.check}<span>${escHtml(tr(CW.replace))}</span></button>
       <button class="btn corner-no" type="button">${escHtml(tr(CW.cancel))}</button></div>`;
@@ -45511,8 +46036,8 @@ async function readBackup(C, f) {
     const r = await restoreBackup(B);
     C.busy = false;
     if (!r.ok) { tell(CW.failed, true); return; }
-    if (r.voices || corner !== C) { location.reload(); return; }  // or the card was closed meanwhile
-    tell(CW.noVoices, true);
+    if ((r.voices && r.photos) || corner !== C) { location.reload(); return; }  // or the card was closed meanwhile
+    tell(r.photos ? CW.noVoices : CW.noPhotos, true);
     box.insertAdjacentHTML('beforeend', `<div class="corner-acts"><button class="btn primary" type="button">${escHtml(tr(CW.ok))}</button></div>`);
     box.querySelector('.btn').addEventListener('click', () => location.reload());
   });
@@ -90918,7 +91443,7 @@ function route() {
   hideHand();
   dropIdea();
   const id = address();
-  const p = PICS.find((q) => q.id === id);
+  const p = picById(id);
   const puzzle = id.startsWith('puzzle/') && PICS.find((q) => q.id === id.slice(7));
   const dotsPic = id.startsWith('dots/') && PICS.find((q) => q.id === id.slice(5));
   if (!puzzle) stopJigsaw();
@@ -90967,6 +91492,7 @@ function start(data) {
   renderHub();
   applyLang();
   route();
+  if (PHOTO_ID.test(address())) photosReady.then(() => { if (picById(address())) route(); });  // it had to come out of its database first
   // Keep a copy on the device, so the app opens without Wi-Fi: see sw.js.
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (document.fonts && document.fonts.load) document.fonts.load('700 20px "Atkinson Hyperlegible"').then(() => { if (cur) invalidate(); }, () => {});

@@ -84,7 +84,7 @@ pics.forEach((p) => {
 const art = JSON.parse(/\/\*ART\*\/([\s\S]*?)\/\*ENDART\*\//.exec(page)[1].replace(/^[^{]*/, '').replace(/[;\s]*$/, ''));
 art.stickers.forEach((a) => { add('en', a.name + '!'); add('pt', cap(PT.stickers[a.id]) + '!'); });
 const shelf = [...page.slice(0, page.indexOf('/*GAMES*/')).matchAll(/\b(?:name|title): \{ en: '((?:[^'\\]|\\.)*)', pt: '((?:[^'\\]|\\.)*)' \}/g)].map((m) => ({ en: read(m[1]), pt: read(m[2]) }));
-for (const th of lit(page, 'THEMES')) { add('en', th.title); add('pt', (th.pt || [th.title])[0]); }
+for (const th of [...lit(page, 'THEMES'), lit(page, 'PHOTO_SHELF')]) { add('en', th.title); add('pt', (th.pt || [th.title])[0]); }
 [4, 5, 6].forEach((n) => { add('en', `Level ${n}`); add('pt', `Nível ${n}`); });
 shelf.filter((p) => !/\{/.test(p.en) && p.en.length < 60).forEach(both);   // tapped, a shelf says its name
 const titles = ids.map((id) => {   // in its addGame(), or in its words at the top
