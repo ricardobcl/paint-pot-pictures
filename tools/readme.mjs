@@ -724,7 +724,6 @@ const JOBS = {
       brand.style.gap = '22px';
       brand.querySelector('.mascot').style.width = '168px';
       Object.assign(word.style, { fontSize: '86px', width: '430px', lineHeight: '0.98' });
-      brand.querySelector('p').remove();
       left.insertAdjacentHTML('beforeend', '<p style="margin:38px 0 4px;font:800 40px/1.15 var(--font-display);color:var(--ink)">46 little games</p>' +
         '<p style="margin:0 0 26px;font:700 26px/1.2 var(--font-display);color:var(--ink-soft)">for children of 2 to 6, on an iPad</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:12px;max-width:560px">' + chip('#EF3E5C', 'No reading needed') + chip('#FF8A33', 'No timers, no losing') +

@@ -317,7 +317,7 @@ const TESTS = {
     await b.showing('hub', 5000);
     const nav = [];
     for (const [tile, screen] of [['go-paint', 'shelf'], ['go-puzzles', 'puzzles'], ['go-memory', 'memory'], ['go-dots', 'dots'], ['go-stickers', 'stickers'], ['go-dressup', 'dressup']]) {
-      const t = await b.at('#' + tile);
+      const t = await b.tile(tile.slice(3));
       await b.tap(t.x, t.y);
       const ok = await b.showing(screen, 5000) >= 0;
       const h = await b.at(`#${screen}-screen a[href="#"]`);
@@ -607,10 +607,8 @@ const TESTS = {
     b.check('nothing is cut up until a game needs it', (await b.ev(`document.querySelectorAll('.card').length`)) === 0);
     for (const [tile, screen] of [['go-paint', 'shelf-screen'], ['go-puzzles', 'puzzles-screen'], ['go-memory', 'memory-screen'],
       ['go-dots', 'dots-screen'], ['go-stickers', 'stickers-screen'], ['go-dressup', 'dressup-screen'], ...ADDED.map((id) => [`go-${id}`, `game-${id}`])]) {
-      await b.ev(`document.getElementById('${tile}').scrollIntoView({ block: 'center' })`);
-      await sleep(400);  // past the double-tap guard, and the scroll settled
-      const t = await b.box(tile);
-      await b.click(t.x + t.w / 2, t.y + t.h / 2);
+      const t = await b.tile(tile.slice(3));
+      await b.click(t.x, t.y);
       const ok = await b.until(`!document.getElementById('${screen}').hidden && document.getElementById('hub-screen').hidden`, 5000) >= 0;
       await b.ev(`document.querySelector('#${screen} a[href="#"]').click()`);
       const back = await b.until(`!document.getElementById('hub-screen').hidden`, 5000) >= 0;
@@ -700,10 +698,14 @@ const TESTS = {
     await b.ev(`location.hash = ''`);
     await b.until(`!document.getElementById('hub-screen').hidden`, 5000);
     await b.ev('window.__marker = 1');
-    const r = await b.box('refresh');
-    await b.click(r.x + r.w / 2, r.y + r.h / 2);
+    await b.ev(`(() => { document.getElementById('corner').click(); const [x, y] = document.querySelector('.gate-q').textContent.match(/\\d+/g).map(Number);
+      for (const k of [...String(x + y), 'ok']) document.querySelector('.gate-keys [data-k="' + k + '"]').click(); })()`);
+    await b.until(`!!document.getElementById('refresh')`, 3000);
+    await b.ev(`document.getElementById('refresh').scrollIntoView({ block: 'center' })`);
+    const r = await b.at('#refresh');
+    await b.click(r.x, r.y);
     const ms = await b.until(`window.__marker === undefined && !document.getElementById('hub-screen').hidden`, 15000);
-    b.check('the refresh button reloads', ms >= 0, `${ms} ms`);
+    b.check('the refresh button, in the grown-ups\' corner, reloads', ms >= 0, `${ms} ms`);
   },
   // Drag every piece of a 9-piece puzzle to its place: they snap in and the puzzle is done.
   async jigsaw(b) {
@@ -950,9 +952,8 @@ async function monkey(b, moves, seconds) {
     await b.frames();
     await sleep(400);  // a second tap in the same spot right after a screen switch counts as a double tap, and is dropped
   }
-  // the drags may have scrolled the games screen: Paint's tile is scrolled back into view, as she would find it
-  await b.ev(`document.getElementById('go-paint')?.scrollIntoView({ block: 'center' })`);
-  const tile = await b.settle(`(() => { const e = document.getElementById('go-paint'); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  // the taps may have left another place open: Paint's is opened again, as she would to find it
+  const tile = await b.ev(`!document.getElementById('hub-screen').hidden`) ? await b.tile('paint') : null;
   if (tile) await b.tap(tile.x, tile.y);
   const answers = await b.showing('shelf', 5000) >= 0;
   b.check('it still answers: back to the games, and into Paint', answers, answers ? '' : last());
@@ -1088,6 +1089,13 @@ async function browser(base, name) {
     },
     box: (elId) => b.ev(`(() => { const r = document.getElementById('${elId}').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`),
     // the middle of the i-th element sel matches, and its size, or null
+    // A game's tile on the games screen, once the place it lives in is open and its tiles have popped in: where to tap it.
+    async tile(id) {
+      await b.ev(`(() => { const t = document.getElementById('go-${id}'), p = t.closest('.game-shelf'); if (p.hidden) document.querySelector('.place[data-id="' + p.id.slice(6) + '"]').click(); t.scrollIntoView({ block: 'nearest' }); })()`);
+      await sleep(400);  // past the double-tap guard
+      await b.settle(`(() => { const r = document.getElementById('go-${id}').getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); })()`);
+      return b.at('#go-' + id);
+    },
     at: (sel, i = 0) => b.ev(`(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}]; if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; })()`),
     // a canvas shrunk to 24 x 24 pixels, to tell whether its drawing changed
     sigOf: (elId) => `(() => { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(document.getElementById('${elId}'), 0, 0, 24, 24); return x.getImageData(0, 0, 24, 24).data.join(); })()`,

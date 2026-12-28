@@ -45,7 +45,7 @@ addGame({
 });
 ```
 
-The screen is made for you: a bar with the way back, the game's name (`el.title`), its own tools (`el.tools`) and the sound switch; `el.stage`, the play area (`position: relative`, `overflow: hidden`, `touch-action: none`, filling the space); and `el.tray`, a strip under it for the done panel or a tray of things to drag. The tile is listed in `HUB` in `index.html`, on a shelf. A game added after she started has a drop of fresh paint on its tile until she opens it, and the paint pot offers it first.
+The screen is made for you: a bar with the way back, the game's name (`el.title`), its own tools (`el.tools`) and the sound switch; `el.stage`, the play area (`position: relative`, `overflow: hidden`, `touch-action: none`, filling the space); and `el.tray`, a strip under it for the done panel or a tray of things to drag. The tile is listed in `HUB` in `index.html`, at the end of the place it belongs to: games never change place or order. A place shows all its games at once, and has room for about 12 on an iPad. A game added after she started has a drop of fresh paint on its tile, and on its place, until she opens it, and the paint pot offers it first.
 
 Things to know:
 - **The id is the file's name and the address,** so it can't be a picture's id: `#tea-party` opens a picture, which is why that game is `tea-count`. The build checks both.
@@ -148,7 +148,7 @@ export default {
 - `python3 tools/build.py --fast` rebuilds `index.html` with your game, skipping the slow picture checks.
 - Record its phrases (see below).
 - Look at it as it is: `node tools/shots.mjs <id> --lang en,pt --size 820x1180,1180x820 --theme light,dark` writes screenshots and a contact sheet to `tools/out/shots/`. A test can take its own with `b.shot(file)`.
-- The README's picture: if its first screen needs a few moves to look like play, add a stage in `tools/readme.mjs`; run `node tools/readme.mjs <id>`, look at `docs/readme/<id>.webp`, and add its cell to its shelf in [README.md](README.md).
+- The README's picture: if its first screen needs a few moves to look like play, add a stage in `tools/readme.mjs`; run `node tools/readme.mjs <id>`, look at `docs/readme/<id>.webp`, and add its cell to its place in [README.md](README.md).
 - Add what you leave rough or unbuilt to [docs/next.md](docs/next.md). Every local run is silent: any Chrome you start gets `--mute-audio` and `SILENT` from `tools/silent.mjs`, since spoken words ignore the flag.
 
 ## Recording what it says

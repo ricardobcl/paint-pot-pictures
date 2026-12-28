@@ -95,7 +95,7 @@ What the hub never does:
 
 ## Finding the games
 
-With 24 games on five shelves (later 46 on eight), most of them sit below the first screen, and the shelves' names were words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
+With 24 games on five shelves (later 46 on eight, each a row to swipe), most of them sat below the first screen, and the shelves' names were words. In December 2026 we looked at how apps for pre-readers help children find things, and at the research behind it:
 - **Show what's below the fold.** Sesame Workshop's guide for touch apps says scrolling down below the fold is "conceptually difficult for children", and that apps should hint at more with "a partial view of the next item" [34]. Nielsen Norman Group saw children scroll only "when the design gave sufficient cues that there was more to see" [35]. On an upright iPad Air, the first screen ended exactly at the end of a shelf, and so looked complete.
 - **A guide who suggests.** Sesame recommends characters as "hosts" or "guides", and suggestions for what to do next [34]. Khan Academy Kids has a big play button and its bear as a guide [36]; PBS KIDS Games has a game of the day [37]. Children testing Jinja's Garden asked "What should I do?" until characters made requests [15].
 - **Pictures, not text-only labels.** Google's guidance for kids' apps says to "avoid text-only buttons to support non-readers" [38]. By about 4, children read simple symbols that look like what they stand for; embellished ones were "an enormous barrier" [39].
@@ -103,17 +103,24 @@ With 24 games on five shelves (later 46 on eight), most of them sit below the fi
 - **Fewer choices at once.** Preschoolers given 2 books rather than 7 looked at theirs longer [41].
 - **Stay clear of lures.** Radesky's team counted characters who react to a child stopping or leaving, and lures at decision points, as manipulative [21]. So the paint pot speaks only when tapped, never after a game ends, and is never sad when ignored. The mark on a new game is still: no sparkle, no motion and no count.
 
+On 2026-12-28 we looked again, with 46 games. On an upright iPad Air, 12 of the 47 tiles were in full view, 18 were off the right edge, and the screen was 2.3 pages tall. What we found:
+- **A menu always in sight, at the side.** Sesame's guide asks for "a menu accessible at all times", and says children rest their wrists on the bottom edge and touch what's there by accident [34].
+- **Places make sense before reading does.** Nielsen Norman Group calls real-life metaphors such as spatial navigation "very helpful for pre-readers" [35]. Four-year-olds sorted foods by situation ("breakfast foods") as well as by kind ("fruits") [71].
+- **The menu and the games together.** Children in grades 1, 3 and 5 searched faster with every category visible than one level at a time [72]. So there's no map with doors to open first.
+- **A wall of 47 would be hard.** From 4 to 25, speed at searching among many pictures was the last skill to mature [73].
+- **Not proven:** no study we found compares places with shelves of skills at her age.
+
 What the hub does as a result:
-- Tapped, the paint pot thinks of a game: its picture pops up in a thought bubble, the voice names it, and a hand taps the bubble, which opens the game. It offers games she has never opened first, then the ones played longest ago.
-- Each shelf's name has a picture, and says itself when tapped.
-- A round arrow at the foot of the first screen points down, until she scrolls.
-- A game added after she started has a drop of fresh paint on its corner until she opens it. Games that were already there aren't marked: marks on most of the tiles would be noise, and the paint pot offers those.
-- With the twenty games added later in December 2026, each shelf became one row that she swipes sideways, as in LEGO DUPLO World and Sago Mini World [34]. Sesame Workshop found sideways scrolling "more intuitive" for children than scrolling down [34]. A row too long for the screen shows about a third of its next tile at the edge, the partial view that says there's more. The rows keep their place while she plays, and never reorder.
+- The games live in eight places, down the side of the screen in one order, each with a picture and a color. A place, tapped, says its name and opens; tapped again, its games wave.
+- The open place shows all its games at once, as big as fits, with nothing to scroll on an iPad. So any game is at most two taps away. On a phone, a full place scrolls.
+- The games never change place or order, and the place she was in last is open when she comes back.
+- Tapped, the paint pot thinks of a game: the place it lives in opens, its tile is ringed, the voice names it, and a hand taps the tile. So the idea also shows her where the game is. It offers games she has never opened first, then the ones played longest ago.
+- A game added after she started has a drop of fresh paint on its corner, and on its place, until she opens it. Games that were already there aren't marked: marks on most of the tiles would be noise, and the paint pot offers those.
 - In the grown-ups' corner, every game shows the day it was last played, faded if it never was, so a grown-up can see what she hasn't tried. A game tapped there becomes the paint pot's next idea, so they can find it together, as the American Academy of Pediatrics advises playing along at 2 to 5. It stays behind the grown-ups' sum: on her side, it would be a scoreboard.
 
 ## The games, and why each one fits
 
-Each game below gives what it practises, why it suits about age 5, and how its levels grow from about 4 to 6 and up. They're grouped as the games screen's eight shelves are.
+Each game below gives what it practises, why it suits about age 5, and how its levels grow from about 4 to 6 and up. They're grouped by what they practise, as the games screen was until 2026-12-28; now it groups them by place.
 
 ### Painting and coloring
 
@@ -528,6 +535,9 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 68. A small classroom study of symmetry with a moving "symmetry machine": https://eric.ed.gov/?id=EJ1065055
 69. Mirror drawing in children of 5 to 6, Frontiers in Human Neuroscience 2016: https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2016.00083/full
 70. Common Sense Media on How to Draw: https://www.commonsensemedia.org/app-reviews/how-to-draw-full-version
+71. Nguyen and Murphy, An Apple Is More Than Just a Fruit, Child Development 2003 (abstract): https://pmc.ncbi.nlm.nih.gov/articles/PMC2442888
+72. Hutchinson, Children's Interface Design for Searching and Browsing, University of Maryland 2005 (abstract): https://drum.lib.umd.edu/handle/1903/3114
+73. Efficiency and accuracy of visual search develop at different rates, Psychonomic Bulletin & Review 2020 (abstract): https://pmc.ncbi.nlm.nih.gov/articles/PMC7300101/
 
 More reviews consulted:
 - Pok Pok Playroom: https://www.commonsensemedia.org/app-reviews/pok-pok-playroom

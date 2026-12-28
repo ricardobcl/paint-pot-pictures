@@ -236,9 +236,7 @@ export default {
       // the games screen's tile leads here
       await b.ev(`location.hash = ''`);
       await b.until(`!!document.getElementById('go-tea-count')`, 3000);
-      await b.ev(`document.getElementById('go-tea-count').scrollIntoView({ block: 'center' })`);
-      await sleep(400);  // past the double-tap guard, and the scroll settled
-      const tile = await b.at('#go-tea-count');
+      const tile = await b.tile('tea-count');
       await b.tap(tile.x, tile.y);
       const opened = await b.until(`!document.getElementById('game-tea-count').hidden`, 4000) >= 0;
       b.check('the tile on the games screen opens the game, not the colouring picture', opened, opened ? '' : await b.ev('location.hash'));

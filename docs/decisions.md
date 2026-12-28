@@ -70,3 +70,9 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - The photo's own lines are drawn faintly under the numbers. Without them a face was a blob until it was finished; with them it's someone from the start. Skin of any tone gets a paint of its own.
   - Finished, it melts into the photo, as the famous paintings do.
   - Photos are for painting only: puzzles, memory, dot to dot, the mystery picture and the count of pictures leave them out.
+- **2026-12-28: the home screen, re-thought.** The owner asked to "re-think possible refactors for the homepage and discoverability of games", as research and a page: https://claude.ai/artifact/XSsnqABLtnkS87zJ6ufEyX. Of its mock-ups (today's rows, a picture rail, places, one wall) they chose **places**, said it's fine for every tile to move this once, and changed no game's place and no name.
+  - The eight shelves of skills are now eight places down the side: kitchen, art studio, palace, toy room, music room, garden, friends' house and sticker corner. One is open at a time, with all its games in sight and nothing to scroll on an iPad.
+  - From now on the tiles stay put again: a new game goes at the end of its place.
+  - The kitchen isn't called "Bakery", so the voice doesn't say one word for a place and a game.
+  - The paint pot's idea opens the game's place and rings its tile, instead of showing a thought bubble. The place she was in is remembered, even after the iPad closes the page.
+  - The refresh button moved into the grown-ups' corner, as the page proposed and its mock-up showed.

@@ -423,14 +423,14 @@ export default {
     about: 'Of the voices a device lists, the games take the most natural one, and Portugal\'s before Brazil\'s',
     quick: true,
     async run(b) {
-      // what a shelf's name is spoken with, on a device that has these voices: [name, language, address]
+      // what a place's name is spoken with, on a device that has these voices: [name, language, address]
       const pick = (list) => b.ev(`(() => {
         window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
         let v = null;
         speechSynthesis.speak = (u) => { v = u.voice; };
         speechSynthesis.getVoices = () => ${JSON.stringify(list.map(([name, lang, voiceURI = name]) => ({ name, lang, voiceURI })))};
         speechSynthesis.dispatchEvent(new Event('voiceschanged'));
-        document.querySelector('#hub-screen .shelf-say').click();
+        document.querySelector('#hub-screen .place').click();
         return v ? v.voiceURI + ' ' + v.lang : 'none';
       })()`);
       const play = async (lang) => {

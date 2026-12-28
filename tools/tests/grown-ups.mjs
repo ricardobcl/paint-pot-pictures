@@ -41,7 +41,7 @@ export default {
       await b.ev(`localStorage.clear(); indexedDB.deleteDatabase('paintpots-story-stage'); true`);
       await b.open('?gate#');
       await b.showing('hub', 5000);
-      const where = await b.ev(`(() => { const c = document.getElementById('corner'), l = document.getElementById('refresh'), r = c.getBoundingClientRect();
+      const where = await b.ev(`(() => { const c = document.getElementById('corner'), l = document.querySelector('#hub-screen .sound'), r = c.getBoundingClientRect();
         return { beside: c.parentElement === l.parentElement && Math.abs(c.getBoundingClientRect().top - l.getBoundingClientRect().top) < 2, top: r.top, w: r.width }; })()`);
       b.check('the grown-ups\' button sits at the top, beside the refresh button', where.beside && where.top < 120 && where.w >= 44, JSON.stringify(where));
 

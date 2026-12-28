@@ -7,7 +7,8 @@
 //   --theme light,dark                 (default light)
 //   --out tools/out/look               where to write them
 //
-// Every address is shot in every combination. "hub" is the games screen. An address can end in @ms, how long to wait
+// Every address is shot in every combination. "hub" is the games screen, and "hub:palace" is it with that place open (the
+// ids in HUB, or hub:all for each of them). An address can end in @ms, how long to wait
 // before the shot (default 1500), and then @full for the whole scrolling screen rather than the window:
 // 'paint@3000', 'hub@1500@full'. Set CHROME to the browser if it isn't Google Chrome in /Applications.
 import fs from 'node:fs';
@@ -22,6 +23,8 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const args = process.argv.slice(2), flag = (f, d) => { const i = args.indexOf(f); return i < 0 ? d : args.splice(i, 2)[1]; };
 const LANGS = flag('--lang', 'en').split(','), SIZES = flag('--size', '820x1180').split(','), THEMES = flag('--theme', 'light').split(',');
 const OUT = path.resolve(flag('--out', path.join(ROOT, 'tools', 'out', 'shots')));
+const PLACES = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/const HUB = \[([\s\S]*?)\n\];/)[1].matchAll(/^  \{ id: '(\w+)'/gm)].map((m) => m[1]);
+args.splice(0, args.length, ...args.flatMap((a) => (a.startsWith('hub:all') ? PLACES.map((p) => a.replace('all', p)) : [a])));
 if (!args.length) { console.log('Name the addresses to shoot, such as: node tools/shots.mjs hub tea-count'); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -61,7 +64,8 @@ for (const theme of THEMES) for (const size of SIZES) for (const lang of LANGS) 
   await ev(`(() => { let s = {}; try { s = JSON.parse(localStorage.getItem('paintpots:v2:settings')) || {}; } catch {} s.lang = '${lang}'; localStorage.setItem('paintpots:v2:settings', JSON.stringify(s)); })()`);
   for (const a of args) {
     const [where, wait = '1500', full] = a.split('@');
-    const hash = where === 'hub' ? '' : where;
+    const hash = /^hub\b/.test(where) ? '' : where;
+    if (where.startsWith('hub:')) await ev(`localStorage.setItem('paintpots:v2:place', '${where.slice(4)}')`);
     await send('Page.navigate', { url: `${base}?${Math.random()}#${hash}` });
     await sleep(+wait);
     await ev('document.fonts.ready.then(() => true)');
@@ -69,7 +73,7 @@ for (const theme of THEMES) for (const size of SIZES) for (const lang of LANGS) 
     if (full) { await view(tall); await sleep(800); }
     const r = await send('Page.captureScreenshot', { format: 'png' });
     if (full) await view(H);
-    const file = `${(where || 'hub').replace(/\//g, '_')}-${lang}-${W}x${H}-${theme}.png`;
+    const file = `${(where || 'hub').replace(/[/:]/g, '_')}-${lang}-${W}x${H}-${theme}.png`;
     fs.writeFileSync(path.join(OUT, file), Buffer.from(r.data, 'base64'));
     shots.push(file);
     console.log(path.join(OUT, file));

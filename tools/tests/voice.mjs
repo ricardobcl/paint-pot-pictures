@@ -64,23 +64,23 @@ export default {
 
       await hub(b);
       b.check('her language\'s files come, one after another, and are kept', (await b.ev(KEPT)) === all('en') && asked.join() === FILES.en.join(), asked.join(' '));
-      await tap(b, '.shelf-say', 1);
+      await tap(b, '.place', 1);
       const heard = await b.until(`__starts === 1`, 3000) >= 0, a = await see(b);
-      const name = await b.ev(`document.querySelectorAll('.shelf-say')[1].textContent.trim().toLowerCase()`);
-      b.check('a shelf tapped says its name with the recorded voice, not the iPad\'s', heard && a.cut.length === 1 && a.cut[0] === 'en:' + name && !a.said.length, JSON.stringify([name, a]));
-      await tap(b, '.shelf-say', 0);
+      const name = await b.ev(`document.querySelectorAll('.place')[1].textContent.trim().toLowerCase()`);
+      b.check('a place tapped says its name with the recorded voice, not the iPad\'s', heard && a.cut.length === 1 && a.cut[0] === 'en:' + name && !a.said.length, JSON.stringify([name, a]));
+      await tap(b, '.place', 0);
       await b.until(`__starts === 2`, 3000);
       const c = await see(b);
       b.check('the next phrase stops the one before', c.cuts === 1 && c.on === 1 && c.most === 1, JSON.stringify(c));
       const over = await b.until(`__ends === 1 && __on === 0`, 6000) >= 0;
       b.check('and it plays to its end', over, JSON.stringify(await see(b)));
 
-      await tap(b, '.shelf-say', 1);
+      await tap(b, '.place', 1);
       await b.until(`__starts === 3`, 3000);
       await soundOn(b);   // off, this time
       await b.frames(3);
       const off = await see(b);
-      await tap(b, '.shelf-say', 0);
+      await tap(b, '.place', 0);
       await sleep(500);
       const still = await see(b);
       b.check('the sound button stops it, and then nothing is said', off.on === 0 && off.cuts === 2 && still.starts === 3 && !still.said.length, JSON.stringify([off, still]));
@@ -96,7 +96,7 @@ export default {
 
       // the other language, from the settings she already has
       await hub(b, 'pt');
-      await tap(b, '.shelf-say', 1);
+      await tap(b, '.place', 1);
       await b.until(`__starts === 1`, 3000);
       const p = await see(b);
       b.check('in Portuguese it\'s the Portuguese voice', p.cut.length === 1 && p.cut[0].startsWith('pt:') && !p.said.length, JSON.stringify(p));
@@ -118,7 +118,7 @@ export default {
       await b.showing('hub', 10000);
       await soundOn(b);
       await b.until(`${KEPT}.then((s) => s === '${all('en')}')`, 10000);
-      await tap(b, '.shelf-say', 1);
+      await tap(b, '.place', 1);
       await b.until(`__starts === 1`, 3000);
       const a = await see(b);
       b.check('it speaks with no network', a.starts === 1 && !a.said.length, JSON.stringify(a));
@@ -129,7 +129,7 @@ export default {
       await b.showing('hub', 10000);
       await soundOn(b);
       await sleep(400);
-      await tap(b, '.shelf-say', 1);
+      await tap(b, '.place', 1);
       await b.until(`__said.length > 0`, 3000);
       const c = await see(b);
       b.check('with nothing kept and no network, the iPad\'s voice speaks', c.starts === 0 && c.said.length === 1 && c.said[0].startsWith('en'), JSON.stringify(c));
@@ -142,7 +142,7 @@ export default {
       await b.showing('hub', 10000);
       await soundOn(b);
       await b.until(`${KEPT}.then((s) => !s.includes('${FILES.en[0]}'))`, 8000);
-      await tap(b, '.shelf-say', 1);
+      await tap(b, '.place', 1);
       const d = await b.until(`__said.length === 1 || __starts === 1`, 3000) >= 0;
       b.check('a kept file that can\'t be read is thrown away, and something still speaks', d && !(await b.ev(KEPT)).includes(FILES.en[0]), await b.ev(KEPT));
       await b.reload();

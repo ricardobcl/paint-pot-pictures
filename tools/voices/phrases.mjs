@@ -92,7 +92,7 @@ const titles = ids.map((id) => {   // in its addGame(), or in its words at the t
   if (!m) throw new Error(`no name in ${id}`);
   return m;
 }).map((m) => ({ en: read(m[1].slice(1, -1)), pt: read(m[2].slice(1, -1)) }));
-const builtIn = shelf.filter((p) => p.en.length < 22 && page.slice(page.indexOf('const BUILT_IN'), page.indexOf('const BUILT_IN') + 6000).includes(`'${p.en}'`));
+const builtIn = shelf.filter((p) => p.en.length < 22 && page.slice(page.indexOf('const BUILT_IN'), page.indexOf('const HUB')).includes(`'${p.en}'`));
 [...titles, ...builtIn].forEach((name) => ['Try this one: {name}', "This one's new: {name}"].forEach((s) => line(start(s), { name: name.en }, { name: name.pt })));
 
 /* ---------- letters: said by their names ---------- */

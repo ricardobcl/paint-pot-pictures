@@ -10,14 +10,13 @@
   <b>46 games</b> · <b>239 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
-On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language and backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
+On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language, backups and the newest version, and the speaker turns the sounds and spoken words on and off.
 
 There's a lot to find, so the games screen helps a child who can't read yet:
-- **Tap the paint pot** and it has an idea: a game's picture pops up in a thought bubble beside it, its name is said, and a hand shows where to tap. It offers the games she has never opened first, then the ones she played longest ago, and never the one she just left. Each tap brings another idea. It only speaks when it's tapped.
-- **Each shelf is one row** that she swipes sideways. A row too long for the screen shows part of its next tile at the edge, and keeps its place while she plays.
-- **Each shelf has a picture** by its name: a brush, a crown, a puzzle piece, a light bulb, toy blocks, a smiling heart, two friends and a sun. Tapping it says the name and makes its games wave.
-- **A round arrow** at the foot of the first screen says there are more games below, until she scrolls.
-- **A game added later** has a drop of fresh paint on its corner until she opens it, and the paint pot offers it first, saying it's new.
+- **Eight places** stay down the side of the screen, each with a picture and its own color: a kitchen, an art studio, a palace, a toy room, a music room, a garden, a friends' house and a sticker corner. Tapping one says its name and opens it.
+- **All of a place's games show at once,** as big as fits, with nothing to scroll on an iPad. Every game has its own place and never moves, and the place she was in last is open when she comes back.
+- **Tap the paint pot** and it has an idea: the place where a game lives opens, a hand shows its ringed tile, and its name is said. It offers the games she has never opened first, then the ones she played longest ago, and never the one she just left. Each tap brings another idea. It only speaks when it's tapped.
+- **A drop of fresh paint** marks a game added since she started, and its place, until she opens it. The paint pot offers it first, saying it's new.
 - **In the grown-ups' corner,** every game shows when it was last played, faded if it never was. Tap one there, and the paint pot offers it next: a way to find a game together.
 
 ## 🎨 Tap, tap, tap, and the picture comes alive
@@ -40,9 +39,62 @@ At the top of the painting shelf, a row of pictures jumps to each theme, a star 
 
 ## 🧸 The games
 
-They sit on eight shelves, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons marked with one, two or three dots; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
+They're in eight places, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons marked with one, two or three dots; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
 
-### 🖍️ Painting and coloring
+### 🧁 Kitchen
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery"><img src="docs/readme/bakery.webp" alt="Bakery: a unicorn customer turning 5, in a party hat, beside a two-layer pink cake with five lit candles, and two friends in party hats singing"></a>
+<br><b>Bakery</b> · <i>Pastelaria</i>
+<br>Bake and decorate cakes, cupcakes and cookies, pipe pictures with an icing pen, make what each customer is dreaming of (birthday candles too), and take the coins.
+<br><sub>Planning, following a picture recipe, counting</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#tiered-cake"><img src="docs/readme/tiered-cake.webp" alt="Tiered Cake: three cake layers stacked on a stand, biggest at the bottom, and two smaller layers waiting on a shelf"></a>
+<br><b>Tiered Cake</b> · <i>Bolo de Andares</i>
+<br>Stack a cake biggest first, line the princesses up by height, slot in a forgotten layer and measure the party table in cookies.
+<br><sub>Ordering by size, measuring</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#icing-pipes"><img src="docs/readme/icing-pipes.webp" alt="Icing Pipes: a 5 x 5 tray of pipe pieces, green icing running from its piping bag round the bends to an iced green cupcake, and blue icing just setting off from its bag towards a blue one"></a>
+<br><b>Icing Pipes</b> · <i>Canos de Cobertura</i>
+<br>Turn pipe pieces until the icing runs from the piping bag to the cupcake; two icings and a bridge at 6+.
+<br><sub>Turning shapes in the mind, planning</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#cupcake-grid"><img src="docs/readme/cupcake-grid.webp" alt="Cupcake Grid: a 4 x 4 tray of cupcakes in patterned pink, blue, yellow and green cases, three waiting for a topping and two for a case, beside a shelf of toppings and cases"></a>
+<br><b>Cupcake Grid</b> · <i>Grelha de Queques</i>
+<br>A picture sudoku: top the cupcakes so no row or column has two the same, and at 6+ give them cases in every color too.
+<br><sub>Logic, rows and columns</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#cookie-peek"><img src="docs/readme/cookie-peek.webp" alt="Cookie Peek: a tray of ten cookies with a gingham tea towel over three of them, and three cards of cookies to answer with"></a>
+<br><b>Cookie Peek</b> · <i>Bolachas Escondidas</i>
+<br>Some cookies hide under a tea towel: how many? Peek whenever you like, then fill the tray to ten and make two plates match.
+<br><sub>Parts of numbers to 10, the partner that makes 10</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery-scales"><img src="docs/readme/bakery-scales.webp" alt="Bakery Scales: a pan balance leaning left under five chocolate and pink cookies, with three cookies on the other pan and a plate of cookies on the counter"></a>
+<br><b>Bakery Scales</b> · <i>A Balança da Pastelaria</i>
+<br>Guess which treat is heavier and watch the balance tip, make it level with cookies, then weigh the flour and sugar for a cake.
+<br><sub>Comparing weights, equal amounts</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#tea-count"><img src="docs/readme/tea-count.webp" alt="Tea Party Count: a princess and a unicorn at the table, and a tray of teacups to hand out"></a>
+<br><b>Tea Party Count</b> · <i>Festa do Chá</i>
+<br>Set the table for the guests, count the cakes, fill trays of five and ten, and share.
+<br><sub>Counting, comparing, sharing</sub>
+</td>
+</tr>
+</table>
+
+### 🖍️ Art studio
 
 <table>
 <tr>
@@ -105,18 +157,20 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br><sub>Patterns, symmetry, turning shapes in the mind</sub>
 </td>
 </tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#paint-my-name"><img src="docs/readme/paint-my-name.webp" alt="Paint My Name: a big letter A with numbered strokes and arrows to trace with a brush"></a>
+<br><b>Paint My Name</b> · <i>Pinta o Nome</i>
+<br>Trace the letters of your name, and your family's names, with a paint brush.
+<br><sub>Letters, writing a name</sub>
+</td>
+</tr>
 </table>
 
-### 👑 Make and pretend
+### 👑 Palace
 
 <table>
 <tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#stickers"><img src="docs/readme/stickers.webp" alt="Stickers: a bunny, a kitten, a fish, a unicorn, a bee and a frog on a meadow scene"></a>
-<br><b>Stickers</b> · <i>Autocolantes</i>
-<br>Put stickers on six scenes, then move, flip and resize them.
-<br><sub>Pretend play, storytelling</sub>
-</td>
 <td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#dressup"><img src="docs/readme/dressup.webp" alt="Dress Up: a princess in a blue gown with a frog prince, beside the outfit buttons and colors"></a>
 <br><b>Dress Up</b> · <i>Vestir</i>
@@ -124,10 +178,36 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br><sub>Choosing and combining</sub>
 </td>
 <td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery"><img src="docs/readme/bakery.webp" alt="Bakery: a unicorn customer turning 5, in a party hat, beside a two-layer pink cake with five lit candles, and two friends in party hats singing"></a>
-<br><b>Bakery</b> · <i>Pastelaria</i>
-<br>Bake and decorate cakes, cupcakes and cookies, pipe pictures with an icing pen, make what each customer is dreaming of (birthday candles too), and take the coins.
-<br><sub>Planning, following a picture recipe, counting</sub>
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#weather-wardrobe"><img src="docs/readme/weather-wardrobe.webp" alt="Weather Wardrobe: a princess in a yellow raincoat beside a rainy window and a blue door, with rain boots, a sun hat and sunglasses in the wardrobe"></a>
+<br><b>Weather Wardrobe</b> · <i>Roupa para o Tempo</i>
+<br>Look out of the window, dress the princess for rain, sun, wind or snow, and go for a walk in it; at 6+ the weather changes on the way, so pack a bag for later.
+<br><sub>Weather and seasons, thinking ahead</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#bead-patterns"><img src="docs/readme/bead-patterns.webp" alt="Bead Patterns: a string of green and purple beads with an empty place to fill"></a>
+<br><b>Bead Patterns</b> · <i>Padrões de Contas</i>
+<br>Finish bead patterns to make jewelry for the princess.
+<br><sub>Patterns, early math</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#castle-builder"><img src="docs/readme/castle-builder.webp" alt="Castle Builder: a picture card of a block castle, and beside it the same gate and towers half built on the ground, with a tray of blocks"></a>
+<br><b>Castle Builder</b> · <i>Construir Castelos</i>
+<br>Copy the castle on a picture card with toy blocks that stack, then the princess moves in and waves from the top. Later the card shows the castle upside down in the lake, or only how tall its towers are.
+<br><sub>Copying a model, shapes from smaller shapes</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#hedge-maze"><img src="docs/readme/hedge-maze.webp" alt="Hedge Maze: a dotted path drawn from the princess part of the way through the maze to the party"></a>
+<br><b>Hedge Maze</b> · <i>Labirinto</i>
+<br>Draw the princess's path through a maze to her party, fetching a key and running errands on the way.
+<br><sub>Planning ahead</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#arrow-trail"><img src="docs/readme/arrow-trail.webp" alt="Arrow Trail: the princess's carriage on a grid with a castle, and arrow cards to lay"></a>
+<br><b>Arrow Trail</b> · <i>Caminho das Setas</i>
+<br>Lay arrow cards to steer the princess's carriage, press go, and watch.
+<br><sub>Sequencing, early coding</sub>
 </td>
 </tr>
 <tr>
@@ -137,25 +217,19 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br>Make a story in pictures with stickers and the princess, record a voice, then play the show.
 <br><sub>Storytelling, sequencing</sub>
 </td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#band"><img src="docs/readme/band.webp" alt="Paint Pot Band: a bell and a drum, each with a row of pots, some filled with color"></a>
-<br><b>Paint Pot Band</b> · <i>Banda dos Potes</i>
-<br>Fill a loop with colored beats for a band of singing characters, then copy songs and rhythms.
-<br><sub>Rhythm, sequencing</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#teddy-clinic"><img src="docs/readme/teddy-clinic.webp" alt="Teddy Clinic: a teddy sitting up in the clinic bed with a plaster on its paw and a red nose, its thought bubble showing one problem made better, and a shelf of cures"></a>
-<br><b>Teddy Clinic</b> · <i>Clínica dos Peluches</i>
-<br>Toys and pets show what's wrong in a thought bubble; give each the right cure, count out spoons of medicine, and at 6+ call the waiting room in turn.
-<br><sub>Pretend play with rules, matching, counting, taking turns</sub>
-</td>
 </tr>
 </table>
 
-### 🧩 Puzzles and looking
+### 🧩 Toy room
 
 <table>
 <tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#dots"><img src="docs/readme/dots.webp" alt="Dot to Dot: the joined dots turned into an ice cream, with confetti, and a paintbrush button to paint it"></a>
+<br><b>Dot to Dot</b> · <i>Liga os Pontos</i>
+<br>Join 10, 20, 30 or 50 numbered dots, or the letters A to Z, to find a hidden picture, then paint it.
+<br><sub>Counting in order, the alphabet</sub>
+</td>
 <td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#puzzles"><img src="docs/readme/puzzles.webp" alt="Puzzles: a fish jigsaw with four pieces in place and five waiting at the side"></a>
 <br><b>Puzzles</b>
@@ -168,12 +242,6 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br>Turn over cards two at a time to find the pairs.
 <br><sub>Working memory</sub>
 </td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#dots"><img src="docs/readme/dots.webp" alt="Dot to Dot: the joined dots turned into an ice cream, with confetti, and a paintbrush button to paint it"></a>
-<br><b>Dot to Dot</b> · <i>Liga os Pontos</i>
-<br>Join 10, 20, 30 or 50 numbered dots, or the letters A to Z, to find a hidden picture, then paint it.
-<br><sub>Counting in order, the alphabet</sub>
-</td>
 </tr>
 <tr>
 <td width="33%" valign="top">
@@ -183,43 +251,10 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br><sub>Careful looking, visual memory</sub>
 </td>
 <td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#sticker-seek"><img src="docs/readme/sticker-seek.webp" alt="Sticker Seek: a snowy night scene full of stickers, and a card of three to find"></a>
-<br><b>Sticker Seek</b> · <i>Caça aos Autocolantes</i>
-<br>Find what's on the card in a busy sticker scene: exact ones, then kinds and counts, then colors and sizes.
-<br><sub>Categories, describing words</sub>
-</td>
-<td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#shadow-fill"><img src="docs/readme/shadow-fill.webp" alt="Shadow Shapes: a house-shaped shadow with a red square fitted in, and a yellow triangle to go"></a>
 <br><b>Shadow Shapes</b> · <i>Sombras</i>
 <br>Fill a shadow with shapes, turning them to fit, until it comes alive as a cat, a rocket or a fish.
 <br><sub>Shapes, spatial reasoning</sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#hedge-maze"><img src="docs/readme/hedge-maze.webp" alt="Hedge Maze: a dotted path drawn from the princess part of the way through the maze to the party"></a>
-<br><b>Hedge Maze</b> · <i>Labirinto</i>
-<br>Draw the princess's path through a maze to her party, fetching a key and running errands on the way.
-<br><sub>Planning ahead</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#castle-builder"><img src="docs/readme/castle-builder.webp" alt="Castle Builder: a picture card of a block castle, and beside it the same gate and towers half built on the ground, with a tray of blocks"></a>
-<br><b>Castle Builder</b> · <i>Construir Castelos</i>
-<br>Copy the castle on a picture card with toy blocks that stack, then the princess moves in and waves from the top. Later the card shows the castle upside down in the lake, or only how tall its towers are.
-<br><sub>Copying a model, shapes from smaller shapes</sub>
-</td>
-</tr>
-</table>
-
-### 💡 Thinking games
-
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#echo-bells"><img src="docs/readme/echo-bells.webp" alt="Echo Bells: three smiling bells, red, yellow and blue, hanging from a frame"></a>
-<br><b>Echo Bells</b> · <i>Eco dos Sinos</i>
-<br>The bells sing a tune and you sing it back; the tune grows.
-<br><sub>Working memory</sub>
 </td>
 <td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#tidy-up"><img src="docs/readme/tidy-up.webp" alt="Tidy-Up Baskets: toys on the floor and two baskets, one for yellow things and one for blue"></a>
@@ -227,130 +262,7 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br>Sort toys into baskets, until the rule changes.
 <br><sub>Flexible thinking</sub>
 </td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#bead-patterns"><img src="docs/readme/bead-patterns.webp" alt="Bead Patterns: a string of green and purple beads with an empty place to fill"></a>
-<br><b>Bead Patterns</b> · <i>Padrões de Contas</i>
-<br>Finish bead patterns to make jewelry for the princess.
-<br><sub>Patterns, early math</sub>
-</td>
 </tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#arrow-trail"><img src="docs/readme/arrow-trail.webp" alt="Arrow Trail: the princess's carriage on a grid with a castle, and arrow cards to lay"></a>
-<br><b>Arrow Trail</b> · <i>Caminho das Setas</i>
-<br>Lay arrow cards to steer the princess's carriage, press go, and watch.
-<br><sub>Sequencing, early coding</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#paint-drop"><img src="docs/readme/paint-drop.webp" alt="Paint Drop: a yellow drop falling onto a spring, beside a rainbow already painted"></a>
-<br><b>Paint Drop</b> · <i>Gotas de Tinta</i>
-<br>Place ramps, springs and bumpers so a paint drop lands in its pot and paints a picture.
-<br><sub>Cause and effect, physics</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#icing-pipes"><img src="docs/readme/icing-pipes.webp" alt="Icing Pipes: a 5 x 5 tray of pipe pieces, green icing running from its piping bag round the bends to an iced green cupcake, and blue icing just setting off from its bag towards a blue one"></a>
-<br><b>Icing Pipes</b> · <i>Canos de Cobertura</i>
-<br>Turn pipe pieces until the icing runs from the piping bag to the cupcake; two icings and a bridge at 6+.
-<br><sub>Turning shapes in the mind, planning</sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#cupcake-grid"><img src="docs/readme/cupcake-grid.webp" alt="Cupcake Grid: a 4 x 4 tray of cupcakes in patterned pink, blue, yellow and green cases, three waiting for a topping and two for a case, beside a shelf of toppings and cases"></a>
-<br><b>Cupcake Grid</b> · <i>Grelha de Queques</i>
-<br>A picture sudoku: top the cupcakes so no row or column has two the same, and at 6+ give them cases in every color too.
-<br><sub>Logic, rows and columns</sub>
-</td>
-</tr>
-</table>
-
-### 🔢 Numbers and letters
-
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#tea-count"><img src="docs/readme/tea-count.webp" alt="Tea Party Count: a princess and a unicorn at the table, and a tray of teacups to hand out"></a>
-<br><b>Tea Party Count</b> · <i>Festa do Chá</i>
-<br>Set the table for the guests, count the cakes, fill trays of five and ten, and share.
-<br><sub>Counting, comparing, sharing</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#cookie-peek"><img src="docs/readme/cookie-peek.webp" alt="Cookie Peek: a tray of ten cookies with a gingham tea towel over three of them, and three cards of cookies to answer with"></a>
-<br><b>Cookie Peek</b> · <i>Bolachas Escondidas</i>
-<br>Some cookies hide under a tea towel: how many? Peek whenever you like, then fill the tray to ten and make two plates match.
-<br><sub>Parts of numbers to 10, the partner that makes 10</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#snail-parade"><img src="docs/readme/snail-parade.webp" alt="Snail Parade: two snails at the start of a pink number track from 1 to 10, with a die to roll"></a>
-<br><b>Snail Parade</b> · <i>Desfile de Caracóis</i>
-<br>A board game for one or two along a number track to 10 or 20, or across a hundred board; everyone reaches the party.
-<br><sub>Number sense, taking turns</sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery-scales"><img src="docs/readme/bakery-scales.webp" alt="Bakery Scales: a pan balance leaning left under five chocolate and pink cookies, with three cookies on the other pan and a plate of cookies on the counter"></a>
-<br><b>Bakery Scales</b> · <i>A Balança da Pastelaria</i>
-<br>Guess which treat is heavier and watch the balance tip, make it level with cookies, then weigh the flour and sugar for a cake.
-<br><sub>Comparing weights, equal amounts</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#tiered-cake"><img src="docs/readme/tiered-cake.webp" alt="Tiered Cake: three cake layers stacked on a stand, biggest at the bottom, and two smaller layers waiting on a shelf"></a>
-<br><b>Tiered Cake</b> · <i>Bolo de Andares</i>
-<br>Stack a cake biggest first, line the princesses up by height, slot in a forgotten layer and measure the party table in cookies.
-<br><sub>Ordering by size, measuring</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#paint-my-name"><img src="docs/readme/paint-my-name.webp" alt="Paint My Name: a big letter A with numbered strokes and arrows to trace with a brush"></a>
-<br><b>Paint My Name</b> · <i>Pinta o Nome</i>
-<br>Trace the letters of your name, and your family's names, with a paint brush.
-<br><sub>Letters, writing a name</sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#first-sound"><img src="docs/readme/first-sound.webp" alt="Sound Hunt: a picture of a hat and a drum to tap once for each beat of the word"></a>
-<br><b>Sound Hunt</b> · <i>Caça aos Sons</i>
-<br>Clap syllables, find rhymes and first sounds, and later spell little words.
-<br><sub>Listening to the sounds in words</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#where-kitten"><img src="docs/readme/where-kitten.webp" alt="Where's the Kitten?: a room with a box, a bed and a chair, the kitten under the chair, and a card showing it peeking out of the box"></a>
-<br><b>Where's the Kitten?</b> · <i>Onde Está o Gatinho?</i>
-<br>Put the kitten where the card shows: in, on, under, then behind, in front of, next to and between. At 6+, hide it where the princess can't see.
-<br><sub>Position words, seeing from someone else's side</sub>
-</td>
-</tr>
-</table>
-
-### 🌦️ Feelings and the world
-
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#feelings-friends"><img src="docs/readme/feelings-friends.webp" alt="Feelings Friends: a bunny with a sad face and a tear beside her fallen ice cream, and three ways to help: a hug, a new ice cream and a sundae to share"></a>
-<br><b>Feelings Friends</b> · <i>Amigos e Sentimentos</i>
-<br>See what happens to a friend, pick the face that shows how it feels, then pick what would help; at 6+, two friends who wanted different things feel differently about one thing. A calm corner has a balloon to breathe with.
-<br><sub>Recognising feelings and their causes, empathy</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#weather-wardrobe"><img src="docs/readme/weather-wardrobe.webp" alt="Weather Wardrobe: a princess in a yellow raincoat beside a rainy window and a blue door, with rain boots, a sun hat and sunglasses in the wardrobe"></a>
-<br><b>Weather Wardrobe</b> · <i>Roupa para o Tempo</i>
-<br>Look out of the window, dress the princess for rain, sun, wind or snow, and go for a walk in it; at 6+ the weather changes on the way, so pack a bag for later.
-<br><sub>Weather and seasons, thinking ahead</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#little-lab"><img src="docs/readme/little-lab.webp" alt="Little Lab: a clay boat carrying three cupcakes in a tub of water, a log on the floats tray, and a coin and a peeled orange on the sinks tray"></a>
-<br><b>Little Lab</b> · <i>Pequeno Laboratório</i>
-<br>Drop things in the water and watch: does it float, or sink? Guess first, then squash a clay ball into a boat and see how many cupcakes it carries.
-<br><sub>Predicting, early science</sub>
-</td>
-</tr>
-</table>
-
-### 🤝 Play together
-
-<table>
 <tr>
 <td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#domino-train"><img src="docs/readme/domino-train.webp" alt="Domino Train: a track of colored dominoes winding from a little engine toward a station, with a teddy's hand of dominoes across the top and hers glowing along the bottom"></a>
@@ -365,23 +277,40 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br><sub>Matching, categories, holding back the obvious answer</sub>
 </td>
 <td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#paint-drop"><img src="docs/readme/paint-drop.webp" alt="Paint Drop: a yellow drop falling onto a spring, beside a rainbow already painted"></a>
+<br><b>Paint Drop</b> · <i>Gotas de Tinta</i>
+<br>Place ramps, springs and bumpers so a paint drop lands in its pot and paints a picture.
+<br><sub>Cause and effect, physics</sub>
+</td>
+</tr>
+</table>
+
+### 🎵 Music room
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#band"><img src="docs/readme/band.webp" alt="Paint Pot Band: a bell and a drum, each with a row of pots, some filled with color"></a>
+<br><b>Paint Pot Band</b> · <i>Banda dos Potes</i>
+<br>Fill a loop with colored beats for a band of singing characters, then copy songs and rhythms.
+<br><sub>Rhythm, sequencing</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#echo-bells"><img src="docs/readme/echo-bells.webp" alt="Echo Bells: three smiling bells, red, yellow and blue, hanging from a frame"></a>
+<br><b>Echo Bells</b> · <i>Eco dos Sinos</i>
+<br>The bells sing a tune and you sing it back; the tune grows.
+<br><sub>Working memory</sub>
+</td>
+<td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#freeze-statues"><img src="docs/readme/freeze-statues.webp" alt="Freeze Statues: the music has stopped, and a dancer frozen as a big star copies the star on a pose card, with snowflakes round her"></a>
 <br><b>Freeze Statues</b> · <i>Estátuas</i>
 <br>A dancer dances to the band until the music stops, and everyone freezes like a statue: any way, like the card, or the opposite of it.
 <br><sub>Self-control, moving together</sub>
 </td>
 </tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#peekaboo-farm"><img src="docs/readme/peekaboo-farm.webp" alt="Peekaboo Farm: the barn open on a horse jumping a log, the henhouse open on a hen sitting on her eggs and a duck in the pond, while a gate, a haystack and a bush still hide someone"></a>
-<br><b>Peekaboo Farm</b> · <i>Quinta do Cucu</i>
-<br>For little visitors of 2 or 3: tap the barn, the henhouse, a gate, a haystack, a bush or the pond to find who's hiding and what they're doing.
-<br><sub>Naming animals and what they do</sub>
-</td>
-</tr>
 </table>
 
-### 🌷 Every day
+### 🌷 Garden
 
 <table>
 <tr>
@@ -392,17 +321,89 @@ They sit on eight shelves, as on the games screen. Most have easy, medium and ha
 <br><sub>Caring, patience, days of the week</sub>
 </td>
 <td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#snail-parade"><img src="docs/readme/snail-parade.webp" alt="Snail Parade: two snails at the start of a pink number track from 1 to 10, with a die to roll"></a>
+<br><b>Snail Parade</b> · <i>Desfile de Caracóis</i>
+<br>A board game for one or two along a number track to 10 or 20, or across a hundred board; everyone reaches the party.
+<br><sub>Number sense, taking turns</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#peekaboo-farm"><img src="docs/readme/peekaboo-farm.webp" alt="Peekaboo Farm: the barn open on a horse jumping a log, the henhouse open on a hen sitting on her eggs and a duck in the pond, while a gate, a haystack and a bush still hide someone"></a>
+<br><b>Peekaboo Farm</b> · <i>Quinta do Cucu</i>
+<br>For little visitors of 2 or 3: tap the barn, the henhouse, a gate, a haystack, a bush or the pond to find who's hiding and what they're doing.
+<br><sub>Naming animals and what they do</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#little-lab"><img src="docs/readme/little-lab.webp" alt="Little Lab: a clay boat carrying three cupcakes in a tub of water, a log on the floats tray, and a coin and a peeled orange on the sinks tray"></a>
+<br><b>Little Lab</b> · <i>Pequeno Laboratório</i>
+<br>Drop things in the water and watch: does it float, or sink? Guess first, then squash a clay ball into a boat and see how many cupcakes it carries.
+<br><sub>Predicting, early science</sub>
+</td>
+</tr>
+</table>
+
+The garden is the one game that runs on real days. Each day brings one seed to plant and one small job. A seed planted and watered today is a sprout tomorrow; a plant grows one stage for each day it was watered, and a day without water just waits: nothing wilts. Picked flowers go in a vase and then into a pressed-flower book, and each one picked brings a sticker. At 6+, crossing two flowers gives seeds of a new color, and the bunny across the street wishes for a flower.
+
+### 🤝 Friends' house
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#teddy-clinic"><img src="docs/readme/teddy-clinic.webp" alt="Teddy Clinic: a teddy sitting up in the clinic bed with a plaster on its paw and a red nose, its thought bubble showing one problem made better, and a shelf of cures"></a>
+<br><b>Teddy Clinic</b> · <i>Clínica dos Peluches</i>
+<br>Toys and pets show what's wrong in a thought bubble; give each the right cure, count out spoons of medicine, and at 6+ call the waiting room in turn.
+<br><sub>Pretend play with rules, matching, counting, taking turns</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#feelings-friends"><img src="docs/readme/feelings-friends.webp" alt="Feelings Friends: a bunny with a sad face and a tear beside her fallen ice cream, and three ways to help: a hug, a new ice cream and a sundae to share"></a>
+<br><b>Feelings Friends</b> · <i>Amigos e Sentimentos</i>
+<br>See what happens to a friend, pick the face that shows how it feels, then pick what would help; at 6+, two friends who wanted different things feel differently about one thing. A calm corner has a balloon to breathe with.
+<br><sub>Recognising feelings and their causes, empathy</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#where-kitten"><img src="docs/readme/where-kitten.webp" alt="Where's the Kitten?: a room with a box, a bed and a chair, the kitten under the chair, and a card showing it peeking out of the box"></a>
+<br><b>Where's the Kitten?</b> · <i>Onde Está o Gatinho?</i>
+<br>Put the kitten where the card shows: in, on, under, then behind, in front of, next to and between. At 6+, hide it where the princess can't see.
+<br><sub>Position words, seeing from someone else's side</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#first-sound"><img src="docs/readme/first-sound.webp" alt="Sound Hunt: a picture of a hat and a drum to tap once for each beat of the word"></a>
+<br><b>Sound Hunt</b> · <i>Caça aos Sons</i>
+<br>Clap syllables, find rhymes and first sounds, and later spell little words.
+<br><sub>Listening to the sounds in words</sub>
+</td>
+</tr>
+</table>
+
+### ⭐ Sticker corner
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#stickers"><img src="docs/readme/stickers.webp" alt="Stickers: a bunny, a kitten, a fish, a unicorn, a bee and a frog on a meadow scene"></a>
+<br><b>Stickers</b> · <i>Autocolantes</i>
+<br>Put stickers on six scenes, then move, flip and resize them.
+<br><sub>Pretend play, storytelling</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#sticker-seek"><img src="docs/readme/sticker-seek.webp" alt="Sticker Seek: a snowy night scene full of stickers, and a card of three to find"></a>
+<br><b>Sticker Seek</b> · <i>Caça aos Autocolantes</i>
+<br>Find what's on the card in a busy sticker scene: exact ones, then kinds and counts, then colors and sizes.
+<br><sub>Categories, describing words</sub>
+</td>
+<td width="33%" valign="top">
 <a href="https://ricardobcl.github.io/paint-pot-pictures/#sticker-book"><img src="docs/readme/sticker-book.webp" alt="Sticker Book: a page of six stickers in color and two soft shapes still to come"></a>
 <br><b>Sticker Book</b> · <i>Caderneta</i>
 <br>Every round finished, in any game, brings a new sticker for the book, until all 40 are there.
 <br><sub>Finishing things, naming</sub>
 </td>
-<td valign="top">
-The garden is the one game that runs on real days. Each day brings one seed to plant and one small job. A seed planted and watered today is a sprout tomorrow; a plant grows one stage for each day it was watered, and a day without water just waits: nothing wilts. Picked flowers go in a vase and then into a pressed-flower book, and each one picked brings a sticker. At 6+, crossing two flowers gives seeds of a new color, and the bunny across the street wishes for a flower.
-<br><br>The sticker book has no locks and no count: the stickers still to come are soft shapes in their places.
-</td>
 </tr>
 </table>
+
+The sticker book has no locks and no count: the stickers still to come are soft shapes in their places.
 
 ## 🌍 In English and Portuguese
 

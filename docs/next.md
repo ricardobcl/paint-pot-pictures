@@ -1,6 +1,6 @@
 # What's still open
 
-This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit), a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Then, on 2026-12-14, came twenty new games: the seventeen ideas on the owner's review page, and three more for coloring with different pencils, with help or a little help (Coloring Book, Magic Crayon and Stencil Art), with the coloring kit that the painting games share. Two shelves are new, Feelings and the world, and Play together. The games screen now has eight shelves, each one row that she swipes sideways, and the grown-ups' corner lists every game with the day it was last played. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
+This is what was left in December 2026, after the second round of work (the sticker book, the grown-ups' corner, fixes to six games, and shared pieces in the game kit), a third for her two favourites, Dot to Dot and the Bakery, six more painting shelves, and help on the games screen for finding games. Then, on 2026-12-14, came twenty new games: the seventeen ideas on the owner's review page, and three more for coloring with different pencils, with help or a little help (Coloring Book, Magic Crayon and Stencil Art), with the coloring kit that the painting games share. Two shelves are new, Feelings and the world, and Play together. The grown-ups' corner lists every game with the day it was last played. On 2026-12-28 the games screen's eight shelves became eight places, one open at a time. Most of it came from the notes of whoever built each part. Before working on an item, check it against the code, because some may have been fixed since. When you build something from this list, remove it; when you leave something rough, add it.
 
 ## Not yet tried on a real iPad
 
@@ -50,12 +50,12 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - how the lone letter names sound in ABC dots, Portuguese vowels such as "á" and "é" most of all, and whether quick joins cut each other's names off.
 - **The Bakery's party:** the Happy Birthday tune, the new sounds (cutter, pen, blowing out, relighting) and the pace: she waits about 7 s for the song before she can blow.
 - **Finding the games (2026-12-14):**
-  - whether she taps the paint pot by herself, and whether she sees the thought bubble as something to tap;
+  - whether she taps the paint pot by herself, and whether the hand and the ring on the tile say enough;
   - how "Experimenta este: …" sounds with each game's Portuguese name, some of which are verbs ("Pintar", "Vestir");
-  - whether the round arrow, low in the middle, sits too near the home-screen bar, and whether she reads it as "more below".
-- **The rows and the corner's list of games:**
-  - whether she swipes the rows sideways by herself, and reads the third of a tile at the edge as "more this way";
-  - whether a sideways swipe that starts on a tile ever opens the game by mistake;
+- **The eight places (2026-12-28) and the corner's list of games:**
+  - whether she looks for a game in the place we put it, and how soon she finds the Bakery and Dot to Dot again after the move;
+  - whether the last place, in the bottom corner, gets tapped by a resting hand, or sits too near the home-screen bar;
+  - the top place under the iPad's clock, and the side of the rail in Stage Manager and Split View;
   - the grown-ups' list of every game: scrolling through it inside the corner, and its days in each language.
 - **The games of 2026-12-14,** game by game:
   - **Coloring Book:** whether strokes keep up at 60 frames a second (four canvases of about 1560 px, about 40 MB); an Apple Pencil's pressure; the scratching sounds' volume, and whether naming every color she taps gets tiresome; the size of the kept pages, which are JPEGs, since Safari can't make webp; pages coming back after the iPad was put away; the 56 px tools sideways.
@@ -121,11 +121,11 @@ The research pages offered these as later steps, and the games stop short of the
 ### Finding the games
 
 - Nothing kept track of opened games before 2026-12-14. A game she had opened without leaving anything saved, such as Echo Bells played without changing its level, counts as never opened, so the paint pot offers it early.
-- The thought bubble covers part of the title and the first shelf's name while it shows.
-- The round arrow covers part of the tiles at the foot of the first screen, until she scrolls.
 - The paint pot's "Hello!" comes with its first idea after each start of the page, not once a day.
 - The tests can't hear the spoken idea, since every local run is silent.
-- Each row keeps where she swiped it only while the page lives. A reload, or the iPad closing the page, starts every row at the left again.
+- A place has room for about 12 games on an iPad before its tiles get small. The art studio has 10, the toy room 9.
+- The places are uneven: the music room and the sticker corner have three games each, so most of their wall is empty.
+- On a phone the places show only their pictures, and the four fullest scroll.
 - The corner's list of games is per device: a game played only on another iPad shows there as never opened.
 
 ### Photos to color

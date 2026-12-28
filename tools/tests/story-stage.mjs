@@ -67,7 +67,7 @@ export default {
     quick: true,
     async run(b) {
       await b.open('');
-      const tile = await b.at('#go-story-stage');
+      const tile = await b.tile('story-stage');
       b.check('the games screen has a Story Stage tile', !!tile);
       await b.click(tile.x, tile.y);
       b.check('it opens on one empty picture, with the scenes to pick from', await b.until(`${OPEN} && !document.querySelector('${Q('.ss-picker')}').hidden && ${SCREEN}.dataset.level === '4'`, 8000) >= 0);

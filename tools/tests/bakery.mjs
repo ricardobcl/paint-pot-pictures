@@ -113,7 +113,7 @@ export default {
       await b.open('');
       await b.ev(`localStorage.setItem('${KEY('mode')}', '"free"')`);
       await b.open('?free#');
-      const tile = await b.at('#go-bakery');
+      const tile = await b.tile('bakery');
       b.check('the games screen has a Bakery tile', !!tile);
       await b.click(tile.x, tile.y);
       b.check('the tile opens the bakery, in free mode', await b.until(`${READY} && ${SCREEN}.dataset.mode === 'free'`, 8000) >= 0);
