@@ -18,7 +18,7 @@ const PICK = (text) => `(() => { const dt = new DataTransfer(); dt.items.add(new
   const i = document.querySelector('.gate .corner-file'); i.files = dt.files; i.dispatchEvent(new Event('change')); return true; })()`;
 // What the photos' database holds: { id: its bytes, roughly }.
 const KEPT = `new Promise((res) => { const r = indexedDB.open('paintpots-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos');
-  r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => { r.result.close(); res(q.result.map((v) => ({ id: v.id, name: v.name, photo: v.photo.size, sketch: v.sketch.size, grid: v.grid.length, paints: v.colors.length }))); }; }; r.onerror = () => res(null); })`;
+  r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => { r.result.close(); res(q.result.map((v) => ({ id: v.id, name: v.name, photo: v.photo.length, sketch: v.sketch.length, grid: v.grid.length, paints: v.colors.length }))); }; }; r.onerror = () => res(null); })`;
 async function key(b, k) { const p = await b.at(`.gate-keys [data-k="${k}"]`); await b.tap(p.x, p.y); }
 async function openCorner(b) {
   const c = await b.at('#corner');
@@ -95,7 +95,7 @@ export default {
       const pots = await b.ev(`document.querySelectorAll('#pots .pot').length`);
       b.check('it opens with a pot for each paint', pots === kept[0].paints && pots >= 4 && pots <= 7, `${pots} pots, ${kept[0].paints} paints`);
       const far = `(async () => { const db = await new Promise((r) => { const q = indexedDB.open('paintpots-photos', 1); q.onsuccess = () => r(q.result); }), rec = await new Promise((r) => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => r(q.result[0]); }); db.close();
-        const im = await createImageBitmap(rec.photo), S = 60, read = (src) => { const k = document.createElement('canvas'); k.width = k.height = S; const x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+        const im = await createImageBitmap(new Blob([rec.photo])), S = 60, read = (src) => { const k = document.createElement('canvas'); k.width = k.height = S; const x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
         const a = read(${cv}), q = read(im); let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - q[i]); return n / a.length; })()`;
       const paintAll = `(async () => { const g = ${cv}; g.focus(); for (let i = 0; i < 400 && document.getElementById('done').hidden; i++) { g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await ${wait(6)}; } return !document.getElementById('done').hidden; })()`;
       b.check('every section can be painted', await b.ev(paintAll));

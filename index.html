@@ -39976,7 +39976,7 @@ function openBoard(p) {
   if (isDone()) showDone(false); else hideDone();
   if (p.real) realOf(cur);
   // its lines, sharp enough for the board
-  if (p.photo) { const on = cur; blobImage(p.photo.sketch).then((im) => { if (cur === on) { on.geo.sketch = im; invalidate(); } }, () => {}); }
+  if (p.photo) { const on = cur; blobImage(photoBlob(p.photo.sketch, 'image/png')).then((im) => { if (cur === on) { on.geo.sketch = im; invalidate(); } }, () => {}); }
   fit();
   updateZoomBtns();
   armHint();
@@ -40311,7 +40311,7 @@ function* shadeSteps(p, geo, px) {
    It's fetched as the picture opens and kept on the device, so it's there without Wi-Fi the next time. When it can't be
    had, or takes too long, the picture gets its light and shadow like the others. A file never changes once it's out. */
 async function realPainting(p) {
-  if (p.photo) return blobImage(p.photo.photo);
+  if (p.photo) return blobImage(photoBlob(p.photo.photo, 'image/jpeg'));
   const url = new URL(`paintings/${p.id}.webp`, location.href).href;
   let kept = null;
   try { kept = await caches.open('paint-pot-art'); } catch (e) { /* nowhere to keep it */ }
@@ -45383,7 +45383,9 @@ function photoWorker() {
   };
 }
 
-// The database: a record is { id, name, at, size, L, sp, grid, colors, photo, sketch }, photo and sketch being Blobs.
+// The database: a record is { id, name, at, size, L, sp, grid, colors, photo, sketch }, photo and sketch being the bytes of a
+// jpeg and a png. Not Blobs: Safari's database turns those away in a private window.
+const photoBlob = (v, type) => (v instanceof Blob ? v : new Blob([v], { type }));  // the very first ones were kept as Blobs
 function onPhotos(mode, step) {
   return new Promise((res) => {
     let late = false;
@@ -45406,7 +45408,7 @@ function onPhotos(mode, step) {
 }
 const goodPhoto = (r) => !!r && typeof r === 'object' && PHOTO_ID.test(r.id) && typeof r.name === 'string' && r.name.length <= 40 && [240, 320, 400].includes(r.L) && r.grid instanceof Uint8Array && r.grid.length === r.L * r.L
   && Number.isFinite(r.at) && r.sp >= 8 && r.sp <= 40 && [1, 2, 3].includes(r.size) && Array.isArray(r.colors) && r.colors.length > 0 && r.colors.length <= 24 && r.colors.every((c) => /^#[0-9A-F]{6}$/.test(c)) && r.grid.every((v) => v < r.colors.length)
-  && r.photo instanceof Blob && r.sketch instanceof Blob;
+  && [r.photo, r.sketch].every((v) => (v instanceof Uint8Array && v.length > 0) || v instanceof Blob);
 const blobImage = async (blob) => {
   const im = new Image(), src = URL.createObjectURL(blob);
   im.src = src;
@@ -45417,7 +45419,7 @@ const squareCanvas = (S) => { const c = document.createElement('canvas'); c.widt
 // A record as a picture, with a small copy of its lines for its card.
 async function photoPic(r) {
   const p = { id: r.id, name: r.name, level: r.size, sp: r.sp, res: r.L, theme: PHOTO_SHELF.id, colors: r.colors, shapes: [], deco: [], grid: r.grid, photo: r, real: {}, sketch: squareCanvas(300) };
-  try { p.sketch.getContext('2d').drawImage(await blobImage(r.sketch), 0, 0, 300, 300); } catch (e) { /* no lines, then */ }
+  try { p.sketch.getContext('2d').drawImage(await blobImage(photoBlob(r.sketch, 'image/png')), 0, 0, 300, 300); } catch (e) { /* no lines, then */ }
   prepPic(p);
   return p;
 }
@@ -45602,12 +45604,12 @@ function cornerPhotos(C) {
       M.saving = C.busy = true;
       add.disabled = true;
       words(add.querySelector('span'), PW.adding);
-      const toBlob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
+      const toBytes = async (c, type, q) => new Uint8Array(await (await new Promise((res) => c.toBlob(res, type, q))).arrayBuffer());
       let p = null;
       try {
         const id = 'photo-' + Date.now().toString(36), { sp } = PHOTO_SIZES[size];
         const { cut: tidy, sketch } = await M.work.run({ px: sq.getContext('2d').getImageData(0, 0, S, S).data, S, sketch: true, id, sp, cut });
-        const r = { id, name, at: Date.now(), size, L: tidy.L, sp, grid: tidy.grid, colors: tidy.colors, photo: await toBlob(cropped(big), 'image/jpeg', 0.86), sketch: await toBlob(inkCanvas(sketch, S), 'image/png') };
+        const r = { id, name, at: Date.now(), size, L: tidy.L, sp, grid: tidy.grid, colors: tidy.colors, photo: await toBytes(cropped(big), 'image/jpeg', 0.86), sketch: await toBytes(inkCanvas(sketch, S), 'image/png') };
         if (!frozen && goodPhoto(r) && await onPhotos('readwrite', (st) => st.put(r, r.id))) { store.set(PHOTOS_MADE, '1'); p = await photoPic(r); }
       } catch (e) { /* it couldn't be made */ }
       C.busy = false;
@@ -45627,7 +45629,7 @@ async function photosForBackup() {
   await photosReady;
   await loadPhotos();
   if (!photosKnown && store.get(PHOTOS_MADE)) throw new Error('the photos can\'t be read');
-  return Promise.all(PHOTOS.map(async ({ photo: r }) => ({ id: r.id, name: r.name, at: r.at, size: r.size, L: r.L, sp: r.sp, colors: r.colors, grid: await toBase64(new Blob([r.grid])), photo: await toBase64(r.photo), sketch: await toBase64(r.sketch) })));
+  return Promise.all(PHOTOS.map(async ({ photo: r }) => ({ id: r.id, name: r.name, at: r.at, size: r.size, L: r.L, sp: r.sp, colors: r.colors, grid: await toBase64(new Blob([r.grid])), photo: await toBase64(photoBlob(r.photo)), sketch: await toBase64(photoBlob(r.sketch)) })));
 }
 // null when a backup's photos aren't ones this app made.
 function photosFromBackup(list) {
@@ -45637,7 +45639,7 @@ function photosFromBackup(list) {
   for (const v of list) {
     if (!v || typeof v !== 'object') return null;
     const grid = bytes(v.grid, 3e5), photo = bytes(v.photo, 6e6), sketch = bytes(v.sketch, 6e6);
-    const r = grid && photo && sketch && { id: v.id, name: v.name, at: v.at, size: v.size, L: v.L, sp: v.sp, colors: v.colors, grid, photo: new Blob([photo], { type: 'image/jpeg' }), sketch: new Blob([sketch], { type: 'image/png' }) };
+    const r = grid && photo && sketch && { id: v.id, name: v.name, at: v.at, size: v.size, L: v.L, sp: v.sp, colors: v.colors, grid, photo, sketch };
     if (!goodPhoto(r) || out.some((o) => o.id === r.id)) return null;
     out.push(r);
   }
