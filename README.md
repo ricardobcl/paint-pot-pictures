@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <b>46 games</b> · <b>233 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
+  <b>46 games</b> · <b>239 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
 On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language and backups, the speaker turns the sounds and spoken words on and off, and the round arrow fetches the newest version.
@@ -26,10 +26,11 @@ There's a lot to find, so the games screen helps a child who can't read yet:
   <img src="docs/readme/film.webp" alt="A rainbow unicorn painted color by color: the rainbow and the unicorn's mane, then the sky and the clouds, until confetti falls, it says You colored the rainbow unicorn!, and a sticker for her book pops up">
 </p>
 
-Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 233 pictures:
+Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 239 pictures:
 - three shelves of princesses and unicorns, from an easy crown and frog prince to a stained-glass window and a fairy-tale castle;
 - three shelves of Christmas;
 - shelves of hearts, bears, bunnies, cute animals, the farm, pets, forest friends, birds, safari animals, sea creatures, the seaside, garden bugs, flowers, dinosaurs, fruit and vegetables, sweets, a bakery, toys, a fair, houses, things that go, rain and rainbows, space, children and families;
+- a shelf of six famous paintings, from Vermeer's girl with a pearl earring to Van Gogh's starry night: when one is finished, the paint melts into the real painting;
 - six levels, from a 34-section heart to an 800-section mandala, with pinch to zoom for the tiny parts.
 
 A finished picture turns from flat color to soft light and shade, and can be watched again as it was painted. The easier pictures can show dots to count in place of numbers, and the mystery picture keeps what it is a secret until it's painted.

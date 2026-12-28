@@ -107,6 +107,13 @@ name, the exact ids, names, levels and subjects, "write only your module: no sha
 or commits", and "report a table of id, level, colors, sections and small sections, Portuguese names, and doubts".
 Look at their sheets yourself before shelving.
 
+## Famous paintings
+
+`tools/gen/famous.py` ends each picture with `real(p, by, en, pt, glints)` in place of `pics.append(p)`: finished, it melts into
+`paintings/<id>.webp`. Trace over a 100 x 100 grid laid on the very square of the painting that goes in that file, so the two line up,
+and use brighter, clearer paints than the painting's. Only paintings out of copyright (the painter died over 70 years ago, and it was
+published before 1930), from a photograph marked public domain or CC0. `paintings/README.md` lists where each came from: add to it.
+
 ## Stickers, scenes and the dress-up princess
 
 Drawn straight onto the screen as cartoons, never cut, so no cut rules or level targets apply. They are `Art`

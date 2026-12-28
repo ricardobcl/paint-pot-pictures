@@ -84,7 +84,8 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
 ## Ideas waiting
 
 From the review of 2026-12-25 (https://claude.ai/artifact/U6L6Ro97ujaQ1vzAP3Ygmt), all approved by the owner:
-- **Next, now that the shaded finish runs well on her iPad** (the owner, 2026-12-27): a shelf of six famous paintings, out of copyright, then a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner.
+- **Next** (the owner, 2026-12-28): a family photo turned into a picture, which stays on the iPad behind the grown-ups' corner. The six famous paintings that came before it are out.
+- **More famous paintings:** the finish takes any painting out of copyright. Trace its shapes over a square crop, call `real()` in `tools/gen/famous.py` and add the crop to `paintings/`.
 
 **Better voices still**, if the recorded ones (2026-12-27, tiny-voca F07 and Kokoro `af_heart`) aren't good enough:
 - Azure Speech, paid tier, about 2 dollars per 100,000 characters. It has real voices from Portugal, and its paid tier allows publishing what it makes. It asks for a note that the voice is synthetic. `tools/voices/make.py` would need a third way of making a recording, then `--again all`.

@@ -21,7 +21,7 @@ import level45, level6, princess, princess2, princess3, princess4, princess5, pr
 import christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families
 import ocean, bugs, dinosaurs, sweets, toys, space
 import pets, forest, safari, baking, funfair, vehicles
-import farmyard, birds, seaside, flowers, fruit, weather
+import farmyard, birds, seaside, flowers, fruit, weather, famous
 import stickers, stickers2, scenes, dressup
 
 # The numbered levels: 1 to 3 are drawn by hand in handmade.json, 4 to 6 come from these modules.
@@ -30,7 +30,7 @@ LEVELS = [level45, level6]
 THEMED = [princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts,
           christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families,
           ocean, bugs, dinosaurs, sweets, toys, space, pets, forest, safari, baking, funfair, vehicles,
-          farmyard, birds, seaside, flowers, fruit, weather]
+          farmyard, birds, seaside, flowers, fruit, weather, famous]
 SHELVES = {
     "princess-easy": ["crown", "slipper", "magic-wand", "royal-cupcake", "frog-prince", "little-castle", "ball-gown", "unicorn-face",
                       "little-dragon", "princess-face"],
@@ -67,6 +67,7 @@ SHELVES = {
     "space": ["planet", "astronaut", "moon-landing", "aliens", "space-station", "solar-system"],
     "children": ["happy-kid", "kite-flyer", "swings", "beach-day", "playground", "birthday-party"],
     "families": ["mom-and-baby", "dad-and-me", "grandparents", "family-photo", "family-wall", "big-family"],
+    "famous": ["pearl-earring", "blue-horse", "vase-sunflowers", "great-wave", "rabbit-leap", "starry-night"],
 }
 # Art for the Stickers and Dress Up games, drawn straight onto the screen: ART_DATA in index.html.
 STICKERS = [stickers, stickers2]
@@ -173,6 +174,8 @@ def validate(pics, themes):
                 break
         same = sorted({c for c in p["colors"] if p["colors"].count(c) > 1})
         if same: errors.append(f"{p['id']}: the same color has two paint numbers ({', '.join(same)}), so the right color can be refused")
+        if "real" in p and not os.path.exists(os.path.join(ROOT, "paintings", p["id"] + ".webp")):
+            errors.append(f"{p['id']}: a famous painting without paintings/{p['id']}.webp")
         if any(not re.fullmatch(r"#[0-9A-Fa-f]{6}", d["c"]) for d in p["deco"]):
             errors.append(f"{p['id']}: deco colors must be #RRGGBB")
     locked = json.load(open(LOCKED))

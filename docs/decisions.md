@@ -61,3 +61,7 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - every game opened on damaged saves, and compared before and after a reload;
   - every recording decoded in Safari's engine;
   - the whole test suite with the sound on, as it is on her iPad, listing each phrase cut short by the next. The usual suite runs with the sound off, so nothing had looked at that since the voices came.
+- **2026-12-28: six famous paintings.** Agreed on 2026-12-25 and waiting for the shaded finish; the owner said "do it". Vermeer's girl with a pearl earring, Marc's blue horse, Van Gogh's sunflowers and starry night, Hokusai's great wave and, as the app speaks Portugal's Portuguese, Amadeo de Souza-Cardoso's leaping rabbit: a level 1 to a level 6, like the other shelves.
+  - They're drawn by hand over the paintings, in brighter paints and clear shapes. Cutting up a photograph of a painting had come out muddy, with sections too small to tap.
+  - Finished, the flat paint melts into the real painting, not into light and shadow. A tap goes back to her own, and another to the real one. A line under "You colored it!" says who painted it first, for the grown-up reading along.
+  - The paintings are six files of 120 to 360 KB beside the page, fetched one at a time and kept on the iPad. Without Wi-Fi, a picture never opened before gets light and shadow instead.

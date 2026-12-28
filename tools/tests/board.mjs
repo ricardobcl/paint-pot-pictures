@@ -134,6 +134,41 @@ export default {
     await b.ev(`document.getElementById('again').click(); new Promise((r) => setTimeout(r, 400))`);
     b.check('Color again gives the blank sheet back', (await b.ev(look)).white > lit.white + 0.2 && (await b.ev(`document.getElementById('done').hidden`)));
   } },
+  'board-famous': { about: 'painting: a famous painting melts into the real one, says who painted it first, shows hers again on a tap, and gets the usual light and shadow without Wi-Fi', quick: true, async run(b) {
+    const famous = P.filter((p) => p.real);
+    b.check(`six of them, each with its picture`, famous.length === 6 && famous.every((p) => fs.existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'paintings', p.id + '.webp'))));
+    const far = (im) => `(async () => { const c = ${cv}, S = 60, read = (src) => { const k = document.createElement('canvas'); k.width = k.height = S; const x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+      const im = new Image(); im.src = 'paintings/${im}.webp'; await im.decode(); const a = read(c), q = read(im); let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - q[i]); return n / a.length; })()`;
+    const paintAll = `(async () => { const g = ${cv}; g.focus(); for (let i = 0; i < 400 && document.getElementById('done').hidden; i++) { g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise((r) => setTimeout(r, 5)); } })()`;
+    const tap = `(async () => { const c = ${cv}, r = c.getBoundingClientRect(), at = { pointerId: 5, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      c.setPointerCapture = () => {}; c.dispatchEvent(new PointerEvent('pointerdown', at)); await new Promise((r) => setTimeout(r, 40)); c.dispatchEvent(new PointerEvent('pointerup', at)); await new Promise((r) => setTimeout(r, 2800)); })()`;
+    await b.open('#pearl-earring');
+    await b.until(ready, 20000);
+    await b.ev(paintAll);
+    const hers = await b.ev(far('pearl-earring'));
+    b.check(`painted, it's in her own paints first (${hers.toFixed(1)} away from the real one)`, hers > 14);
+    await b.ev(`new Promise((r) => setTimeout(r, 6200))`);
+    const real = await b.ev(far('pearl-earring'));
+    b.check(`then it is the real one (${real.toFixed(1)} away)`, real < 9 && real < hers / 2);
+    b.check('with who painted it first', /Johannes Vermeer/.test(await b.ev(`document.getElementById('done-by').hidden ? '' : document.getElementById('done-by').textContent`)));
+    await b.ev(tap);
+    const back = await b.ev(far('pearl-earring'));
+    b.check(`a tap shows hers again (${back.toFixed(1)} away)`, back > 14);
+    await b.ev(tap);
+    b.check('and another the real one', (await b.ev(far('pearl-earring'))) < 9);
+    b.check('it is kept on the device', (await b.ev(`caches.open('paint-pot-art').then((c) => c.keys()).then((k) => k.map((r) => r.url.split('/').pop()).join())`)) === 'pearl-earring.webp');
+    // no Wi-Fi and never fetched: light and shadow, as every other picture
+    await b.ev(`window.fetch = () => Promise.reject(new Error('no Wi-Fi')); location.hash = '#blue-horse'`);
+    await b.until(`document.getElementById('done').hidden && ${ready}`, 20000);
+    await b.ev(paintAll);
+    await b.ev(`new Promise((r) => setTimeout(r, 5200))`);
+    const look = await b.ev(`(() => { const c = ${cv}, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 404) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return seen.size; })()`);
+    b.check(`without Wi-Fi it still gets its light and shadow (${look} shades)`, look > 150 && (await b.ev(far('blue-horse'))) > 14);
+    await b.ev(`location.hash = '#heart'`);
+    await b.until(`document.getElementById('pic-name').textContent === 'Heart' && ${ready}`, 20000);
+    await b.ev(paintAll);
+    b.check('and any other picture names no painter', await b.ev(`document.getElementById('done-by').hidden`));
+  } },
   'board-life': { about: 'painting: whoever is in a finished picture blinks, stars twinkle, and nothing moves with reduced motion', quick: true, async run(b) {
     // finish it, wait for its light and shadow, then watch some spots of the sheet, to see how far each strays. It stops as soon as
     // `enough` of them have, since a crowded machine can miss a blink or two
