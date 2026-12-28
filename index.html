@@ -45389,14 +45389,16 @@ const photoBlob = (v, type) => (v instanceof Blob ? v : new Blob([v], { type }))
 function onPhotos(mode, step) {
   return new Promise((res) => {
     let late = false;
-    const end = (v) => { if (!late) { late = true; res(v); } };
-    setTimeout(() => end(null), 8000);
+    const end = (v) => { clearTimeout(wait); late = true; res(v); };
+    const wait = setTimeout(() => end(null), 8000);  // some iPads leave a database opening for ever; once it's open, it takes the time it takes
     try {
       const r = indexedDB.open('paintpots-photos', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('photos');
       r.onerror = (e) => { e.preventDefault(); end(null); };
       r.onsuccess = () => {
         const db = r.result;
+        if (late) { db.close(); return; }  // it has been given up on: nothing is written after saying it couldn't be
+        clearTimeout(wait);
         try {
           const tx = db.transaction('photos', mode), q = step(tx.objectStore('photos'));
           tx.oncomplete = () => { db.close(); end({ got: q ? q.result : null }); };

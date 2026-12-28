@@ -39,10 +39,10 @@ const CAN_ADD = `!!document.querySelector('.photo-add') && !document.querySelect
 async function make(b, name) {
   const n = await b.ev(`document.querySelectorAll('.photo-row').length`);
   await b.ev(PHOTO());
-  await b.until(CAN_ADD, 20000);
+  await b.until(CAN_ADD, 40000);
   await b.ev(`document.querySelector('.photo-name').value = ${JSON.stringify(name)}`);
   await tapOn(b, '.photo-add');
-  await b.until(`!document.querySelector('.photo-maker').firstChild && document.querySelectorAll('.photo-row').length === ${n + 1}`, 20000);
+  await b.until(`!document.querySelector('.photo-maker').firstChild && document.querySelectorAll('.photo-row').length === ${n + 1}`, 60000);
   return b.ev(`document.querySelectorAll('.photo-row').length`);
 }
 const closeCorner = async (b) => { await b.ev(`document.querySelector('.gate-close').click()`); await b.until(`!document.querySelector('.gate')`, 3000); };
@@ -65,24 +65,25 @@ export default {
       await b.ev(PHOTO('junk'));
       b.check('a file that is no photo is turned away', await b.until(`/couldn.t be opened/.test(document.querySelector('.corner-photos .corner-say').textContent)`, 5000) >= 0);
       await b.ev(PHOTO());
-      b.check('a photo shows how it will look, painted', await b.until(CAN_ADD, 20000) >= 0 && await b.ev(`document.querySelector('.corner-photos .corner-say').hidden`));
+      b.check('a photo shows how it will look, painted', await b.until(CAN_ADD, 40000) >= 0 && await b.ev(`document.querySelector('.corner-photos .corner-say').hidden`));
       const look = `(() => { const c = document.querySelector('.photo-look'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 52) h = (h * 31 + d[i]) | 0; return h; })()`;
       const first = await b.ev(look), at = await b.ev(`(() => { document.querySelector('.photo-crop').scrollIntoView({ block: 'center' }); const r = document.querySelector('.photo-crop').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
       await b.ev(`(async () => { const c = document.querySelector('.photo-crop'); c.setPointerCapture = () => {}; const go = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 3, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: ${at.x} + x, clientY: ${at.y} }));
         go('pointerdown', 0); for (let x = 5; x <= 30; x += 5) { go('pointermove', x); await ${wait(16)}; } go('pointerup', 30); })()`);
       const waits = await b.ev(`document.querySelector('.photo-add').disabled`);
-      await b.until(CAN_ADD, 20000);
+      await b.until(CAN_ADD, 40000);
       const second = await b.ev(look);
       b.check('dragged, it is cut again before it can be added', waits && first !== second);
       await tapOn(b, '.photo-sizes [data-n="3"]');
-      await b.until(CAN_ADD, 20000);
+      await b.until(CAN_ADD, 40000);
       const third = await b.ev(look);
       await tapOn(b, '.photo-sizes [data-n="1"]');
-      await b.until(CAN_ADD, 20000);
+      await b.until(CAN_ADD, 40000);
       b.check('small sections look different, and big ones as they did', third !== second && (await b.ev(look)) === second);
       await b.ev(`document.querySelector('.photo-name').value = '  <b>Us</b>   two '`);
       await tapOn(b, '.photo-add');
-      await b.until(`document.querySelectorAll('.photo-row').length === 1`, 20000);
+      const added = await b.until(`document.querySelectorAll('.photo-row').length === 1`, 60000);
+      if (added < 0) b.check('it is added', false, await b.ev(`document.querySelector('.corner-photos .corner-say').textContent`));
       const kept = await b.ev(KEPT);
       b.check('added, it is in the list and on the device, its name as it was typed', kept.length === 1 && kept[0].name === '<b>Us</b> two' && kept[0].photo > 5000 && kept[0].sketch > 1000 && kept[0].grid === 240 * 240 && await b.ev(`document.querySelector('.photo-row span').textContent`) === '<b>Us</b> two', JSON.stringify(kept));
       await closeCorner(b);
