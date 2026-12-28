@@ -193,7 +193,7 @@ export default {
       await b.open('');
       await b.showing('hub', 5000);
       const open = () => b.ev(`[...document.querySelectorAll('.game-shelf:not([hidden])')].map((e) => e.id.slice(6)).join()`);
-      b.check('the kitchen is open the first time', await open() === 'kitchen', await open());
+      b.check('the art studio is open the first time', await open() === 'studio', await open());
       b.check('every place has a picture and a name', await b.ev(`[...document.querySelectorAll('.place')].every((p) => p.querySelector('svg path') && p.getAttribute('aria-label') === p.querySelector('.place-name').textContent && p.textContent.trim())`));
       const tap = async (id) => { const p = await b.at(`.place[data-id="${id}"]`); await b.tap(p.x, p.y); };
       await tap('toys');
@@ -222,7 +222,7 @@ export default {
       await b.ev(`localStorage.setItem('paintpots:v2:place', 'no-such-place')`);
       await b.reload();
       await b.showing('hub', 5000);
-      b.check('junk saved opens the first place', await open() === 'kitchen', await open());
+      b.check('junk saved opens the first place', await open() === 'studio', await open());
       await b.ipad({ width: 390, height: 844 });
       await tap('toys');
       await b.settle(`document.querySelector('#place-toys .game').offsetWidth`);

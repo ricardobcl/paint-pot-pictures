@@ -13,7 +13,7 @@
 On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language, backups and the newest version, and the speaker turns the sounds and spoken words on and off.
 
 There's a lot to find, so the games screen helps a child who can't read yet:
-- **Eight places** stay down the side of the screen, each with a picture and its own color: a kitchen, an art studio, a palace, a toy room, a music room, a garden, a friends' house and a sticker corner. Tapping one says its name and opens it.
+- **Eight places** stay down the side of the screen, each with a picture and its own color: an art studio, a kitchen, a palace, a toy room, a music room, a garden, a friends' house and a sticker corner. Tapping one says its name and opens it.
 - **All of a place's games show at once,** as big as fits, with nothing to scroll on an iPad. Every game has its own place and never moves, and the place she was in last is open when she comes back.
 - **Tap the paint pot** and it has an idea: the place where a game lives opens, a hand shows its ringed tile, and its name is said. It offers the games she has never opened first, then the ones she played longest ago, and never the one she just left. Each tap brings another idea. It only speaks when it's tapped.
 - **A drop of fresh paint** marks a game added since she started, and its place, until she opens it. The paint pot offers it first, saying it's new.
@@ -40,59 +40,6 @@ At the top of the painting shelf, a row of pictures jumps to each theme, a star 
 ## 🧸 The games
 
 They're in eight places, as on the games screen. Most have easy, medium and harder settings, for about ages 4, 5 and 6+, chosen with picture buttons marked with one, two or three dots; Stickers and Dress Up are free play. Every round she finishes earns a sticker for her Sticker Book. The Portuguese name is in italics, and the small print says what each game practises. **Tap a picture to play that game.**
-
-### 🧁 Kitchen
-
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery"><img src="docs/readme/bakery.webp" alt="Bakery: a unicorn customer turning 5, in a party hat, beside a two-layer pink cake with five lit candles, and two friends in party hats singing"></a>
-<br><b>Bakery</b> · <i>Pastelaria</i>
-<br>Bake and decorate cakes, cupcakes and cookies, pipe pictures with an icing pen, make what each customer is dreaming of (birthday candles too), and take the coins.
-<br><sub>Planning, following a picture recipe, counting</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#tiered-cake"><img src="docs/readme/tiered-cake.webp" alt="Tiered Cake: three cake layers stacked on a stand, biggest at the bottom, and two smaller layers waiting on a shelf"></a>
-<br><b>Tiered Cake</b> · <i>Bolo de Andares</i>
-<br>Stack a cake biggest first, line the princesses up by height, slot in a forgotten layer and measure the party table in cookies.
-<br><sub>Ordering by size, measuring</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#icing-pipes"><img src="docs/readme/icing-pipes.webp" alt="Icing Pipes: a 5 x 5 tray of pipe pieces, green icing running from its piping bag round the bends to an iced green cupcake, and blue icing just setting off from its bag towards a blue one"></a>
-<br><b>Icing Pipes</b> · <i>Canos de Cobertura</i>
-<br>Turn pipe pieces until the icing runs from the piping bag to the cupcake; two icings and a bridge at 6+.
-<br><sub>Turning shapes in the mind, planning</sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#cupcake-grid"><img src="docs/readme/cupcake-grid.webp" alt="Cupcake Grid: a 4 x 4 tray of cupcakes in patterned pink, blue, yellow and green cases, three waiting for a topping and two for a case, beside a shelf of toppings and cases"></a>
-<br><b>Cupcake Grid</b> · <i>Grelha de Queques</i>
-<br>A picture sudoku: top the cupcakes so no row or column has two the same, and at 6+ give them cases in every color too.
-<br><sub>Logic, rows and columns</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#cookie-peek"><img src="docs/readme/cookie-peek.webp" alt="Cookie Peek: a tray of ten cookies with a gingham tea towel over three of them, and three cards of cookies to answer with"></a>
-<br><b>Cookie Peek</b> · <i>Bolachas Escondidas</i>
-<br>Some cookies hide under a tea towel: how many? Peek whenever you like, then fill the tray to ten and make two plates match.
-<br><sub>Parts of numbers to 10, the partner that makes 10</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery-scales"><img src="docs/readme/bakery-scales.webp" alt="Bakery Scales: a pan balance leaning left under five chocolate and pink cookies, with three cookies on the other pan and a plate of cookies on the counter"></a>
-<br><b>Bakery Scales</b> · <i>A Balança da Pastelaria</i>
-<br>Guess which treat is heavier and watch the balance tip, make it level with cookies, then weigh the flour and sugar for a cake.
-<br><sub>Comparing weights, equal amounts</sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://ricardobcl.github.io/paint-pot-pictures/#tea-count"><img src="docs/readme/tea-count.webp" alt="Tea Party Count: a princess and a unicorn at the table, and a tray of teacups to hand out"></a>
-<br><b>Tea Party Count</b> · <i>Festa do Chá</i>
-<br>Set the table for the guests, count the cakes, fill trays of five and ten, and share.
-<br><sub>Counting, comparing, sharing</sub>
-</td>
-</tr>
-</table>
 
 ### 🖍️ Art studio
 
@@ -163,6 +110,59 @@ They're in eight places, as on the games screen. Most have easy, medium and hard
 <br><b>Paint My Name</b> · <i>Pinta o Nome</i>
 <br>Trace the letters of your name, and your family's names, with a paint brush.
 <br><sub>Letters, writing a name</sub>
+</td>
+</tr>
+</table>
+
+### 🧁 Kitchen
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery"><img src="docs/readme/bakery.webp" alt="Bakery: a unicorn customer turning 5, in a party hat, beside a two-layer pink cake with five lit candles, and two friends in party hats singing"></a>
+<br><b>Bakery</b> · <i>Pastelaria</i>
+<br>Bake and decorate cakes, cupcakes and cookies, pipe pictures with an icing pen, make what each customer is dreaming of (birthday candles too), and take the coins.
+<br><sub>Planning, following a picture recipe, counting</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#tiered-cake"><img src="docs/readme/tiered-cake.webp" alt="Tiered Cake: three cake layers stacked on a stand, biggest at the bottom, and two smaller layers waiting on a shelf"></a>
+<br><b>Tiered Cake</b> · <i>Bolo de Andares</i>
+<br>Stack a cake biggest first, line the princesses up by height, slot in a forgotten layer and measure the party table in cookies.
+<br><sub>Ordering by size, measuring</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#icing-pipes"><img src="docs/readme/icing-pipes.webp" alt="Icing Pipes: a 5 x 5 tray of pipe pieces, green icing running from its piping bag round the bends to an iced green cupcake, and blue icing just setting off from its bag towards a blue one"></a>
+<br><b>Icing Pipes</b> · <i>Canos de Cobertura</i>
+<br>Turn pipe pieces until the icing runs from the piping bag to the cupcake; two icings and a bridge at 6+.
+<br><sub>Turning shapes in the mind, planning</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#cupcake-grid"><img src="docs/readme/cupcake-grid.webp" alt="Cupcake Grid: a 4 x 4 tray of cupcakes in patterned pink, blue, yellow and green cases, three waiting for a topping and two for a case, beside a shelf of toppings and cases"></a>
+<br><b>Cupcake Grid</b> · <i>Grelha de Queques</i>
+<br>A picture sudoku: top the cupcakes so no row or column has two the same, and at 6+ give them cases in every color too.
+<br><sub>Logic, rows and columns</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#cookie-peek"><img src="docs/readme/cookie-peek.webp" alt="Cookie Peek: a tray of ten cookies with a gingham tea towel over three of them, and three cards of cookies to answer with"></a>
+<br><b>Cookie Peek</b> · <i>Bolachas Escondidas</i>
+<br>Some cookies hide under a tea towel: how many? Peek whenever you like, then fill the tray to ten and make two plates match.
+<br><sub>Parts of numbers to 10, the partner that makes 10</sub>
+</td>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#bakery-scales"><img src="docs/readme/bakery-scales.webp" alt="Bakery Scales: a pan balance leaning left under five chocolate and pink cookies, with three cookies on the other pan and a plate of cookies on the counter"></a>
+<br><b>Bakery Scales</b> · <i>A Balança da Pastelaria</i>
+<br>Guess which treat is heavier and watch the balance tip, make it level with cookies, then weigh the flour and sugar for a cake.
+<br><sub>Comparing weights, equal amounts</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="https://ricardobcl.github.io/paint-pot-pictures/#tea-count"><img src="docs/readme/tea-count.webp" alt="Tea Party Count: a princess and a unicorn at the table, and a tray of teacups to hand out"></a>
+<br><b>Tea Party Count</b> · <i>Festa do Chá</i>
+<br>Set the table for the guests, count the cakes, fill trays of five and ten, and share.
+<br><sub>Counting, comparing, sharing</sub>
 </td>
 </tr>
 </table>
