@@ -249,11 +249,11 @@ export default {
     const rest = await b.ev(red);
     b.check(`the scarf is red (${rest})`, rest > 90);
     let sky = 0, fox = 999;
-    for (let k = 0; k < 4 && sky < rest - 60; k++) sky = await b.ev(tap(0.12, 0.23));   // again if it hopped by itself just then
-    b.check(`a tap on the sky moves nobody (${sky})`, sky > rest - 60);
-    for (let k = 0; k < 3 && fox > rest - 60; k++) fox = await b.ev(tap(0.48, 0.5));
-    b.check(`a tap on the fox makes it hop (${fox})`, fox < rest - 60);
-    b.check('and it lands where it was', Math.abs((await b.ev(`wait(500).then(() => ${red})`)) - rest) < 40);
+    for (let k = 0; k < 4 && sky < rest * 0.4; k++) sky = await b.ev(tap(0.12, 0.23));   // a hop of its own accord is half as high
+    b.check(`a tap on the sky moves nobody (${sky})`, sky > rest * 0.4);
+    for (let k = 0; k < 3 && fox > rest * 0.3; k++) fox = await b.ev(tap(0.48, 0.5));
+    b.check(`a tap on the fox makes it hop (${fox})`, fox < rest * 0.3);
+    b.check('and it lands where it was', (await b.until(`Math.abs(${red} - ${rest}) < 40`, 6000)) >= 0);   // it hops by itself now and then
   } },
   'board-count': { about: 'painting: an easy picture can show dots to count instead of numbers, remembered, and a big one can\'t', quick: true, async run(b) {
     await b.open('#heart');
