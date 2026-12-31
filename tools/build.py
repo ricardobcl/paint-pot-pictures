@@ -6,7 +6,7 @@
 
 It also writes ART_DATA, the stickers, scenes and dress-up princess from the modules in STICKERS, SCENES and DRESSUP,
 plus each game's own art from tools/gen/game_<id>.py; the games themselves from games/*.js (see GAMES.md); and PT, the
-Portuguese names, from tools/gen/pt.json.
+Portuguese names, from tools/gen/pt.json; and ALIVE, what moves in a painted picture, from tools/gen/alive.py.
 
 A locked picture can't change its shapes, colors, deco, sp or res: saved progress is kept per section, so a picture
 that cuts differently loses it. Its name, level and shelf can still change.
@@ -21,8 +21,8 @@ import level45, level6, princess, princess2, princess3, princess4, princess5, pr
 import christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families
 import ocean, bugs, dinosaurs, sweets, toys, space
 import pets, forest, safari, baking, funfair, vehicles
-import farmyard, birds, seaside, flowers, fruit, weather, famous
-import stickers, stickers2, scenes, dressup
+import farmyard, birds, seaside, flowers, fruit, weather, famous, cuties
+import stickers, stickers2, scenes, dressup, alive
 
 # The numbered levels: 1 to 3 are drawn by hand in handmade.json, 4 to 6 come from these modules.
 LEVELS = [level45, level6]
@@ -30,8 +30,9 @@ LEVELS = [level45, level6]
 THEMED = [princess, princess2, princess3, princess4, princess5, princess6, princess7, hearts,
           christmas, christmas2, christmas3, bears, bunnies, animals, houses, children, families,
           ocean, bugs, dinosaurs, sweets, toys, space, pets, forest, safari, baking, funfair, vehicles,
-          farmyard, birds, seaside, flowers, fruit, weather, famous]
+          farmyard, birds, seaside, flowers, fruit, weather, famous, cuties]
 SHELVES = {
+    "magic": ["kitty-cupcake", "moon-bunny", "cloud-unicorn", "teacup-puppy", "baby-narwhal", "snow-fox", "butterfly-kitty", "firefly-panda"],
     "princess-easy": ["crown", "slipper", "magic-wand", "royal-cupcake", "frog-prince", "little-castle", "ball-gown", "unicorn-face",
                       "little-dragon", "princess-face"],
     "princess": ["tiara", "unicorn", "baby-unicorn", "rainbow-unicorn", "jewel-box", "swans", "ballerina", "pea-princess",
@@ -213,6 +214,8 @@ def main():
     with contextlib.redirect_stdout(io.StringIO()):
         art, sticks, places, d, games = art_text()
     errors += validate_art(sticks, places, d, games)
+    moving = alive.alive([q for m in LEVELS + THEMED for q in m.pics])
+    errors += alive.check(moving, {p["id"]: len(p["colors"]) for p in pics})
     # a game's id is its address, and an address that is a picture's id opens the picture
     for path in sorted(glob.glob(os.path.join(GAMES_DIR, "*.js"))):
         gid = os.path.basename(path)[:-3]
@@ -230,6 +233,8 @@ def main():
 
     a, b = page.index("/*PICS*/[") + len("/*PICS*/["), page.index("]/*END*/")
     page = page[:a] + "\n" + text + "\n" + page[b:]
+    a, b = page.index("/*ALIVE*/") + len("/*ALIVE*/"), page.index("/*ENDALIVE*/")
+    page = page[:a] + "{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in moving.items()) + "}" + page[b:]
     a, b = page.index("/*ART*/") + len("/*ART*/"), page.index("/*ENDART*/")
     page = page[:a] + art + page[b:]
     a, b = page.index("/*PT*/") + len("/*PT*/"), page.index("/*ENDPT*/")
@@ -240,7 +245,7 @@ def main():
     page = re.sub(r"\d+ pictures, with shelves", f"{len(pics)} pictures, with shelves", page, count=1)
     open(page_path, "w").write(page)
     readme = os.path.join(ROOT, "README.md")
-    text = re.sub(r"\d+ pictures:", f"{len(pics)} pictures:", open(readme).read(), count=1)
+    text = re.sub(r"\d+ pictures(:| to paint)", lambda m: f"{len(pics)} pictures{m[1]}", open(readme).read())
     open(readme, "w").write(text)
     print(f"wrote index.html: {len(pics)} pictures, {len(sticks)} stickers, {len(places)} scenes, "
           f"{n_games} games from games/", flush=True)

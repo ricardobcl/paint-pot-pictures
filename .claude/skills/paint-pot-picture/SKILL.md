@@ -29,6 +29,7 @@ pinching to zoom on small parts.
 | `tools/gen/royal.py` | `princess`, `unicorn`, `mermaid`, `baby_dragon`, `little_fish`, `scallop`, `snowflake`, `smile`. |
 | `tools/gen/handmade.json`, `level45.py`, `level6.py` | The numbered levels: 1 to 3 by hand, 4 to 6 generated. |
 | other `tools/gen/*.py` | One module per themed shelf. Many hold figures worth reusing (`kid()` in children.py, `bust()` in families.py, animals, plants, vehicles): `grep -n '^def ' tools/gen/*.py`. Import them; don't copy them. |
+| `tools/gen/alive.py` | What moves in a painted picture: figures by the name of the function that drew them (`MOVES`), and paints put right by hand (`FX`). |
 | `tools/build.py` | `SHELVES` (which picture goes on which shelf, in order); builds and checks everything. |
 | `tools/preview.py` | Cuts one module and draws its sheets, before it's on a shelf. |
 | `tools/check.mjs` | Cuts pictures with the game's own code, checks them, draws contact sheets. |
@@ -65,6 +66,16 @@ and `tube(center, widths)`; point helpers `arc`, `smooth`, `flat`, `at`, `turn`,
 **Figures** (read their docstrings): `princess(p, cx, y0, s, c, bouquet=None, small=False)` is about 72*s tall, with
 `small=True` below s ≈ 0.9; `unicorn(p, cx, cy, s, c, d=1, pose="stand"|"prance"|"fly", wings=False)`. Write a new
 figure in your own module; move it to `royal.py` once a second picture wants it.
+
+**What moves:** painted sections show something moving, and the figures of a finished picture breathe, sway and hop.
+- Say what each background paint wakes up as: `p.wake("stars", night)`; the kinds are `FX_KINDS` in `alive.py`, and `None`
+  keeps a paint still. Without it, the page guesses from the color and the place.
+- Draw each figure with one call of a function of its own, from the module's top level (`def snow_fox(): ...`, then
+  `snow_fox()`): everything it adds moves together. Name it for what it is (`puff_cloud`, `little_fish`, `daisy`), since
+  the name decides how it moves. Backgrounds go straight in the module, outside any function.
+- One with eyes breathes and hops. Eyes are dark round deco, at most 12 units tall, with a white shine off their middle.
+- Don't let a background shape come between two parts of a figure in drawing order: it then holds still.
+- `face()` and `critter()` in `cuties.py` draw the big-eyed animals of the Magic Friends shelf.
 
 **The cut:** touching areas of one paint merge; big areas are cut into sections about `sp` units across, on an
 `res` x `res` grid (bigger `sp`, fewer sections). Areas too thin for a number merge into a neighbor, so a tiny shape

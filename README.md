@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <b>46 games</b> · <b>239 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
+  <b>46 games</b> · <b>247 pictures to paint</b> · <b>English and Portuguese</b> · <b>no ads, nothing to buy, nothing leaves the iPad</b>
 </p>
 
 On an iPad, open it in Safari and tap **Share → Add to Home Screen**: it gets its own icon and opens full screen, like an app. It opens without Wi-Fi too, once it has been opened with it. In the top corner of the games screen, the grown-ups' button opens a corner for the language, backups and the newest version, and the speaker turns the sounds and spoken words on and off.
@@ -25,7 +25,8 @@ There's a lot to find, so the games screen helps a child who can't read yet:
   <img src="docs/readme/film.webp" alt="A rainbow unicorn painted color by color: the rainbow and the unicorn's mane, then the sky and the clouds, until confetti falls, it says You colored the rainbow unicorn!, and a sticker for her book pops up">
 </p>
 
-Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 239 pictures:
+Pick a paint pot, then tap every section with its number. Painting, puzzles, memory and dot to dot share one library of 247 pictures:
+- a shelf of magic friends: a kitten in a cupcake, a bunny on the moon, a panda with a jar of fireflies and more, with big heads and big, shining eyes;
 - three shelves of princesses and unicorns, from an easy crown and frog prince to a stained-glass window and a fairy-tale castle;
 - three shelves of Christmas;
 - shelves of hearts, bears, bunnies, cute animals, the farm, pets, forest friends, birds, safari animals, sea creatures, the seaside, garden bugs, flowers, dinosaurs, fruit and vegetables, sweets, a bakery, toys, a fair, houses, things that go, rain and rainbows, space, children and families;
@@ -33,7 +34,9 @@ Pick a paint pot, then tap every section with its number. Painting, puzzles, mem
 - a shelf for **photos of your own**: in the grown-ups' corner, choose a photo and how small its sections should be, and it becomes a picture with numbers. Finished, it turns into the photo. It never leaves the iPad;
 - six levels, from a 34-section heart to an 800-section mandala, with pinch to zoom for the tiny parts.
 
-A finished picture turns from flat color to soft light and shade, and can be watched again as it was painted. The easier pictures can show dots to count in place of numbers, and the mystery picture keeps what it is a secret until it's painted.
+**What she paints comes alive.** Clouds drift across a painted sky, stars twinkle in a painted night, and gold glitters. Every tap throws a few sparkles, and a wave of light runs over a paint's sections when the last one is done. The rest of the sheet stays white and still, so the numbers are easy to read.
+
+A finished picture turns from flat color to soft light and shade, and wakes up: whoever is in it breathes, blinks and hops when tapped, clouds and fish drift by, and flowers sway. It can be watched again as it was painted. With the iPad's Reduce Motion on, everything keeps still. The easier pictures can show dots to count in place of numbers, and the mystery picture keeps what it is a secret until it's painted.
 
 At the top of the painting shelf, a row of pictures jumps to each theme, a star counts the pictures she has finished and a blank picture the ones still to paint, with a bar between them.
 

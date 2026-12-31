@@ -128,6 +128,8 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 - Why it fits: the numbers 1 to 10 become familiar by use, and finishing a picture over several sittings teaches persistence without pressure.
 - Levels: six levels, from 30 big sections in 5 colours to 800 tiny ones, plus themed shelves.
 - Help: tapping the chosen pot again shows where its sections are, and a near miss still counts.
+- What she paints moves: clouds drift, stars twinkle and snow falls through the painted sections only. Other color-by-number apps sell moving pictures and glitter [74, 75]. Here the movement answers what she did, as rule 3 asks, and never pulls her eye to a place she isn't painting: the rest of the sheet keeps still. It stops with Reduce Motion, and rests when nobody touches the iPad.
+- The Magic Friends have the proportions people find cute: a big head, big eyes set low, and round cheeks [76].
 
 **Coloring Book.** The app's pictures as line art, to color freely with a crayon, a colored pencil, a felt-tip, a paintbrush, a glitter pen, a rainbow crayon and a paint pot. Practises fine motor control, choosing colors, and finishing what she started.
 - Why it fits: the owner asked for coloring "with different pencils, assisted or semi-assisted", with no numbers or letters. Keeping a crayon inside a shape is fine motor control that is still growing at 5 [12], so the help shrinks as she grows, as in guided play [27]. Any color anywhere is right.
@@ -538,6 +540,9 @@ Each game below gives what it practises, why it suits about age 5, and how its l
 71. Nguyen and Murphy, An Apple Is More Than Just a Fruit, Child Development 2003 (abstract): https://pmc.ncbi.nlm.nih.gov/articles/PMC2442888
 72. Hutchinson, Children's Interface Design for Searching and Browsing, University of Maryland 2005 (abstract): https://drum.lib.umd.edu/handle/1903/3114
 73. Efficiency and accuracy of visual search develop at different rates, Psychonomic Bulletin & Review 2020 (abstract): https://pmc.ncbi.nlm.nih.gov/articles/PMC7300101/
+74. Live Colors!, on the App Store: https://apps.apple.com/us/app/id6447465949
+75. Glitter Color By Number, on the App Store: https://apps.apple.com/us/app/id1502208123
+76. Baby schema in human and animal faces, on how a big head, big eyes and chubby cheeks look cuter: https://pmc.ncbi.nlm.nih.gov/articles/PMC3260535
 
 More reviews consulted:
 - Pok Pok Playroom: https://www.commonsensemedia.org/app-reviews/pok-pok-playroom

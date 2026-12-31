@@ -202,6 +202,59 @@ export default {
     await b.send('Emulation.setEmulatedMedia', { features: [] });
     b.check(`with reduced motion nothing moves (${still})`, still.every((v) => v === 0));
   } },
+  'board-alive': { about: 'painting: what she has painted moves and the rest keeps still, it hides while she moves the sheet, and is gone on the way out', quick: true, async run(b) {
+    // what #alive shows now, on a 100 x 100 grid: how much of it, and how much lies on sections she hasn't painted (white on the sheet)
+    const seen = `(() => { const a = document.getElementById('alive'), c = ${cv}, S = 100, read = (src) => { const k = document.createElement('canvas'); k.width = k.height = S; const x = k.getContext('2d'); if (src.width) x.drawImage(src, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+      const m = read(a), q = read(c); let n = 0, white = 0, h = 0; for (let i = 0; i < m.length; i += 4) { h = (h * 31 + m[i + 3]) | 0; if (m[i + 3] > 60) { n++; if (q[i] > 250 && q[i + 1] > 250 && q[i + 2] > 250) white++; } } return { n, white, h, size: a.width, shown: getComputedStyle(a).opacity }; })()`;
+    const paintFirst = `(async () => { const g = ${cv}, pot = document.querySelector('#pots .pot'); g.focus(); for (let i = 0; i < 400 && !pot.classList.contains('is-done'); i++) { g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise((r) => setTimeout(r, 8)); } return pot.classList.contains('is-done'); })()`;
+    const later = (ms) => b.ev(`new Promise((r) => setTimeout(r, ${ms}))`);
+    await onBoard(b, 'moon-bunny');
+    await later(500);
+    const blank = await b.ev(seen);
+    b.check('nothing moves on a blank sheet', blank.n === 0, JSON.stringify(blank));
+    b.check('the pots that will move have a star', (await b.ev(`document.querySelectorAll('#pots .pot.magic').length`)) >= 2);
+    b.check('the night is painted', await b.ev(paintFirst));
+    await later(2600);                                                     // past the wave of light
+    const one = await b.ev(seen);
+    await later(500);
+    const two = await b.ev(seen);
+    b.check(`stars show in it (${one.n}), and twinkle`, one.n > 10 && one.h !== two.h, JSON.stringify([one, two]));
+    b.check('and none on what isn\'t painted', one.white === 0 && two.white === 0, JSON.stringify([one, two]));
+    await b.ev(`(async () => { document.getElementById('zoom-in').click(); })()`);
+    await later(900);
+    const near = await b.ev(seen);
+    b.check('zoomed in it moves too', near.shown === '1' && near.n > 0 && near.white === 0, JSON.stringify(near));
+    await b.ev(`location.hash = '#paint'`);
+    await b.until(`document.getElementById('board-screen').hidden`, 10000);
+    b.check('left, its canvas is handed back', (await b.ev(`document.getElementById('alive').width`)) === 0);
+    await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await b.ev(`localStorage.clear()`);
+    await b.reload();
+    await onBoard(b, 'moon-bunny');
+    await b.ev(paintFirst);
+    await later(1200);
+    const still = await b.ev(seen);
+    await later(500);
+    b.check('with reduced motion nothing moves', still.h === (await b.ev(seen)).h && still.n === 0, JSON.stringify(still));
+    await b.send('Emulation.setEmulatedMedia', { features: [] });
+  } },
+  'board-hop': { about: 'painting: whoever she taps in a finished picture hops, and the sky around them doesn\'t', quick: true, async run(b) {
+    await onBoard(b, 'snow-fox');
+    await b.ev(`(async () => { const g = ${cv}; g.focus(); for (let i = 0; i < 400 && document.getElementById('done').hidden; i++) { g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise((r) => setTimeout(r, 5)); } })()`);
+    // the bottom of the fox's scarf, at (48, 68): red, until the fox springs up and shows its tummy there
+    const red = `(() => { const c = ${cv}, d = c.getContext('2d').getImageData(0.48 * c.width, 0.68 * c.height, 1, 1).data; return d[0] - d[1]; })()`;
+    const jumps = (ms) => `(async () => { const t0 = performance.now(); let least = 999; while (performance.now() - t0 < ${ms}) { least = Math.min(least, ${red}); await new Promise((r) => setTimeout(r, 12)); } return least; })()`;
+    const tap = (x, y) => `(async () => { hand(1, 'pointerdown', ${x}, ${y}, true); await wait(40); hand(1, 'pointerup', ${x}, ${y}, true); return ${jumps(900)}; })()`;
+    await b.ev(`wait(4600)`);                                              // the light and shadow, and everyone's first hop
+    const rest = await b.ev(red);
+    b.check(`the scarf is red (${rest})`, rest > 90);
+    let sky = 0, fox = 999;
+    for (let k = 0; k < 4 && sky < rest - 60; k++) sky = await b.ev(tap(0.12, 0.23));   // again if it hopped by itself just then
+    b.check(`a tap on the sky moves nobody (${sky})`, sky > rest - 60);
+    for (let k = 0; k < 3 && fox > rest - 60; k++) fox = await b.ev(tap(0.48, 0.5));
+    b.check(`a tap on the fox makes it hop (${fox})`, fox < rest - 60);
+    b.check('and it lands where it was', Math.abs((await b.ev(`wait(500).then(() => ${red})`)) - rest) < 40);
+  } },
   'board-count': { about: 'painting: an easy picture can show dots to count instead of numbers, remembered, and a big one can\'t', quick: true, async run(b) {
     await b.open('#heart');
     await b.until(ready, 20000);

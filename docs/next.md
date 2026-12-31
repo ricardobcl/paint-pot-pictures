@@ -10,6 +10,12 @@ The 24 games were played on her iPad in December 2026 and worked well. Every loc
   - the restore file picker. It has no `accept` filter on purpose, so iOS can't grey out the `.json` file; the cost is one extra tap on "Choose File";
   - the reload after a restore;
   - what `navigator.storage.persist()` answers in a home-screen web app. The corner shows it.
+- **Pictures that move (2026-12-31):**
+  - whether painting keeps up while the background moves, on the biggest pictures most of all: a second canvas over the sheet is drawn up to 28 times a second, and draws itself smaller, down to half size, when the iPad is slow;
+  - a finished picture's memory (12 to 40 MB of layers, more than the one picture of before) and the battery. It rests after 90 s without a touch;
+  - whether it's too much: the sparkles at every tap, the wave of light, and everyone's hop at the end;
+  - whether she finds out by herself that whoever she taps hops, and what the star on a pot means;
+  - the hop's sound.
 - **Photos to color (2026-12-28):**
   - choosing one from the photo library, and one taken there and then: iOS should hand over a jpeg even for a HEIC photo, the right way up;
   - a very large photo (48 megapixels), which Safari may refuse to draw. The corner then says it couldn't be opened;
@@ -127,6 +133,13 @@ The research pages offered these as later steps, and the games stop short of the
 - The places are uneven: the music room and the sticker corner have three games each, so most of their wall is empty.
 - On a phone the places show only their pictures, and the four fullest scroll.
 - The corner's list of games is per device: a game played only on another iPad shows there as never opened.
+
+### Pictures that move
+
+- What moves is worked out from the drawing: a figure is what one drawing function added, or shapes that overlap. A few are left still, or move with a neighbor, when something passes between their parts. About one face in eight only blinks, among them Santa's, the princess's and the portrait's, and everyone in the jungle, the owl family and the birthday party.
+- Which paint wakes up as sky, water, snow or meadow goes by its color and place. All 247 were looked at once, and the wrong ones put right in `FX` in `tools/gen/alive.py`; a new picture should say its own with `p.wake()`.
+- A figure as tall as the sheet hops only a little, so that its head stays on it.
+- Photos and the finished famous paintings don't move.
 
 ### Photos to color
 

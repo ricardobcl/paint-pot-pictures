@@ -77,3 +77,10 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - The kitchen isn't called "Bakery", so the voice doesn't say one word for a place and a game.
   - The paint pot's idea opens the game's place and rings its tile, instead of showing a thought bubble. The place she was in is remembered, even after the iPad closes the page.
   - The refresh button moved into the grown-ups' corner, as the page proposed and its mock-up showed.
+- **2026-12-31: painted pictures that move, and cuter ones.** The owner said other color-by-number apps have "cuter images, backgrounds that when painted move, sparkled, etc.", and asked for some of it "to regain my daughter attention". Built, for all the pictures at once:
+  - **What she has painted moves,** and only that: clouds, stars, bubbles, snow, hearts, petals, fireflies and little flowers show through the sections she has painted, and gold glitters. What's still to paint stays white and still, so the numbers read as before, and painting on is what makes more of it move.
+  - **Sparkles:** a few at every tap, and a wave of light over a paint's sections when its last one is done. A pot whose paint will move has a small star.
+  - **A finished picture wakes up:** its figures hop one after the other, then breathe, sway, drift or swim, and whoever she taps hops. It rests after a minute and a half without a touch.
+  - **A shelf of eight, Magic Friends,** first on the painting shelf: big heads, and big shining eyes set low and wide.
+  - No prizes, timers or reminders were added: it should be nicer to paint, not harder to stop.
+  - No published picture changed its shapes, so nothing she painted is lost.

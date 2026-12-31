@@ -17,10 +17,20 @@ def bradial(c, n, cx, cy, r0, r1, wave=0):
     if wave: b["wave"] = wave
     return b
 
+def drawn_by():
+    """The call that is drawing now: the outermost function between the module's own code and Pic.add, as its frame, or
+    None for a shape added straight from the module. Everything one call of kid() or puff_cloud() adds is one figure."""
+    f, out = sys._getframe(2), None
+    while f and f.f_code.co_name != "<module>":
+        if not f.f_code.co_name.startswith("<"): out = f
+        f = f.f_back
+    return out
+
 class Pic:
     def __init__(self, id, name, level, sp, res):
         self.d = {"id": id, "name": name, "level": level, "sp": sp, "res": res}
         self.colors, self.shapes, self.deco = [], [], []
+        self.by, self.deco_by, self.fx = [], [], {}   # who drew each shape and detail, and paints woken by hand (alive.py)
     def pal(self, *hexes):
         start = len(self.colors) + 1
         self.colors.extend(hexes)
@@ -31,10 +41,15 @@ class Pic:
         else: shape["c"] = c
         if inside: shape["in"] = inside
         self.shapes.append(shape)
+        self.by.append(drawn_by())
     def dec(self, shape, color):
         shape = dict(shape)
         shape["c"] = color
         self.deco.append(shape)
+        self.deco_by.append(drawn_by())
+    def wake(self, kind, *paints):
+        """What moves in the parts painted with these paints: a kind of alive.py's, or None for nothing."""
+        for c in paints: self.fx[c] = kind
     def js(self):
         head = json.dumps(self.d)[:-1]
         out = "  " + head + ",\n   \"colors\": " + json.dumps(self.colors) + ",\n   \"shapes\": [\n"
@@ -50,6 +65,7 @@ class Art(Pic):
     def __init__(self, id, name, w=100, h=100):
         self.d = {"id": id, "name": name, "box": [w, h]}
         self.colors, self.shapes, self.deco = [], [], []
+        self.by, self.deco_by, self.fx = [], [], {}
 
 def flower(p, cx, cy, petal_r, dist, petal_cs, center_c, center_r):
     for k in range(5):
