@@ -14,12 +14,11 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { startChrome } from './chrome.mjs';
 import { SILENT } from './silent.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const args = process.argv.slice(2), flag = (f, d) => { const i = args.indexOf(f); return i < 0 ? d : args.splice(i, 2)[1]; };
 const LANGS = flag('--lang', 'en').split(','), SIZES = flag('--size', '820x1180').split(','), THEMES = flag('--theme', 'light').split(',');
 const OUT = path.resolve(flag('--out', path.join(ROOT, 'tools', 'out', 'shots')));
@@ -32,12 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); fs.createReadStream(path.join(ROOT, 'index.html')).pipe(res); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
-const profile = fs.mkdtempSync(path.join(OUT, 'chrome-'));
-const proc = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
-let port, target;
-for (let i = 0; i < 100 && !port; i++) { try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(100); } }
-for (let i = 0; port && i < 50 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(100); } }
-if (!target) { console.error(`Chrome didn't start: ${CHROME}`); proc.kill(); process.exit(1); }
+const { target, quit } = await startChrome(OUT).catch((e) => { console.error(e.message); process.exit(1); });
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;
@@ -80,10 +74,8 @@ for (const theme of THEMES) for (const size of SIZES) for (const lang of LANGS) 
   }
 }
 ws.close();
-proc.kill();
+await quit();
 server.close();
-await sleep(300);
-fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
 fs.writeFileSync(path.join(OUT, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Shots</title><style>
   body { margin: 0; padding: 8px; background: #888; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }

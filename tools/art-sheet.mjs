@@ -2,13 +2,12 @@
 // headless Chrome. Usually run by tools/preview_art.py.
 //
 //   node tools/art-sheet.mjs tools/out/x-art.json tools/out/x-art.png
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startChrome } from './chrome.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const [src, dest] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -68,11 +67,8 @@ const out = path.join(ROOT, 'tools', 'out');
 fs.mkdirSync(out, { recursive: true });
 const htmlPath = path.join(out, 'art-sheet.html');
 fs.writeFileSync(htmlPath, html);
-const profile = fs.mkdtempSync(path.join(out, 'chrome-'));
-const proc = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const { target, quit } = await startChrome(out);
 try {
-  let port; for (let i = 0; i < 100 && !port; i++) { try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(100); } }
-  let target; for (let i = 0; i < 50 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(100); } }
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener('open', r));
   let id = 0; const waiting = new Map();
@@ -95,7 +91,5 @@ try {
   console.log(`wrote ${path.relative(ROOT, dest)}`);
   ws.close();
 } finally {
-  proc.kill();
-  await sleep(500);
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  await quit();
 }

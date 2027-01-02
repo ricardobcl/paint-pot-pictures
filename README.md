@@ -453,6 +453,7 @@ Everything ships as one page, `index.html`, built by `tools/build.py` from the p
 | `tools/test.mjs`, `tools/tests/` | Browser tests in a muted headless Chrome: every game played by mouse and by finger, rotation, storage that's broken or full, routes, and a seeded monkey. `--list` lists them. |
 | `tools/check.mjs`, `tools/preview.py`, `tools/preview_art.py` | Contact sheets for new pictures and art. |
 | `tools/shots.mjs` | Screenshots of any screen, in either language, upright or sideways, light or dark, with a contact sheet. |
+| `tools/chrome.mjs` | Opens the headless Chrome the tools use, and makes sure it's closed however they end. |
 | `tools/voices/` | Lists every phrase in the app and records the new ones. |
 | `tools/readme.mjs`, `docs/readme/` | This page's pictures: each game caught mid-play, the film, the banner and the buttons, made from the app itself. |
 | `docs/research.md` | The research behind the games. |

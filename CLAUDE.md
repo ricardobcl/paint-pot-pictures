@@ -23,6 +23,9 @@ screen. The main player was almost 5 in December 2026. English, and Portuguese f
 - **Every local run is silent:** any Chrome you start gets `--mute-audio` and, before its first page, `SILENT` from
   `tools/silent.mjs`: the flag doesn't stop spoken words, which the Mac's own voice says aloud. The tools here do both.
   The app starts muted on `file:` and localhost.
+- **No Chrome is left behind:** open one only with `startChrome` from `tools/chrome.mjs`, in throwaway scripts too. It
+  closes the browser however the script ends. A headless Chrome left running takes the owner's clicks on Chrome in the
+  Dock, and no window shows.
 - **Never change a published picture's shapes:** saved progress depends on them, and `tools/locked.json` makes the
   build check it.
 - **Look before you ship:** `node tools/shots.mjs <address> --lang en,pt --size 820x1180,1180x820 --theme light,dark`

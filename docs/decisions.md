@@ -84,3 +84,4 @@ What the owner asked for and what was decided, by date. Add to it when the owner
   - **A shelf of eight, Magic Friends,** first on the painting shelf: big heads, and big shining eyes set low and wide.
   - No prizes, timers or reminders were added: it should be nicer to paint, not harder to stop.
   - No published picture changed its shapes, so nothing she painted is lost.
+- **2027-01-02: no Chrome left behind.** Chrome seemed broken on the owner's Mac: it opened with no window. Three headless Chromes from an earlier session were still running and took every click. The owner asked for the fix: every tool now opens Chrome through `tools/chrome.mjs`, which closes it even when the tool is killed.

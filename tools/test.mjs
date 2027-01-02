@@ -25,13 +25,12 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { startChrome } from './chrome.mjs';
 import { SILENT } from './silent.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'tools', 'out');
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const PICS = JSON.parse(page.match(/\/\*PICS\*\/([\s\S]*?)\/\*END\*\//)[1]);
 const themesSrc = page.slice(page.indexOf('const THEMES'), page.indexOf('];', page.indexOf('const THEMES')));
@@ -961,19 +960,7 @@ async function monkey(b, moves, seconds) {
 
 // One fresh browser per test, driven over the DevTools protocol.
 async function browser(base, name) {
-  const profile = fs.mkdtempSync(path.join(OUT, 'chrome-'));
-  const proc = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
-  const quit = async () => {
-    const gone = new Promise((r) => proc.once('exit', r));
-    proc.kill();
-    await Promise.race([gone, sleep(3000)]);
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  };
-  let port, target;
-  for (let i = 0; i < 100 && !port; i++) { try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(100); } }
-  for (let i = 0; port && i < 50 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(100); } }
-  if (!target) { await quit(); throw new Error(`Chrome didn't start: ${CHROME}`); }
+  const { target, quit } = await startChrome(OUT, ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']);
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r, no) => { ws.addEventListener('open', r); ws.addEventListener('error', () => no(new Error('no DevTools connection'))); }).catch(async (e) => { await quit(); throw e; });
   let id = 0, gone = null;

@@ -10,13 +10,12 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { startChrome } from './chrome.mjs';
 import { SILENT } from './silent.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'docs', 'readme');
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const W = 1180, H = 820;  // an iPad Air on its side, in CSS px
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
@@ -31,12 +30,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
-const profile = fs.mkdtempSync(path.join(ROOT, 'tools', 'out', 'chrome-'));
-const proc = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
-let port, target;
-for (let i = 0; i < 100 && !port; i++) { try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { await sleep(100); } }
-for (let i = 0; port && i < 50 && !target; i++) { try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(100); } }
-if (!target) { console.error(`Chrome didn't start: ${CHROME}`); proc.kill(); process.exit(1); }
+const { target, quit } = await startChrome(path.join(ROOT, 'tools', 'out')).catch((e) => { console.error(e.message); process.exit(1); });
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;
@@ -765,7 +759,5 @@ for (const job of asked.length ? asked : [...GAME_IDS, 'film', 'hubs', 'banner',
   try { await JOBS[job](); } catch (e) { console.log(`${job}: ${e.message}`); }
 }
 ws.close();
-proc.kill();
+await quit();
 server.close();
-await sleep(300);
-fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
